@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">UPSC Mate</string>
+    <string name="button_upsc">Start Learning</string>
+    <string name="button_death">Exit</string>
+    <string name="icecream">Ice Cream</string>
+    <string name="death_button">Click to Exit</string>
+    <string name="hello_brother">Hello, Brother!</string>
+    <string name="app_logo">UPSC Logo</string>
+</resources>
