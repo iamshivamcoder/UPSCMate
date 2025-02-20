@@ -1,4 +1,4 @@
-package com.example.upscmate
+package com.example.upscmate.ui.screens.study
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,11 +13,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 
 // This is the Notes screen of your app
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotesScreen() {
+fun NotesScreen(navController: NavController) {
     var searchQuery by remember { mutableStateOf("") }
     
     Scaffold(

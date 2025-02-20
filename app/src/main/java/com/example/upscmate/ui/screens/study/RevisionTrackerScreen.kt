@@ -1,12 +1,9 @@
 package com.example.upscmate.navigation
 
 import ResourceBankScreen
-import com.example.upscmate.ui.screens.study.TrackerScreen
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import com.example.upscmate.ui.screens.study.TrackerScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Book
@@ -17,8 +14,6 @@ import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -31,7 +26,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.study.MainStudyScreen
-import com.example.upscmate.ui.screens.study.PYQScreen
+import com.example.upscmate.ui.screens.study.TrackerScreen
+
 
 sealed class Screen(
     val route: String,
@@ -117,9 +113,7 @@ fun NavGraph(navController: NavHostController) {
             ResourceBankScreen(navController)
         }
         
-        composable(route = Screen.PreviousYearPapers.route) {
-            PYQScreen(navController)
-        }
+
         
         composable(route = Screen.Tracker.route) {
             TrackerScreen(navController)

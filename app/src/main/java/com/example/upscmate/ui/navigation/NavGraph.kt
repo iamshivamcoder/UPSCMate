@@ -4,26 +4,30 @@ import ResourceBankScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.upscmate.navigation.RevisionTrackerScreen
-import com.example.upscmate.screens.StatsScreen
 import com.example.upscmate.screens.study.SummarizerScreen
 import com.example.upscmate.ui.screens.Screen
 import com.example.upscmate.ui.screens.practice.ActiveRecallScreen
+import com.example.upscmate.ui.screens.practice.CustomPracticeScreen
+import com.example.upscmate.ui.screens.practice.DailyChallengeScreen
+import com.example.upscmate.ui.screens.practice.MockTestScreen
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.SpacedRepetitionScreen
 import com.example.upscmate.ui.screens.profile.AboutScreen
-import com.example.upscmate.ui.screens.profile.AnalyticsScreen
 import com.example.upscmate.ui.screens.profile.EditProfileScreen
 import com.example.upscmate.ui.screens.profile.NotificationsScreen
 import com.example.upscmate.ui.screens.profile.PrivacyScreen
 import com.example.upscmate.ui.screens.profile.ProfileScreen
 import com.example.upscmate.ui.screens.study.MainStudyScreen
-import com.example.upscmate.ui.screens.study.PYQScreen
-import com.example.upscmate.ui.screens.study.QuizScreen
+import com.example.upscmate.ui.screens.study.NotesScreen
 import com.example.upscmate.ui.screens.syllabus.SyllabusScreen
+import com.example.upscmate.ui.screens.syllabus.SyllabusTrackerScreen
+import com.example.upscmate.ui.screens.syllabus.TrackerScreen
 
 @Composable
 fun NavGraph(
@@ -36,21 +40,21 @@ fun NavGraph(
         modifier = modifier
     ) {
         // Study Section
-        composable(route = Screen.Study.route) {
+        composable(Screen.Study.route) {
             MainStudyScreen(navController)
         }
 
+        
+        composable(Screen.Notes.route) {
+            NotesScreen(navController)
+        }
         
         composable(Screen.ActiveRecall.route) {
             ActiveRecallScreen(navController)
         }
         
-        composable(Screen.PYQ.route) {
-            PYQScreen(navController)
-        }
-        
-        composable(Screen.Quiz.route) {
-            QuizScreen(navController)
+        composable(Screen.RevisionTracker.route) {
+            RevisionTrackerScreen(navController)
         }
         
         composable(Screen.Summarizer.route) {
@@ -61,21 +65,33 @@ fun NavGraph(
             ResourceBankScreen(navController)
         }
 
-        composable(Screen.RevisionTracker.route) {
-            RevisionTrackerScreen(navController)
-        }
+
         
         // Practice Section
         composable(Screen.Practice.route) {
             PracticeScreen(navController)
         }
 
-        composable(Screen.ActiveRecall.route) {
-            ActiveRecallScreen(navController)
-        }
-
         composable(Screen.SpacedRepetition.route) {
             SpacedRepetitionScreen(navController)
+        }
+        
+        composable(Screen.DailyChallenge.route) {
+            DailyChallengeScreen(navController)
+        }
+        
+        composable(Screen.CustomPractice.route) {
+            CustomPracticeScreen(navController)
+        }
+        
+        composable(
+            route = Screen.MockTest.route + "/{difficulty}",
+            arguments = listOf(navArgument("difficulty") { type = NavType.StringType })
+        ) { backStackEntry ->
+            MockTestScreen(
+                navController = navController,
+                difficulty = backStackEntry.arguments?.getString("difficulty") ?: "medium"
+            )
         }
         
         // Profile Section
@@ -83,19 +99,10 @@ fun NavGraph(
             ProfileScreen(navController)
         }
         
-        composable(Screen.Analytics.route) {
-            AnalyticsScreen(navController)
-        }
-
         composable(Screen.EditProfile.route) {
             EditProfileScreen(navController)
         }
         
-        // Practice Section
-        composable(Screen.Practice.route) {
-            PracticeScreen(navController)
-        }
-
         composable(Screen.Notifications.route) {
             NotificationsScreen(navController)
         }
@@ -108,13 +115,19 @@ fun NavGraph(
             AboutScreen(navController)
         }
 
-        composable(Screen.Stats.route) {
-            StatsScreen(navController)
-        }
-
         // Syllabus Section
         composable(Screen.Syllabus.route) {
-            SyllabusScreen(navController)
+            SyllabusScreen(
+                onNavigateUp = { navController.navigateUp() }
+            )
+        }
+
+        composable("tracker") {
+            TrackerScreen(navController)
+        }
+
+        composable(Screen.SyllabusTracker.route) {
+            SyllabusTrackerScreen(navController)
         }
     }
 }

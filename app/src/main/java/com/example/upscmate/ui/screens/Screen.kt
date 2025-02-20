@@ -4,13 +4,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Summarize
@@ -48,6 +53,25 @@ sealed class Screen(
         icon = Icons.Default.Person
     )
     
+    // Study Features
+    object Notes : Screen(
+        route = "notes",
+        title = "Notes",
+        icon = Icons.Default.Book
+    )
+
+    object StudyTimer : Screen(
+        route = "study_timer",
+        title = "Study Timer",
+        icon = Icons.Default.Timer
+    )
+
+    object StudyPlanner : Screen(
+        route = "study_planner",
+        title = "Study Planner",
+        icon = Icons.Default.Schedule
+    )
+    
     object ActiveRecall : Screen(
         route = "active_recall",
         title = "Active Recall",
@@ -60,10 +84,41 @@ sealed class Screen(
         icon = Icons.Default.Assessment
     )
     
+    // Practice Features
+    object DailyChallenge : Screen(
+        route = "daily_challenge",
+        title = "Daily Challenge",
+        icon = Icons.Default.EmojiEvents
+    )
+
+    object CustomPractice : Screen(
+        route = "custom_practice",
+        title = "Custom Practice",
+        icon = Icons.Default.Create
+    )
+
+    object MockTest : Screen(
+        route = "mock_test",
+        title = "Mock Test",
+        icon = Icons.Default.Assignment
+    )
+
+    object PerformanceReview : Screen(
+        route = "performance_review",
+        title = "Performance Review",
+        icon = Icons.Default.Analytics
+    )
+    
     object Quiz : Screen(
         route = "quiz",
         title = "Quiz",
         icon = Icons.Default.Quiz
+    )
+    
+    object SpacedRepetition : Screen(
+        route = "spaced_repetition",
+        title = "Spaced Repetition",
+        icon = Icons.Default.Timer
     )
     
     object Summarizer : Screen(
@@ -120,11 +175,10 @@ sealed class Screen(
         icon = Icons.Default.Analytics
     )
 
-    // Practice Section
-    object SpacedRepetition : Screen(
-        route = "spaced_repetition",
-        title = "Spaced Repetition",
-        icon = Icons.Default.Timer
+    object SyllabusTracker : Screen(
+        route = "syllabus_tracker",
+        title = "Syllabus Tracker",
+        icon = Icons.Default.Timeline
     )
 
     companion object {
