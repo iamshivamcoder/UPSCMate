@@ -13,8 +13,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -25,7 +23,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -39,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.upscmate.ui.components.MindMapNodeList
-import com.example.upscmate.ui.screens.syllabus.SyllabusViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +52,6 @@ fun SyllabusScreen(
     val topics by viewModel.topics.collectAsState()
     val subtopics by viewModel.subtopics.collectAsState()
     
-    var showSyncConfirmation by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(0) }
     
     // Determine current nodes based on level
@@ -76,11 +71,6 @@ fun SyllabusScreen(
                         IconButton(onClick = onNavigateUp) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Navigate Up")
                         }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showSyncConfirmation = true }) {
-                        Icon(Icons.Default.Sync, "Sync Progress")
                     }
                 }
             )
@@ -174,31 +164,9 @@ fun SyllabusScreen(
                 }
             }
         }
-        
-        if (showSyncConfirmation) {
-            AlertDialog(
-                onDismissRequest = { showSyncConfirmation = false },
-                title = { Text("Sync Progress") },
-                text = { Text("Do you want to sync your progress with the cloud?") },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            viewModel.syncProgress("current_user_id")
-                            showSyncConfirmation = false
-                        }
-                    ) {
-                        Text("Sync")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showSyncConfirmation = false }) {
-                        Text("Cancel")
-                    }
-                }
-            )
-        }
     }
 }
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
