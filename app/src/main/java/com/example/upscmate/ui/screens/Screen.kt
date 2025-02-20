@@ -1,12 +1,12 @@
 package com.example.upscmate.ui.screens
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Quiz
@@ -39,7 +39,7 @@ sealed class Screen(
     object Syllabus : Screen(
         route = "syllabus",
         title = "Syllabus",
-        icon = Icons.Default.MenuBook
+        icon = Icons.AutoMirrored.Filled.MenuBook
     )
     
     object Profile : Screen(
@@ -126,4 +126,8 @@ sealed class Screen(
         title = "Spaced Repetition",
         icon = Icons.Default.Timer
     )
+
+    companion object {
+        val bottomNavItems = listOf(Study, Practice, Syllabus, Profile)
+    }
 }

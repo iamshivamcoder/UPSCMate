@@ -8,15 +8,21 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.upscmate.navigation.RevisionTrackerScreen
-import com.example.upscmate.screens.EditProfileScreen
 import com.example.upscmate.screens.StatsScreen
 import com.example.upscmate.screens.study.SummarizerScreen
 import com.example.upscmate.ui.screens.Screen
 import com.example.upscmate.ui.screens.practice.ActiveRecallScreen
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.SpacedRepetitionScreen
-import com.example.upscmate.ui.screens.profile.*
-import com.example.upscmate.ui.screens.study.*
+import com.example.upscmate.ui.screens.profile.AboutScreen
+import com.example.upscmate.ui.screens.profile.AnalyticsScreen
+import com.example.upscmate.ui.screens.profile.EditProfileScreen
+import com.example.upscmate.ui.screens.profile.NotificationsScreen
+import com.example.upscmate.ui.screens.profile.PrivacyScreen
+import com.example.upscmate.ui.screens.profile.ProfileScreen
+import com.example.upscmate.ui.screens.study.MainStudyScreen
+import com.example.upscmate.ui.screens.study.PYQScreen
+import com.example.upscmate.ui.screens.study.QuizScreen
 import com.example.upscmate.ui.screens.syllabus.SyllabusScreen
 
 @Composable
@@ -30,9 +36,10 @@ fun NavGraph(
         modifier = modifier
     ) {
         // Study Section
-        composable(Screen.Study.route) {
-            StudyScreen(navController)
+        composable(route = Screen.Study.route) {
+            MainStudyScreen(navController)
         }
+
         
         composable(Screen.ActiveRecall.route) {
             ActiveRecallScreen(navController)

@@ -1,4 +1,4 @@
-package com.example.upscmate.screens
+package com.example.upscmate.ui.screens.study
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*

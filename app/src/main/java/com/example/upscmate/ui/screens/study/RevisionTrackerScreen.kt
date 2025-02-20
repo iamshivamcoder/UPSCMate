@@ -30,8 +30,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.upscmate.ui.screens.practice.PracticeScreen
+import com.example.upscmate.ui.screens.study.MainStudyScreen
 import com.example.upscmate.ui.screens.study.PYQScreen
-import com.example.upscmate.ui.screens.study.StudyScreen
 
 sealed class Screen(
     val route: String,
@@ -106,7 +106,7 @@ fun NavGraph(navController: NavHostController) {
     ) {
         
         composable(route = Screen.Study.route) {
-            StudyScreen(navController)
+            MainStudyScreen(navController)
         }
         
         composable(route = Screen.Practice.route) {
