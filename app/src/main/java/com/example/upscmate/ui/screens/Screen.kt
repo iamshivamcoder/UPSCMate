@@ -1,0 +1,129 @@
+package com.example.upscmate.ui.screens
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Summarize
+import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.ui.graphics.vector.ImageVector
+
+sealed class Screen(
+    val route: String,
+    val title: String,
+    val icon: ImageVector
+) {
+    // Main Navigation
+    object Study : Screen(
+        route = "study",
+        title = "Study",
+        icon = Icons.Default.School
+    )
+    
+    object Practice : Screen(
+        route = "practice",
+        title = "Practice",
+        icon = Icons.Default.Edit
+    )
+    
+    object Syllabus : Screen(
+        route = "syllabus",
+        title = "Syllabus",
+        icon = Icons.Default.MenuBook
+    )
+    
+    object Profile : Screen(
+        route = "profile",
+        title = "Profile",
+        icon = Icons.Default.Person
+    )
+    
+    object ActiveRecall : Screen(
+        route = "active_recall",
+        title = "Active Recall",
+        icon = Icons.Default.Refresh
+    )
+    
+    object PYQ : Screen(
+        route = "pyq",
+        title = "Previous Year Papers",
+        icon = Icons.Default.Assessment
+    )
+    
+    object Quiz : Screen(
+        route = "quiz",
+        title = "Quiz",
+        icon = Icons.Default.Quiz
+    )
+    
+    object Summarizer : Screen(
+        route = "summarizer",
+        title = "AI Summarizer",
+        icon = Icons.Default.Summarize
+    )
+
+    object ResourceBank : Screen(
+        route = "resource_bank",
+        title = "Resource Bank",
+        icon = Icons.Default.BookmarkBorder
+    )
+
+    object RevisionTracker : Screen(
+        route = "revision_tracker",
+        title = "Revision Tracker",
+        icon = Icons.Default.Timeline
+    )
+    
+    object EditProfile : Screen(
+        route = "edit_profile",
+        title = "Edit Profile",
+        icon = Icons.Default.Edit
+    )
+
+    object Analytics : Screen(
+        route = "analytics",
+        title = "Performance Analytics",
+        icon = Icons.Default.Analytics
+    )
+
+    object Notifications : Screen(
+        route = "notifications",
+        title = "Notifications",
+        icon = Icons.Default.NotificationsActive
+    )
+
+    object Privacy : Screen(
+        route = "privacy",
+        title = "Privacy & Security",
+        icon = Icons.Default.Security
+    )
+
+    object About : Screen(
+        route = "about",
+        title = "About",
+        icon = Icons.Default.Info
+    )
+
+    object Stats : Screen(
+        route = "stats",
+        title = "Statistics",
+        icon = Icons.Default.Analytics
+    )
+
+    // Practice Section
+    object SpacedRepetition : Screen(
+        route = "spaced_repetition",
+        title = "Spaced Repetition",
+        icon = Icons.Default.Timer
+    )
+}
