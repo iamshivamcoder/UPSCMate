@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -76,6 +77,11 @@ fun ProfileScreen(navController: NavController) {
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ProfileOptionButton(
+                            icon = Icons.Default.Settings,
+                            text = "My Preferences",
+                            onClick = { navController.navigate(Screen.MyPreferences.route) }
+                        )
+                        ProfileOptionButton(
                             icon = Icons.Default.Analytics,
                             text = "Performance Analytics",
                             onClick = { navController.navigate(Screen.Analytics.route) }
@@ -99,6 +105,33 @@ fun ProfileScreen(navController: NavController) {
                             icon = Icons.Default.Info,
                             text = "About",
                             onClick = { navController.navigate(Screen.About.route) }
+                        )
+                    }
+                }
+            }
+
+            // Bottom Info Section
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ProfileInfoButton(
+                            text = "App Version: 1.0.0",
+                            onClick = { navController.navigate(Screen.AppVersion.route) }
+                        )
+                        ProfileInfoButton(
+                            text = "About Developer",
+                            onClick = { navController.navigate(Screen.AboutDeveloper.route) }
+                        )
+                        ProfileInfoButton(
+                            text = "Contact",
+                            onClick = { navController.navigate(Screen.Contact.route) }
                         )
                     }
                 }
@@ -139,6 +172,23 @@ private fun ProfileOptionButton(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Composable
+private fun ProfileInfoButton(
+    text: String,
+    onClick: () -> Unit
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

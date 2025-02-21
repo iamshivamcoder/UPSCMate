@@ -3,12 +3,14 @@ package com.example.upscmate.ui.screens.syllabus
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.models.Chapter
+import com.example.upscmate.data.models.NodeType
 import com.example.upscmate.data.models.Subject
 import com.example.upscmate.data.models.Subtopic
 import com.example.upscmate.data.models.Topic
 import com.example.upscmate.data.repository.SyllabusRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -38,9 +40,38 @@ class SyllabusViewModel @Inject constructor(
     
     private val _parentStack = MutableStateFlow<List<String>>(emptyList())
     val parentStack = _parentStack.asStateFlow()
+
+    private val _expandedNodes = MutableStateFlow<Set<String>>(emptySet())
+    val expandedNodes = _expandedNodes.asStateFlow()
     
+    data class SyllabusNode(
+        val id: String,
+        val title: String,
+        val type: NodeType,
+        val hasChildren: Boolean,
+        val isCompleted: Boolean = false,
+        val progress: Float = 0f,
+        val hasAiSuggestion: Boolean = false
+    )
+
+    private val _aiSuggestions = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val aiSuggestions: StateFlow<Map<String, Boolean>> = _aiSuggestions.asStateFlow()
+
     init {
         loadInitialData()
+        viewModelScope.launch {
+            collectAiSuggestions()
+        }
+    }
+    
+    fun toggleNodeExpansion(nodeId: String) {
+        _expandedNodes.value = _expandedNodes.value.toMutableSet().apply {
+            if (contains(nodeId)) remove(nodeId) else add(nodeId)
+        }
+    }
+
+    fun isNodeExpanded(nodeId: String): Boolean {
+        return _expandedNodes.value.contains(nodeId)
     }
     
     private fun loadInitialData() {
@@ -85,6 +116,12 @@ class SyllabusViewModel @Inject constructor(
                 .collect { subtopics ->
                     _subtopics.value = subtopics
                 }
+        }
+    }
+    
+    fun navigateToStudy(nodeId: String) {
+        viewModelScope.launch {
+            // Implementation for navigation to study screen
         }
     }
     
@@ -142,7 +179,43 @@ class SyllabusViewModel @Inject constructor(
         }
     }
 
+    private suspend fun collectAiSuggestions() {
+        // Implement AI suggestions collection logic
+    }
 
+    // Extension functions to convert data models to SyllabusNode
+    fun Subject.toNode() = SyllabusNode(
+        id = subjectId,
+        title = name,
+        type = NodeType.SUBJECT,
+        hasChildren = true,
+        progress = progress
+    )
+
+    fun Chapter.toNode() = SyllabusNode(
+        id = chapterId,
+        title = name,
+        type = NodeType.CHAPTER,
+        hasChildren = true,
+        progress = progress
+    )
+
+    fun Topic.toNode() = SyllabusNode(
+        id = topicId,
+        title = name,
+        type = NodeType.TOPIC,
+        hasChildren = true, // Topics can have subtopics
+        isCompleted = isCompleted,
+        progress = 0f // Topics don't have progress
+    )
+
+    fun Subtopic.toNode() = SyllabusNode(
+        id = subtopicId,
+        title = name,
+        type = NodeType.SUBTOPIC,
+        hasChildren = false,
+        isCompleted = isCompleted
+    )
 }
 
 enum class SyllabusLevel {

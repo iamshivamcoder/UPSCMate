@@ -20,14 +20,17 @@ import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.SpacedRepetitionScreen
 import com.example.upscmate.ui.screens.profile.AboutScreen
 import com.example.upscmate.ui.screens.profile.EditProfileScreen
+import com.example.upscmate.ui.screens.profile.MyPreferencesScreen
 import com.example.upscmate.ui.screens.profile.NotificationsScreen
 import com.example.upscmate.ui.screens.profile.PrivacyScreen
 import com.example.upscmate.ui.screens.profile.ProfileScreen
 import com.example.upscmate.ui.screens.study.MainStudyScreen
 import com.example.upscmate.ui.screens.study.NotesScreen
+import com.example.upscmate.ui.screens.study.TrackerScreen
+import com.example.upscmate.ui.screens.syllabus.MainsScreen
+import com.example.upscmate.ui.screens.syllabus.OptionalScreen
+import com.example.upscmate.ui.screens.syllabus.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.SyllabusScreen
-import com.example.upscmate.ui.screens.syllabus.SyllabusTrackerScreen
-import com.example.upscmate.ui.screens.syllabus.TrackerScreen
 
 @Composable
 fun NavGraph(
@@ -99,6 +102,10 @@ fun NavGraph(
             ProfileScreen(navController)
         }
         
+        composable(Screen.MyPreferences.route) {
+            MyPreferencesScreen(navController)
+        }
+        
         composable(Screen.EditProfile.route) {
             EditProfileScreen(navController)
         }
@@ -118,16 +125,31 @@ fun NavGraph(
         // Syllabus Section
         composable(Screen.Syllabus.route) {
             SyllabusScreen(
-                onNavigateUp = { navController.navigateUp() }
+                navController = navController,
+                onNavigateToStudy = { nodeId -> 
+                    navController.navigate("study/$nodeId")
+                }
             )
+        }
+
+        composable("syllabus/preliminary") {
+            PreliminaryScreen(navController)
+        }
+
+        composable("syllabus/mains") {
+            MainsScreen(navController)
+        }
+
+        composable("syllabus/optional") {
+            OptionalScreen(navController)
         }
 
         composable("tracker") {
             TrackerScreen(navController)
         }
 
-        composable(Screen.SyllabusTracker.route) {
-            SyllabusTrackerScreen(navController)
-        }
+        // composable(Screen.SyllabusTracker.route) {
+        //     SyllabusTrackerScreen(navController)
+        // }
     }
 }

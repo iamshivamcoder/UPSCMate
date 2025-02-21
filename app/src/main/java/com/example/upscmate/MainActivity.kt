@@ -15,25 +15,37 @@ import androidx.navigation.compose.rememberNavController
 import com.example.upscmate.navigation.RevisionTrackerScreen
 import com.example.upscmate.screens.StatsScreen
 import com.example.upscmate.screens.study.SummarizerScreen
-import com.example.upscmate.ui.screens.syllabus.SyllabusTrackerScreen
 import com.example.upscmate.ui.navigation.TopLevelNavigation
 import com.example.upscmate.ui.screens.Screen
 import com.example.upscmate.ui.screens.practice.CustomPracticeScreen
 import com.example.upscmate.ui.screens.practice.DailyChallengeScreen
 import com.example.upscmate.ui.screens.practice.MockTestScreen
 import com.example.upscmate.ui.screens.practice.PracticeScreen
+import com.example.upscmate.ui.screens.profile.AboutDeveloperScreen
 import com.example.upscmate.ui.screens.profile.AboutScreen
 import com.example.upscmate.ui.screens.profile.AnalyticsScreen
+import com.example.upscmate.ui.screens.profile.AppVersionScreen
+import com.example.upscmate.ui.screens.profile.ContactScreen
 import com.example.upscmate.ui.screens.profile.EditProfileScreen
+import com.example.upscmate.ui.screens.profile.MyPreferencesScreen
 import com.example.upscmate.ui.screens.profile.NotificationsScreen
 import com.example.upscmate.ui.screens.profile.PrivacyScreen
 import com.example.upscmate.ui.screens.profile.ProfileScreen
 import com.example.upscmate.ui.screens.profile.SettingsScreen
 import com.example.upscmate.ui.screens.study.MainStudyScreen
 import com.example.upscmate.ui.screens.study.MindMappingScreen
-
+import com.example.upscmate.ui.screens.study.TrackerScreen
+import com.example.upscmate.ui.screens.syllabus.MainsScreen
+import com.example.upscmate.ui.screens.syllabus.OptionalScreen
+import com.example.upscmate.ui.screens.syllabus.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.SyllabusScreen
-import com.example.upscmate.ui.screens.syllabus.TrackerScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.CurrentAffairsScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.EconomyScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.EnvironmentScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.GeographyScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.HistoryScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.PolityScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.ScienceTechScreen
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -70,12 +82,17 @@ fun AppNavigation(navController: NavHostController, onNavigateUp: () -> Unit) {
             PracticeScreen(navController = navController)
         }
         composable(Screen.Syllabus.route) {
-            SyllabusScreen(onNavigateUp = onNavigateUp)
+            SyllabusScreen(
+                navController = navController,
+                onNavigateToStudy = { nodeId -> 
+                    navController.navigate("study/$nodeId")
+                }
+            )
         }
         composable(Screen.Profile.route) {
             ProfileScreen(navController = navController)
         }
-        
+
         // Practice section screens
         composable("daily_challenge") {
             DailyChallengeScreen(navController = navController)
@@ -89,7 +106,7 @@ fun AppNavigation(navController: NavHostController, onNavigateUp: () -> Unit) {
                 difficulty = it.arguments?.getString("difficulty") ?: "medium"
             )
         }
-        
+
         composable("mind_mapping") {
             MindMappingScreen(navController = navController)
         }
@@ -98,7 +115,7 @@ fun AppNavigation(navController: NavHostController, onNavigateUp: () -> Unit) {
         composable(Screen.Summarizer.route) {
             Text("AI Summarizer Screen Coming Soon")
         }
-        
+
         // Study and tracking screens
         composable(Screen.ResourceBank.route) {
             ResourceBankScreen(navController = navController)
@@ -113,7 +130,45 @@ fun AppNavigation(navController: NavHostController, onNavigateUp: () -> Unit) {
             SummarizerScreen(navController = navController)
         }
 
+        // Syllabus section screens
+        composable("syllabus/preliminary") {
+            PreliminaryScreen(navController = navController)
+        }
+        
+        // Preliminary subject screens
+        composable("syllabus/preliminary/history") {
+            HistoryScreen(navController = navController)
+        }
+        composable("syllabus/preliminary/geography") {
+            GeographyScreen(navController = navController)
+        }
+        composable("syllabus/preliminary/economy") {
+            EconomyScreen(navController = navController)
+        }
+        composable("syllabus/preliminary/polity") {
+            PolityScreen(navController = navController)
+        }
+        composable("syllabus/preliminary/science_tech") {
+            ScienceTechScreen(navController = navController)
+        }
+        composable("syllabus/preliminary/environment") {
+            EnvironmentScreen(navController = navController)
+        }
+        composable("syllabus/preliminary/current_affairs") {
+            CurrentAffairsScreen(navController = navController)
+        }
+
+        composable("syllabus/mains") {
+            MainsScreen(navController = navController)
+        }
+        composable("syllabus/optional") {
+            OptionalScreen(navController = navController)
+        }
+
         // Profile section screens
+        composable(Screen.MyPreferences.route) {
+            MyPreferencesScreen(navController = navController)
+        }
         composable(Screen.EditProfile.route) {
             EditProfileScreen(navController = navController)
         }
@@ -132,13 +187,18 @@ fun AppNavigation(navController: NavHostController, onNavigateUp: () -> Unit) {
         composable(Screen.About.route) {
             AboutScreen(navController = navController)
         }
-        
-        // Additional syllabus screens
-        composable("syllabus_tracker") {
-            SyllabusTrackerScreen(navController = navController)
+        composable(Screen.AppVersion.route) {
+            AppVersionScreen(navController = navController)
+        }
+        composable(Screen.AboutDeveloper.route) {
+            AboutDeveloperScreen(navController = navController)
+        }
+        composable(Screen.Contact.route) {
+            ContactScreen(navController = navController)
         }
         composable("tracker") {
             TrackerScreen(navController = navController)
         }
     }
+
 }

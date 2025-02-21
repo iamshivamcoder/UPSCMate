@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Timer
@@ -179,6 +181,32 @@ sealed class Screen(
         route = "syllabus_tracker",
         title = "Syllabus Tracker",
         icon = Icons.Default.Timeline
+    )
+
+    // Profile Features
+    object MyPreferences : Screen(
+        route = "my_preferences",
+        title = "My Preferences",
+        icon = Icons.Default.Settings
+    )
+
+    // Profile Info Screens
+    object AppVersion : Screen(
+        route = "app_version",
+        title = "App Version",
+        icon = Icons.Default.Info
+    )
+
+    object AboutDeveloper : Screen(
+        route = "about_developer",
+        title = "About Developer",
+        icon = Icons.Default.Person
+    )
+
+    object Contact : Screen(
+        route = "contact",
+        title = "Contact",
+        icon = Icons.Default.Email
     )
 
     companion object {
