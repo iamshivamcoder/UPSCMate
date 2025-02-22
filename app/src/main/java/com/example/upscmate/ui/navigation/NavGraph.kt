@@ -27,10 +27,13 @@ import com.example.upscmate.ui.screens.profile.ProfileScreen
 import com.example.upscmate.ui.screens.study.MainStudyScreen
 import com.example.upscmate.ui.screens.study.NotesScreen
 import com.example.upscmate.ui.screens.study.TrackerScreen
+import com.example.upscmate.ui.screens.syllabus.MainsGSScreen
 import com.example.upscmate.ui.screens.syllabus.MainsScreen
 import com.example.upscmate.ui.screens.syllabus.OptionalScreen
 import com.example.upscmate.ui.screens.syllabus.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.SyllabusScreen
+import com.example.upscmate.ui.screens.syllabus.mains.MainsEssayScreen
+import com.example.upscmate.ui.screens.syllabus.OptionalPaperScreen
 
 @Composable
 fun NavGraph(
@@ -132,19 +135,68 @@ fun NavGraph(
             )
         }
 
-        composable("syllabus/preliminary") {
+        composable(Screen.Preliminary.route) {
             PreliminaryScreen(navController)
         }
 
-        composable("syllabus/mains") {
+        composable(Screen.Mains.route) {
             MainsScreen(navController)
         }
 
-        composable("syllabus/optional") {
+        composable(Screen.Optional.route) {
+            OptionalScreen(navController)
+        }
+
+        // Mains sub-sections
+        composable(Screen.MainsGSI.route) {
+            MainsGSScreen(
+                navController = navController,
+                paperTitle = "General Studies I"
+            )
+        }
+
+        composable(Screen.MainsGSII.route) {
+            MainsGSScreen(
+                navController = navController,
+                paperTitle = "General Studies II"
+            )
+        }
+
+        composable(Screen.MainsGSIII.route) {
+            MainsGSScreen(
+                navController = navController,
+                paperTitle = "General Studies III"
+            )
+        }
+
+        composable(Screen.MainsGSIV.route) {
+            MainsGSScreen(
+                navController = navController,
+                paperTitle = "General Studies IV"
+            )
+        }
+
+        composable(Screen.MainsEssay.route) {
+            MainsEssayScreen(navController)
+        }
+
+        // Optional sub-sections
+        composable(Screen.OptionalPaperI.route) {
+            OptionalScreen(navController)
+        }
+
+        composable(Screen.OptionalPaperII.route) {
             OptionalScreen(navController)
         }
 
         composable("tracker") {
+            TrackerScreen(navController)
+        }
+
+        // Study tracking route
+        composable("study/{nodeId}") { backStackEntry ->
+            val nodeId = backStackEntry.arguments?.getString("nodeId")
+            // Handle nodeId here
             TrackerScreen(navController)
         }
 

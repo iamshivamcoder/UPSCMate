@@ -17,29 +17,29 @@ import kotlinx.coroutines.flow.first
 
 @Dao
 interface SyllabusDao {
-    @Query("SELECT * FROM syllabus_nodes WHERE type = 'GS_PAPER'")
+    @Query("SELECT * FROM nodes WHERE type = 'GS_PAPER'")
     fun getAllPapers(): Flow<List<SyllabusNode>>
     
-    @Query("SELECT * FROM syllabus_nodes WHERE parentId = :parentId")
+    @Query("SELECT * FROM nodes WHERE parentId = :parentId")
     fun getChildNodes(parentId: String): Flow<List<SyllabusNode>>
     
-    @Query("SELECT * FROM syllabus_nodes WHERE nodeId = :nodeId")
+    @Query("SELECT * FROM nodes WHERE nodeId = :nodeId")
     suspend fun getNodeById(nodeId: String): SyllabusNode?
     
-    @Query("UPDATE syllabus_nodes SET isCompleted = :isCompleted WHERE nodeId = :nodeId")
+    @Query("UPDATE nodes SET isCompleted = :isCompleted WHERE nodeId = :nodeId")
     suspend fun updateNodeCompletion(nodeId: String, isCompleted: Boolean)
     
-    @Query("UPDATE syllabus_nodes SET progress = :progress WHERE nodeId = :nodeId")
+    @Query("UPDATE nodes SET progress = :progress WHERE nodeId = :nodeId")
     suspend fun updateNodeProgress(nodeId: String, progress: Float)
     
     @Query("""
         SELECT COUNT(*) 
-        FROM syllabus_nodes 
+        FROM nodes 
         WHERE parentId = :parentId AND isCompleted = 1
     """)
     suspend fun getCompletedChildCount(parentId: String): Int
     
-    @Query("SELECT COUNT(*) FROM syllabus_nodes WHERE parentId = :parentId")
+    @Query("SELECT COUNT(*) FROM nodes WHERE parentId = :parentId")
     suspend fun getTotalChildCount(parentId: String): Int
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -52,10 +52,10 @@ interface SyllabusDao {
     suspend fun deleteNode(node: SyllabusNode)
 
     // Subject Operations
-    @Query("SELECT * FROM subject_table WHERE gsPaperId = :gsPaperId")
+    @Query("SELECT * FROM subjects WHERE gsPaperId = :gsPaperId")
     fun getSubjectsForPaper(gsPaperId: String): Flow<List<Subject>>
 
-    @Query("SELECT * FROM subject_table WHERE subjectId = :subjectId")
+    @Query("SELECT * FROM subjects WHERE subjectId = :subjectId")
     fun getSubject(subjectId: String): Flow<Subject>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -65,10 +65,10 @@ interface SyllabusDao {
     suspend fun updateSubject(subject: Subject)
 
     // Chapter Operations
-    @Query("SELECT * FROM chapter_table WHERE subjectId = :subjectId")
+    @Query("SELECT * FROM chapters WHERE subjectId = :subjectId")
     fun getChaptersForSubject(subjectId: String): Flow<List<Chapter>>
 
-    @Query("SELECT * FROM chapter_table WHERE chapterId = :chapterId")
+    @Query("SELECT * FROM chapters WHERE chapterId = :chapterId")
     fun getChapter(chapterId: String): Flow<Chapter>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -78,10 +78,10 @@ interface SyllabusDao {
     suspend fun updateChapter(chapter: Chapter)
 
     // Topic Operations
-    @Query("SELECT * FROM topic_table WHERE chapterId = :chapterId")
+    @Query("SELECT * FROM topics WHERE chapterId = :chapterId")
     fun getTopicsForChapter(chapterId: String): Flow<List<Topic>>
 
-    @Query("SELECT * FROM topic_table WHERE topicId = :topicId")
+    @Query("SELECT * FROM topics WHERE topicId = :topicId")
     fun getTopic(topicId: String): Flow<Topic>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -91,10 +91,10 @@ interface SyllabusDao {
     suspend fun updateTopic(topic: Topic)
 
     // Subtopic Operations
-    @Query("SELECT * FROM subtopic_table WHERE topicId = :topicId")
+    @Query("SELECT * FROM subtopics WHERE topicId = :topicId")
     fun getSubtopicsForTopic(topicId: String): Flow<List<Subtopic>>
 
-    @Query("SELECT * FROM subtopic_table WHERE subtopicId = :subtopicId")
+    @Query("SELECT * FROM subtopics WHERE subtopicId = :subtopicId")
     fun getSubtopic(subtopicId: String): Flow<Subtopic>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -104,16 +104,16 @@ interface SyllabusDao {
     suspend fun updateSubtopic(subtopic: Subtopic)
 
     // Progress Tracking
-    @Query("SELECT COUNT(*) FROM topic_table WHERE chapterId = :chapterId AND isCompleted = 1")
+    @Query("SELECT COUNT(*) FROM topics WHERE chapterId = :chapterId AND isCompleted = 1")
     suspend fun getCompletedTopicsCount(chapterId: String): Int
 
-    @Query("SELECT COUNT(*) FROM topic_table WHERE chapterId = :chapterId")
+    @Query("SELECT COUNT(*) FROM topics WHERE chapterId = :chapterId")
     suspend fun getTotalTopicsCount(chapterId: String): Int
 
-    @Query("SELECT COUNT(*) FROM subtopic_table WHERE topicId = :topicId AND isCompleted = 1")
+    @Query("SELECT COUNT(*) FROM subtopics WHERE topicId = :topicId AND isCompleted = 1")
     suspend fun getCompletedSubtopicsCount(topicId: String): Int
 
-    @Query("SELECT COUNT(*) FROM subtopic_table WHERE topicId = :topicId")
+    @Query("SELECT COUNT(*) FROM subtopics WHERE topicId = :topicId")
     suspend fun getTotalSubtopicsCount(topicId: String): Int
 
     @Transaction

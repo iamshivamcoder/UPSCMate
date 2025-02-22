@@ -34,6 +34,17 @@ fun PreliminaryScreen(
     navController: NavController,
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
+    val subjects = listOf(
+        "History" to 0.80f,
+        "Geography" to 0.70f,
+        "Economy" to 0.65f,
+        "Polity" to 0.60f,
+        "Science & Tech" to 0.55f,
+        "Environment" to 0.50f,
+        "Current Affairs" to 0.45f,
+        "CSAT" to 0.40f
+    )
+
     Column(modifier = Modifier.fillMaxSize()) {
         SmallTopAppBar(
             title = { Text("Preliminary") },
@@ -55,20 +66,15 @@ fun PreliminaryScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(listOf(
-                "History" to 0.80f,
-                "Geography" to 0.70f,
-                "Economy" to 0.65f,
-                "Polity" to 0.60f,
-                "Science & Tech" to 0.55f,
-                "Environment" to 0.50f,
-                "Current Affairs" to 0.45f,
-                "CSAT" to 0.40f
-            )) { (subject, progress) ->
+            items(subjects) { (subject, progress) ->
                 SubjectCard(
                     title = subject,
                     progress = progress,
-                    onClick = { navController.navigate("syllabus/preliminary/$subject") }
+                    onClick = { 
+                        // Navigate to subject using clean route
+                        val cleanRoute = "syllabus/preliminary/${subject.lowercase().replace(" & ", "_and_")}"
+                        navController.navigate(cleanRoute) 
+                    }
                 )
             }
         }

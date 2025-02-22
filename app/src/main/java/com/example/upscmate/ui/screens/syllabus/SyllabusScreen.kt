@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.models.NodeType
+import com.example.upscmate.navigation.Screen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,24 +71,24 @@ fun SyllabusScreen(
             when (currentLevel) {
                 SyllabusLevel.PAPER -> {
                     item {
-                        ExamTypeCard(
+                        SyllabusCard(
                             title = "Preliminary",
-                            progress = 0.75f,
                             subtitle = "GS + CSAT",
+                            progress = 0.75f,
                             onClick = { navController.navigate("syllabus/preliminary") }
                         )
                         
-                        ExamTypeCard(
+                        SyllabusCard(
                             title = "Mains",
-                            progress = 0.45f,
                             subtitle = "GS 1,2,3,4 + Essays",
+                            progress = 0.45f,
                             onClick = { navController.navigate("syllabus/mains") }
                         )
                         
-                        ExamTypeCard(
+                        SyllabusCard(
                             title = "Optional",
-                            progress = 0.30f,
                             subtitle = "Psychology",
+                            progress = 0.30f,
                             onClick = { navController.navigate("syllabus/optional") }
                         )
                     }
@@ -142,10 +143,10 @@ fun SyllabusScreen(
 }
 
 @Composable
-private fun ExamTypeCard(
+private fun SyllabusCard(
     title: String,
-    progress: Float,
     subtitle: String,
+    progress: Float,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {

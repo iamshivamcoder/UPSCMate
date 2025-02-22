@@ -183,6 +183,67 @@ sealed class Screen(
         icon = Icons.Default.Timeline
     )
 
+    // Syllabus Screens
+    object Preliminary : Screen(
+        route = "syllabus/preliminary",
+        title = "Preliminary",
+        icon = Icons.Default.Book
+    )
+
+    object Mains : Screen(
+        route = "syllabus/mains",
+        title = "Mains",
+        icon = Icons.Default.Assignment
+    )
+
+    object Optional : Screen(
+        route = "syllabus/optional",
+        title = "Optional",
+        icon = Icons.AutoMirrored.Filled.MenuBook
+    )
+
+    object MainsGSI : Screen(
+        route = "syllabus/mains/gs1",
+        title = "General Studies I",
+        icon = Icons.Default.Book
+    )
+
+    object MainsGSII : Screen(
+        route = "syllabus/mains/gs2",
+        title = "General Studies II",
+        icon = Icons.Default.Book
+    )
+
+    object MainsGSIII : Screen(
+        route = "syllabus/mains/gs3",
+        title = "General Studies III",
+        icon = Icons.Default.Book
+    )
+
+    object MainsGSIV : Screen(
+        route = "syllabus/mains/gs4",
+        title = "General Studies IV",
+        icon = Icons.Default.Book
+    )
+
+    object MainsEssay : Screen(
+        route = "syllabus/mains/essay",
+        title = "Essay",
+        icon = Icons.Default.Create
+    )
+
+    object OptionalPaperI : Screen(
+        route = "syllabus/optional/paper1",
+        title = "Optional Paper I",
+        icon = Icons.Default.Book
+    )
+
+    object OptionalPaperII : Screen(
+        route = "syllabus/optional/paper2",
+        title = "Optional Paper II",
+        icon = Icons.Default.Book
+    )
+
     // Profile Features
     object MyPreferences : Screen(
         route = "my_preferences",
@@ -211,5 +272,10 @@ sealed class Screen(
 
     companion object {
         val bottomNavItems = listOf(Study, Practice, Syllabus, Profile)
+        
+        // Grouping syllabus screens
+        val syllabusScreens = listOf(Preliminary, Mains, Optional)
+        val mainsScreens = listOf(MainsGSI, MainsGSII, MainsGSIII, MainsGSIV, MainsEssay)
+        val optionalScreens = listOf(OptionalPaperI, OptionalPaperII)
     }
 }

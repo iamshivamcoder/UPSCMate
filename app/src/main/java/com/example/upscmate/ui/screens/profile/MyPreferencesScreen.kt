@@ -10,10 +10,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.ui.theme.LocalThemeState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyPreferencesScreen(navController: NavController) {
+    val themeState = LocalThemeState.current
+    
     Scaffold(
         topBar = {
             TopAppBar(
@@ -34,15 +37,14 @@ fun MyPreferencesScreen(navController: NavController) {
             item {
                 PreferenceSection(title = "App Preferences") {
                     // Theme Preference
-                    var isDarkMode by remember { mutableStateOf(false) }
                     PreferenceItem(
                         icon = Icons.Default.DarkMode,
                         title = "Theme",
-                        subtitle = if (isDarkMode) "Dark Mode" else "Light Mode"
+                        subtitle = if (themeState.isDarkMode) "Dark Mode" else "Light Mode"
                     ) {
                         Switch(
-                            checked = isDarkMode,
-                            onCheckedChange = { isDarkMode = it }
+                            checked = themeState.isDarkMode,
+                            onCheckedChange = { themeState.toggleTheme() }
                         )
                     }
 

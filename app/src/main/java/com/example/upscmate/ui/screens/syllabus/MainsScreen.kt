@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.upscmate.ui.screens.Screen
+import com.example.upscmate.ui.screens.syllabus.components.SyllabusCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,17 +42,19 @@ fun MainsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(listOf(
-                "General Studies-1" to 0.70f,
-                "General Studies-2" to 0.55f,
-                "General Studies-3" to 0.45f,
-                "General Studies-4" to 0.40f,
-                "Essay Writing" to 0.30f
-            )) { (paper, progress) ->
-                PaperCard(
-                    title = paper,
-                    progress = progress,
-                    onClick = { navController.navigate("syllabus/mains/${paper.replace(" ", "_")}") }
+            // Using Screen objects for navigation
+            items(Screen.mainsScreens) { screen ->
+                SyllabusCard(
+                    title = screen.title,
+                    progress = when(screen) {
+                        Screen.MainsGSI -> 0.70f
+                        Screen.MainsGSII -> 0.55f
+                        Screen.MainsGSIII -> 0.45f
+                        Screen.MainsGSIV -> 0.40f
+                        Screen.MainsEssay -> 0.30f
+                        else -> 0f
+                    },
+                    onClick = { navController.navigate(screen.route) }
                 )
             }
         }

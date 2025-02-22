@@ -2,9 +2,16 @@ package com.example.upscmate.data.models
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import androidx.room.ForeignKey
+import androidx.room.Index
 
-@Entity(tableName = "syllabus_nodes")
+@Entity(
+    tableName = "nodes",
+    indices = [
+        Index("parentId"), // Add index for better query performance
+        Index("type"),     // Add index for type-based queries
+        Index(value = ["nodeId"], unique = true)
+    ]
+)
 data class SyllabusNode(
     @PrimaryKey val nodeId: String,
     val name: String,

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -38,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,10 +48,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.screens.Screen
 import com.example.upscmate.ui.screens.practice.dialogs.PracticeSettingsDialog
+import com.example.upscmate.ui.theme.PsychColors
 
 data class PracticeSettings(
     val defaultDifficulty: String,
@@ -62,7 +66,6 @@ data class PracticeSettings(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PracticeScreen(navController: NavController) {
-    var isAIModeEnabled by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showDifficultyDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -79,32 +82,39 @@ fun PracticeScreen(navController: NavController) {
         )
     }
 
+    // Using our psychological colors
+    val surfaceColor = PsychColors.getSurfaceColor(0)
+    val cardColor = PsychColors.getSurfaceColor(1)
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Practice") },
+                title = { 
+                    Text(
+                        "Practice Zone",
+                        color = PsychColors.studyPrimary // Deep blue for focus
+                    ) 
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = surfaceColor,
+                ),
                 navigationIcon = {
                     Box(modifier = Modifier.size(48.dp))
                 },
                 actions = {
-                    // AI Mode Toggle
-                    IconButton(
-                        onClick = { isAIModeEnabled = !isAIModeEnabled }
-                    ) {
-                        Icon(
-                            imageVector = if (isAIModeEnabled) Icons.Default.AutoAwesome else Icons.Default.AutoAwesomeMotion,
-                            contentDescription = if (isAIModeEnabled) "AI Mode: ON" else "AI Mode: OFF",
-                            tint = if (isAIModeEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                     // Settings
                     IconButton(onClick = { showSettingsDialog = true }) {
-                        Icon(Icons.Default.Settings, "Settings")
+                        Icon(
+                            Icons.Default.Settings, 
+                            "Settings",
+                            tint = PsychColors.studyPrimary
+                        )
                     }
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = surfaceColor
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -114,72 +124,99 @@ fun PracticeScreen(navController: NavController) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Quick Start Section
+                // Quick Start Section with psychological color emphasis
                 Text(
-                    text = if (isAIModeEnabled) "AI-Powered Practice" else "Quick Start",
-                    style = MaterialTheme.typography.titleMedium
+                    text = "Focus Zone",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = PsychColors.studyPrimary
+                    ),
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
                 
+                // Daily Challenge - Using memory color for time-sensitive tasks
                 QuickStartCard(
-                    title = "Daily Quick Challenge",
-                    description = if (isAIModeEnabled) "AI-generated questions based on your level" else "10 questions to test your knowledge",
+                    title = "Daily Challenge",
+                    description = "Build your daily learning streak",
                     icon = Icons.Default.AutoAwesome,
+                    backgroundColor = PsychColors.getSurfaceColor(1),
+                    iconTint = PsychColors.memoryHighlight,
                     onClick = { navController.navigate(Screen.DailyChallenge.route) }
                 )
                 
+                // Custom Practice - Using focus color for concentrated learning
                 QuickStartCard(
-                    title = "Custom Practice",
-                    description = "Choose topics and difficulty",
+                    title = "Focused Practice",
+                    description = "Targeted learning on specific topics",
                     icon = Icons.Default.Edit,
+                    backgroundColor = PsychColors.getSurfaceColor(1),
+                    iconTint = PsychColors.studyPrimary,
                     onClick = { navController.navigate(Screen.CustomPractice.route) }
                 )
                 
+                // Mock Test - Using analysis color for comprehensive testing
                 QuickStartCard(
                     title = "Mock Test",
                     description = "Full-length exam simulation",
                     icon = Icons.Default.Assignment,
+                    backgroundColor = PsychColors.getSurfaceColor(1),
+                    iconTint = PsychColors.analysisAccent,
                     onClick = { showDifficultyDialog = true }
                 )
                 
+                // Performance - Using motivation color for progress tracking
                 QuickStartCard(
-                    title = "Performance Review",
-                    description = "Check your progress",
+                    title = "Progress Tracker",
+                    description = "Visualize your improvement",
                     icon = Icons.Default.Analytics,
+                    backgroundColor = PsychColors.getSurfaceColor(1),
+                    iconTint = PsychColors.motivationalElement,
                     onClick = { navController.navigate(Screen.PerformanceReview.route) }
                 )
 
-                // Study Methods
+                // Study Methods Section
                 Text(
-                    text = "Study Methods",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 8.dp)
+                    text = "Learning Techniques",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = PsychColors.studyPrimary
+                    ),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                 )
                 
-                Card {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = cardColor
+                    )
+                ) {
                     Column(
                         modifier = Modifier.padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         StudyMethodOption(
                             title = "Active Recall",
+                            description = "Strengthen your memory",
                             icon = Icons.Default.Quiz,
+                            iconTint = PsychColors.memoryHighlight,
                             onClick = { navController.navigate(Screen.ActiveRecall.route) }
                         )
                         StudyMethodOption(
                             title = "Spaced Repetition",
+                            description = "Optimize your learning",
                             icon = Icons.Default.Timer,
+                            iconTint = PsychColors.studyPrimary,
                             onClick = { navController.navigate(Screen.SpacedRepetition.route) }
                         )
                         StudyMethodOption(
                             title = "Previous Year Papers",
+                            description = "Learn from past questions",
                             icon = Icons.Default.Assignment,
+                            iconTint = PsychColors.analysisAccent,
                             onClick = { navController.navigate(Screen.PYQ.route) }
                         )
                     }
                 }
             }
 
-            // Settings Dialog
             if (showSettingsDialog) {
                 PracticeSettingsDialog(
                     onDismiss = { showSettingsDialog = false }
@@ -205,13 +242,21 @@ private fun QuickStartCard(
     title: String,
     description: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    backgroundColor: Color = PsychColors.getSurfaceColor(1),
+    iconTint: Color = PsychColors.studyPrimary
 ) {
     Card(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(100.dp)
+            .height(100.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = backgroundColor
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
+        )
     ) {
         Row(
             modifier = Modifier
@@ -222,14 +267,16 @@ private fun QuickStartCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = iconTint,
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = PsychColors.studyPrimary
+                    )
                 )
                 Text(
                     text = description,
@@ -245,12 +292,16 @@ private fun QuickStartCard(
 @Composable
 private fun StudyMethodOption(
     title: String,
+    description: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    iconTint: Color = PsychColors.studyPrimary
 ) {
     Surface(
         onClick = onClick,
-        color = MaterialTheme.colorScheme.surface
+        color = PsychColors.getSurfaceColor(2),
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium
     ) {
         Row(
             modifier = Modifier
@@ -261,19 +312,28 @@ private fun StudyMethodOption(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = iconTint,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge
-            )
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        color = PsychColors.studyPrimary
+                    )
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Spacer(modifier = Modifier.weight(1f))
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = iconTint
             )
         }
     }
@@ -283,9 +343,6 @@ private fun StudyMethodOption(
 private fun PracticeSettingsDialog(
     onDismiss: () -> Unit
 ) {
-    var isAIModeEnabled by remember { mutableStateOf(false) }
-    var showSettingsDialog by remember { mutableStateOf(false) }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Practice Settings") },
@@ -295,12 +352,20 @@ private fun PracticeSettingsDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Settings
-                IconButton(onClick = { showSettingsDialog = true }) {
-                    Icon(Icons.Default.Settings, "Settings")
+                IconButton(onClick = { }) {
+                    Icon(
+                        Icons.Default.Settings, 
+                        "Settings",
+                        tint = PsychColors.studyPrimary
+                    )
                 }
             }
         },
-        confirmButton = { },
+        confirmButton = { 
+            TextButton(onClick = onDismiss) {
+                Text("Save", color = PsychColors.studyPrimary)
+            }
+        },
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("Cancel")
