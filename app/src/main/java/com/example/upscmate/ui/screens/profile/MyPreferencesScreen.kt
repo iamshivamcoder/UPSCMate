@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.screens.profile
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -10,12 +11,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.theme.LocalThemeState
+import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.theme.ThemeType
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyPreferencesScreen(navController: NavController) {
-    val themeState = LocalThemeState.current
+    var showThemeDialog by remember { mutableStateOf(false) }
     
     Scaffold(
         topBar = {
@@ -40,12 +42,15 @@ fun MyPreferencesScreen(navController: NavController) {
                     PreferenceItem(
                         icon = Icons.Default.DarkMode,
                         title = "Theme",
-                        subtitle = if (themeState.isDarkMode) "Dark Mode" else "Light Mode"
+                        subtitle = when (ThemeConfig.currentTheme) {
+                            ThemeType.LIGHT -> "Light Theme"
+                            ThemeType.DARK -> "Dark Theme"
+                            ThemeType.SYSTEM -> "System Default"
+                        }
                     ) {
-                        Switch(
-                            checked = themeState.isDarkMode,
-                            onCheckedChange = { themeState.toggleTheme() }
-                        )
+                        IconButton(onClick = { showThemeDialog = true }) {
+                            Icon(Icons.Default.DarkMode, contentDescription = "Change Theme")
+                        }
                     }
 
                     // Language Preference
@@ -58,6 +63,18 @@ fun MyPreferencesScreen(navController: NavController) {
                         TextButton(onClick = { /* Show language picker */ }) {
                             Text("Change")
                         }
+                    }
+
+                    // Eye Comfort Mode
+                    PreferenceItem(
+                        icon = Icons.Default.RemoveRedEye,
+                        title = "Eye Comfort",
+                        subtitle = if (ThemeConfig.isEyeComfortMode) "Enabled" else "Disabled"
+                    ) {
+                        Switch(
+                            checked = ThemeConfig.isEyeComfortMode,
+                            onCheckedChange = { ThemeConfig.isEyeComfortMode = it }
+                        )
                     }
                 }
             }
@@ -99,6 +116,46 @@ fun MyPreferencesScreen(navController: NavController) {
                 }
             }
         }
+    }
+    
+    if (showThemeDialog) {
+        AlertDialog(
+            onDismissRequest = { showThemeDialog = false },
+            title = { Text("Choose Theme") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeOption(
+                        title = "Light Theme",
+                        selected = ThemeConfig.currentTheme == ThemeType.LIGHT,
+                        onClick = {
+                            ThemeConfig.currentTheme = ThemeType.LIGHT
+                            showThemeDialog = false
+                        }
+                    )
+                    ThemeOption(
+                        title = "Dark Theme",
+                        selected = ThemeConfig.currentTheme == ThemeType.DARK,
+                        onClick = {
+                            ThemeConfig.currentTheme = ThemeType.DARK
+                            showThemeDialog = false
+                        }
+                    )
+                    ThemeOption(
+                        title = "System Default",
+                        selected = ThemeConfig.currentTheme == ThemeType.SYSTEM,
+                        onClick = {
+                            ThemeConfig.currentTheme = ThemeType.SYSTEM
+                            showThemeDialog = false
+                        }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showThemeDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
@@ -154,5 +211,26 @@ private fun PreferenceItem(
             )
         }
         action()
+    }
+}
+
+@Composable
+private fun ThemeOption(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick
+        )
+        Text(title)
     }
 }

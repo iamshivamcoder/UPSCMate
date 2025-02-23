@@ -12,9 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.upscmate.navigation.RevisionTrackerScreen
 import com.example.upscmate.screens.StatsScreen
-import com.example.upscmate.screens.study.SummarizerScreen
 import com.example.upscmate.ui.navigation.TopLevelNavigation
 import com.example.upscmate.ui.screens.Screen
 import com.example.upscmate.ui.screens.practice.CustomPracticeScreen
@@ -32,8 +30,9 @@ import com.example.upscmate.ui.screens.profile.NotificationsScreen
 import com.example.upscmate.ui.screens.profile.PrivacyScreen
 import com.example.upscmate.ui.screens.profile.ProfileScreen
 import com.example.upscmate.ui.screens.profile.SettingsScreen
-import com.example.upscmate.ui.screens.study.MainStudyScreen
-import com.example.upscmate.ui.screens.study.MindMappingScreen
+import com.example.upscmate.ui.screens.study.RevisionTrackerScreen
+import com.example.upscmate.ui.screens.study.StudyScreen
+import com.example.upscmate.ui.screens.study.SummarizerScreen
 import com.example.upscmate.ui.screens.study.TrackerScreen
 import com.example.upscmate.ui.screens.syllabus.MainsScreen
 import com.example.upscmate.ui.screens.syllabus.OptionalScreen
@@ -76,18 +75,13 @@ fun AppNavigation(navController: NavHostController, onNavigateUp: () -> Unit) {
     ) {
         // Main navigation screens
         composable(Screen.Study.route) {
-            MainStudyScreen(navController = navController)
+            StudyScreen(navController = navController)
         }
         composable(Screen.Practice.route) {
             PracticeScreen(navController = navController)
         }
         composable(Screen.Syllabus.route) {
-            SyllabusScreen(
-                navController = navController,
-                onNavigateToStudy = { nodeId -> 
-                    navController.navigate("study/$nodeId")
-                }
-            )
+            SyllabusScreen(navController = navController)
         }
         composable(Screen.Profile.route) {
             ProfileScreen(navController = navController)
@@ -107,9 +101,6 @@ fun AppNavigation(navController: NavHostController, onNavigateUp: () -> Unit) {
             )
         }
 
-        composable("mind_mapping") {
-            MindMappingScreen(navController = navController)
-        }
 
 
         composable(Screen.Summarizer.route) {

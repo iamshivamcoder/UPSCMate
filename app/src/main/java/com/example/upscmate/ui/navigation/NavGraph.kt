@@ -9,9 +9,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.upscmate.navigation.RevisionTrackerScreen
-import com.example.upscmate.screens.study.SummarizerScreen
 import com.example.upscmate.ui.screens.Screen
+import com.example.upscmate.ui.screens.study.RevisionTrackerScreen
+import com.example.upscmate.ui.screens.study.SummarizerScreen
 import com.example.upscmate.ui.screens.practice.ActiveRecallScreen
 import com.example.upscmate.ui.screens.practice.CustomPracticeScreen
 import com.example.upscmate.ui.screens.practice.DailyChallengeScreen
@@ -24,7 +24,7 @@ import com.example.upscmate.ui.screens.profile.MyPreferencesScreen
 import com.example.upscmate.ui.screens.profile.NotificationsScreen
 import com.example.upscmate.ui.screens.profile.PrivacyScreen
 import com.example.upscmate.ui.screens.profile.ProfileScreen
-import com.example.upscmate.ui.screens.study.MainStudyScreen
+import com.example.upscmate.ui.screens.study.StudyScreen
 import com.example.upscmate.ui.screens.study.NotesScreen
 import com.example.upscmate.ui.screens.study.TrackerScreen
 import com.example.upscmate.ui.screens.syllabus.MainsGSScreen
@@ -34,6 +34,8 @@ import com.example.upscmate.ui.screens.syllabus.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.SyllabusScreen
 import com.example.upscmate.ui.screens.syllabus.mains.MainsEssayScreen
 import com.example.upscmate.ui.screens.syllabus.OptionalPaperScreen
+import com.example.upscmate.ui.screens.study.flashcards.FlashcardsScreen
+import com.example.upscmate.ui.screens.study.mindmap.MindMapScreen
 
 @Composable
 fun NavGraph(
@@ -45,53 +47,29 @@ fun NavGraph(
         startDestination = Screen.Study.route,
         modifier = modifier
     ) {
-        // Study Section
+        // Main sections
         composable(Screen.Study.route) {
-            MainStudyScreen(navController)
+            StudyScreen(navController)
         }
-
-        
-        composable(Screen.Notes.route) {
-            NotesScreen(navController)
-        }
-        
-        composable(Screen.ActiveRecall.route) {
-            ActiveRecallScreen(navController)
-        }
-        
-        composable(Screen.RevisionTracker.route) {
-            RevisionTrackerScreen(navController)
-        }
-        
-        composable(Screen.Summarizer.route) {
-            SummarizerScreen(navController)
-        }
-
-        composable(Screen.ResourceBank.route) {
-            ResourceBankScreen(navController)
-        }
-
-
-        
-        // Practice Section
         composable(Screen.Practice.route) {
             PracticeScreen(navController)
         }
-
-        composable(Screen.SpacedRepetition.route) {
-            SpacedRepetitionScreen(navController)
+        composable(Screen.Syllabus.route) {
+            SyllabusScreen(navController)
         }
-        
-        composable(Screen.DailyChallenge.route) {
+        composable(Screen.Profile.route) {
+            ProfileScreen(navController)
+        }
+
+        // Practice section
+        composable("daily_challenge") {
             DailyChallengeScreen(navController)
         }
-        
-        composable(Screen.CustomPractice.route) {
+        composable("custom_practice") {
             CustomPracticeScreen(navController)
         }
-        
         composable(
-            route = Screen.MockTest.route + "/{difficulty}",
+            "mock_test/{difficulty}",
             arguments = listOf(navArgument("difficulty") { type = NavType.StringType })
         ) { backStackEntry ->
             MockTestScreen(
@@ -99,51 +77,61 @@ fun NavGraph(
                 difficulty = backStackEntry.arguments?.getString("difficulty") ?: "medium"
             )
         }
-        
-        // Profile Section
-        composable(Screen.Profile.route) {
-            ProfileScreen(navController)
+
+        // Study section
+        composable("tracker") {
+            TrackerScreen(navController)
+        }
+        composable("notes") {
+            NotesScreen(navController)
+        }
+        composable(Screen.MindMap.route) {
+            MindMapScreen(navController)
         }
         
-        composable(Screen.MyPreferences.route) {
-            MyPreferencesScreen(navController)
+        composable(Screen.ActiveRecall.route) {
+            ActiveRecallScreen(navController)
         }
-        
-        composable(Screen.EditProfile.route) {
+
+        composable(Screen.RevisionTracker.route) {
+            RevisionTrackerScreen(navController)
+
+        }
+        composable(Screen.ResourceBank.route) {
+            ResourceBankScreen(navController)
+        }
+        composable("spaced_repetition") {
+            SpacedRepetitionScreen(navController)
+        }
+        composable("summarizer") {
+            SummarizerScreen(navController)
+        }
+
+        // Profile section
+        composable("edit_profile") {
             EditProfileScreen(navController)
         }
-        
-        composable(Screen.Notifications.route) {
+        composable("preferences") {
+            MyPreferencesScreen(navController)
+        }
+        composable("notifications") {
             NotificationsScreen(navController)
         }
-
-        composable(Screen.Privacy.route) {
+        composable("privacy") {
             PrivacyScreen(navController)
         }
-
-        composable(Screen.About.route) {
+        composable("about") {
             AboutScreen(navController)
         }
 
-        // Syllabus Section
-        composable(Screen.Syllabus.route) {
-            SyllabusScreen(
-                navController = navController,
-                onNavigateToStudy = { nodeId -> 
-                    navController.navigate("study/$nodeId")
-                }
-            )
-        }
-
-        composable(Screen.Preliminary.route) {
+        // Syllabus section
+        composable("syllabus/preliminary") {
             PreliminaryScreen(navController)
         }
-
-        composable(Screen.Mains.route) {
+        composable("syllabus/mains") {
             MainsScreen(navController)
         }
-
-        composable(Screen.Optional.route) {
+        composable("syllabus/optional") {
             OptionalScreen(navController)
         }
 
@@ -189,10 +177,6 @@ fun NavGraph(
             OptionalScreen(navController)
         }
 
-        composable("tracker") {
-            TrackerScreen(navController)
-        }
-
         // Study tracking route
         composable("study/{nodeId}") { backStackEntry ->
             val nodeId = backStackEntry.arguments?.getString("nodeId")
@@ -200,6 +184,19 @@ fun NavGraph(
             TrackerScreen(navController)
         }
 
+        // Study Features
+        composable(Screen.ActiveRecall.route) {
+            ActiveRecallScreen(navController)
+        }
+        
+        composable(Screen.MindMap.route) {
+            MindMapScreen(navController)
+        }
+        
+        composable(Screen.Flashcards.route) {
+            FlashcardsScreen(navController)
+        }
+        
         // composable(Screen.SyllabusTracker.route) {
         //     SyllabusTrackerScreen(navController)
         // }

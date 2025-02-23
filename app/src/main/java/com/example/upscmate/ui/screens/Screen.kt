@@ -2,6 +2,7 @@ package com.example.upscmate.ui.screens
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Assignment
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Timer
@@ -84,6 +86,18 @@ sealed class Screen(
         route = "pyq",
         title = "Previous Year Papers",
         icon = Icons.Default.Assessment
+    )
+    
+    object MindMap : Screen(
+        route = "mind_map",
+        title = "Mind Map",
+        icon = Icons.Default.AccountTree
+    )
+    
+    object Flashcards : Screen(
+        route = "flashcards",
+        title = "Flashcards",
+        icon = Icons.Default.Style
     )
     
     // Practice Features
