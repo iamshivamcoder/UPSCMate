@@ -216,6 +216,54 @@ sealed class Screen(
         icon = Icons.AutoMirrored.Filled.MenuBook
     )
 
+    object History : Screen(
+        route = "syllabus/preliminary/history",
+        title = "History",
+        icon = Icons.Default.Book
+    )
+
+    object Geography : Screen(
+        route = "syllabus/preliminary/geography",
+        title = "Geography",
+        icon = Icons.Default.Book
+    )
+
+    object Economy : Screen(
+        route = "syllabus/preliminary/economy",
+        title = "Economy",
+        icon = Icons.Default.Book
+    )
+
+    object Polity : Screen(
+        route = "syllabus/preliminary/polity",
+        title = "Polity",
+        icon = Icons.Default.Book
+    )
+
+    object ScienceTech : Screen(
+        route = "syllabus/preliminary/science_tech",
+        title = "Science & Tech",
+        icon = Icons.Default.Book
+    )
+
+    object Environment : Screen(
+        route = "syllabus/preliminary/environment",
+        title = "Environment",
+        icon = Icons.Default.Book
+    )
+
+    object CurrentAffairs : Screen(
+        route = "syllabus/preliminary/current_affairs",
+        title = "Current Affairs",
+        icon = Icons.Default.Book
+    )
+
+    object CSAT : Screen(
+        route = "syllabus/preliminary/csat",
+        title = "CSAT",
+        icon = Icons.Default.Book
+    )
+
     object MainsGSI : Screen(
         route = "syllabus/mains/gs1",
         title = "General Studies I",
@@ -287,9 +335,17 @@ sealed class Screen(
     companion object {
         val bottomNavItems = listOf(Study, Practice, Syllabus, Profile)
         
-        // Grouping syllabus screens
-        val syllabusScreens = listOf(Preliminary, Mains, Optional)
-        val mainsScreens = listOf(MainsGSI, MainsGSII, MainsGSIII, MainsGSIV, MainsEssay)
-        val optionalScreens = listOf(OptionalPaperI, OptionalPaperII)
+        val preliminarySubjects = listOf(
+            History, Geography, Economy, Polity, 
+            ScienceTech, Environment, CurrentAffairs, CSAT
+        )
+        
+        val mainsPapers = listOf(
+            MainsGSI, MainsGSII, MainsGSIII, MainsGSIV, MainsEssay
+        )
+        
+        val optionalPapers = listOf(
+            OptionalPaperI, OptionalPaperII
+        )
     }
 }

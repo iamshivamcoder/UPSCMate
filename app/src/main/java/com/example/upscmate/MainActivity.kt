@@ -1,24 +1,23 @@
 package com.example.upscmate
 
-import ResourceBankScreen
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import com.example.upscmate.screens.StatsScreen
-import com.example.upscmate.ui.navigation.TopLevelNavigation
-import com.example.upscmate.ui.screens.Screen
-import com.example.upscmate.ui.screens.practice.CustomPracticeScreen
-import com.example.upscmate.ui.screens.practice.DailyChallengeScreen
-import com.example.upscmate.ui.screens.practice.MockTestScreen
+import com.example.upscmate.ui.MainScreen
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.screens.practice.PracticeScreen
+import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
+import com.example.upscmate.ui.screens.practice.daily.DailyChallengeScreen
+import com.example.upscmate.ui.screens.practice.mock.MockTestScreen
 import com.example.upscmate.ui.screens.profile.AboutDeveloperScreen
 import com.example.upscmate.ui.screens.profile.AboutScreen
 import com.example.upscmate.ui.screens.profile.AnalyticsScreen
@@ -30,20 +29,21 @@ import com.example.upscmate.ui.screens.profile.NotificationsScreen
 import com.example.upscmate.ui.screens.profile.PrivacyScreen
 import com.example.upscmate.ui.screens.profile.ProfileScreen
 import com.example.upscmate.ui.screens.profile.SettingsScreen
-import com.example.upscmate.ui.screens.study.RevisionTrackerScreen
+import com.example.upscmate.ui.screens.profile.StatsScreen
 import com.example.upscmate.ui.screens.study.StudyScreen
 import com.example.upscmate.ui.screens.study.SummarizerScreen
-import com.example.upscmate.ui.screens.study.TrackerScreen
-import com.example.upscmate.ui.screens.syllabus.MainsScreen
-import com.example.upscmate.ui.screens.syllabus.OptionalScreen
-import com.example.upscmate.ui.screens.syllabus.PreliminaryScreen
+import com.example.upscmate.ui.screens.study.resources.ResourceBankScreen
+import com.example.upscmate.ui.screens.study.revision.RevisionTrackerScreen
 import com.example.upscmate.ui.screens.syllabus.SyllabusScreen
+import com.example.upscmate.ui.screens.syllabus.mains.MainsScreen
+import com.example.upscmate.ui.screens.syllabus.optional.OptionalScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.CurrentAffairsScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.EconomyScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.EnvironmentScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.GeographyScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.HistoryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PolityScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.ScienceTechScreen
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -54,12 +54,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             UPSCMateTheme {
-                val navController = rememberNavController()
-                TopLevelNavigation(navController = navController) {
-                    AppNavigation(
-                        navController = navController,
-                        onNavigateUp = { navController.navigateUp() }
-                    )
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    MainScreen()
                 }
             }
         }
@@ -186,9 +185,6 @@ fun AppNavigation(navController: NavHostController, onNavigateUp: () -> Unit) {
         }
         composable(Screen.Contact.route) {
             ContactScreen(navController = navController)
-        }
-        composable("tracker") {
-            TrackerScreen(navController = navController)
         }
     }
 

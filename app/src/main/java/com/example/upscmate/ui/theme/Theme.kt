@@ -3,12 +3,7 @@ package com.example.upscmate.ui.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -25,130 +20,173 @@ enum class ThemeType {
 }
 
 object ThemeConfig {
-    // Modern Color Palette - Light & Vibrant
-    private val modern_indigo = Color(0xFF3F51B5)      // More vivid primary
-    private val modern_coral = Color(0xFFFF5252)       // Brighter energy/alerts
-    private val modern_mint = Color(0xFF4CAF50)        // Clearer success color
-    private val modern_lavender = Color(0xFF7C4DFF)    // More visible purple
-    private val modern_sky = Color(0xFF03A9F4)         // Brighter blue
-    private val modern_sunshine = Color(0xFFFFB300)    // More visible warning
-    private val modern_rose = Color(0xFFE91E63)        // Clearer accent
-    private val modern_aqua = Color(0xFF00BCD4)        // Brighter cyan
-    private val modern_forest = Color(0xFF388E3C)      // More visible green
-    private val modern_berry = Color(0xFF9C27B0)       // Brighter purple
+    // Modern Color Palette - Light Mode Base Colors
+    private val modern_indigo = Color(0xFF3F51B5)
+    private val modern_coral = Color(0xFFFF5252)
+    private val modern_mint = Color(0xFF4CAF50)
+    private val modern_lavender = Color(0xFF7C4DFF)
+    private val modern_sky = Color(0xFF03A9F4)
+    private val modern_sunshine = Color(0xFFFFB300)
+    private val modern_rose = Color(0xFFE91E63)
+    private val modern_aqua = Color(0xFF00BCD4)
+    private val modern_forest = Color(0xFF388E3C)
+    private val modern_berry = Color(0xFF9C27B0)
     
-    // Deep & Muted Palette - For Contrast
-    private val deep_navy = Color(0xFF1A237E)         // Darker focus
-    private val deep_plum = Color(0xFF6A1B9A)         // Darker purple
-    private val deep_forest = Color(0xFF1B5E20)       // Darker green
-    private val deep_ocean = Color(0xFF0277BD)        // Darker blue
-    private val deep_wine = Color(0xFFC62828)         // Darker red
+    // Dark Mode Enhanced Colors - Better Contrast & Visibility
+    private val dark_indigo = Color(0xFF7986CB)      // Lighter & more visible
+    private val dark_coral = Color(0xFFFF8A80)       // Softer but visible
+    private val dark_mint = Color(0xFF81C784)        // Brighter green
+    private val dark_lavender = Color(0xFFB39DDB)    // Lighter purple
+    private val dark_sky = Color(0xFF4FC3F7)         // Brighter blue
+    private val dark_sunshine = Color(0xFFFFD54F)    // Brighter yellow
+    private val dark_rose = Color(0xFFF48FB1)        // Lighter pink
+    private val dark_aqua = Color(0xFF4DD0E1)        // Brighter cyan
+    private val dark_forest = Color(0xFF66BB6A)      // Lighter green
+    private val dark_berry = Color(0xFFBA68C8)       // Lighter purple
     
-    // Neutral & Accent Colors - Better Contrast
-    private val neutral_slate = Color(0xFF37474F)      // Text & icons
-    private val neutral_cloud = Color(0xFFF5F5F5)      // Light background
-    private val neutral_smoke = Color(0xFFECEFF1)      // Light elements
-    private val neutral_charcoal = Color(0xFF263238)   // Dark elements
-    private val neutral_mist = Color(0xFFCFD8DC)       // Borders
-
-    // Light Theme Colors - Better Contrast
-    private val md_theme_light_primary = modern_indigo
-    private val md_theme_light_onPrimary = Color.White
-    private val md_theme_light_primaryContainer = Color(0xFFE8EAF6)
-    private val md_theme_light_onPrimaryContainer = deep_navy
-    private val md_theme_light_secondary = modern_lavender
-    private val md_theme_light_onSecondary = Color.White
-    private val md_theme_light_secondaryContainer = Color(0xFFEDE7F6)
-    private val md_theme_light_onSecondaryContainer = deep_plum
-    private val md_theme_light_tertiary = modern_coral
-    private val md_theme_light_onTertiary = Color.White
-    private val md_theme_light_tertiaryContainer = Color(0xFFFFEBEE)
-    private val md_theme_light_onTertiaryContainer = deep_wine
-    private val md_theme_light_error = modern_coral
-    private val md_theme_light_onError = Color.White
-    private val md_theme_light_errorContainer = Color(0xFFFFEBEE)
-    private val md_theme_light_onErrorContainer = deep_wine
-    private val md_theme_light_background = neutral_cloud
-    private val md_theme_light_onBackground = neutral_charcoal
-    private val md_theme_light_surface = Color.White
-    private val md_theme_light_onSurface = neutral_charcoal
-
-    // Dark Theme Colors - Better Contrast
-    private val md_theme_dark_primary = modern_indigo.copy(alpha = 0.9f)
-    private val md_theme_dark_onPrimary = Color.White
-    private val md_theme_dark_primaryContainer = deep_navy
-    private val md_theme_dark_onPrimaryContainer = Color(0xFFE8EAF6)
-    private val md_theme_dark_secondary = modern_lavender.copy(alpha = 0.9f)
-    private val md_theme_dark_onSecondary = Color.White
-    private val md_theme_dark_secondaryContainer = deep_plum
-    private val md_theme_dark_onSecondaryContainer = Color(0xFFEDE7F6)
-    private val md_theme_dark_tertiary = modern_coral.copy(alpha = 0.9f)
-    private val md_theme_dark_onTertiary = Color.White
-    private val md_theme_dark_tertiaryContainer = deep_wine
-    private val md_theme_dark_onTertiaryContainer = Color(0xFFFFEBEE)
-    private val md_theme_dark_error = modern_coral.copy(alpha = 0.9f)
-    private val md_theme_dark_onError = Color.White
-    private val md_theme_dark_errorContainer = deep_wine
-    private val md_theme_dark_onErrorContainer = Color(0xFFFFEBEE)
-    private val md_theme_dark_background = neutral_charcoal
-    private val md_theme_dark_onBackground = neutral_cloud
-    private val md_theme_dark_surface = neutral_slate
-    private val md_theme_dark_onSurface = neutral_cloud
-
-    // App Colors for different sections and states
+    // Deep Colors - For Dark Mode Backgrounds
+    private val deep_navy = Color(0xFF1A237E)
+    private val deep_plum = Color(0xFF6A1B9A)
+    private val deep_forest = Color(0xFF1B5E20)
+    private val deep_ocean = Color(0xFF0277BD)
+    private val deep_wine = Color(0xFFC62828)
+    
+    // Neutral Colors with Better Dark Mode Support
+    private val neutral_slate = Color(0xFF37474F)
+    private val neutral_cloud = Color(0xFFF5F5F5)
+    private val neutral_smoke = Color(0xFFECEFF1)
+    private val neutral_charcoal = Color(0xFF263238)
+    private val neutral_mist = Color(0xFFCFD8DC)
+    
+    // Dark Mode Surface Colors with Elevation Support
+    private val dark_surface_0 = neutral_charcoal
+    private val dark_surface_1 = Color(0xFF2F3B42)  // Slightly lighter
+    private val dark_surface_2 = Color(0xFF37444B)  // More visible elevation
+    private val dark_surface_3 = Color(0xFF3F4D54)  // Highest elevation
+    
     object AppColors {
-        // Main psychological colors - More Visible
-        val focus = modern_indigo      // Deep focus states
-        val success = modern_mint      // Clear completion/achievement
-        val energy = modern_coral      // Bright active states
-        val calm = modern_sky          // Clear relaxed states
-        val creativity = modern_lavender // Bright creative tasks
+        // Dynamic colors that adapt to theme
+        val focus get() = if (isDarkMode) dark_indigo else modern_indigo
+        val success get() = if (isDarkMode) dark_mint else modern_mint
+        val energy get() = if (isDarkMode) dark_coral else modern_coral
+        val calm get() = if (isDarkMode) dark_sky else modern_sky
+        val creativity get() = if (isDarkMode) dark_lavender else modern_lavender
         
-        // Section-specific colors - Better Contrast
-        val study = modern_indigo      // Primary study color
-        val practice = modern_lavender  // Clear practice color
-        val revision = modern_mint      // Visible revision color
-        val planning = modern_sky       // Clear planning color
-        val analysis = modern_berry     // Bright analytics
+        // Section colors with dark mode support
+        val study get() = if (isDarkMode) dark_indigo else modern_indigo
+        val practice get() = if (isDarkMode) dark_lavender else modern_lavender
+        val revision get() = if (isDarkMode) dark_mint else modern_mint
+        val planning get() = if (isDarkMode) dark_sky else modern_sky
+        val analysis get() = if (isDarkMode) dark_berry else modern_berry
         
-        // Emotional & State colors - Enhanced Visibility
-        val important = modern_coral    // Clear critical items
-        val warning = modern_sunshine   // Bright warnings
-        val special = modern_rose       // Clear special features
-        val premium = modern_berry      // Bright premium
-        val highlight = modern_aqua     // Clear highlights
+        // Status colors adapted for dark mode
+        val important get() = if (isDarkMode) dark_coral else modern_coral
+        val warning get() = if (isDarkMode) dark_sunshine else modern_sunshine
+        val special get() = if (isDarkMode) dark_rose else modern_rose
+        val premium get() = if (isDarkMode) dark_berry else modern_berry
+        val highlight get() = if (isDarkMode) dark_aqua else modern_aqua
         
-        // Task Type colors - Better Distinction
-        val reading = modern_sky       // Clear reading
-        val writing = modern_lavender  // Distinct writing
-        val memory = modern_mint       // Clear memory
-        val problemSolving = modern_indigo // Clear problem-solving
-        val research = modern_berry    // Distinct research
+        // Task colors with better dark mode visibility
+        val reading get() = if (isDarkMode) dark_sky else modern_sky
+        val writing get() = if (isDarkMode) dark_lavender else modern_lavender
+        val memory get() = if (isDarkMode) dark_mint else modern_mint
+        val problemSolving get() = if (isDarkMode) dark_indigo else modern_indigo
+        val research get() = if (isDarkMode) dark_berry else modern_berry
         
-        // Progress & Achievement colors - Clear Hierarchy
-        val beginner = modern_mint     // Clear beginner
-        val intermediate = modern_sky   // Distinct intermediate
-        val advanced = modern_indigo    // Clear advanced
-        val expert = modern_berry      // Distinct expert
-        val master = modern_lavender   // Clear master
+        // Progress colors adapted for dark mode
+        val beginner get() = if (isDarkMode) dark_mint else modern_mint
+        val intermediate get() = if (isDarkMode) dark_sky else modern_sky
+        val advanced get() = if (isDarkMode) dark_indigo else modern_indigo
+        val expert get() = if (isDarkMode) dark_berry else modern_berry
+        val master get() = if (isDarkMode) dark_lavender else modern_lavender
         
-        // Functional colors - Better Visibility
-        val active = modern_coral      // Clear active state
-        val inactive = neutral_slate.copy(alpha = 0.6f) // More visible inactive
-        val disabled = neutral_slate.copy(alpha = 0.4f) // More visible disabled
-        val border = neutral_mist      // Clear borders
-        val overlay = neutral_slate.copy(alpha = 0.6f) // More visible overlay
+        // State colors with dark mode consideration
+        val active get() = if (isDarkMode) dark_coral else modern_coral
+        val inactive get() = if (isDarkMode) Color.White.copy(alpha = 0.4f) else neutral_slate.copy(alpha = 0.6f)
+        val disabled get() = if (isDarkMode) Color.White.copy(alpha = 0.2f) else neutral_slate.copy(alpha = 0.4f)
+        val border get() = if (isDarkMode) Color.White.copy(alpha = 0.12f) else neutral_mist
+        val overlay get() = if (isDarkMode) Color.Black.copy(alpha = 0.5f) else neutral_slate.copy(alpha = 0.4f)
         
-        // Surface colors based on elevation - Better Depth
+        // Surface colors with proper elevation in dark mode
         fun getSurfaceColor(elevation: Int): Color {
-            return when (elevation) {
-                0 -> if (isDarkMode) md_theme_dark_surface else md_theme_light_surface
-                1 -> if (isDarkMode) neutral_slate.copy(alpha = 0.9f) else neutral_cloud 
-                2 -> if (isDarkMode) neutral_charcoal else neutral_smoke 
-                else -> if (isDarkMode) neutral_charcoal.copy(alpha = 0.9f) else neutral_mist
+            return if (isDarkMode) {
+                when (elevation) {
+                    0 -> dark_surface_0
+                    1 -> dark_surface_1
+                    2 -> dark_surface_2
+                    else -> dark_surface_3
+                }
+            } else {
+                when (elevation) {
+                    0 -> neutral_cloud
+                    1 -> neutral_smoke
+                    2 -> Color.White
+                    else -> neutral_mist
+                }
+            }
+        }
+
+        // Helper function for text contrast
+        fun getTextColor(isHighEmphasis: Boolean = true): Color {
+            return if (isDarkMode) {
+                Color.White.copy(alpha = if (isHighEmphasis) 1f else 0.7f)
+            } else {
+                neutral_charcoal.copy(alpha = if (isHighEmphasis) 1f else 0.7f)
             }
         }
     }
+
+    private val LightColors = lightColorScheme(
+        primary = modern_indigo,
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFE8EAF6),
+        onPrimaryContainer = deep_navy,
+        secondary = modern_lavender,
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFEDE7F6),
+        onSecondaryContainer = deep_plum,
+        tertiary = modern_coral,
+        onTertiary = Color.White,
+        tertiaryContainer = Color(0xFFFFEBEE),
+        onTertiaryContainer = deep_wine,
+        error = modern_coral,
+        onError = Color.White,
+        errorContainer = Color(0xFFFFEBEE),
+        onErrorContainer = deep_wine,
+        background = neutral_cloud,
+        onBackground = neutral_charcoal,
+        surface = Color.White,
+        onSurface = neutral_charcoal,
+        surfaceVariant = neutral_smoke,
+        onSurfaceVariant = neutral_slate,
+        outline = neutral_mist
+    )
+
+    private val DarkColors = darkColorScheme(
+        primary = dark_indigo,
+        onPrimary = Color.Black,
+        primaryContainer = deep_navy,
+        onPrimaryContainer = dark_indigo,
+        secondary = dark_lavender,
+        onSecondary = Color.Black,
+        secondaryContainer = deep_plum,
+        onSecondaryContainer = dark_lavender,
+        tertiary = dark_coral,
+        onTertiary = Color.Black,
+        tertiaryContainer = deep_wine,
+        onTertiaryContainer = dark_coral,
+        error = dark_coral,
+        onError = Color.Black,
+        errorContainer = deep_wine,
+        onErrorContainer = dark_coral,
+        background = dark_surface_0,
+        onBackground = Color.White,
+        surface = dark_surface_1,
+        onSurface = Color.White,
+        surfaceVariant = dark_surface_2,
+        onSurfaceVariant = Color.White.copy(alpha = 0.7f),
+        outline = Color.White.copy(alpha = 0.12f)
+    )
 
     var currentTheme by mutableStateOf(ThemeType.SYSTEM)
     var isEyeComfortMode by mutableStateOf(false)
@@ -162,52 +200,6 @@ object ThemeConfig {
             ThemeType.SYSTEM -> ThemeType.LIGHT
         }
     }
-    
-    private val LightColorScheme = lightColorScheme(
-        primary = md_theme_light_primary,
-        onPrimary = md_theme_light_onPrimary,
-        primaryContainer = md_theme_light_primaryContainer,
-        onPrimaryContainer = md_theme_light_onPrimaryContainer,
-        secondary = md_theme_light_secondary,
-        onSecondary = md_theme_light_onSecondary,
-        secondaryContainer = md_theme_light_secondaryContainer,
-        onSecondaryContainer = md_theme_light_onSecondaryContainer,
-        tertiary = md_theme_light_tertiary,
-        onTertiary = md_theme_light_onTertiary,
-        tertiaryContainer = md_theme_light_tertiaryContainer,
-        onTertiaryContainer = md_theme_light_onTertiaryContainer,
-        error = md_theme_light_error,
-        onError = md_theme_light_onError,
-        errorContainer = md_theme_light_errorContainer,
-        onErrorContainer = md_theme_light_onErrorContainer,
-        background = md_theme_light_background,
-        onBackground = md_theme_light_onBackground,
-        surface = md_theme_light_surface,
-        onSurface = md_theme_light_onSurface
-    )
-
-    private val DarkColorScheme = darkColorScheme(
-        primary = md_theme_dark_primary,
-        onPrimary = md_theme_dark_onPrimary,
-        primaryContainer = md_theme_dark_primaryContainer,
-        onPrimaryContainer = md_theme_dark_onPrimaryContainer,
-        secondary = md_theme_dark_secondary,
-        onSecondary = md_theme_dark_onSecondary,
-        secondaryContainer = md_theme_dark_secondaryContainer,
-        onSecondaryContainer = md_theme_dark_onSecondaryContainer,
-        tertiary = md_theme_dark_tertiary,
-        onTertiary = md_theme_dark_onTertiary,
-        tertiaryContainer = md_theme_dark_tertiaryContainer,
-        onTertiaryContainer = md_theme_dark_onTertiaryContainer,
-        error = md_theme_dark_error,
-        onError = md_theme_dark_onError,
-        errorContainer = md_theme_dark_errorContainer,
-        onErrorContainer = md_theme_dark_onErrorContainer,
-        background = md_theme_dark_background,
-        onBackground = md_theme_dark_onBackground,
-        surface = md_theme_dark_surface,
-        onSurface = md_theme_dark_onSurface
-    )
 
     val AppTypography = Typography(
         bodyLarge = TextStyle(
@@ -234,7 +226,7 @@ object ThemeConfig {
     )
 
     @Composable
-    fun getColorScheme(): androidx.compose.material3.ColorScheme {
+    fun getColorScheme(): ColorScheme {
         val darkTheme = when (currentTheme) {
             ThemeType.DARK -> true
             ThemeType.LIGHT -> false
@@ -248,8 +240,8 @@ object ThemeConfig {
                 if (darkTheme) dynamicDarkColorScheme(context)
                 else dynamicLightColorScheme(context)
             }
-            darkTheme -> DarkColorScheme
-            else -> LightColorScheme
+            darkTheme -> DarkColors
+            else -> LightColors
         }
     }
 }

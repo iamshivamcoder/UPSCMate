@@ -1,14 +1,22 @@
 package com.example.upscmate.ui.screens.practice
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -22,6 +30,18 @@ data class PracticeSettings(
     val timePerQuestion: Int,
     val showExplanations: Boolean,
     val enableSoundEffects: Boolean
+)
+
+data class PracticeStats(
+    val dailyStreak: Int = 3,
+    val questionsAnswered: Int = 125,
+    val accuracy: Float = 0.75f,
+    val subjectPerformance: Map<String, Float> = mapOf(
+        "History" to 0.8f,
+        "Geography" to 0.65f,
+        "Economy" to 0.7f,
+        "Polity" to 0.85f
+    )
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,6 +62,9 @@ fun PracticeScreen(navController: NavController) {
             )
         )
     }
+
+    // Mock stats - In real app, this would come from ViewModel
+    val practiceStats = remember { PracticeStats() }
 
     // Using our psychological colors
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)
@@ -85,6 +108,11 @@ fun PracticeScreen(navController: NavController) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // Performance Overview
+                item {
+                    PerformanceOverviewCard(stats = practiceStats)
+                }
+
                 // Quick Actions Header
                 item {
                     SectionHeader(
@@ -93,47 +121,57 @@ fun PracticeScreen(navController: NavController) {
                     )
                 }
 
-                // Daily Challenge
+                // Daily Challenge with Stats
                 item {
-                    SectionCard(
+                    EnhancedActionCard(
                         title = "Daily Challenge",
                         description = "Build your daily learning streak",
+                        stats = "${practiceStats.dailyStreak} day streak",
                         icon = Icons.Default.EmojiEvents,
                         onClick = { navController.navigate(Screen.DailyChallenge.route) },
-                        color = ThemeConfig.AppColors.memory
+                        color = ThemeConfig.AppColors.memory,
+                        progress = practiceStats.accuracy
                     )
                 }
 
                 // Focused Practice
                 item {
-                    SectionCard(
+                    EnhancedActionCard(
                         title = "Focused Practice",
                         description = "Targeted learning on specific topics",
+                        stats = "${practiceStats.questionsAnswered} questions completed",
                         icon = Icons.Default.Edit,
                         onClick = { navController.navigate(Screen.CustomPractice.route) },
-                        color = ThemeConfig.AppColors.practice
+                        color = ThemeConfig.AppColors.practice,
+                        progress = practiceStats.accuracy
                     )
                 }
 
                 // Mock Test
                 item {
-                    SectionCard(
+                    EnhancedActionCard(
                         title = "Mock Test",
                         description = "Full-length exam simulation",
+                        stats = "75% completion rate",
                         icon = Icons.Default.Assignment,
                         onClick = { showDifficultyDialog = true },
-                        color = ThemeConfig.AppColors.analysis
+                        color = ThemeConfig.AppColors.analysis,
+                        progress = 0.75f
                     )
                 }
 
-                // Progress Tracker
+                // Subject Performance Header
                 item {
-                    SectionCard(
-                        title = "Progress Tracker",
-                        description = "Visualize your improvement",
-                        icon = Icons.Default.Analytics,
-                        onClick = { navController.navigate(Screen.PerformanceReview.route) },
-                        color = ThemeConfig.AppColors.analysis
+                    SectionHeader(
+                        title = "Subject Performance",
+                        color = ThemeConfig.AppColors.practice
+                    )
+                }
+
+                // Subject Performance Grid
+                item {
+                    SubjectPerformanceGrid(
+                        performances = practiceStats.subjectPerformance
                     )
                 }
 
@@ -146,7 +184,7 @@ fun PracticeScreen(navController: NavController) {
                     )
                 }
 
-                // Learning Methods Section
+                // Enhanced Learning Methods Section
                 item {
                     ThemedCard(
                         modifier = Modifier.fillMaxWidth()
@@ -155,25 +193,28 @@ fun PracticeScreen(navController: NavController) {
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            LearningMethodItem(
+                            EnhancedLearningMethodItem(
                                 title = "Active Recall",
                                 description = "Strengthen your memory",
+                                stats = "85% retention rate",
                                 icon = Icons.Default.Psychology,
                                 color = ThemeConfig.AppColors.memory,
                                 onClick = { navController.navigate(Screen.ActiveRecall.route) }
                             )
                             
-                            LearningMethodItem(
+                            EnhancedLearningMethodItem(
                                 title = "Spaced Repetition",
                                 description = "Optimize your learning",
+                                stats = "4 day streak",
                                 icon = Icons.Default.Timer,
                                 color = ThemeConfig.AppColors.focus,
                                 onClick = { navController.navigate(Screen.SpacedRepetition.route) }
                             )
                             
-                            LearningMethodItem(
+                            EnhancedLearningMethodItem(
                                 title = "Previous Year Papers",
                                 description = "Learn from past questions",
+                                stats = "50 papers solved",
                                 icon = Icons.Default.Assignment,
                                 color = ThemeConfig.AppColors.analysis,
                                 onClick = { navController.navigate(Screen.PYQ.route) }
@@ -203,11 +244,227 @@ fun PracticeScreen(navController: NavController) {
 }
 
 @Composable
-private fun LearningMethodItem(
+private fun PerformanceOverviewCard(stats: PracticeStats) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = ThemeConfig.AppColors.practice.copy(alpha = 0.1f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = "Performance Overview",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                color = ThemeConfig.AppColors.practice
+            )
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                StatItem(
+                    value = stats.dailyStreak.toString(),
+                    label = "Day Streak",
+                    icon = Icons.Default.EmojiEvents
+                )
+                StatItem(
+                    value = stats.questionsAnswered.toString(),
+                    label = "Questions",
+                    icon = Icons.Default.Quiz
+                )
+                StatItem(
+                    value = "${(stats.accuracy * 100).toInt()}%",
+                    label = "Accuracy",
+                    icon = Icons.Default.Analytics
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatItem(
+    value: String,
+    label: String,
+    icon: ImageVector
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = ThemeConfig.AppColors.practice,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold
+            ),
+            color = ThemeConfig.AppColors.practice
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = ThemeConfig.AppColors.practice.copy(alpha = 0.7f)
+        )
+    }
+}
+
+@Composable
+private fun EnhancedActionCard(
     title: String,
     description: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: androidx.compose.ui.graphics.Color,
+    stats: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    color: Color,
+    progress: Float
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = color.copy(alpha = 0.1f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = color
+                    )
+                }
+                Text(
+                    text = stats,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color.copy(alpha = 0.7f)
+                )
+            }
+            
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = color.copy(alpha = 0.7f)
+            )
+            
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = color,
+                trackColor = color.copy(alpha = 0.1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SubjectPerformanceGrid(
+    performances: Map<String, Float>
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.height(180.dp)
+    ) {
+        items(performances.entries.toList()) { (subject, performance) ->
+            SubjectPerformanceCard(
+                subject = subject,
+                performance = performance
+            )
+        }
+    }
+}
+
+@Composable
+private fun SubjectPerformanceCard(
+    subject: String,
+    performance: Float
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = ThemeConfig.AppColors.practice.copy(alpha = 0.1f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = subject,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium
+                ),
+                color = ThemeConfig.AppColors.practice
+            )
+            
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .background(
+                        ThemeConfig.AppColors.practice.copy(alpha = 0.1f),
+                        RoundedCornerShape(2.dp)
+                    )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(performance)
+                        .fillMaxHeight()
+                        .background(
+                            ThemeConfig.AppColors.practice,
+                            RoundedCornerShape(2.dp)
+                        )
+                )
+            }
+            
+            Text(
+                text = "${(performance * 100).toInt()}%",
+                style = MaterialTheme.typography.bodySmall,
+                color = ThemeConfig.AppColors.practice
+            )
+        }
+    }
+}
+
+@Composable
+private fun EnhancedLearningMethodItem(
+    title: String,
+    description: String,
+    stats: String,
+    icon: ImageVector,
+    color: Color,
     onClick: () -> Unit
 ) {
     ThemedCard(
@@ -228,7 +485,9 @@ private fun LearningMethodItem(
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
-            Column {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
@@ -239,8 +498,13 @@ private fun LearningMethodItem(
                     style = MaterialTheme.typography.bodyMedium,
                     color = color.copy(alpha = 0.7f)
                 )
+                Text(
+                    text = stats,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
-            Spacer(modifier = Modifier.weight(1f))
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
