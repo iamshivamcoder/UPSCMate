@@ -81,6 +81,31 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.8.2")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
 
+
+
+
+
+    dependencies {
+        // JUnit for unit testing
+        testImplementation("junit:junit:4.13.2")
+
+        // AndroidX Test (JUnit Runner)
+        androidTestImplementation("androidx.test.ext:junit:1.1.5")
+
+        // Espresso for UI Testing
+        androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
+    }
+
+
+
+
+
+
+
+
+
+
+
     // Compose dependencies
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")

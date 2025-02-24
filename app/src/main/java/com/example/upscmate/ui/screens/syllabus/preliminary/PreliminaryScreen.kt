@@ -3,12 +3,15 @@ package com.example.upscmate.ui.screens.syllabus.preliminary
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.theme.ThemeConfig
@@ -108,12 +111,40 @@ private fun PrelimSubjectCard(
     subtitle: String,
     onClick: () -> Unit
 ) {
-    SyllabusCard(
-        title = title,
-        subtitle = subtitle,
+    val subjectColor = when (title) {
+        "History" -> ThemeConfig.AppColors.history
+        "Geography" -> ThemeConfig.AppColors.geography
+        "Current Events" -> ThemeConfig.AppColors.current_affairs
+        else -> ThemeConfig.AppColors.study
+    }
+    
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
         onClick = onClick,
-        progress = null
-    )
+        colors = CardDefaults.cardColors(
+            containerColor = subjectColor.copy(alpha = 0.1f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                color = subjectColor
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = subjectColor.copy(alpha = 0.7f)
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,11 +154,22 @@ private fun SubjectCard(
     progress: Float,
     onClick: () -> Unit
 ) {
+    val subjectColor = when (title) {
+        "Economy" -> ThemeConfig.AppColors.economy
+        "Polity" -> ThemeConfig.AppColors.polity
+        "Science & Tech" -> ThemeConfig.AppColors.science
+        "Environment" -> ThemeConfig.AppColors.environment
+        else -> ThemeConfig.AppColors.study
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        onClick = onClick
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = subjectColor.copy(alpha = 0.1f)
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -138,17 +180,26 @@ private fun SubjectCard(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = subjectColor
                 )
                 Text(
                     text = "${(progress * 100).toInt()}%",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = subjectColor
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { progress },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = subjectColor,
+                trackColor = subjectColor.copy(alpha = 0.1f)
             )
         }
     }

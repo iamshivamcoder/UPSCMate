@@ -32,6 +32,18 @@ object ThemeConfig {
     private val modern_forest = Color(0xFF388E3C)
     private val modern_berry = Color(0xFF9C27B0)
     
+    // Additional Modern Colors
+    private val modern_teal = Color(0xFF009688)
+    private val modern_amber = Color(0xFFFFA000)
+    private val modern_cyan = Color(0xFF00ACC1)
+    private val modern_lime = Color(0xFFCDDC39)
+    private val modern_orange = Color(0xFFFF9800)
+    private val modern_brown = Color(0xFF795548)
+    private val modern_blue_grey = Color(0xFF607D8B)
+    private val modern_deep_purple = Color(0xFF673AB7)
+    private val modern_light_blue = Color(0xFF03A9F4)
+    private val modern_light_green = Color(0xFF8BC34A)
+    
     // Dark Mode Enhanced Colors - Better Contrast & Visibility
     private val dark_indigo = Color(0xFF7986CB)      // Lighter & more visible
     private val dark_coral = Color(0xFFFF8A80)       // Softer but visible
@@ -44,6 +56,18 @@ object ThemeConfig {
     private val dark_forest = Color(0xFF66BB6A)      // Lighter green
     private val dark_berry = Color(0xFFBA68C8)       // Lighter purple
     
+    // Additional Dark Mode Colors
+    private val dark_teal = Color(0xFF80CBC4)
+    private val dark_amber = Color(0xFFFFD180)
+    private val dark_cyan = Color(0xFF84FFFF)
+    private val dark_lime = Color(0xFFE6EE9C)
+    private val dark_orange = Color(0xFFFFB74D)
+    private val dark_brown = Color(0xFFA1887F)
+    private val dark_blue_grey = Color(0xFF90A4AE)
+    private val dark_deep_purple = Color(0xFF9575CD)
+    private val dark_light_blue = Color(0xFF81D4FA)
+    private val dark_light_green = Color(0xFFAED581)
+
     // Deep Colors - For Dark Mode Backgrounds
     private val deep_navy = Color(0xFF1A237E)
     private val deep_plum = Color(0xFF6A1B9A)
@@ -134,6 +158,50 @@ object ThemeConfig {
                 neutral_charcoal.copy(alpha = if (isHighEmphasis) 1f else 0.7f)
             }
         }
+        
+        // Subject Matter Colors
+        val history get() = if (isDarkMode) dark_amber else modern_amber
+        val geography get() = if (isDarkMode) dark_teal else modern_teal
+        val polity get() = if (isDarkMode) dark_deep_purple else modern_deep_purple
+        val economy get() = if (isDarkMode) dark_lime else modern_lime
+        val science get() = if (isDarkMode) dark_cyan else modern_cyan
+        val environment get() = if (isDarkMode) dark_light_green else modern_light_green
+        val culture get() = if (isDarkMode) dark_orange else modern_orange
+        val current_affairs get() = if (isDarkMode) dark_blue_grey else modern_blue_grey
+        
+        // Learning Activity Colors
+        val flashcards get() = if (isDarkMode) dark_light_blue else modern_light_blue
+        val quiz get() = if (isDarkMode) dark_rose else modern_rose
+        val notes get() = if (isDarkMode) dark_mint else modern_mint
+        val discussion get() = if (isDarkMode) dark_brown else modern_brown
+        val video_learning get() = if (isDarkMode) dark_deep_purple else modern_deep_purple
+        val mock_test get() = if (isDarkMode) dark_indigo else modern_indigo
+        
+        // Performance Indicator Colors
+        val excellent get() = if (isDarkMode) dark_mint else modern_mint
+        val good get() = if (isDarkMode) dark_light_blue else modern_light_blue
+        val average get() = if (isDarkMode) dark_amber else modern_amber
+        val needs_improvement get() = if (isDarkMode) dark_coral else modern_coral
+        val not_started get() = if (isDarkMode) dark_blue_grey else modern_blue_grey
+
+        // New Topic Difficulty Colors
+        val easy get() = if (isDarkMode) dark_mint else modern_mint
+        val medium get() = if (isDarkMode) dark_amber else modern_amber
+        val hard get() = if (isDarkMode) dark_coral else modern_coral
+        val expert_level get() = if (isDarkMode) dark_deep_purple else modern_deep_purple
+
+        // Study Session Status Colors
+        val completed get() = if (isDarkMode) dark_mint else modern_mint
+        val in_progress get() = if (isDarkMode) dark_amber else modern_amber
+        val scheduled get() = if (isDarkMode) dark_blue_grey else modern_blue_grey
+        val overdue get() = if (isDarkMode) dark_coral else modern_coral
+        val cancelled get() = if (isDarkMode) dark_brown else modern_brown
+
+        // Achievement Colors
+        val bronze get() = if (isDarkMode) Color(0xFFCD7F32) else Color(0xFFCD7F32)
+        val silver get() = if (isDarkMode) Color(0xFFC0C0C0) else Color(0xFFC0C0C0)
+        val gold get() = if (isDarkMode) Color(0xFFFFD700) else Color(0xFFFFD700)
+        val platinum get() = if (isDarkMode) Color(0xFFE5E4E2) else Color(0xFFE5E4E2)
     }
 
     private val LightColors = lightColorScheme(
