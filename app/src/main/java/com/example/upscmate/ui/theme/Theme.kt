@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -13,6 +14,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 enum class ThemeType {
@@ -88,6 +90,26 @@ object ThemeConfig {
     private val dark_surface_2 = Color(0xFF37444B)  // More visible elevation
     private val dark_surface_3 = Color(0xFF3F4D54)  // Highest elevation
     
+    object Alpha {
+        const val disabled = 0.38f
+        const val medium = 0.70f
+        const val light = 0.50f
+        const val extraLight = 0.20f
+        const val hover = 0.10f
+    }
+
+    object Dimensions {
+        val paddingSmall = 8.dp
+        val paddingMedium = 16.dp
+        val paddingLarge = 24.dp
+        val iconSizeSmall = 18.dp
+        val iconSizeMedium = 24.dp
+        val iconSizeLarge = 40.dp
+        val cornerRadiusSmall = 4.dp
+        val cornerRadiusMedium = 8.dp
+        val cornerRadiusLarge = 16.dp
+    }
+
     object AppColors {
         // Dynamic colors that adapt to theme
         val focus get() = if (isDarkMode) dark_indigo else modern_indigo
@@ -198,10 +220,43 @@ object ThemeConfig {
         val cancelled get() = if (isDarkMode) dark_brown else modern_brown
 
         // Achievement Colors
-        val bronze get() = if (isDarkMode) Color(0xFFCD7F32) else Color(0xFFCD7F32)
-        val silver get() = if (isDarkMode) Color(0xFFC0C0C0) else Color(0xFFC0C0C0)
-        val gold get() = if (isDarkMode) Color(0xFFFFD700) else Color(0xFFFFD700)
-        val platinum get() = if (isDarkMode) Color(0xFFE5E4E2) else Color(0xFFE5E4E2)
+        val bronze get() = if (isDarkMode) Color(0xFFCD7F32).copy(alpha = 0.9f) else Color(0xFFCD7F32)
+        val silver get() = if (isDarkMode) Color(0xFFC0C0C0).copy(alpha = 0.9f) else Color(0xFFC0C0C0)
+        val gold get() = if (isDarkMode) Color(0xFFFFD700).copy(alpha = 0.9f) else Color(0xFFFFD700)
+        val platinum get() = if (isDarkMode) Color(0xFFE5E4E2).copy(alpha = 0.9f) else Color(0xFFE5E4E2)
+
+        // Enhanced Accessibility Colors
+        val textPrimary get() = getTextColor(isHighEmphasis = true)
+        val textSecondary get() = getTextColor(isHighEmphasis = false)
+        val contentBackground get() = getSurfaceColor(0)
+        val cardBackground get() = getSurfaceColor(1)
+        val modalBackground get() = getSurfaceColor(2)
+
+        // Eye Comfort Mode Enhancement
+        val warmFilter get() = if (isEyeComfortMode) {
+            Color(0xFFF7E9D9).copy(alpha = 0.15f)
+        } else {
+            Color.Transparent
+        }
+
+        // Loading State Colors
+        val shimmerBase get() = if (isDarkMode) {
+            Color.White.copy(alpha = 0.08f)
+        } else {
+            Color.Black.copy(alpha = 0.05f)
+        }
+        val shimmerHighlight get() = if (isDarkMode) {
+            Color.White.copy(alpha = 0.12f)
+        } else {
+            Color.Black.copy(alpha = 0.08f)
+        }
+
+        // Interactive State Colors
+        val ripple get() = if (isDarkMode) {
+            Color.White.copy(alpha = 0.10f)
+        } else {
+            Color.Black.copy(alpha = 0.08f)
+        }
     }
 
     private val LightColors = lightColorScheme(
@@ -249,9 +304,9 @@ object ThemeConfig {
         onErrorContainer = dark_coral,
         background = dark_surface_0,
         onBackground = Color.White,
-        surface = dark_surface_1,
+        surface = dark_surface_1.copy(alpha = 0.95f),  // Slightly more transparent
         onSurface = Color.White,
-        surfaceVariant = dark_surface_2,
+        surfaceVariant = dark_surface_2.copy(alpha = 0.92f),  // More distinct elevation
         onSurfaceVariant = Color.White.copy(alpha = 0.7f),
         outline = Color.White.copy(alpha = 0.12f)
     )
@@ -302,7 +357,8 @@ object ThemeConfig {
         }
         isDarkMode = darkTheme
 
-        return when {
+        // Apply warm filter if eye comfort mode is enabled
+        val baseColorScheme = when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 val context = LocalContext.current
                 if (darkTheme) dynamicDarkColorScheme(context)
@@ -311,6 +367,22 @@ object ThemeConfig {
             darkTheme -> DarkColors
             else -> LightColors
         }
+
+        return if (isEyeComfortMode) {
+            baseColorScheme.copy(
+                surface = baseColorScheme.surface.adjustForEyeComfort(),
+                background = baseColorScheme.background.adjustForEyeComfort(),
+                surfaceVariant = baseColorScheme.surfaceVariant.adjustForEyeComfort()
+            )
+        } else {
+            baseColorScheme
+        }
+    }
+
+    // Helper function for eye comfort mode color adjustment
+    private fun Color.adjustForEyeComfort(): Color {
+        val warmFilter = Color(0xFFF7E9D9)
+        return compositeOver(warmFilter.copy(alpha = 0.15f))
     }
 }
 
@@ -324,8 +396,15 @@ fun UPSCMateTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.primary.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !ThemeConfig.isDarkMode
+            val insets = WindowCompat.getInsetsController(window, view)
+            
+            // Set system bars color
+            window.statusBarColor = colorScheme.surface.toArgb()
+            window.navigationBarColor = colorScheme.surface.toArgb()
+            
+            // Set system bar appearance based on theme
+            insets.isAppearanceLightStatusBars = !ThemeConfig.isDarkMode
+            insets.isAppearanceLightNavigationBars = !ThemeConfig.isDarkMode
         }
     }
 
