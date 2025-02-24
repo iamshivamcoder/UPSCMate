@@ -1,0 +1,139 @@
+package com.example.upscmate.ui.screens.syllabus.optional
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.screens.syllabus.components.SyllabusTopBar
+import com.example.upscmate.ui.screens.syllabus.components.SyllabusCard
+import com.example.upscmate.ui.screens.syllabus.components.SyllabusSection
+
+// Main Optional Screen (Entry Point)
+@Composable
+fun OptionalScreen(
+    navController: NavController,
+    modifier: Modifier = Modifier
+) {
+    val optionalSubjects = listOf(
+        "Anthropology" to "Social and Cultural Anthropology",
+        "Economics" to "Micro, Macro and Development Economics",
+        "Geography" to "Physical, Human and Economic Geography",
+        "History" to "Ancient, Medieval and Modern History",
+        "Mathematics" to "Pure and Applied Mathematics",
+        "Philosophy" to "Indian and Western Philosophy",
+        "Political Science" to "Political Theory and International Relations",
+        "Psychology" to "Individual and Social Psychology",
+        "Public Administration" to "Theory and Practice of Administration",
+        "Sociology" to "Social Theory and Indian Society"
+    )
+
+    Column(modifier = modifier.fillMaxSize()) {
+        SyllabusTopBar(
+            title = "Optional Subjects",
+            navController = navController
+        )
+        
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            optionalSubjects.forEach { (subject, description) ->
+                SyllabusCard(
+                    title = subject,
+                    subtitle = description,
+                    progress = 0f,
+                    onClick = {
+                        navController.navigate("syllabus/optional/${subject.lowercase()}")
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OptionalPapersList(navController: NavController) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        SyllabusSection(
+            title = "Humanities",
+            modifier = Modifier.fillMaxWidth(),
+            content = {
+                Column {
+                    OptionalPaperCard(
+                        title = "History",
+                        subtitle = "World History & Indian History",
+                        onClick = { navController.navigate("optional/history") }
+                    )
+                    OptionalPaperCard(
+                        title = "Geography",
+                        subtitle = "Physical & Human Geography",
+                        onClick = { navController.navigate("optional/geography") }
+                    )
+                    OptionalPaperCard(
+                        title = "Philosophy",
+                        subtitle = "Indian & Western Philosophy",
+                        onClick = { navController.navigate("optional/philosophy") }
+                    )
+                }
+            }
+        )
+
+        SyllabusSection(
+            title = "Sciences",
+            modifier = Modifier.fillMaxWidth(),
+            content = {
+                Column {
+                    OptionalPaperCard(
+                        title = "Physics",
+                        subtitle = "Classical & Modern Physics",
+                        onClick = { navController.navigate("optional/physics") }
+                    )
+                    OptionalPaperCard(
+                        title = "Mathematics",
+                        subtitle = "Pure & Applied Mathematics",
+                        onClick = { navController.navigate("optional/mathematics") }
+                    )
+                    OptionalPaperCard(
+                        title = "Chemistry",
+                        subtitle = "Organic & Inorganic Chemistry",
+                        onClick = { navController.navigate("optional/chemistry") }
+                    )
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun OptionalPaperCard(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    SyllabusCard(
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        progress = null
+    )
+}
+
+// Optional Paper Detail Screen
+@Composable
+fun OptionalPaperDetailScreen(
+    navController: NavController,
+    paperId: String? = null
+) {
+    // ... existing OptionalPaperScreen content ...
+}
+
+// Common Components for Optional Section
+// Removed duplicate function to avoid conflict
