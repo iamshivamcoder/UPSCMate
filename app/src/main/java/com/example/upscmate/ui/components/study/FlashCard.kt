@@ -1,0 +1,3 @@
+package com.example.upscmate.ui.components.study
+
+// ... existing code ...

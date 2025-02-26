@@ -1,0 +1,393 @@
+package com.example.upscmate.ui.screens.study.revision
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.example.upscmate.ui.theme.ThemeConfig
+
+data class RevisionSettings(
+    val intervalMultiplier: Float = 2.0f,
+    val initialInterval: Int = 1,
+    val minimumConfidence: Float = 0.7f,
+    val enableReminders: Boolean = true,
+    val reminderTime: String = "20:00",
+    val useSpacedRepetition: Boolean = true,
+    val adaptToPerformance: Boolean = true
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RevisionSettingsScreen(
+    navController: NavController,
+    modifier: Modifier = Modifier
+) {
+    var settings by remember { mutableStateOf(RevisionSettings()) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { 
+                    Text(
+                        "Revision Settings",
+                        color = ThemeConfig.AppColors.memory,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = ThemeConfig.AppColors.memory
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
+                )
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(padding),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Spaced Repetition Section
+            item {
+                SettingsSection(
+                    title = "Spaced Repetition",
+                    icon = Icons.Default.Timer
+                ) {
+                    SettingsSwitchItem(
+                        title = "Enable Spaced Repetition",
+                        description = "Use scientifically proven spacing for better retention",
+                        checked = settings.useSpacedRepetition,
+                        onCheckedChange = { 
+                            settings = settings.copy(useSpacedRepetition = it)
+                        }
+                    )
+                    
+                    if (settings.useSpacedRepetition) {
+                        SettingsSliderItem(
+                            title = "Interval Multiplier",
+                            description = "How quickly intervals increase (2.0 recommended)",
+                            value = settings.intervalMultiplier,
+                            onValueChange = { 
+                                settings = settings.copy(intervalMultiplier = it)
+                            },
+                            valueRange = 1.5f..3.0f,
+                            steps = 6,
+                            valueText = String.format("%.1fx", settings.intervalMultiplier)
+                        )
+                        
+                        SettingsSliderItem(
+                            title = "Minimum Confidence",
+                            description = "Required confidence to increase interval",
+                            value = settings.minimumConfidence,
+                            onValueChange = { 
+                                settings = settings.copy(minimumConfidence = it)
+                            },
+                            valueRange = 0.5f..0.9f,
+                            steps = 4,
+                            valueText = "${(settings.minimumConfidence * 100).toInt()}%"
+                        )
+                    }
+                }
+            }
+
+            // Reminders Section
+            item {
+                SettingsSection(
+                    title = "Reminders",
+                    icon = Icons.Default.Notifications
+                ) {
+                    SettingsSwitchItem(
+                        title = "Enable Reminders",
+                        description = "Get notified when it's time to revise",
+                        checked = settings.enableReminders,
+                        onCheckedChange = { 
+                            settings = settings.copy(enableReminders = it)
+                        }
+                    )
+                    
+                    if (settings.enableReminders) {
+                        SettingsTimeItem(
+                            title = "Reminder Time",
+                            description = "When to send daily reminders",
+                            time = settings.reminderTime,
+                            onTimeChange = { 
+                                settings = settings.copy(reminderTime = it)
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Advanced Settings
+            item {
+                SettingsSection(
+                    title = "Advanced",
+                    icon = Icons.Default.Tune
+                ) {
+                    SettingsSwitchItem(
+                        title = "Adapt to Performance",
+                        description = "Automatically adjust intervals based on performance",
+                        checked = settings.adaptToPerformance,
+                        onCheckedChange = { 
+                            settings = settings.copy(adaptToPerformance = it)
+                        }
+                    )
+                }
+            }
+
+            // Recommendations
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "Recommendations",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = ThemeConfig.AppColors.textPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        
+                        RecommendationItem(
+                            text = "Use a multiplier between 2.0-2.5 for optimal spacing",
+                            icon = Icons.Default.TipsAndUpdates,
+                            color = ThemeConfig.AppColors.special
+                        )
+                        
+                        RecommendationItem(
+                            text = "Set minimum confidence above 70% for better retention",
+                            icon = Icons.Default.Psychology,
+                            color = ThemeConfig.AppColors.energy
+                        )
+                        
+                        RecommendationItem(
+                            text = "Enable adaptive intervals for personalized learning",
+                            icon = Icons.Default.AutoAwesome,
+                            color = ThemeConfig.AppColors.creativity
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = ThemeConfig.AppColors.memory
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ThemeConfig.AppColors.textPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SettingsSwitchItem(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = ThemeConfig.AppColors.textPrimary
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = ThemeConfig.AppColors.textSecondary
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = ThemeConfig.AppColors.memory,
+                checkedTrackColor = ThemeConfig.AppColors.memory.copy(alpha = 0.5f),
+                uncheckedThumbColor = ThemeConfig.AppColors.inactive,
+                uncheckedTrackColor = ThemeConfig.AppColors.inactive.copy(alpha = 0.5f)
+            )
+        )
+    }
+}
+
+@Composable
+private fun SettingsSliderItem(
+    title: String,
+    description: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    valueText: String
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = ThemeConfig.AppColors.textPrimary
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ThemeConfig.AppColors.textSecondary
+                )
+            }
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.titleMedium,
+                color = ThemeConfig.AppColors.memory,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps,
+            colors = SliderDefaults.colors(
+                thumbColor = ThemeConfig.AppColors.memory,
+                activeTrackColor = ThemeConfig.AppColors.memory,
+                inactiveTrackColor = ThemeConfig.AppColors.memory.copy(alpha = 0.2f)
+            )
+        )
+    }
+}
+
+@Composable
+private fun SettingsTimeItem(
+    title: String,
+    description: String,
+    time: String,
+    onTimeChange: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = ThemeConfig.AppColors.textPrimary
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = ThemeConfig.AppColors.textSecondary
+            )
+        }
+        TextButton(
+            onClick = {
+                // Show time picker dialog
+            },
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = ThemeConfig.AppColors.memory
+            )
+        ) {
+            Text(
+                text = time,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecommendationItem(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: androidx.compose.ui.graphics.Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = ThemeConfig.AppColors.textSecondary
+        )
+    }
+}
