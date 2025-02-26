@@ -10,7 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.ProgressCard
+import com.example.upscmate.ui.components.syllabus.ProgressCard
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,7 +126,6 @@ private fun EssayTopicSection(
                 topics.forEach { topic ->
                     ProgressCard(
                         title = topic,
-                        subtitle = "Click to view details",
                         progress = 0.0f,
                         color = ThemeConfig.AppColors.writing,
                         onClick = { onTopicClick(topic) }

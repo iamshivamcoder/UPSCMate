@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.ui.components.syllabus.ChapterSection
+import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -19,80 +21,27 @@ fun MainsGSIScreen(
     navController: NavController,
     modifier: Modifier = Modifier
 ) {
-    val topics = listOf(
-        "Indian Heritage and Culture" to listOf(
-            "Art Forms" to listOf(
-                "Classical Dances",
-                "Music Traditions",
-                "Folk Arts",
-                "Performing Arts"
-            ),
-            "Architecture" to listOf(
-                "Ancient Architecture",
-                "Temple Architecture",
-                "Medieval Architecture",
-                "Modern Architecture"
-            ),
-            "Literature" to listOf(
-                "Ancient Literature",
-                "Medieval Literature",
-                "Modern Literature",
-                "Regional Literature"
-            )
-        ),
-        "Modern Indian History" to listOf(
-            "Colonial Period" to listOf(
-                "British East India Company",
-                "Colonial Administration",
-                "Economic Policies",
-                "Social Reforms"
-            ),
-            "Freedom Movement" to listOf(
-                "Nationalist Movement",
-                "Revolutionary Movement",
-                "Gandhian Era",
-                "Indian National Congress"
-            ),
-            "Post Independence" to listOf(
-                "Integration of States",
-                "Economic Development",
-                "Foreign Relations",
-                "Social Changes"
-            )
-        ),
-        "World History" to listOf(
-            "World Wars" to listOf(
-                "Causes of World Wars",
-                "Major Battles",
-                "Impact on World",
-                "Post-War World"
-            ),
-            "Cold War Era" to listOf(
-                "Formation of Blocs",
-                "Arms Race",
-                "Proxy Wars",
-                "Fall of USSR"
-            ),
-            "Decolonization" to listOf(
-                "Asian Independence",
-                "African Independence",
-                "Neo-Colonialism",
-                "Modern Conflicts"
-            )
-        )
-    )
-
-    var selectedProgress by remember { mutableStateOf(mutableMapOf<String, Float>()) }
-
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("General Studies Paper I") },
+                title = { 
+                    Text(
+                        "General Studies Paper I",
+                        color = ThemeConfig.AppColors.practice
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack, 
+                            contentDescription = "Back",
+                            tint = ThemeConfig.AppColors.practice
+                        )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             )
         }
     ) { paddingValues ->
@@ -101,54 +50,83 @@ fun MainsGSIScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp)  // Increased spacing
         ) {
-            items(topics) { (subject, chapters) ->
-                SubjectCard(
-                    subject = subject,
-                    chapters = chapters,
-                    progress = selectedProgress.getOrDefault(subject, 0f),
-                    onProgressChange = { topic, progress ->
-                        selectedProgress = selectedProgress.toMutableMap().apply {
-                            put(topic, progress)
-                        }
-                    }
+            item {
+                ChapterSection(
+                    chapterName = "Indian Heritage and Culture",
+                    topics = listOf(
+                        "Art Forms" to listOf(
+                            "Classical Dances",
+                            "Music Traditions",
+                            "Folk Arts",
+                            "Performing Arts"
+                        ),
+                        "Architecture" to listOf(
+                            "Ancient Architecture",
+                            "Temple Architecture",
+                            "Medieval Architecture",
+                            "Modern Architecture"
+                        ),
+                        "Literature" to listOf(
+                            "Ancient Literature",
+                            "Medieval Literature",
+                            "Modern Literature",
+                            "Regional Literature"
+                        )
+                    )
                 )
             }
-        }
-    }
-}
 
-@Composable
-private fun SubjectCard(
-    subject: String,
-    chapters: List<Pair<String, List<String>>>,
-    progress: Float,
-    onProgressChange: (String, Float) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(
-                text = subject,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            chapters.forEach { (chapter, topics) ->
+            item {
                 ChapterSection(
-                    chapter = chapter,
-                    topics = topics,
-                    progress = progress,
-                    onProgressChange = { onProgressChange(chapter, it) }
+                    chapterName = "Modern Indian History",
+                    topics = listOf(
+                        "Colonial Period" to listOf(
+                            "British East India Company",
+                            "Colonial Administration",
+                            "Economic Policies",
+                            "Social Reforms"
+                        ),
+                        "Freedom Movement" to listOf(
+                            "Nationalist Movement",
+                            "Revolutionary Movement",
+                            "Gandhian Era",
+                            "Indian National Congress"
+                        ),
+                        "Post Independence" to listOf(
+                            "Integration of States",
+                            "Economic Development",
+                            "Foreign Relations",
+                            "Social Changes"
+                        )
+                    )
+                )
+            }
+
+            item {
+                ChapterSection(
+                    chapterName = "World History",
+                    topics = listOf(
+                        "World Wars" to listOf(
+                            "Causes of World Wars",
+                            "Major Battles",
+                            "Impact on World",
+                            "Post-War World"
+                        ),
+                        "Cold War Era" to listOf(
+                            "Formation of Blocs",
+                            "Arms Race",
+                            "Proxy Wars",
+                            "Fall of USSR"
+                        ),
+                        "Decolonization" to listOf(
+                            "Asian Independence",
+                            "African Independence",
+                            "Neo-Colonialism",
+                            "Modern Conflicts"
+                        )
+                    )
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -158,27 +136,37 @@ private fun SubjectCard(
 
 @Composable
 private fun ChapterSection(
-    chapter: String,
-    topics: List<String>,
-    progress: Float,
-    onProgressChange: (Float) -> Unit,
+    chapterName: String,
+    topics: List<Pair<String, List<String>>>,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = chapter,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Medium
+            text = chapterName,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = ThemeConfig.AppColors.practice
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         
-        topics.forEach { topic ->
-            TopicItem(
-                topic = topic,
-                progress = progress,
-                onProgressChange = onProgressChange
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+        topics.forEach { (chapter, topics) ->
+            Column(modifier = modifier.fillMaxWidth()) {
+                Text(
+                    text = chapter,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = ThemeConfig.AppColors.practice.copy(alpha = 0.8f)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                topics.forEach { topic ->
+                    TopicItem(
+                        topic = topic
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -186,41 +174,19 @@ private fun ChapterSection(
 @Composable
 private fun TopicItem(
     topic: String,
-    progress: Float,
-    onProgressChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Topic title with more emphasis
         Text(
             text = topic,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.titleMedium,
+            color = ThemeConfig.AppColors.textPrimary,
+            fontWeight = FontWeight.Medium
         )
-        Spacer(modifier = Modifier.height(4.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            ProgressChip(
-                text = "Not Known",
-                isSelected = progress == 0f,
-                onClick = { onProgressChange(0f) }
-            )
-            ProgressChip(
-                text = "Basic",
-                isSelected = progress == 0.33f,
-                onClick = { onProgressChange(0.33f) }
-            )
-            ProgressChip(
-                text = "Good",
-                isSelected = progress == 0.67f,
-                onClick = { onProgressChange(0.67f) }
-            )
-            ProgressChip(
-                text = "Complete",
-                isSelected = progress == 1f,
-                onClick = { onProgressChange(1f) }
-            )
-        }
     }
 }
 
@@ -229,12 +195,23 @@ private fun TopicItem(
 private fun ProgressChip(
     text: String,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    color: androidx.compose.ui.graphics.Color
 ) {
     FilterChip(
         selected = isSelected,
         onClick = onClick,
-        label = { Text(text, style = MaterialTheme.typography.bodyMedium) },
+        label = { 
+            Text(
+                text = text, 
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isSelected) color else ThemeConfig.AppColors.textSecondary
+            ) 
+        },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = color.copy(alpha = 0.15f),
+            selectedLabelColor = color
+        ),
         modifier = Modifier.padding(horizontal = 4.dp)
     )
 }

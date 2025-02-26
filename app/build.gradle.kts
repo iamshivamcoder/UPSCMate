@@ -102,6 +102,12 @@ dependencies {
 
 
 //new
+// Accompanist dependencies (add to your app/build.gradle.kts)
+    implementation("com.google.accompanist:accompanist-swiperefresh:0.32.0")
+
+    implementation("io.coil-kt:coil-compose:2.5.0")  // For efficient image loading
+    implementation("com.patrykandpatryk.vico:compose:1.13.1")  // For charts/graphs in Compose
+
 
 
 

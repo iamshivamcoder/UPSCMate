@@ -6,14 +6,17 @@ import com.example.upscmate.ui.screens.study.revision.RevisionTrackerScreen
 import com.example.upscmate.ui.screens.study.notes.NotesScreen
 import com.example.upscmate.ui.screens.syllabus.mains.MainsScreen
 import com.example.upscmate.ui.screens.syllabus.optional.OptionalScreen
+import com.example.upscmate.ui.screens.syllabus.SyllabusProgressScreen
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.type
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.example.upscmate.ui.screens.Screen
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
@@ -57,26 +60,33 @@ import com.example.upscmate.ui.screens.syllabus.preliminary.HistoryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PolityScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.ScienceTechScreen
+import com.example.upscmate.ui.screens.study.resources.ResourceDetailScreen
 
 @Composable
 fun AppNavigation(
     navController: NavHostController,
     modifier: Modifier = Modifier
 ) {
+    val navigationManager = rememberNavigationManager(navController)
+    
     NavHost(
         navController = navController,
         startDestination = Screen.Study.route,
         modifier = modifier.fillMaxSize()
     ) {
-        mainScreens(navController)
-        practiceScreens(navController)
-        studyScreens(navController)
-        profileScreens(navController)
-        syllabusScreens(navController)
+        mainScreens(navController, navigationManager)
+        practiceScreens(navController, navigationManager)
+        studyScreens(navController, navigationManager)
+        profileScreens(navController, navigationManager)
+        syllabusScreens(navController, navigationManager)
     }
 }
 
-private fun NavGraphBuilder.mainScreens(navController: NavHostController) {
+private fun NavGraphBuilder.mainScreens(
+    navController: NavHostController,
+    navigationManager: NavigationManager
+) {
+    // Main navigation screens
     composable(Screen.Study.route) {
         StudyScreen(navController = navController)
     }
@@ -86,32 +96,78 @@ private fun NavGraphBuilder.mainScreens(navController: NavHostController) {
     composable(Screen.Syllabus.route) {
         SyllabusScreen(navController = navController)
     }
-    composable(Screen.Preliminary.route) {
-        PreliminaryScreen(navController = navController)
+}
+
+private fun NavGraphBuilder.studyScreens(
+    navController: NavHostController,
+    navigationManager: NavigationManager
+) {
+    // Basic study screens
+    composable(Screen.Notes.route) {
+        NotesScreen(navController = navController)
     }
-    composable(Screen.Mains.route) {
-        MainsScreen(navController = navController)
+    
+    // Resource Bank with deep linking support
+    composable(
+        route = "${Screen.ResourceBank.route}?category={category}&subject={subject}&type={type}",
+        arguments = listOf(
+            navArgument("category") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
+            navArgument("subject") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
+            navArgument("type") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { entry ->
+        ResourceBankScreen(
+            navController = navController,
+            category = entry.arguments?.getString("category"),
+            subject = entry.arguments?.getString("subject"),
+            type = entry.arguments?.getString("type")
+        )
     }
-    composable(Screen.Optional.route) {
-        OptionalScreen(navController = navController)
+    
+    // Resource Detail Screen
+    composable(
+        route = Screen.ResourceDetail.route,
+        arguments = listOf(
+            navArgument(Screen.RESOURCE_ID_KEY) {
+                type = NavType.StringType
+            }
+        )
+    ) {
+        ResourceDetailScreen(
+            navController = navController
+        )
     }
-    composable(Screen.MainsGSI.route) { 
-        MainsGSIScreen(navController = navController)
+    
+    // Other study screens
+    composable(Screen.ActiveRecall.route) {
+        ActiveRecallScreen(navController = navController)
     }
-    composable(Screen.MainsGSII.route) { 
-        MainsGSIIScreen(navController = navController)
+    composable(Screen.Flashcards.route) {
+        FlashcardsScreen(navController = navController)
     }
-    composable(Screen.MainsGSIII.route) { 
-        MainsGSIIIScreen(navController = navController)
+    composable(Screen.PYQ.route) {
+        PYQScreen(navController = navController)
     }
-    composable(Screen.MainsGSIV.route) { 
-        MainsGSIVScreen(navController = navController)
+    composable(Screen.MindMap.route) {
+        MindMapScreen(navController = navController)
     }
-    composable(Screen.MainsEssay.route) { 
-        MainsEssayScreen(navController = navController)
+    composable(Screen.RevisionTracker.route) {
+        RevisionTrackerScreen(navController = navController)
     }
-    composable(Screen.OptionalPaperI.route) { 
-        OptionalPaperIScreen(navController = navController)
+    composable(Screen.Summarizer.route) {
+        SummarizerScreen(navController = navController)
     }
     composable(Screen.OptionalPaperII.route) { 
         OptionalPaperIIScreen(navController = navController)
@@ -124,52 +180,39 @@ private fun NavGraphBuilder.mainScreens(navController: NavHostController) {
     }
 }
 
-private fun NavGraphBuilder.practiceScreens(navController: NavHostController) {
+private fun NavGraphBuilder.practiceScreens(
+    navController: NavHostController,
+    navigationManager: NavigationManager
+) {
     composable(Screen.DailyChallenge.route) {
         DailyChallengeScreen(navController = navController)
     }
     composable(Screen.CustomPractice.route) {
         CustomPracticeScreen(navController = navController)
     }
-    composable("${Screen.MockTest.route}/{difficulty}") {
+    composable(
+        route = "${Screen.MockTest.route}/{difficulty}",
+        arguments = listOf(
+            navArgument("difficulty") {
+                type = NavType.StringType
+                defaultValue = "medium"
+            }
+        )
+    ) { entry ->
         MockTestScreen(
             navController = navController,
-            difficulty = it.arguments?.getString("difficulty") ?: "medium"
+            difficulty = entry.arguments?.getString("difficulty") ?: "medium"
         )
     }
 }
 
-private fun NavGraphBuilder.studyScreens(navController: NavHostController) {
-    composable(Screen.Notes.route) {
-        NotesScreen(navController = navController)
+private fun NavGraphBuilder.profileScreens(
+    navController: NavHostController,
+    navigationManager: NavigationManager
+) {
+    composable(Screen.Profile.route) {
+        ProfileScreen(navController = navController)
     }
-    composable(Screen.ActiveRecall.route) {
-        ActiveRecallScreen(navController = navController)
-    }
-    composable(Screen.SpacedRepetition.route) {
-        SpacedRepetitionScreen(navController = navController)
-    }
-    composable(Screen.MindMap.route) {
-        MindMapScreen(navController = navController)
-    }
-    composable(Screen.Flashcards.route) {
-        FlashcardsScreen(navController = navController)
-    }
-    composable(Screen.ResourceBank.route) {
-        ResourceBankScreen(navController = navController)
-    }
-    composable(Screen.RevisionTracker.route) {
-        RevisionTrackerScreen(navController = navController)
-    }
-    composable(Screen.Summarizer.route) {
-        SummarizerScreen(navController = navController)
-    }
-    composable(Screen.PYQ.route) {
-        PYQScreen(navController = navController)
-    }
-}
-
-private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
     composable(Screen.EditProfile.route) {
         EditProfileScreen(navController = navController)
     }
@@ -202,58 +245,58 @@ private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
     }
 }
 
-private fun NavGraphBuilder.syllabusScreens(navController: NavHostController) {
-    // Preliminary routes
-    composable("syllabus/preliminary") {
-        PreliminaryScreen(navController = navController)
-    }
-    composable("syllabus/preliminary/history") {
-        HistoryScreen(navController = navController)
-    }
-    composable("syllabus/preliminary/geography") {
-        GeographyScreen(navController = navController)
-    }
-    composable("syllabus/preliminary/economy") {
-        EconomyScreen(navController = navController)
-    }
-    composable("syllabus/preliminary/polity") {
-        PolityScreen(navController = navController)
-    }
-    composable("syllabus/preliminary/science_tech") {
-        ScienceTechScreen(navController = navController)
-    }
-    composable("syllabus/preliminary/environment") {
-        EnvironmentScreen(navController = navController)
-    }
-    composable("syllabus/preliminary/current_affairs") {
-        CurrentAffairsScreen(navController = navController)
-    }
-    composable("syllabus/preliminary/csat") {
-        CSATScreen(navController = navController)
+private fun NavGraphBuilder.syllabusScreens(
+    navController: NavHostController,
+    navigationManager: NavigationManager
+) {
+    // Progress screen
+    composable("syllabus_progress") {
+        SyllabusProgressScreen(navController = navController)
     }
 
-    // Mains routes
-    composable("syllabus/mains/gs1") {
-        MainsGSIScreen(navController = navController)
-    }
-    composable("syllabus/mains/gs2") {
-        MainsGSIIScreen(navController = navController)
-    }
-    composable("syllabus/mains/gs3") {
-        MainsGSIIIScreen(navController = navController)
-    }
-    composable("syllabus/mains/gs4") {
-        MainsGSIVScreen(navController = navController)
-    }
-    composable("syllabus/mains/essay") {
-        MainsEssayScreen(navController = navController)
+    // Preliminary screens
+    composable(Screen.Preliminary.route) {
+        PreliminaryScreen(navController = navController)
     }
     
-    // Optional routes
-    composable("syllabus/optional/paper1") {
-        OptionalPaperIScreen(navController = navController)
+    Screen.preliminarySubjects.forEach { screen ->
+        composable(screen.route) {
+            when (screen) {
+                Screen.History -> HistoryScreen(navController = navController)
+                Screen.Geography -> GeographyScreen(navController = navController)
+                Screen.Economy -> EconomyScreen(navController = navController)
+                Screen.Polity -> PolityScreen(navController = navController)
+                Screen.ScienceTech -> ScienceTechScreen(navController = navController)
+                Screen.Environment -> EnvironmentScreen(navController = navController)
+                Screen.CurrentAffairs -> CurrentAffairsScreen(navController = navController)
+                Screen.CSAT -> CSATScreen(navController = navController)
+                else -> {}
+            }
+        }
     }
-    composable("syllabus/optional/paper2") {
-        OptionalPaperIIScreen(navController = navController)
+    
+    // Mains screens
+    Screen.mainsPapers.forEach { screen ->
+        composable(screen.route) {
+            when (screen) {
+                Screen.MainsGSI -> MainsGSIScreen(navController = navController)
+                Screen.MainsGSII -> MainsGSIIScreen(navController = navController)
+                Screen.MainsGSIII -> MainsGSIIIScreen(navController = navController)
+                Screen.MainsGSIV -> MainsGSIVScreen(navController = navController)
+                Screen.MainsEssay -> MainsEssayScreen(navController = navController)
+                else -> {}
+            }
+        }
+    }
+    
+    // Optional papers
+    Screen.optionalPapers.forEach { screen ->
+        composable(screen.route) {
+            when (screen) {
+                Screen.OptionalPaperI -> OptionalPaperIScreen(navController = navController)
+                Screen.OptionalPaperII -> OptionalPaperIIScreen(navController = navController)
+                else -> {}
+            }
+        }
     }
 }

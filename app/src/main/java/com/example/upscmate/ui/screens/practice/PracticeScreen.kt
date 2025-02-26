@@ -21,6 +21,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.*
+import com.example.upscmate.ui.components.common.ActionButton
+import com.example.upscmate.ui.components.common.SectionHeader
+import com.example.upscmate.ui.components.common.ThemedCard
+import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
+import com.example.upscmate.ui.components.practice.SubjectPerformanceCard
 import com.example.upscmate.ui.screens.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 
@@ -50,7 +55,9 @@ fun PracticeScreen(navController: NavController) {
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showDifficultyDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    @Suppress("UNUSED_VARIABLE")
+    var scope = rememberCoroutineScope()
+    @Suppress("UNUSED_VARIABLE")
     var settings by remember {
         mutableStateOf(
             PracticeSettings(
@@ -68,6 +75,7 @@ fun PracticeScreen(navController: NavController) {
 
     // Using our psychological colors
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)
+    @Suppress("UNUSED_VARIABLE")
     val cardColor = ThemeConfig.AppColors.getSurfaceColor(1)
 
     Scaffold(
@@ -393,14 +401,22 @@ private fun SubjectPerformanceGrid(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.height(180.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.height(220.dp)
     ) {
         items(performances.entries.toList()) { (subject, performance) ->
+            val subjectColor = when (subject) {
+                "History" -> ThemeConfig.AppColors.history
+                "Geography" -> ThemeConfig.AppColors.geography
+                "Economy" -> ThemeConfig.AppColors.economy
+                "Polity" -> ThemeConfig.AppColors.polity
+                else -> ThemeConfig.AppColors.practice
+            }
             SubjectPerformanceCard(
                 subject = subject,
-                performance = performance
+                performance = performance,
+                color = subjectColor
             )
         }
     }
@@ -409,50 +425,74 @@ private fun SubjectPerformanceGrid(
 @Composable
 private fun SubjectPerformanceCard(
     subject: String,
-    performance: Float
+    performance: Float,
+    color: Color
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.practice.copy(alpha = 0.1f)
+            containerColor = color.copy(alpha = 0.1f)
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
         )
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = subject,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Medium
-                ),
-                color = ThemeConfig.AppColors.practice
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = subject,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = color
+                )
+                Text(
+                    text = "${(performance * 100).toInt()}%",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = color
+                )
+            }
             
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .background(
-                        ThemeConfig.AppColors.practice.copy(alpha = 0.1f),
-                        RoundedCornerShape(2.dp)
-                    )
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(60.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(performance)
-                        .fillMaxHeight()
-                        .background(
-                            ThemeConfig.AppColors.practice,
-                            RoundedCornerShape(2.dp)
-                        )
+                CircularProgressIndicator(
+                    progress = { performance },
+                    modifier = Modifier.fillMaxSize(),
+                    color = color,
+                    trackColor = color.copy(alpha = 0.1f),
+                    strokeWidth = 4.dp
+                )
+                Icon(
+                    imageVector = when (subject) {
+                        "History" -> Icons.Default.History
+                        "Geography" -> Icons.Default.Public
+                        "Economy" -> Icons.Default.AccountBalance
+                        "Polity" -> Icons.Default.Gavel
+                        else -> Icons.Default.Book
+                    },
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(24.dp)
                 )
             }
             
             Text(
                 text = "${(performance * 100).toInt()}%",
                 style = MaterialTheme.typography.bodySmall,
-                color = ThemeConfig.AppColors.practice
+                color = color
             )
         }
     }
@@ -523,7 +563,9 @@ private fun PracticeSettingsDialog(
         title = { 
             Text(
                 "Practice Settings",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold
+                ),
                 color = ThemeConfig.AppColors.practice
             )
         },
@@ -553,10 +595,18 @@ private fun PracticeSettingsDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = ThemeConfig.AppColors.textSecondary
+                )
+            ) {
                 Text("Cancel")
             }
-        }
+        },
+        containerColor = ThemeConfig.AppColors.getSurfaceColor(2),
+        titleContentColor = ThemeConfig.AppColors.textPrimary,
+        iconContentColor = ThemeConfig.AppColors.practice
     )
 }
 
@@ -570,8 +620,10 @@ private fun DifficultySelectionDialog(
         title = { 
             Text(
                 "Select Difficulty",
-                style = MaterialTheme.typography.titleLarge,
-                color = ThemeConfig.AppColors.practice
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                color = ThemeConfig.AppColors.focus
             )
         },
         text = {
@@ -582,19 +634,19 @@ private fun DifficultySelectionDialog(
                     text = "Easy",
                     onClick = { onDifficultySelected("easy") },
                     modifier = Modifier.fillMaxWidth(),
-                    color = ThemeConfig.AppColors.success
+                    color = ThemeConfig.AppColors.beginner
                 )
                 ActionButton(
                     text = "Medium",
                     onClick = { onDifficultySelected("medium") },
                     modifier = Modifier.fillMaxWidth(),
-                    color = ThemeConfig.AppColors.memory
+                    color = ThemeConfig.AppColors.intermediate
                 )
                 ActionButton(
                     text = "Hard",
                     onClick = { onDifficultySelected("hard") },
                     modifier = Modifier.fillMaxWidth(),
-                    color = ThemeConfig.AppColors.important
+                    color = ThemeConfig.AppColors.advanced
                 )
             }
         },
@@ -603,12 +655,15 @@ private fun DifficultySelectionDialog(
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = ThemeConfig.AppColors.practice
+                    contentColor = ThemeConfig.AppColors.textSecondary
                 )
             ) {
                 Text("Cancel")
             }
-        }
+        },
+        containerColor = ThemeConfig.AppColors.getSurfaceColor(2),
+        titleContentColor = ThemeConfig.AppColors.textPrimary,
+        iconContentColor = ThemeConfig.AppColors.focus
     )
 }
 
@@ -631,11 +686,15 @@ private fun PracticeOption(
     title: String,
     description: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    color: Color = ThemeConfig.AppColors.practice
 ) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
+        )
     ) {
         Row(
             modifier = Modifier
@@ -646,19 +705,20 @@ private fun PracticeOption(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = color,
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ThemeConfig.AppColors.textPrimary
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = ThemeConfig.AppColors.textSecondary
                 )
             }
         }

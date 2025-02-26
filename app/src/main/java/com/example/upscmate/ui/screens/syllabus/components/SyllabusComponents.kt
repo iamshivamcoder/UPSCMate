@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -19,19 +20,37 @@ fun SyllabusTopBar(
     showAiHelp: Boolean = true
 ) {
     TopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { 
+            Text(
+                title, 
+                maxLines = 1, 
+                overflow = TextOverflow.Ellipsis,
+                color = ThemeConfig.AppColors.study
+            ) 
+        },
         navigationIcon = {
             IconButton(onClick = { navController.navigateUp() }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack, 
+                    contentDescription = "Back",
+                    tint = ThemeConfig.AppColors.study
+                )
             }
         },
         actions = {
             if (showAiHelp) {
                 IconButton(onClick = { /* AI Help implementation */ }) {
-                    Icon(Icons.Default.AutoAwesome, "AI Help")
+                    Icon(
+                        Icons.Default.AutoAwesome, 
+                        contentDescription = "AI Help",
+                        tint = ThemeConfig.AppColors.study
+                    )
                 }
             }
-        }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     )
 }
 

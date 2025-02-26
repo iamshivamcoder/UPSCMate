@@ -22,12 +22,25 @@ fun MyPreferencesScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("My Preferences") },
+                title = { 
+                    Text(
+                        "My Preferences",
+                        color = ThemeConfig.AppColors.focus,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(Icons.Default.ArrowBack, "Back")
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Back",
+                            tint = ThemeConfig.AppColors.focus
+                        )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
+                )
             )
         }
     ) { padding ->
@@ -46,10 +59,17 @@ fun MyPreferencesScreen(navController: NavController) {
                             ThemeType.LIGHT -> "Light Theme"
                             ThemeType.DARK -> "Dark Theme"
                             ThemeType.SYSTEM -> "System Default"
-                        }
+                        },
+                        iconTint = ThemeConfig.AppColors.focus,
+                        textColor = ThemeConfig.AppColors.textPrimary,
+                        subtitleColor = ThemeConfig.AppColors.textSecondary
                     ) {
                         IconButton(onClick = { showThemeDialog = true }) {
-                            Icon(Icons.Default.DarkMode, contentDescription = "Change Theme")
+                            Icon(
+                                Icons.Default.DarkMode,
+                                contentDescription = "Change Theme",
+                                tint = ThemeConfig.AppColors.focus
+                            )
                         }
                     }
 
@@ -58,9 +78,17 @@ fun MyPreferencesScreen(navController: NavController) {
                     PreferenceItem(
                         icon = Icons.Default.Language,
                         title = "Language",
-                        subtitle = selectedLanguage
+                        subtitle = selectedLanguage,
+                        iconTint = ThemeConfig.AppColors.creativity,
+                        textColor = ThemeConfig.AppColors.textPrimary,
+                        subtitleColor = ThemeConfig.AppColors.textSecondary
                     ) {
-                        TextButton(onClick = { /* Show language picker */ }) {
+                        TextButton(
+                            onClick = { /* Show language picker */ },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = ThemeConfig.AppColors.creativity
+                            )
+                        ) {
                             Text("Change")
                         }
                     }
@@ -69,11 +97,20 @@ fun MyPreferencesScreen(navController: NavController) {
                     PreferenceItem(
                         icon = Icons.Default.RemoveRedEye,
                         title = "Eye Comfort",
-                        subtitle = if (ThemeConfig.isEyeComfortMode) "Enabled" else "Disabled"
+                        subtitle = if (ThemeConfig.isEyeComfortMode) "Enabled" else "Disabled",
+                        iconTint = ThemeConfig.AppColors.success,
+                        textColor = ThemeConfig.AppColors.textPrimary,
+                        subtitleColor = ThemeConfig.AppColors.textSecondary
                     ) {
                         Switch(
                             checked = ThemeConfig.isEyeComfortMode,
-                            onCheckedChange = { ThemeConfig.isEyeComfortMode = it }
+                            onCheckedChange = { ThemeConfig.isEyeComfortMode = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = ThemeConfig.AppColors.success,
+                                checkedTrackColor = ThemeConfig.AppColors.success.copy(alpha = 0.5f),
+                                uncheckedThumbColor = ThemeConfig.AppColors.inactive,
+                                uncheckedTrackColor = ThemeConfig.AppColors.inactive.copy(alpha = 0.5f)
+                            )
                         )
                     }
                 }
@@ -85,9 +122,17 @@ fun MyPreferencesScreen(navController: NavController) {
                     PreferenceItem(
                         icon = Icons.Default.Assignment,
                         title = "Exam Target",
-                        subtitle = "UPSC CSE 2025"
+                        subtitle = "UPSC CSE 2025",
+                        iconTint = ThemeConfig.AppColors.analysis,
+                        textColor = ThemeConfig.AppColors.textPrimary,
+                        subtitleColor = ThemeConfig.AppColors.textSecondary
                     ) {
-                        TextButton(onClick = { /* Show year picker */ }) {
+                        TextButton(
+                            onClick = { /* Show year picker */ },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = ThemeConfig.AppColors.analysis
+                            )
+                        ) {
                             Text("Change")
                         }
                     }
@@ -96,9 +141,17 @@ fun MyPreferencesScreen(navController: NavController) {
                     PreferenceItem(
                         icon = Icons.Default.School,
                         title = "Optional Subject",
-                        subtitle = "Not Selected"
+                        subtitle = "Not Selected",
+                        iconTint = ThemeConfig.AppColors.study,
+                        textColor = ThemeConfig.AppColors.textPrimary,
+                        subtitleColor = ThemeConfig.AppColors.textSecondary
                     ) {
-                        TextButton(onClick = { /* Show subject picker */ }) {
+                        TextButton(
+                            onClick = { /* Show subject picker */ },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = ThemeConfig.AppColors.study
+                            )
+                        ) {
                             Text("Select")
                         }
                     }
@@ -107,10 +160,17 @@ fun MyPreferencesScreen(navController: NavController) {
                     PreferenceItem(
                         icon = Icons.Default.Grade,
                         title = "Study Goals",
-                        subtitle = "Daily study targets and reminders"
+                        subtitle = "Daily study targets and reminders",
+                        iconTint = ThemeConfig.AppColors.important,
+                        textColor = ThemeConfig.AppColors.textPrimary,
+                        subtitleColor = ThemeConfig.AppColors.textSecondary
                     ) {
                         IconButton(onClick = { /* Open goals settings */ }) {
-                            Icon(Icons.Default.ChevronRight, "Open")
+                            Icon(
+                                Icons.Default.ChevronRight,
+                                contentDescription = "Open",
+                                tint = ThemeConfig.AppColors.important
+                            )
                         }
                     }
                 }
@@ -121,7 +181,13 @@ fun MyPreferencesScreen(navController: NavController) {
     if (showThemeDialog) {
         AlertDialog(
             onDismissRequest = { showThemeDialog = false },
-            title = { Text("Choose Theme") },
+            title = { 
+                Text(
+                    "Choose Theme",
+                    color = ThemeConfig.AppColors.focus,
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeOption(
@@ -151,10 +217,18 @@ fun MyPreferencesScreen(navController: NavController) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showThemeDialog = false }) {
+                TextButton(
+                    onClick = { showThemeDialog = false },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = ThemeConfig.AppColors.focus
+                    )
+                ) {
                     Text("Cancel")
                 }
-            }
+            },
+            containerColor = ThemeConfig.AppColors.getSurfaceColor(2),
+            titleContentColor = ThemeConfig.AppColors.focus,
+            textContentColor = ThemeConfig.AppColors.textPrimary
         )
     }
 }
@@ -167,7 +241,10 @@ private fun PreferenceSection(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -175,7 +252,8 @@ private fun PreferenceSection(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 16.dp)
+                modifier = Modifier.padding(bottom = 16.dp),
+                color = ThemeConfig.AppColors.focus
             )
             content()
         }
@@ -187,6 +265,9 @@ private fun PreferenceItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
+    iconTint: androidx.compose.ui.graphics.Color,
+    textColor: androidx.compose.ui.graphics.Color,
+    subtitleColor: androidx.compose.ui.graphics.Color,
     action: @Composable () -> Unit
 ) {
     Row(
@@ -198,16 +279,19 @@ private fun PreferenceItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = iconTint,
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title)
+            Text(
+                text = title,
+                color = textColor
+            )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = subtitleColor
             )
         }
         action()
@@ -229,8 +313,15 @@ private fun ThemeOption(
     ) {
         RadioButton(
             selected = selected,
-            onClick = onClick
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = ThemeConfig.AppColors.focus,
+                unselectedColor = ThemeConfig.AppColors.inactive
+            )
         )
-        Text(title)
+        Text(
+            title,
+            color = ThemeConfig.AppColors.textPrimary
+        )
     }
 }

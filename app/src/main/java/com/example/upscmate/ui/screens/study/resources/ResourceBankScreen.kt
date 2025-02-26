@@ -8,7 +8,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.Note
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,112 +25,93 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.upscmate.ui.components.appbar.AppTopBar
+import com.example.upscmate.ui.components.common.ErrorMessage
+import com.example.upscmate.ui.components.common.IconContainer
+import com.example.upscmate.ui.components.common.LoadingSpinner
+import com.example.upscmate.ui.models.ResourceType
+import com.example.upscmate.ui.models.UiResource
+import com.example.upscmate.ui.theme.AppAlpha
+import com.example.upscmate.ui.theme.AppShape
+import com.example.upscmate.ui.theme.AppSpacing
+import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.google.accompanist.swiperefresh.SwipeRefresh
+import com.google.accompanist.swiperefresh.rememberSwipeRefreshState
 
 @Composable
 fun ResourceBankScreen(
     navController: NavController,
     viewModel: ResourceBankViewModel = viewModel(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    category: String? = null,
+    subject: String? = null,
+    type: String? = null
 ) {
+    // Set the NavController for navigation
+    LaunchedEffect(navController) {
+        viewModel.setNavController(navController)
+    }
+    
+    // Handle filter parameters if provided
+    LaunchedEffect(category, subject, type) {
+        if (category != null || subject != null || type != null) {
+            viewModel.applyFilters(category, subject, type)
+        }
+    }
+    
     val state by viewModel.state.collectAsState()
     
     Column(modifier = modifier.fillMaxSize()) {
-        // Simple Top Bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Back button
-            IconButton(onClick = { navController.navigateUp() }) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = ThemeConfig.AppColors.research
-                )
-            }
-            
-            // Title
-            Text(
-                text = "Resource Bank",
-                style = MaterialTheme.typography.titleLarge,
-                color = ThemeConfig.AppColors.research,
-                modifier = Modifier.weight(1f)
-            )
-            
-            // Action icons
-            IconButton(onClick = { /* Search function */ }) {
-                Icon(
-                    Icons.Default.Search,
-                    contentDescription = "Search",
-                    tint = ThemeConfig.AppColors.research
-                )
-            }
-            
-            IconButton(onClick = { /* Filter function */ }) {
-                Icon(
-                    Icons.Default.FilterList,
-                    contentDescription = "Filter",
-                    tint = ThemeConfig.AppColors.research
-                )
-            }
-        }
-        
-        // Main content
-        if (state.isLoading) {
-            // Loading state
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = ThemeConfig.AppColors.research)
-            }
-        } else if (state.resources.isEmpty()) {
-            // Empty state
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(16.dp)
-                ) {
+        // Top App Bar
+        AppTopBar(
+            title = "Resource Bank",
+            onBackClick = { navController.navigateUp() },
+            actions = {
+                IconButton(onClick = { viewModel.onSearchClicked() }) {
                     Icon(
-                        imageVector = Icons.Default.MenuBook,
-                        contentDescription = null,
-                        tint = ThemeConfig.AppColors.research.copy(alpha = 0.5f),
-                        modifier = Modifier.size(80.dp)
+                        Icons.Default.Search,
+                        contentDescription = "Search Resources",
+                        tint = ThemeConfig.AppColors.research
                     )
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    Text(
-                        text = "No Resources Available",
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center
-                    )
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    Text(
-                        text = "Start adding resources to build your collection",
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                
+                IconButton(onClick = { viewModel.onFilterClicked() }) {
+                    Icon(
+                        Icons.Default.FilterList,
+                        contentDescription = "Filter Resources",
+                        tint = ThemeConfig.AppColors.research
                     )
                 }
             }
-        } else {
-            // Resource list
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(state.resources) { resource ->
-                    ResourceListItem(resource = resource)
+        )
+        
+        // Main content with SwipeRefresh
+        SwipeRefresh(
+            state = rememberSwipeRefreshState(state.isLoading),
+            onRefresh = { viewModel.loadResources() },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    state.isLoading -> {
+                        LoadingSpinner(message = "Loading Resources...")
+                    }
+                    state.error != null -> {
+                        ErrorMessage(
+                            message = state.error ?: "Unknown error occurred",
+                            onRetry = { viewModel.loadResources() }
+                        )
+                    }
+                    state.resources.isEmpty() -> {
+                        EmptyResourcesMessage()
+                    }
+                    else -> {
+                        ResourceListView(
+                            resources = state.resources,
+                            onResourceClick = { viewModel.onResourceClicked(it) }
+                        )
+                    }
                 }
             }
         }
@@ -136,38 +119,85 @@ fun ResourceBankScreen(
 }
 
 @Composable
-private fun ResourceListItem(resource: Resource) {
+fun EmptyResourcesMessage() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(AppSpacing.large),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.MenuBook,
+            contentDescription = null,
+            tint = ThemeConfig.AppColors.research.copy(alpha = AppAlpha.medium),
+            modifier = Modifier.size(AppSpacing.xxLarge * 2)
+        )
+        
+        Spacer(modifier = Modifier.height(AppSpacing.medium))
+        
+        Text(
+            text = "No Resources Available",
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
+        )
+        
+        Spacer(modifier = Modifier.height(AppSpacing.small))
+        
+        Text(
+            text = "Start adding resources to build your collection",
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+fun ResourceListView(
+    resources: List<UiResource>,
+    onResourceClick: (UiResource) -> Unit
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(AppSpacing.contentPadding),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.listItemSpacing)
+    ) {
+        items(
+            items = resources,
+            key = { it.id }
+        ) { resource ->
+            ResourceItemCard(
+                resource = resource,
+                onItemClick = { onResourceClick(resource) }
+            )
+        }
+    }
+}
+
+@Composable
+fun ResourceItemCard(
+    resource: UiResource,
+    onItemClick: () -> Unit
+) {
     val typeInfo = getResourceTypeInfo(resource.type)
     
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { /* Handle click */ },
-        shape = RoundedCornerShape(12.dp),
-        shadowElevation = 2.dp
+            .clickable { onItemClick() },
+        shape = RoundedCornerShape(AppShape.largeCornerRadius),
+        shadowElevation = AppSpacing.cardElevation
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Header row
+        Column(modifier = Modifier.padding(AppSpacing.cardPadding)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Icon
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(typeInfo.color.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = typeInfo.icon,
-                        contentDescription = null,
-                        tint = typeInfo.color,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                IconContainer(
+                    icon = typeInfo.icon,
+                    backgroundColor = typeInfo.color,
+                    contentDescription = "Resource Type: ${resource.type.name}"
+                )
                 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(AppSpacing.medium))
                 
-                // Title and subject
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = resource.title,
@@ -184,19 +214,17 @@ private fun ResourceListItem(resource: Resource) {
                     )
                 }
                 
-                // Favorite icon
                 if (resource.isFavorite) {
                     Icon(
                         imageVector = Icons.Default.Favorite,
-                        contentDescription = "Favorite",
+                        contentDescription = "Favorite Resource",
                         tint = ThemeConfig.AppColors.special
                     )
                 }
             }
             
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
             
-            // Description
             Text(
                 text = resource.description,
                 style = MaterialTheme.typography.bodyMedium,
@@ -204,38 +232,37 @@ private fun ResourceListItem(resource: Resource) {
                 overflow = TextOverflow.Ellipsis
             )
             
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
             
-            // Footer
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Resource type
                 Surface(
-                    color = typeInfo.color.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(16.dp)
+                    color = typeInfo.color.copy(alpha = AppAlpha.cardOverlayAlpha),
+                    shape = RoundedCornerShape(AppShape.extraLargeCornerRadius)
                 ) {
                     Text(
-                        text = resource.type.name.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() },
+                        text = resource.type.name.replace("_", " ")
+                            .lowercase()
+                            .replaceFirstChar { it.uppercase() },
                         style = MaterialTheme.typography.bodySmall,
                         color = typeInfo.color,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = AppSpacing.medium, vertical = AppSpacing.xSmall)
                     )
                 }
                 
-                // Download status
                 if (resource.isDownloaded) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Download,
                             contentDescription = "Downloaded",
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(AppSpacing.medium),
                             tint = ThemeConfig.AppColors.research
                         )
                         
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(AppSpacing.xSmall))
                         
                         Text(
                             text = "Downloaded",
@@ -249,40 +276,45 @@ private fun ResourceListItem(resource: Resource) {
     }
 }
 
-private data class ResourceTypeInfo(
+data class ResourceTypeInfo(
     val icon: ImageVector,
     val color: Color
 )
 
-private fun getResourceTypeInfo(type: ResourceType): ResourceTypeInfo {
-    return when (type) {
-        ResourceType.BOOK -> ResourceTypeInfo(
-            icon = Icons.Default.MenuBook,
-            color = ThemeConfig.AppColors.reading
-        )
-        ResourceType.PDF -> ResourceTypeInfo(
-            icon = Icons.Default.PictureAsPdf,
-            color = ThemeConfig.AppColors.special
-        )
-        ResourceType.VIDEO -> ResourceTypeInfo(
-            icon = Icons.Default.Videocam,
-            color = ThemeConfig.AppColors.video_learning
-        )
-        ResourceType.WEBSITE -> ResourceTypeInfo(
-            icon = Icons.Default.Language,
-            color = ThemeConfig.AppColors.research
-        )
-        ResourceType.NOTES -> ResourceTypeInfo(
-            icon = Icons.Default.Note,
-            color = ThemeConfig.AppColors.notes
-        )
-        ResourceType.PRACTICE_SET -> ResourceTypeInfo(
-            icon = Icons.Default.Quiz,
-            color = ThemeConfig.AppColors.quiz
-        )
-        ResourceType.ARTICLE -> ResourceTypeInfo(
-            icon = Icons.Default.Article,
-            color = ThemeConfig.AppColors.writing
-        )
+// Cache resource type info to avoid recalculations
+private val resourceTypeInfoCache = mutableMapOf<ResourceType, ResourceTypeInfo>()
+
+fun getResourceTypeInfo(type: ResourceType): ResourceTypeInfo {
+    return resourceTypeInfoCache.getOrPut(type) {
+        when (type) {
+            ResourceType.BOOK -> ResourceTypeInfo(
+                icon = Icons.AutoMirrored.Filled.MenuBook,
+                color = BackwardCompatColors.reading
+            )
+            ResourceType.PDF -> ResourceTypeInfo(
+                icon = Icons.Default.PictureAsPdf,
+                color = BackwardCompatColors.special
+            )
+            ResourceType.VIDEO -> ResourceTypeInfo(
+                icon = Icons.Default.VideoFile,
+                color = BackwardCompatColors.video_learning
+            )
+            ResourceType.WEBSITE -> ResourceTypeInfo(
+                icon = Icons.Default.Language,
+                color = BackwardCompatColors.research
+            )
+            ResourceType.NOTES -> ResourceTypeInfo(
+                icon = Icons.AutoMirrored.Filled.Note,
+                color = BackwardCompatColors.notes
+            )
+            ResourceType.PRACTICE_SET -> ResourceTypeInfo(
+                icon = Icons.Default.Assignment,
+                color = BackwardCompatColors.quiz
+            )
+            ResourceType.ARTICLE -> ResourceTypeInfo(
+                icon = Icons.AutoMirrored.Filled.Article,
+                color = BackwardCompatColors.writing
+            )
+        }
     }
 }

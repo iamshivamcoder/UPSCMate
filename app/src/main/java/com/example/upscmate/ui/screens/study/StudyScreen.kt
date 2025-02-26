@@ -37,8 +37,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.screens.Screen
-import com.example.upscmate.ui.components.pomodoro.FloatingTimerControl
-import com.example.upscmate.ui.components.pomodoro.PomodoroDialog
+import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
+import com.example.upscmate.ui.screens.study.pomodoro.PomodoroScreen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroTimerViewModel
 import com.example.upscmate.ui.screens.study.pomodoro.TimerState
 import com.example.upscmate.ui.theme.ThemeConfig
@@ -147,9 +147,9 @@ fun StudyScreen(
 
             // Timer Dialog
             if (showTimerDialog) {
-                PomodoroDialog(
-                    onDismiss = { showTimerDialog = false },
-                    viewModel = pomodoroViewModel
+                PomodoroScreen(
+                    viewModel = pomodoroViewModel,
+                    onDismiss = { showTimerDialog = false }
                 )
             }
 
@@ -161,7 +161,7 @@ fun StudyScreen(
                     remainingTime = pomodoroViewModel.formatTime(timerState.remainingSeconds),
                     onToggle = { showTimerDialog = true },
                     modifier = Modifier
-                        .align(androidx.compose.ui.Alignment.BottomCenter)
+                        .align(Alignment.BottomCenter)
                         .padding(bottom = 16.dp)
                 )
             }

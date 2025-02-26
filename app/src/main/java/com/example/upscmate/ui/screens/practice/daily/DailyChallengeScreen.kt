@@ -11,7 +11,8 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
-import com.example.upscmate.ui.components.*
+import com.example.upscmate.ui.components.common.ThemedCard
+import com.example.upscmate.ui.components.common.ActionButton
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -146,11 +147,8 @@ fun DailyChallengeScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Start Button
             Button(
-                onClick = {
-                    // Start daily challenge
-                },
+                onClick = { /* Start challenge */ },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),

@@ -1,6 +1,5 @@
 package com.example.upscmate.ui.screens.profile
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,16 +18,16 @@ import com.example.upscmate.ui.theme.ThemeConfig
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(navController: NavController) {
-    // Use the primary color from the theme for profile screens
-    val profileColor = MaterialTheme.colorScheme.primary
-
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { 
                     Text(
                         text = "About",
-                        color = profileColor
+                        color = ThemeConfig.AppColors.focus,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        )
                     )
                 },
                 navigationIcon = {
@@ -36,13 +35,12 @@ fun AboutScreen(navController: NavController) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack, 
                             contentDescription = "Back",
-                            tint = profileColor
+                            tint = ThemeConfig.AppColors.focus
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = profileColor
+                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
                 )
             )
         }
@@ -52,14 +50,15 @@ fun AboutScreen(navController: NavController) {
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // App Info
             item {
                 AboutSection(
                     title = "UPSCMate",
                     subtitle = "Version 1.0.0",
-                    icon = Icons.Default.Info
+                    icon = Icons.Default.Info,
+                    color = ThemeConfig.AppColors.focus
                 )
             }
 
@@ -68,7 +67,8 @@ fun AboutScreen(navController: NavController) {
                 AboutSection(
                     title = "Features",
                     subtitle = "Study Tracking, Performance Analytics, Practice Tests, and more",
-                    icon = Icons.Default.Star
+                    icon = Icons.Default.Star,
+                    color = ThemeConfig.AppColors.premium
                 )
             }
 
@@ -77,7 +77,8 @@ fun AboutScreen(navController: NavController) {
                 AboutSection(
                     title = "Help & Support",
                     subtitle = "Get help with using the app",
-                    icon = Icons.Default.Help
+                    icon = Icons.Default.Help,
+                    color = ThemeConfig.AppColors.special
                 )
             }
 
@@ -86,7 +87,8 @@ fun AboutScreen(navController: NavController) {
                 AboutSection(
                     title = "Rate Us",
                     subtitle = "If you enjoy using the app, please rate us",
-                    icon = Icons.Default.ThumbUp
+                    icon = Icons.Default.ThumbUp,
+                    color = ThemeConfig.AppColors.success
                 )
             }
 
@@ -95,7 +97,8 @@ fun AboutScreen(navController: NavController) {
                 AboutSection(
                     title = "Privacy Policy",
                     subtitle = "Read our privacy policy",
-                    icon = Icons.Default.Security
+                    icon = Icons.Default.Security,
+                    color = ThemeConfig.AppColors.important
                 )
             }
 
@@ -104,7 +107,8 @@ fun AboutScreen(navController: NavController) {
                 AboutSection(
                     title = "Terms of Service",
                     subtitle = "Read our terms of service",
-                    icon = Icons.Default.Description
+                    icon = Icons.Default.Description,
+                    color = ThemeConfig.AppColors.study
                 )
             }
         }
@@ -115,15 +119,14 @@ fun AboutScreen(navController: NavController) {
 private fun AboutSection(
     title: String,
     subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: androidx.compose.ui.graphics.Color
 ) {
-    val profileColor = MaterialTheme.colorScheme.primary
-    
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -138,7 +141,7 @@ private fun AboutSection(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = profileColor,
+                tint = color,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
@@ -147,12 +150,12 @@ private fun AboutSection(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = ThemeConfig.AppColors.textPrimary
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = ThemeConfig.AppColors.textSecondary
                 )
             }
         }

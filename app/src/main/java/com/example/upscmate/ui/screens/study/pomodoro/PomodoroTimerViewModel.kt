@@ -1,22 +1,50 @@
 package com.example.upscmate.ui.screens.study.pomodoro
 
-import android.content.Context
-import android.os.PowerManager
-import android.os.SystemClock
+import android.os.Parcelable
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlin.coroutines.coroutineContext
-import kotlin.math.max
+import android.content.Context
+import android.os.PowerManager
+import kotlinx.parcelize.Parcelize
 
-// Timer state must be defined before using it
+@Parcelize
 data class TimerState(
     val isRunning: Boolean = false,
     val isPaused: Boolean = false,
     val isBreakTime: Boolean = false,
+    val isMinimized: Boolean = false,
     val soundEnabled: Boolean = true,
-    val showPicker: Boolean = false,
     val selectedDuration: Int = 25,
     val remainingSeconds: Int = 25 * 60,
     val progress: Float = 1f,
@@ -24,17 +52,30 @@ data class TimerState(
     val currentSession: Int = 0,
     val pomoGoal: Int = 4,
     val totalSessions: Int = 4,
-    val streak: Int = 0  // Added for tracking daily streak
-)
+    val streak: Int = 0
+) : Parcelable
 
-class PomodoroTimerViewModel : ViewModel() {
-    private val _timerState = MutableStateFlow(TimerState())
+class PomodoroTimerViewModel(
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
+    private val _timerState = MutableStateFlow(
+        savedStateHandle.get<TimerState>("timer_state") ?: TimerState()
+    )
     val timerState: StateFlow<TimerState> = _timerState.asStateFlow()
     
     private var timerJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastTimerMs: Long = 0
     private var pausedTimeMs: Long = 0
+
+    init {
+        // Restore state from SavedStateHandle
+        viewModelScope.launch {
+            _timerState.collect { state ->
+                savedStateHandle["timer_state"] = state
+            }
+        }
+    }
 
     fun setupWakeLock(context: Context) {
         wakeLock = (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
@@ -45,13 +86,14 @@ class PomodoroTimerViewModel : ViewModel() {
         timerJob?.cancel()
         
         val totalSeconds = durationMinutes * 60
-        lastTimerMs = SystemClock.elapsedRealtime()
+        lastTimerMs = System.currentTimeMillis()
         pausedTimeMs = 0
 
         _timerState.update { state ->
             state.copy(
                 isRunning = true,
                 isPaused = false,
+                isMinimized = false,
                 remainingSeconds = totalSeconds,
                 progress = 1f,
                 selectedDuration = durationMinutes
@@ -63,7 +105,7 @@ class PomodoroTimerViewModel : ViewModel() {
                 acquireWakeLock()
                 while (isActive && _timerState.value.remainingSeconds > 0) {
                     if (!_timerState.value.isPaused) {
-                        val now = SystemClock.elapsedRealtime()
+                        val now = System.currentTimeMillis()
                         val elapsed = now - lastTimerMs - pausedTimeMs
                         val remaining = maxOf(0, totalSeconds - (elapsed / 1000).toInt())
                         
@@ -91,12 +133,12 @@ class PomodoroTimerViewModel : ViewModel() {
         val currentState = _timerState.value
         if (currentState.isPaused) {
             // Resume
-            pausedTimeMs += SystemClock.elapsedRealtime() - lastTimerMs
-            lastTimerMs = SystemClock.elapsedRealtime()
+            pausedTimeMs += System.currentTimeMillis() - lastTimerMs
+            lastTimerMs = System.currentTimeMillis()
             _timerState.update { it.copy(isPaused = false) }
         } else {
             // Pause
-            lastTimerMs = SystemClock.elapsedRealtime()
+            lastTimerMs = System.currentTimeMillis()
             _timerState.update { it.copy(isPaused = true) }
         }
     }
@@ -105,6 +147,14 @@ class PomodoroTimerViewModel : ViewModel() {
         timerJob?.cancel()
         releaseWakeLock()
         _timerState.value = TimerState()
+    }
+
+    fun minimizeTimer() {
+        _timerState.update { it.copy(isMinimized = true) }
+    }
+
+    fun restoreTimer() {
+        _timerState.update { it.copy(isMinimized = false) }
     }
 
     private fun handleTimerCompletion() {

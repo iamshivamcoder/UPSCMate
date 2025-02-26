@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.pomodoro
+package com.example.upscmate.ui.components.study.pomodoro
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

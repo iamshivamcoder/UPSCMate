@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -15,6 +16,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.*
+import com.example.upscmate.ui.components.profile.StatCard
+import com.example.upscmate.ui.components.profile.StatusBadge
+import com.example.upscmate.ui.components.profile.SectionHeader
+import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.screens.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 
@@ -71,18 +76,21 @@ fun ProfileScreen(navController: NavController) {
                     StatCard(
                         title = "Study Hours",
                         value = "120",
+                        icon = Icons.Default.Schedule,
                         color = ThemeConfig.AppColors.study,
                         modifier = Modifier.weight(1f)
                     )
                     StatCard(
                         title = "Questions",
                         value = "450",
+                        icon = Icons.Default.Quiz,
                         color = ThemeConfig.AppColors.practice,
                         modifier = Modifier.weight(1f)
                     )
                     StatCard(
                         title = "Tests",
                         value = "24",
+                        icon = Icons.AutoMirrored.Filled.Assignment,
                         color = ThemeConfig.AppColors.analysis,
                         modifier = Modifier.weight(1f)
                     )

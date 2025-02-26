@@ -14,9 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.Accessibility
-import com.example.upscmate.ui.components.ErrorMessage
-import com.example.upscmate.ui.components.LoadingIndicator
+import com.example.upscmate.ui.components.accessibility.Accessibility
+import com.example.upscmate.ui.components.common.ErrorMessage
+import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.launch
 
@@ -195,6 +195,18 @@ fun <T> BaseScreenWithViewModel(
                 is UiState.Loading -> onLoading()
             }
         }
+    }
+}
+
+@Composable
+private fun TestScreen(
+    @Suppress("UNUSED_PARAMETER") title: String,
+    @Suppress("UNUSED_PARAMETER") navController: NavController,
+    @Suppress("UNUSED_PARAMETER") actions: @Composable RowScope.() -> Unit = {}
+) {
+    // Template screen for testing purposes
+    Box(modifier = Modifier.fillMaxSize()) {
+        Text("Test Screen")
     }
 }
 

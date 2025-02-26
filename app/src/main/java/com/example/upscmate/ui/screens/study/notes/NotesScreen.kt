@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.screens.syllabus.components.SyllabusTopBar
+import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @Composable
@@ -28,7 +29,7 @@ fun NotesScreen(
         
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = ThemeConfig.AppColors.getSurfaceColor(0)
+            color = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -42,7 +43,7 @@ fun NotesScreen(
                         .fillMaxWidth()
                         .padding(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = ThemeConfig.AppColors.notes.copy(alpha = 0.1f)
+                        containerColor = BackwardCompatColors.notes.copy(alpha = 0.1f)
                     ),
                     shape = RoundedCornerShape(16.dp)
                 ) {
@@ -54,7 +55,7 @@ fun NotesScreen(
                             imageVector = Icons.Default.Description,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
-                            tint = ThemeConfig.AppColors.notes
+                            tint = BackwardCompatColors.notes
                         )
                         
                         Spacer(modifier = Modifier.height(16.dp))
@@ -64,7 +65,7 @@ fun NotesScreen(
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = ThemeConfig.AppColors.notes
+                            color = BackwardCompatColors.notes
                         )
                         
                         Spacer(modifier = Modifier.height(8.dp))
@@ -72,7 +73,7 @@ fun NotesScreen(
                         Text(
                             text = "We're working on a comprehensive note-taking system to help you organize your UPSC preparation effectively.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = ThemeConfig.AppColors.getTextColor(false)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         
                         Spacer(modifier = Modifier.height(24.dp))
@@ -80,11 +81,11 @@ fun NotesScreen(
                         OutlinedButton(
                             onClick = { /* TODO: Implement notification for feature release */ },
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = ThemeConfig.AppColors.notes
+                                contentColor = BackwardCompatColors.notes
                             ),
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = ThemeConfig.AppColors.notes.copy(alpha = 0.5f)
+                                color = BackwardCompatColors.notes.copy(alpha = 0.5f)
                             )
                         ) {
                             Text("Notify Me When Available")

@@ -30,22 +30,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(navController: NavController) {
-    // Use the primary color for consistent styling
-    val profileColor = MaterialTheme.colorScheme.primary
-    
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { 
                     Text(
                         text = "Notifications",
-                        color = profileColor
+                        color = ThemeConfig.AppColors.important,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        )
                     ) 
                 },
                 navigationIcon = {
@@ -53,13 +55,12 @@ fun NotificationsScreen(navController: NavController) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack, 
                             contentDescription = "Back",
-                            tint = profileColor
+                            tint = ThemeConfig.AppColors.important
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = profileColor
+                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
                 )
             )
         }
@@ -75,7 +76,8 @@ fun NotificationsScreen(navController: NavController) {
                 Text(
                     text = "Notification Preferences",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = ThemeConfig.AppColors.important,
+                    fontWeight = FontWeight.Medium
                 )
             }
             
@@ -83,7 +85,8 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "Study Reminders",
                     description = "Get reminders for your daily study schedule",
-                    initialState = true
+                    initialState = true,
+                    color = ThemeConfig.AppColors.study
                 )
             }
             
@@ -91,7 +94,8 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "Goal Updates",
                     description = "Receive updates about your study goals",
-                    initialState = true
+                    initialState = true,
+                    color = ThemeConfig.AppColors.energy
                 )
             }
             
@@ -99,7 +103,8 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "Revision Alerts",
                     description = "Get notified when it's time to revise topics",
-                    initialState = true
+                    initialState = true,
+                    color = ThemeConfig.AppColors.memory
                 )
             }
             
@@ -107,7 +112,8 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "Test Results",
                     description = "Notifications for quiz and test results",
-                    initialState = true
+                    initialState = true,
+                    color = ThemeConfig.AppColors.analysis
                 )
             }
             
@@ -115,7 +121,8 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "New Content",
                     description = "Updates about new study materials and resources",
-                    initialState = false
+                    initialState = false,
+                    color = ThemeConfig.AppColors.creativity
                 )
             }
         }
@@ -126,16 +133,16 @@ fun NotificationsScreen(navController: NavController) {
 private fun NotificationPreference(
     title: String,
     description: String,
-    initialState: Boolean
+    initialState: Boolean,
+    color: androidx.compose.ui.graphics.Color
 ) {
     var isEnabled by remember { mutableStateOf(initialState) }
-    val profileColor = MaterialTheme.colorScheme.primary
     
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -155,7 +162,7 @@ private fun NotificationPreference(
                 Icon(
                     imageVector = Icons.Default.Notifications,
                     contentDescription = null,
-                    tint = profileColor,
+                    tint = color,
                     modifier = Modifier.padding(end = 16.dp)
                 )
                 
@@ -165,12 +172,13 @@ private fun NotificationPreference(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = ThemeConfig.AppColors.textPrimary,
+                        fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = ThemeConfig.AppColors.textSecondary
                     )
                 }
             }
@@ -178,10 +186,10 @@ private fun NotificationPreference(
                 checked = isEnabled,
                 onCheckedChange = { isEnabled = it },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = profileColor,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                    checkedThumbColor = color,
+                    checkedTrackColor = color.copy(alpha = 0.5f),
+                    uncheckedThumbColor = ThemeConfig.AppColors.inactive,
+                    uncheckedTrackColor = ThemeConfig.AppColors.inactive.copy(alpha = 0.5f)
                 )
             )
         }

@@ -2,29 +2,10 @@ package com.example.upscmate.ui.screens
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Style
-import androidx.compose.material.icons.filled.Summarize
-import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.QuestionMark
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(
@@ -332,6 +313,43 @@ sealed class Screen(
         icon = Icons.Default.Email
     )
 
+    // New Detail Screens
+    object ResourceDetail : Screen(
+        route = "resource_detail/{resourceId}",
+        title = "Resource Details",
+        icon = Icons.Outlined.AutoStories
+    ) {
+        fun createRoute(resourceId: String) = "resource_detail/$resourceId"
+    }
+
+    object PracticeQuestionDetail : Screen(
+        route = "question_detail/{questionId}",
+        title = "Question Analysis",
+        icon = Icons.Outlined.QuestionMark
+    ) {
+        fun createRoute(questionId: String) = "question_detail/$questionId"
+    }
+
+    object StudyProgressDashboard : Screen(
+        route = "study_progress_dashboard",
+        title = "Study Progress",
+        icon = Icons.Default.Assessment
+    )
+
+    object NoteEditor : Screen(
+        route = "note_editor/{noteId}",
+        title = "Edit Note",
+        icon = Icons.Default.Edit
+    ) {
+        fun createRoute(noteId: String = "new") = "note_editor/$noteId"
+    }
+
+    object CurrentAffairsDaily : Screen(
+        route = "current_affairs_daily",
+        title = "Today's Current Affairs",
+        icon = Icons.Outlined.Newspaper
+    )
+
     companion object {
         val bottomNavItems = listOf(Study, Practice, Syllabus, Profile)
         
@@ -347,5 +365,10 @@ sealed class Screen(
         val optionalPapers = listOf(
             OptionalPaperI, OptionalPaperII
         )
+
+        // Add new route parameters
+        const val RESOURCE_ID_KEY = "resourceId"
+        const val QUESTION_ID_KEY = "questionId"
+        const val NOTE_ID_KEY = "noteId"
     }
 }

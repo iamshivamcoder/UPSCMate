@@ -4,15 +4,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,15 +57,29 @@ fun MainsGSIIScreen(
         )
     )
 
+    val expandedTopics = remember { mutableStateOf(emptySet<String>()) }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("General Studies Paper II") },
+                title = { 
+                    Text(
+                        text = "General Studies Paper II",
+                        color = ThemeConfig.AppColors.polity
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(Icons.Default.ArrowBack, "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = ThemeConfig.AppColors.polity
+                        )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ThemeConfig.AppColors.contentBackground
+                )
             )
         }
     ) { paddingValues ->
@@ -73,7 +91,20 @@ fun MainsGSIIScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(topics) { (topic, subtopics) ->
-                TopicCard(topic = topic, subtopics = subtopics)
+                val isExpanded = expandedTopics.value.contains(topic)
+                
+                TopicCard(
+                    topic = topic,
+                    subtopics = subtopics,
+                    isExpanded = isExpanded,
+                    onClick = { 
+                        expandedTopics.value = if (isExpanded) {
+                            expandedTopics.value - topic
+                        } else {
+                            expandedTopics.value + topic 
+                        }
+                    }
+                )
             }
         }
     }
@@ -83,29 +114,61 @@ fun MainsGSIIScreen(
 private fun TopicCard(
     topic: String,
     subtopics: List<String>,
+    isExpanded: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = ThemeConfig.AppColors.cardBackground
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Text(
-                text = topic,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            subtopics.forEach { subtopic ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "• $subtopic",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+                    text = topic,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = ThemeConfig.AppColors.polity
                 )
+                IconButton(onClick = onClick) {
+                    Icon(
+                        imageVector = if (isExpanded) {
+                            Icons.Default.ExpandLess
+                        } else {
+                            Icons.Default.ExpandMore
+                        },
+                        contentDescription = if (isExpanded) "Show less" else "Show more",
+                        tint = ThemeConfig.AppColors.polity
+                    )
+                }
+            }
+            
+            if (isExpanded) {
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                Column {
+                    subtopics.forEach { subtopic ->
+                        Text(
+                            text = "• $subtopic",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ThemeConfig.AppColors.textSecondary,
+                            modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+                        )
+                    }
+                }
             }
         }
     }
