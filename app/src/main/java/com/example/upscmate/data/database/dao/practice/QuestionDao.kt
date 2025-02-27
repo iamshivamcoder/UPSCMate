@@ -1,0 +1,78 @@
+package com.example.upscmate.data.database.dao.practice
+
+import androidx.room.*
+import com.example.upscmate.data.database.entity.practice.QuestionEntity
+import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
+import com.example.upscmate.data.database.relations.QuestionWithOptions
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface QuestionDao {
+    @Transaction
+    @Query("""
+        SELECT * FROM questions 
+        WHERE topicId = :topicId 
+        ORDER BY RANDOM() 
+        LIMIT :limit
+    """)
+    fun getRandomQuestionsByTopic(topicId: Long, limit: Int): Flow<List<QuestionWithOptions>>
+
+    @Transaction
+    @Query("""
+        SELECT * FROM questions 
+        WHERE topicId = :topicId 
+        AND difficulty = :difficulty 
+        ORDER BY questionId
+    """)
+    fun getQuestionsByTopicAndDifficulty(
+        topicId: Long,
+        difficulty: Int
+    ): Flow<List<QuestionWithOptions>>
+
+    @Transaction
+    @Query("SELECT * FROM questions WHERE questionId = :questionId")
+    fun getQuestionWithOptions(questionId: Long): Flow<QuestionWithOptions>
+
+    @Insert
+    suspend fun insertQuestion(question: QuestionEntity): Long
+
+    @Insert
+    suspend fun insertOptions(options: List<QuestionOptionEntity>)
+
+    @Transaction
+    suspend fun insertQuestionWithOptions(
+        question: QuestionEntity,
+        options: List<QuestionOptionEntity>
+    ): Long {
+        val questionId = insertQuestion(question)
+        insertOptions(options.map { it.copy(questionId = questionId) })
+        return questionId
+    }
+
+    @Update
+    suspend fun updateQuestion(question: QuestionEntity)
+
+    @Update
+    suspend fun updateOptions(options: List<QuestionOptionEntity>)
+
+    @Transaction
+    suspend fun updateQuestionWithOptions(
+        question: QuestionEntity,
+        options: List<QuestionOptionEntity>
+    ) {
+        updateQuestion(question)
+        updateOptions(options)
+    }
+
+    @Delete
+    suspend fun deleteQuestion(question: QuestionEntity)
+
+    @Query("DELETE FROM question_options WHERE questionId = :questionId")
+    suspend fun deleteOptionsForQuestion(questionId: Long)
+
+    @Transaction
+    suspend fun deleteQuestionWithOptions(question: QuestionEntity) {
+        deleteOptionsForQuestion(question.questionId)
+        deleteQuestion(question)
+    }
+}
