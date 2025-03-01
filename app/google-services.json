@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "238384318799",
+    "project_id": "upsc-mate-b39bf",
+    "storage_bucket": "upsc-mate-b39bf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:238384318799:android:1423e97cbbf5cd168add3a",
+        "android_client_info": {
+          "package_name": "com.example.upscmate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4yreiDWHg9_SdzocTfcogZLiy9bMDFk8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

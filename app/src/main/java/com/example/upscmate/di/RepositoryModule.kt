@@ -5,10 +5,14 @@ import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.database.dao.profile.ProfileDao
+import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.syllabus.SyllabusRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
+import com.example.upscmate.data.repository.study.FlashcardRepository
+import com.example.upscmate.data.repository.study.FlashcardRepositoryImpl
+import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,6 +30,13 @@ object RepositoryModule {
         topicDao: TopicDao,
         subjectDao: SubjectDao
     ): StudyRepository = StudyRepository(studySessionDao, topicDao, subjectDao)
+
+    @Provides
+    @Singleton
+    fun provideFlashcardRepository(
+        flashcardDao: FlashcardDao,
+        mapper: FlashcardMapper
+    ): FlashcardRepository = FlashcardRepositoryImpl(flashcardDao, mapper)
 
     @Provides
     @Singleton

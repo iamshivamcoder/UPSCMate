@@ -3,7 +3,6 @@ package com.example.upscmate.ui.screens.profile
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,12 +10,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.upscmate.data.model.firestore.FirestoreStudySession
+import com.example.upscmate.ui.screens.study.StudySessionViewModel
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.data.repository.firestore.SessionStats
+import com.example.upscmate.util.Resource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(navController: NavController) {
+fun StatsScreen(
+    navController: NavController,
+    viewModel: StudySessionViewModel = hiltViewModel()
+) {
+    // Load stats when the screen is first displayed
+    LaunchedEffect(Unit) {
+        viewModel.loadSessionStats()
+        viewModel.loadTodaysSessions()
+    }
+    
+    val stats by viewModel.sessionStats.collectAsState()
+    val todaysSessions by viewModel.todaysSessions.collectAsState()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -30,7 +46,7 @@ fun StatsScreen(navController: NavController) {
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.Default.ArrowBack,
                             contentDescription = "Back",
                             tint = ThemeConfig.AppColors.analysis
                         )
@@ -42,41 +58,105 @@ fun StatsScreen(navController: NavController) {
             )
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            // Daily Usage Summary
-            item {
-                DailyUsageSummary()
+        when (stats) {
+            is Resource.Loading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
             }
-
-            // Feature Usage Stats
-            item {
-                FeatureUsageStats()
+            is Resource.Success -> {
+                val sessionStats = (stats as Resource.Success<SessionStats>).data
+                StatsContent(
+                    modifier = Modifier.padding(padding),
+                    stats = sessionStats,
+                    todaysSessions = when (todaysSessions) {
+                        is Resource.Success -> (todaysSessions as Resource.Success).data.size
+                        else -> 0
+                    }
+                )
             }
-
-            // Time Distribution
-            item {
-                TimeDistribution()
+            is Resource.Error -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Failed to load stats: ${(stats as Resource.Error).message}",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
-
-            // Engagement Metrics
-            item {
-                EngagementMetrics()
-            }
-
-            // Weekly Usage Trends
-            item {
-                WeeklyUsageTrends()
+            null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("No stats available")
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DailyUsageSummary() {
+private fun StatsContent(
+    modifier: Modifier = Modifier,
+    stats: SessionStats,
+    todaysSessions: Int
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize()
+    ) {
+        // Daily Usage Summary
+        item {
+            DailyUsageSummary(
+                totalSessions = todaysSessions,
+                totalMinutes = stats.totalDurationMinutes,
+                averageMinutes = stats.averageDurationMinutes
+            )
+        }
+
+        // Feature Usage Stats
+        item {
+            FeatureUsageStats(stats.typeDistribution)
+        }
+
+        // Time Distribution
+        item {
+            TimeDistribution()
+        }
+
+        // Engagement Metrics
+        item {
+            EngagementMetrics(
+                totalSessions = stats.totalSessions,
+                completedSessions = stats.completedSessions,
+                targetAchieved = stats.targetAchievedCount
+            )
+        }
+
+        // Weekly Usage Trends
+        item {
+            WeeklyUsageTrends()
+        }
+    }
+}
+
+@Composable
+private fun DailyUsageSummary(
+    totalSessions: Int,
+    totalMinutes: Int,
+    averageMinutes: Int
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -99,21 +179,21 @@ private fun DailyUsageSummary() {
             StatItem(
                 icon = Icons.Default.Timer,
                 title = "Total Time",
-                detail = "2 hours 30 minutes",
+                detail = "${totalMinutes / 60}h ${totalMinutes % 60}m",
                 color = ThemeConfig.AppColors.energy
             )
             
             StatItem(
                 icon = Icons.Default.School,
                 title = "Study Sessions",
-                detail = "4 sessions completed",
+                detail = "$totalSessions sessions today",
                 color = ThemeConfig.AppColors.study
             )
             
             StatItem(
                 icon = Icons.Default.TrendingUp,
-                title = "Productivity Score",
-                detail = "85% (Good)",
+                title = "Average Session",
+                detail = "${averageMinutes} minutes",
                 color = ThemeConfig.AppColors.success
             )
         }
@@ -121,7 +201,7 @@ private fun DailyUsageSummary() {
 }
 
 @Composable
-private fun FeatureUsageStats() {
+private fun FeatureUsageStats(typeDistribution: Map<FirestoreStudySession.StudyType, Int>) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -134,33 +214,35 @@ private fun FeatureUsageStats() {
             modifier = Modifier.padding(16.dp)
         ) {
             Text(
-                text = "Feature Usage",
+                text = "Study Types",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = ThemeConfig.AppColors.creativity
             )
             Spacer(modifier = Modifier.height(12.dp))
             
-            FeatureUsageItem(
-                icon = Icons.Default.Book,
-                feature = "Syllabus",
-                usage = "45% of total time",
-                color = ThemeConfig.AppColors.beginner
-            )
-            
-            FeatureUsageItem(
-                icon = Icons.Default.QuestionAnswer,
-                feature = "Practice",
-                usage = "30% of total time",
-                color = ThemeConfig.AppColors.intermediate
-            )
-            
-            FeatureUsageItem(
-                icon = Icons.Default.Timer,
-                feature = "Pomodoro",
-                usage = "25% of total time",
-                color = ThemeConfig.AppColors.advanced
-            )
+            typeDistribution.forEach { (type, count) ->
+                FeatureUsageItem(
+                    icon = when (type) {
+                        FirestoreStudySession.StudyType.GENERAL -> Icons.Default.School
+                        FirestoreStudySession.StudyType.REVISION -> Icons.Default.Refresh
+                        FirestoreStudySession.StudyType.PRACTICE -> Icons.Default.Edit
+                        FirestoreStudySession.StudyType.NOTES_MAKING -> Icons.Default.Edit
+                        FirestoreStudySession.StudyType.MIND_MAP -> Icons.Default.AccountTree
+                        FirestoreStudySession.StudyType.FLASHCARDS -> Icons.Default.Style
+                    },
+                    feature = type.name.lowercase().replaceFirstChar { it.uppercase() }.replace('_', ' '),
+                    usage = "$count sessions",
+                    color = when (type) {
+                        FirestoreStudySession.StudyType.GENERAL -> ThemeConfig.AppColors.beginner
+                        FirestoreStudySession.StudyType.REVISION -> ThemeConfig.AppColors.intermediate
+                        FirestoreStudySession.StudyType.PRACTICE -> ThemeConfig.AppColors.advanced
+                        FirestoreStudySession.StudyType.NOTES_MAKING -> ThemeConfig.AppColors.expert
+                        FirestoreStudySession.StudyType.MIND_MAP -> ThemeConfig.AppColors.master
+                        FirestoreStudySession.StudyType.FLASHCARDS -> ThemeConfig.AppColors.special
+                    }
+                )
+            }
         }
     }
 }
@@ -211,7 +293,11 @@ private fun TimeDistribution() {
 }
 
 @Composable
-private fun EngagementMetrics() {
+private fun EngagementMetrics(
+    totalSessions: Int,
+    completedSessions: Int,
+    targetAchieved: Int
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -233,22 +319,22 @@ private fun EngagementMetrics() {
             
             EngagementItem(
                 icon = Icons.Default.DateRange,
-                metric = "Study Streak",
-                value = "5 days",
+                metric = "Total Sessions",
+                value = "$totalSessions sessions",
                 color = ThemeConfig.AppColors.important
             )
             
             EngagementItem(
                 icon = Icons.Default.CheckCircle,
                 metric = "Completion Rate",
-                value = "92% tasks completed",
+                value = "${(completedSessions * 100f / totalSessions).toInt()}% completed",
                 color = ThemeConfig.AppColors.success
             )
             
             EngagementItem(
                 icon = Icons.Default.Favorite,
-                metric = "Focus Score",
-                value = "8.5/10",
+                metric = "Targets Achieved",
+                value = "$targetAchieved achieved",
                 color = ThemeConfig.AppColors.premium
             )
         }

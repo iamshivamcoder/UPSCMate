@@ -99,4 +99,40 @@ object DatabaseMigrations {
             """)
         }
     }
+
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            // Create flashcards table
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS flashcards (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    front TEXT NOT NULL,
+                    back TEXT NOT NULL,
+                    topic_id INTEGER NOT NULL,
+                    difficulty TEXT NOT NULL DEFAULT 'MEDIUM',
+                    next_review_date INTEGER NOT NULL,
+                    review_count INTEGER NOT NULL DEFAULT 0,
+                    last_reviewed INTEGER,
+                    confidence_level INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL DEFAULT ${System.currentTimeMillis()},
+                    updated_at INTEGER NOT NULL DEFAULT ${System.currentTimeMillis()},
+                    FOREIGN KEY(topic_id) REFERENCES topics(id) ON DELETE CASCADE
+                )
+            """)
+
+            // Create indices for flashcards table
+            database.execSQL("""
+                CREATE INDEX IF NOT EXISTS index_flashcards_topic_id 
+                ON flashcards (topic_id)
+            """)
+            database.execSQL("""
+                CREATE INDEX IF NOT EXISTS index_flashcards_next_review_date 
+                ON flashcards (next_review_date)
+            """)
+            database.execSQL("""
+                CREATE INDEX IF NOT EXISTS index_flashcards_created_at 
+                ON flashcards (created_at)
+            """)
+        }
+    }
 }

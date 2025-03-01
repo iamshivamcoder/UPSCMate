@@ -19,6 +19,9 @@ import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
+import com.example.upscmate.data.database.entity.study.FlashcardEntity
+import com.example.upscmate.data.database.dao.study.FlashcardDao
+import com.example.upscmate.data.database.converter.FlashcardConverters
 
 @Database(
     entities = [
@@ -27,6 +30,7 @@ import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
         StudySessionTopicCrossRef::class,
         StudyGoalEntity::class,
         DailyProgressEntity::class,
+        FlashcardEntity::class,  
         
         // Practice Module
         QuestionEntity::class,
@@ -40,14 +44,18 @@ import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 4,
+    version = 5, 
     exportSchema = true
 )
-@TypeConverters(Converters::class)
+@TypeConverters(
+    Converters::class,
+    FlashcardConverters::class
+)
 abstract class AppDatabase : RoomDatabase() {
     // Study Module DAOs
     abstract fun studySessionDao(): StudySessionDao
     abstract fun studyProgressDao(): StudyProgressDao
+    abstract fun flashcardDao(): FlashcardDao  
     
     // Practice Module DAOs
     abstract fun questionDao(): QuestionDao
@@ -61,6 +69,6 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "upsc_mate.db"
-        const val VERSION = 4
+        const val VERSION = 5  
     }
 }
