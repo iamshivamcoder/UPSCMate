@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -24,8 +23,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.upscmate.data.model.study.flashcard.DeckCreationState
+import com.example.upscmate.data.model.study.flashcard.Difficulty
+import com.example.upscmate.data.model.study.flashcard.FlashCard
+import com.example.upscmate.data.model.study.flashcard.FlashCardDeck
+import com.example.upscmate.data.model.study.flashcard.FlashCardState
 import com.example.upscmate.ui.components.common.SystemBarScrimContainer
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.study.FlashCardViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,7 +135,7 @@ fun FlashcardsScreen(
                         onDismiss = viewModel::hideCardCreationDialog,
                         onFrontChange = viewModel::updateTempCardFront,
                         onBackChange = viewModel::updateTempCardBack,
-                        onConfirm = viewModel::addCardToDeck
+                        onConfirm = { state.currentDeck?.let { viewModel.addCardToDeck(it) } }
                     )
                 }
             }
@@ -287,8 +292,8 @@ private fun CreateCardDialog(
 
 @Composable
 private fun DeckSelectionScreen(
-    decks: List<FlashCardDeck>,
-    onDeckSelected: (FlashCardDeck) -> Unit,
+    decks: List<com.example.upscmate.data.model.study.flashcard.FlashCardDeck>,
+    onDeckSelected: (com.example.upscmate.data.model.study.flashcard.FlashCardDeck) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -309,7 +314,10 @@ private fun DeckSelectionScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(decks) { deck ->
-                DeckCard(deck = deck, onClick = { onDeckSelected(deck) })
+                DeckCard(
+                    deck = deck,
+                    onClick = { onDeckSelected(deck) }
+                )
             }
         }
     }
@@ -318,7 +326,7 @@ private fun DeckSelectionScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DeckCard(
-    deck: FlashCardDeck,
+    deck: com.example.upscmate.data.model.study.flashcard.FlashCardDeck,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -350,9 +358,9 @@ private fun DeckCard(
             // Show card completion chart
             DeckProgressChart(
                 totalCards = deck.cards.size,
-                easyCounts = deck.cards.count { it.difficulty == Difficulty.EASY },
-                mediumCounts = deck.cards.count { it.difficulty == Difficulty.MEDIUM },
-                hardCounts = deck.cards.count { it.difficulty == Difficulty.HARD },
+                easyCounts = deck.cards.count { it.difficulty == com.example.upscmate.data.model.study.flashcard.Difficulty.EASY },
+                mediumCounts = deck.cards.count { it.difficulty == com.example.upscmate.data.model.study.flashcard.Difficulty.MEDIUM },
+                hardCounts = deck.cards.count { it.difficulty == com.example.upscmate.data.model.study.flashcard.Difficulty.HARD },
                 modifier = Modifier
                     .height(60.dp)
                     .fillMaxWidth()
@@ -421,9 +429,9 @@ private fun DeckProgressChart(
 
 @Composable
 private fun FlashCardReviewScreen(
-    state: FlashCardState,
+    state: com.example.upscmate.data.model.study.flashcard.FlashCardState,
     onFlipCard: () -> Unit,
-    onMarkDifficulty: (Difficulty) -> Unit,
+    onMarkDifficulty: (com.example.upscmate.data.model.study.flashcard.Difficulty) -> Unit,
     onResetDeck: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -459,16 +467,16 @@ private fun FlashCardReviewScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 DifficultyButton(
-                    difficulty = Difficulty.HARD,
-                    onClick = { onMarkDifficulty(Difficulty.HARD) }
+                    difficulty = com.example.upscmate.data.model.study.flashcard.Difficulty.HARD,
+                    onClick = { onMarkDifficulty(com.example.upscmate.data.model.study.flashcard.Difficulty.HARD) }
                 )
                 DifficultyButton(
-                    difficulty = Difficulty.MEDIUM,
-                    onClick = { onMarkDifficulty(Difficulty.MEDIUM) }
+                    difficulty = com.example.upscmate.data.model.study.flashcard.Difficulty.MEDIUM,
+                    onClick = { onMarkDifficulty(com.example.upscmate.data.model.study.flashcard.Difficulty.MEDIUM) }
                 )
                 DifficultyButton(
-                    difficulty = Difficulty.EASY,
-                    onClick = { onMarkDifficulty(Difficulty.EASY) }
+                    difficulty = com.example.upscmate.data.model.study.flashcard.Difficulty.EASY,
+                    onClick = { onMarkDifficulty(com.example.upscmate.data.model.study.flashcard.Difficulty.EASY) }
                 )
             }
         } else {
@@ -506,7 +514,7 @@ private fun FlashCardReviewScreen(
 
 @Composable
 private fun ReviewProgressChart(
-    deck: FlashCardDeck?,
+    deck: com.example.upscmate.data.model.study.flashcard.FlashCardDeck?,
     reviewedCount: Int,
     modifier: Modifier = Modifier
 ) {
@@ -544,7 +552,7 @@ private fun ReviewProgressChart(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FlashCard(
-    card: FlashCard,
+    card: com.example.upscmate.data.model.study.flashcard.FlashCard,
     isFlipped: Boolean,
     onFlip: () -> Unit,
     modifier: Modifier = Modifier
@@ -586,14 +594,14 @@ private fun FlashCard(
 
 @Composable
 private fun DifficultyButton(
-    difficulty: Difficulty,
+    difficulty: com.example.upscmate.data.model.study.flashcard.Difficulty,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val (color, icon, label) = when (difficulty) {
-        Difficulty.EASY -> Triple(ThemeConfig.AppColors.easy, Icons.Default.ThumbUp, "Easy")
-        Difficulty.MEDIUM -> Triple(ThemeConfig.AppColors.medium, Icons.Default.ThumbsUpDown, "Medium")
-        Difficulty.HARD -> Triple(ThemeConfig.AppColors.hard, Icons.Default.ThumbDown, "Hard")
+        com.example.upscmate.data.model.study.flashcard.Difficulty.EASY -> Triple(ThemeConfig.AppColors.easy, Icons.Default.ThumbUp, "Easy")
+        com.example.upscmate.data.model.study.flashcard.Difficulty.MEDIUM -> Triple(ThemeConfig.AppColors.medium, Icons.Default.ThumbsUpDown, "Medium")
+        com.example.upscmate.data.model.study.flashcard.Difficulty.HARD -> Triple(ThemeConfig.AppColors.hard, Icons.Default.ThumbDown, "Hard")
     }
 
     Button(

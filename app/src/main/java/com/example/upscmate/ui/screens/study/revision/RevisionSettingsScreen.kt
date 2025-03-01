@@ -326,6 +326,7 @@ private fun SettingsSliderItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsTimeItem(
     title: String,
@@ -333,6 +334,8 @@ private fun SettingsTimeItem(
     time: String,
     onTimeChange: (String) -> Unit
 ) {
+    var showTimePicker by remember { mutableStateOf(false) }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -351,9 +354,7 @@ private fun SettingsTimeItem(
             )
         }
         TextButton(
-            onClick = {
-                // Show time picker dialog
-            },
+            onClick = { showTimePicker = true },
             colors = ButtonDefaults.textButtonColors(
                 contentColor = ThemeConfig.AppColors.memory
             )
@@ -365,6 +366,53 @@ private fun SettingsTimeItem(
             )
         }
     }
+
+    if (showTimePicker) {
+        val timeComponents = time.split(":").map { it.toInt() }
+        val initialHour = timeComponents[0]
+        val initialMinute = timeComponents[1]
+        
+        val timePickerState = rememberTimePickerState(
+            initialHour = initialHour,
+            initialMinute = initialMinute
+        )
+
+        TimePickerDialog(
+            onDismiss = { showTimePicker = false },
+            onConfirm = {
+                val newTime = String.format("%02d:%02d", 
+                    timePickerState.hour, 
+                    timePickerState.minute
+                )
+                onTimeChange(newTime)
+                showTimePicker = false
+            }
+        ) {
+            TimePicker(state = timePickerState)
+        }
+    }
+}
+
+@Composable
+private fun TimePickerDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("OK")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+        text = { content() }
+    )
 }
 
 @Composable

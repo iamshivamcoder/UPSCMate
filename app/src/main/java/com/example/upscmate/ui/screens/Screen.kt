@@ -100,6 +100,12 @@ sealed class Screen(
         icon = Icons.Default.Assignment
     )
 
+    object AddQuestion : Screen(
+        route = "add_question",
+        title = "Add Question",
+        icon = Icons.Default.Create
+    )
+
     object PerformanceReview : Screen(
         route = "performance_review",
         title = "Performance Review",
@@ -364,6 +370,11 @@ sealed class Screen(
         
         val optionalPapers = listOf(
             OptionalPaperI, OptionalPaperII
+        )
+
+        val practiceFeatures = listOf(
+            DailyChallenge, CustomPractice, MockTest,
+            Quiz, SpacedRepetition, AddQuestion
         )
 
         // Add new route parameters

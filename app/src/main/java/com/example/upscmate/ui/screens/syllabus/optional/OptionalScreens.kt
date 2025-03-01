@@ -132,7 +132,98 @@ fun OptionalPaperDetailScreen(
     navController: NavController,
     paperId: String? = null
 ) {
-    // ... existing OptionalPaperScreen content ...
+    Column(modifier = Modifier.fillMaxSize()) {
+        SyllabusTopBar(
+            title = paperId?.replaceFirstChar { it.uppercase() } ?: "Optional Paper",
+            navController = navController
+        )
+
+        val sections = when (paperId?.lowercase()) {
+            "psychology" -> listOf(
+                "Basic Concepts" to listOf(
+                    "Foundations of Psychology",
+                    "Methods of Psychology",
+                    "Biological Basis of Behavior",
+                    "Learning and Memory"
+                ),
+                "Advanced Topics" to listOf(
+                    "Cognitive Processes",
+                    "Intelligence and Aptitude",
+                    "Personality",
+                    "Research Methods"
+                )
+            )
+            "history" -> listOf(
+                "Ancient India" to listOf(
+                    "Pre-Historic Period",
+                    "Indus Valley Civilization",
+                    "Vedic Period",
+                    "Mauryan Era"
+                ),
+                "Medieval India" to listOf(
+                    "Delhi Sultanate",
+                    "Mughal Empire",
+                    "Regional Powers",
+                    "Social Systems"
+                )
+            )
+            // Add more subjects as needed
+            else -> emptyList()
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            sections.forEach { (sectionTitle, topics) ->
+                SyllabusSection(
+                    title = sectionTitle,
+                    content = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            topics.forEach { topic ->
+                                SyllabusCard(
+                                    title = topic,
+                                    subtitle = "Click to view details",
+                                    onClick = {
+                                        navController.navigate(
+                                            "syllabus/optional/$paperId/topic/${topic.lowercase()}"
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                )
+            }
+
+            if (sections.isEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = ThemeConfig.AppColors.cardBackground
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Content Coming Soon",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = ThemeConfig.AppColors.textPrimary
+                        )
+                        Text(
+                            text = "The syllabus for this optional subject is being prepared.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ThemeConfig.AppColors.textSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 // Common Components for Optional Section

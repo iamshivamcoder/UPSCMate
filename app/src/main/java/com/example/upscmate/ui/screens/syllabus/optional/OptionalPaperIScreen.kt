@@ -29,6 +29,7 @@ fun OptionalPaperIScreen(
     var topicProgressMap by remember { mutableStateOf(mutableMapOf<String, String>()) }
 
     Scaffold(
+        modifier = modifier,  // Apply the modifier here
         topBar = {
             TopAppBar(
                 title = { 

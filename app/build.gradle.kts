@@ -62,6 +62,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.lifecycle.runtime.compose.android)
     val roomVersion = "2.6.1"
     val hiltVersion = "2.50"
     

@@ -7,7 +7,7 @@ import com.example.upscmate.MainActivity
 import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.study.StudyPatternStats
-import com.example.upscmate.ui.screens.study.models.StudyUiState
+import com.example.upscmate.data.model.models.StudyUiState
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Before

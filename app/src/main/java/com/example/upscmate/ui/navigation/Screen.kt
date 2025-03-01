@@ -52,6 +52,7 @@ sealed class Screen(
     object DailyChallenge : Screen("daily_challenge", "Daily Challenge", Icons.Default.EmojiEvents)
     object CustomPractice : Screen("custom_practice", "Custom Practice", Icons.Default.Create)
     object MockTest : Screen("mock_test", "Mock Test", Icons.Default.Assignment)
+    object AddQuestion : Screen("add_question", "Add Question", Icons.Default.Create)
     object PerformanceReview : Screen("performance_review", "Performance Review", Icons.Default.Analytics)
     object Quiz : Screen("quiz", "Quiz", Icons.Default.Quiz)
     object SpacedRepetition : Screen("spaced_repetition", "Spaced Repetition", Icons.Default.Timer)
@@ -123,7 +124,7 @@ sealed class Screen(
         
         val practiceFeatures = listOf(
             DailyChallenge, CustomPractice, MockTest,
-            Quiz, SpacedRepetition
+            Quiz, SpacedRepetition, AddQuestion
         )
         
         val profileFeatures = listOf(

@@ -51,12 +51,21 @@ fun FlowRow(
         }
 
         val width = constraints.maxWidth
-        val height = rows.sumOf { row ->
+        val totalRowsHeight = rows.sumOf { row ->
             row.maxOf { it.height } + verticalSpacing.roundToPx()
-        }
+        } - verticalSpacing.roundToPx() // Subtract last spacing
+
+        // Calculate the total height based on constraints
+        val height = constraints.maxHeight.coerceAtLeast(totalRowsHeight)
 
         layout(width, height) {
-            var y = 0
+            var y = when (verticalArrangement) {
+                Arrangement.Top -> 0
+                Arrangement.Center -> (height - totalRowsHeight) / 2
+                Arrangement.Bottom -> height - totalRowsHeight
+                else -> 0
+            }
+
             rows.forEach { row ->
                 var x = when (horizontalArrangement) {
                     Arrangement.Start -> 0
@@ -65,12 +74,13 @@ fun FlowRow(
                     else -> 0
                 }
 
+                val rowHeight = row.maxOf { it.height }
                 row.forEach { placeable ->
                     placeable.place(x, y)
                     x += placeable.width + horizontalSpacing.roundToPx()
                 }
                 
-                y += row.maxOf { it.height } + verticalSpacing.roundToPx()
+                y += rowHeight + verticalSpacing.roundToPx()
             }
         }
     }

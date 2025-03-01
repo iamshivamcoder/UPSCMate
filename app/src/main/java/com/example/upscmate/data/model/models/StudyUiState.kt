@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.screens.study.models
+package com.example.upscmate.data.model.models
 
 sealed interface StudyUiState {
     data object Loading : StudyUiState

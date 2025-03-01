@@ -77,7 +77,92 @@ fun MainsGSScreen(
     navController: NavController,
     paperNumber: Int? = null
 ) {
-    // ... existing MainsGSScreen content ...
+    Column(modifier = Modifier.fillMaxSize()) {
+        SyllabusTopBar(
+            title = "GS Paper ${paperNumber ?: ""}",
+            navController = navController
+        )
+
+        val sections = when (paperNumber) {
+            1 -> listOf(
+                "Indian Heritage and Culture" to listOf(
+                    "Art and Culture",
+                    "Modern Indian History",
+                    "Post-Independence India"
+                ),
+                "Geography" to listOf(
+                    "Physical Geography",
+                    "Indian Geography",
+                    "World Geography"
+                )
+            )
+            2 -> listOf(
+                "Governance" to listOf(
+                    "Indian Constitution",
+                    "Public Policy",
+                    "Governance Issues"
+                ),
+                "International Relations" to listOf(
+                    "India's Foreign Policy",
+                    "International Organizations",
+                    "Global Issues"
+                )
+            )
+            3 -> listOf(
+                "Economy" to listOf(
+                    "Indian Economy",
+                    "Economic Development",
+                    "Financial Markets"
+                ),
+                "Science & Technology" to listOf(
+                    "Developments in S&T",
+                    "Space Technology",
+                    "Defense Technology"
+                )
+            )
+            4 -> listOf(
+                "Ethics" to listOf(
+                    "Ethics and Human Interface",
+                    "Attitude and Aptitude",
+                    "Emotional Intelligence"
+                ),
+                "Integrity" to listOf(
+                    "Public Service Values",
+                    "Case Studies",
+                    "Administrative Ethics"
+                )
+            )
+            else -> emptyList()
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            sections.forEach { (sectionTitle, topics) ->
+                SyllabusSection(
+                    title = sectionTitle,
+                    content = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            topics.forEach { topic ->
+                                SyllabusCard(
+                                    title = topic,
+                                    subtitle = "Click to view details",
+                                    onClick = {
+                                        navController.navigate(
+                                            "syllabus/mains/gs/$paperNumber/topic/${topic.lowercase()}"
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                )
+            }
+        }
+    }
 }
 
 // Individual GS Paper Screens
@@ -91,7 +176,23 @@ fun GSPaperScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // GS Paper specific content
+        val paperTitle = when (paperNumber) {
+            1 -> "Indian Heritage, Culture & Geography"
+            2 -> "Governance & International Relations"
+            3 -> "Economy, Science & Technology"
+            4 -> "Ethics, Integrity & Aptitude"
+            else -> "General Studies"
+        }
+
+        SyllabusTopBar(
+            title = "GS Paper $paperNumber: $paperTitle",
+            navController = navController
+        )
+
+        MainsGSScreen(
+            navController = navController,
+            paperNumber = paperNumber
+        )
     }
 }
 

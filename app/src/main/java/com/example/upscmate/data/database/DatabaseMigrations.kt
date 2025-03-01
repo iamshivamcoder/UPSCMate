@@ -135,4 +135,32 @@ object DatabaseMigrations {
             """)
         }
     }
+
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            // Create question_attempts table
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS question_attempts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    question_id INTEGER NOT NULL,
+                    selected_option TEXT NOT NULL,
+                    time_spent INTEGER NOT NULL,
+                    timestamp INTEGER NOT NULL,
+                    FOREIGN KEY(question_id) REFERENCES questions(id) ON DELETE CASCADE
+                )
+            """)
+
+            // Create index for quick lookups
+            database.execSQL("""
+                CREATE INDEX IF NOT EXISTS index_question_attempts_question_id 
+                ON question_attempts (question_id)
+            """)
+
+            // Create index for timestamp-based queries
+            database.execSQL("""
+                CREATE INDEX IF NOT EXISTS index_question_attempts_timestamp 
+                ON question_attempts (timestamp)
+            """)
+        }
+    }
 }

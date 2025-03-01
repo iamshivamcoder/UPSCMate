@@ -2,6 +2,7 @@ package com.example.upscmate.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
+import com.example.upscmate.ui.screens.study.mindmap.MindMapScreen
 import com.example.upscmate.ui.screens.study.revision.RevisionTrackerScreen
 import com.example.upscmate.ui.screens.study.notes.NotesScreen
 import com.example.upscmate.ui.screens.syllabus.mains.MainsScreen
@@ -22,6 +23,7 @@ import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
 import com.example.upscmate.ui.screens.practice.daily.DailyChallengeScreen
 import com.example.upscmate.ui.screens.practice.mock.MockTestScreen
+import com.example.upscmate.ui.screens.practice.questions.AddQuestionScreen
 import com.example.upscmate.ui.screens.practice.recall.SpacedRepetitionScreen
 import com.example.upscmate.ui.screens.practice.review.PerformanceReviewScreen
 import com.example.upscmate.ui.screens.profile.AboutDeveloperScreen
@@ -203,6 +205,9 @@ private fun NavGraphBuilder.practiceScreens(
             navController = navController,
             difficulty = entry.arguments?.getString("difficulty") ?: "medium"
         )
+    }
+    composable(Screen.AddQuestion.route) {
+        AddQuestionScreen(navController = navController)
     }
 }
 

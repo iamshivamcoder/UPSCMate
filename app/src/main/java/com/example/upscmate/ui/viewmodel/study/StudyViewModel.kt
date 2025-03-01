@@ -7,7 +7,7 @@ import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.repository.study.StudyRepository
-import com.example.upscmate.ui.screens.study.models.StudyUiState
+import com.example.upscmate.data.model.models.StudyUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*

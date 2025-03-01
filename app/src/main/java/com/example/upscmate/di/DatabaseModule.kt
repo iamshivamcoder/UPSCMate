@@ -10,6 +10,7 @@ import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.database.dao.profile.ProfileDao
+import com.example.upscmate.data.database.dao.practice.MockTestDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,7 +31,12 @@ object DatabaseModule {
         AppDatabase::class.java,
         AppDatabase.DATABASE_NAME
     )
-    .addMigrations(DatabaseMigrations.MIGRATION_2_3, DatabaseMigrations.MIGRATION_3_4)
+    .addMigrations(
+        DatabaseMigrations.MIGRATION_2_3,
+        DatabaseMigrations.MIGRATION_3_4,
+        DatabaseMigrations.MIGRATION_4_5,
+        DatabaseMigrations.MIGRATION_5_6
+    )
     .fallbackToDestructiveMigration() // As a safety net if migration fails
     .build()
 
@@ -50,6 +56,11 @@ object DatabaseModule {
     @Singleton
     fun provideQuestionDao(database: AppDatabase): QuestionDao =
         database.questionDao()
+
+    @Provides
+    @Singleton
+    fun provideMockTestDao(database: AppDatabase): MockTestDao =
+        database.mockTestDao()
 
     // Syllabus Module DAOs
     @Provides

@@ -1,6 +1,6 @@
 package com.example.upscmate.ui.utils
 
-import com.example.upscmate.ui.screens.study.flashcards.FlashCard
+import com.example.upscmate.data.model.study.flashcard.FlashCard
 import java.util.regex.Pattern
 
 object TextToFlashCardGenerator {
@@ -12,7 +12,20 @@ object TextToFlashCardGenerator {
         Pattern.CASE_INSENSITIVE
     )
 
-    fun generateFromText(text: String, subject: String, topic: String): List<FlashCard> {
+    fun createFlashCard(
+        front: String,
+        back: String,
+        deckId: Long
+    ): FlashCard {
+        return FlashCard(
+            id = System.currentTimeMillis(),
+            front = front,
+            back = back,
+            deckId = deckId
+        )
+    }
+
+    fun generateFromText(text: String, deckId: Long): List<FlashCard> {
         // Split text into sentences
         val sentences = text.split("""[.!?]""".toRegex())
             .map { it.trim() }
@@ -28,11 +41,10 @@ object TextToFlashCardGenerator {
                     val parts = sentence.split(BE_VERBS.toRegex(), 2)
                     if (parts.size == 2) {
                         flashcards.add(
-                            FlashCard(
+                            createFlashCard(
                                 front = "What/Who ${parts[1].trim()}?",
                                 back = parts[0].trim(),
-                                topic = topic,
-                                subject = subject
+                                deckId = deckId
                             )
                         )
                     }
@@ -43,11 +55,10 @@ object TextToFlashCardGenerator {
                     val parts = sentence.split(DEFINITION_WORDS.toRegex(), 2)
                     if (parts.size == 2) {
                         flashcards.add(
-                            FlashCard(
+                            createFlashCard(
                                 front = "Define: ${parts[0].trim()}",
                                 back = parts[1].trim(),
-                                topic = topic,
-                                subject = subject
+                                deckId = deckId
                             )
                         )
                     }
@@ -58,11 +69,10 @@ object TextToFlashCardGenerator {
                     val matcher = DATE_PATTERN.matcher(sentence)
                     if (matcher.find()) {
                         flashcards.add(
-                            FlashCard(
+                            createFlashCard(
                                 front = "What significant event happened in ${matcher.group()}?",
                                 back = sentence,
-                                topic = topic,
-                                subject = subject
+                                deckId = deckId
                             )
                         )
                     }
@@ -76,13 +86,12 @@ object TextToFlashCardGenerator {
                         .trim()
                     
                     flashcards.add(
-                        FlashCard(
+                        createFlashCard(
                             front = "Explain: ${
                                 cleanSentence.split(" ").take(5).joinToString(" ") + "..."
                             }",
                             back = sentence,
-                            topic = topic,
-                            subject = subject
+                            deckId = deckId
                         )
                     )
                 }

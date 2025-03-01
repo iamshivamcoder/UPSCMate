@@ -2,6 +2,7 @@ package com.example.upscmate.data.repository.practice
 
 import androidx.room.Transaction
 import com.example.upscmate.data.database.dao.practice.QuestionDao
+import com.example.upscmate.data.database.entity.practice.AttemptEntity
 import com.example.upscmate.data.database.entity.practice.QuestionEntity
 import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
 import com.example.upscmate.data.database.relations.QuestionWithOptions
@@ -105,7 +106,15 @@ class PracticeRepository @Inject constructor(
         timeSpent: Long
     ): Result<Unit> {
         return try {
-            // Here we'll add attempt tracking logic later
+            // Track the attempt in the database
+            questionDao.insertAttempt(
+                AttemptEntity(
+                    questionId = questionId,
+                    selectedOption = selectedOption,
+                    timeSpent = timeSpent,
+                    timestamp = System.currentTimeMillis()
+                )
+            )
             Result.Success(Unit)
         } catch (e: Exception) {
             Result.Error(e)

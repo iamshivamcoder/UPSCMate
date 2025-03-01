@@ -13,6 +13,12 @@ import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.data.repository.study.FlashcardRepository
 import com.example.upscmate.data.repository.study.FlashcardRepositoryImpl
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
+import com.example.upscmate.data.database.dao.practice.MockTestDao
+import com.example.upscmate.data.remote.FirebaseQuestionRepository
+import com.example.upscmate.data.repository.practice.MockTestRepository
+import com.example.upscmate.data.repository.practice.MockTestRepositoryImpl
+import com.example.upscmate.data.repository.practice.QuestionRepository
+import com.example.upscmate.domain.mapper.practice.QuestionMapper
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -56,4 +62,20 @@ object RepositoryModule {
     fun provideProfileRepository(
         profileDao: ProfileDao
     ): ProfileRepository = ProfileRepository(profileDao)
+
+    @Provides
+    @Singleton
+    fun provideMockTestRepository(
+        mockTestDao: MockTestDao
+    ): MockTestRepository = MockTestRepositoryImpl(mockTestDao)
+
+    @Provides
+    @Singleton
+    fun provideQuestionRepository(
+        questionDao: QuestionDao,
+        firebaseQuestionRepository: FirebaseQuestionRepository,
+        questionMapper: QuestionMapper
+    ): QuestionRepository {
+        return QuestionRepository(questionDao, firebaseQuestionRepository, questionMapper)
+    }
 }

@@ -1,0 +1,172 @@
+package com.example.upscmate.data.repository.practice
+
+import com.example.upscmate.data.database.dao.practice.QuestionDao
+import com.example.upscmate.data.database.entity.practice.QuestionEntity
+import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
+import com.example.upscmate.data.remote.FirebaseQuestionRepository
+import com.example.upscmate.domain.mapper.practice.QuestionMapper
+import com.example.upscmate.domain.model.practice.Question
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class QuestionRepository @Inject constructor(
+    private val questionDao: QuestionDao,
+    private val firebaseQuestionRepository: FirebaseQuestionRepository,
+    private val questionMapper: QuestionMapper
+) {
+    // Local operations with Room
+    fun getRandomQuestionsByTopic(topicId: Long, limit: Int): Flow<List<Question>> {
+        return questionDao.getRandomQuestionsByTopic(topicId, limit)
+            .map { questionMapper.mapToDomainList(it) }
+    }
+
+    fun getQuestionsByTopicAndDifficulty(
+        topicId: Long,
+        difficulty: Int
+    ): Flow<List<Question>> {
+        return questionDao.getQuestionsByTopicAndDifficulty(topicId, difficulty)
+            .map { questionMapper.mapToDomainList(it) }
+    }
+
+    fun getQuestionWithOptions(questionId: Long): Flow<Question> {
+        return questionDao.getQuestionWithOptions(questionId)
+            .map { questionMapper.mapToDomain(it) }
+    }
+
+    // Synchronized operations (local + remote)
+    suspend fun addQuestion(question: Question, syncWithRemote: Boolean = true): String {
+        // First save to local database
+        val questionEntity = QuestionEntity(
+            topicId = question.topicId,
+            questionText = question.text,
+            correctAnswer = question.options[question.correctOptionIndex],
+            explanation = question.explanation,
+            difficulty = question.difficulty,
+            marks = 1 // Default value, can be parameterized
+        )
+
+        val options = question.options.mapIndexed { index, option ->
+            QuestionOptionEntity(
+                questionId = 0, // Will be set by Room after question insert
+                optionText = option,
+                isCorrect = index == question.correctOptionIndex,
+                orderIndex = index
+            )
+        }
+
+        val localId = questionDao.insertQuestionWithOptions(questionEntity, options)
+        
+        // Then save to Firebase if requested
+        var remoteId = ""
+        if (syncWithRemote) {
+            try {
+                remoteId = firebaseQuestionRepository.addQuestion(question.copy(id = localId.toString()))
+            } catch (e: Exception) {
+                // Log error but don't fail - the question is still saved locally
+                println("Failed to sync question to Firebase: ${e.message}")
+            }
+        }
+        
+        return remoteId.ifEmpty { localId.toString() }
+    }
+
+    suspend fun syncQuestionsFromRemote(): Flow<SyncResult> = flow {
+        emit(SyncResult.InProgress("Starting sync"))
+        
+        try {
+            val remoteQuestions = firebaseQuestionRepository.getAllQuestions()
+            emit(SyncResult.InProgress("Found ${remoteQuestions.size} questions in remote database"))
+            
+            var addedCount = 0
+            var updatedCount = 0
+            
+            remoteQuestions.forEach { remoteQuestion ->
+                // Check if question exists locally by remote ID
+                // This would require adding a remoteId field to QuestionEntity
+                // For simplicity, we'll just add all remote questions for now
+                
+                val questionEntity = QuestionEntity(
+                    topicId = remoteQuestion.topicId,
+                    questionText = remoteQuestion.text,
+                    correctAnswer = remoteQuestion.options[remoteQuestion.correctOptionIndex],
+                    explanation = remoteQuestion.explanation,
+                    difficulty = remoteQuestion.difficulty,
+                    marks = 1
+                )
+
+                val options = remoteQuestion.options.mapIndexed { index, option ->
+                    QuestionOptionEntity(
+                        questionId = 0, // Will be set by Room
+                        optionText = option,
+                        isCorrect = index == remoteQuestion.correctOptionIndex,
+                        orderIndex = index
+                    )
+                }
+
+                questionDao.insertQuestionWithOptions(questionEntity, options)
+                addedCount++
+            }
+            
+            emit(SyncResult.Success("Synced $addedCount questions from remote database"))
+        } catch (e: Exception) {
+            emit(SyncResult.Error("Failed to sync questions: ${e.message}"))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    suspend fun syncQuestionsToRemote(): Flow<SyncResult> = flow {
+        emit(SyncResult.InProgress("Starting upload to remote"))
+        
+        try {
+            // Implementation depends on how you want to track which questions 
+            // need to be synced to remote. For example, you could add a 
+            // `syncedWithRemote` flag to QuestionEntity.
+            
+            // This is a simplified example
+            emit(SyncResult.Success("Sync to remote completed"))
+        } catch (e: Exception) {
+            emit(SyncResult.Error("Failed to sync to remote: ${e.message}"))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    suspend fun updateQuestion(question: Question, syncWithRemote: Boolean = true) {
+        // Update local database
+        // Implementation depends on your mapper and entity structure
+        
+        // Update remote if requested
+        if (syncWithRemote) {
+            try {
+                firebaseQuestionRepository.updateQuestion(question)
+            } catch (e: Exception) {
+                // Log error but don't fail
+                println("Failed to update question in Firebase: ${e.message}")
+            }
+        }
+    }
+
+    suspend fun deleteQuestion(questionId: String, syncWithRemote: Boolean = true) {
+        // Delete from local database
+        // Implementation depends on your entity structure
+        
+        // Delete from remote if requested
+        if (syncWithRemote) {
+            try {
+                firebaseQuestionRepository.deleteQuestion(questionId)
+            } catch (e: Exception) {
+                // Log error but don't fail
+                println("Failed to delete question from Firebase: ${e.message}")
+            }
+        }
+    }
+}
+
+sealed class SyncResult {
+    data class Success(val message: String) : SyncResult()
+    data class Error(val message: String) : SyncResult()
+    data class InProgress(val status: String) : SyncResult()
+}

@@ -3,6 +3,7 @@ package com.example.upscmate.data.database.dao.practice
 import androidx.room.*
 import com.example.upscmate.data.database.entity.practice.QuestionEntity
 import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
+import com.example.upscmate.data.database.entity.practice.AttemptEntity
 import com.example.upscmate.data.database.relations.QuestionWithOptions
 import kotlinx.coroutines.flow.Flow
 
@@ -75,4 +76,15 @@ interface QuestionDao {
         deleteOptionsForQuestion(question.questionId)
         deleteQuestion(question)
     }
+
+    @Insert
+    suspend fun insertAttempt(attempt: AttemptEntity): Long
+
+    @Transaction
+    @Query("""
+        SELECT * FROM question_attempts 
+        WHERE question_id = :questionId 
+        ORDER BY timestamp DESC
+    """)
+    fun getAttemptsForQuestion(questionId: Long): Flow<List<AttemptEntity>>
 }

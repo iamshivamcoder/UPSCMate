@@ -167,6 +167,19 @@ fun PracticeScreen(navController: NavController) {
                         progress = 0.75f
                     )
                 }
+                
+                // Add Question Card
+                item {
+                    EnhancedActionCard(
+                        title = "Add Question",
+                        description = "Contribute questions to the database",
+                        stats = "Create your own questions",
+                        icon = Icons.Default.Create,
+                        onClick = { navController.navigate(Screen.AddQuestion.route) },
+                        color = ThemeConfig.AppColors.practice,
+                        progress = 1.0f
+                    )
+                }
 
                 // Subject Performance Header
                 item {
