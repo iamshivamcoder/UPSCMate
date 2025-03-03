@@ -1,7 +1,16 @@
 package com.example.upscmate.ui.screens.practice.mock
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -19,9 +28,212 @@ import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.viewmodel.practice.MockTestViewModel
 import com.example.upscmate.ui.viewmodel.practice.MockTestUiState
 import com.example.upscmate.ui.viewmodel.practice.MockTestResult
+import com.example.upscmate.domain.model.practice.Question // Updated import
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // ... rest of the code stays the same ...
+
+private fun formatSeconds(seconds: Long): String {
+    val minutes = seconds / 60
+    val remainingSeconds = seconds % 60
+    return "%02d:%02d".format(minutes, remainingSeconds)
+}
+
+@Composable
+private fun QuestionCard(
+    question: Question,
+    isSelected: Int?,
+    showAnswer: Boolean,
+    onAnswerSelected: (Int) -> Unit,
+    textScale: Float,
+    isBookmarked: Boolean,
+    onBookmarkToggle: () -> Unit,
+    onTextSizeChanged: (Float) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxSize(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            // Question Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Question ${question.index + 1}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color(0xFF303F9F)
+                )
+                Row {
+                    IconButton(onClick = { onTextSizeChanged(textScale - 0.1f) }) {
+                        Icon(Icons.Default.TextDecrease, "Decrease text size")
+                    }
+                    IconButton(onClick = { onTextSizeChanged(textScale + 0.1f) }) {
+                        Icon(Icons.Default.TextIncrease, "Increase text size")
+                    }
+                    IconButton(onClick = onBookmarkToggle) {
+                        Icon(
+                            if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                            "Bookmark question",
+                            tint = if (isBookmarked) Color(0xFFFFA000) else Color.Gray
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Question Text
+            val questionParts = question.text.split("\n")
+            questionParts.forEach { part ->
+                if (part.trim().matches(Regex("^\\d+\\."))) {
+                    Text(
+                        text = part,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = MaterialTheme.typography.bodyLarge.fontSize * textScale,
+                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.2
+                        ),
+                        modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
+                        color = Color(0xFF1A237E)
+                    )
+                } else {
+                    Text(
+                        text = part,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = MaterialTheme.typography.bodyLarge.fontSize * textScale,
+                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.2
+                        ),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        color = Color(0xFF1A237E)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Options
+            question.options.forEachIndexed { index, option ->
+                OutlinedButton(
+                    onClick = { onAnswerSelected(index) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = when {
+                            isSelected == index && showAnswer && index == question.correctOptionIndex ->
+                                Color(0xFFE8F5E9)  // Light green
+                            isSelected == index && showAnswer ->
+                                Color(0xFFFFEBEE)  // Light red
+                            isSelected == index ->
+                                Color(0xFFE3F2FD)  // Light blue
+                            showAnswer && index == question.correctOptionIndex ->
+                                Color(0xFFF1F8E9)  // Very light green
+                            else -> MaterialTheme.colorScheme.surface
+                        }
+                    ),
+                    border = BorderStroke(
+                        width = if (isSelected == index) 2.dp else 1.dp,
+                        color = when {
+                            isSelected == index && showAnswer && index == question.correctOptionIndex ->
+                                Color(0xFF4CAF50)  // Green
+                            isSelected == index && showAnswer ->
+                                Color(0xFFF44336)  // Red
+                            isSelected == index ->
+                                Color(0xFF2196F3)  // Blue
+                            showAnswer && index == question.correctOptionIndex ->
+                                Color(0xFF8BC34A)  // Light green
+                            else -> Color(0xFFBDBDBD)  // Gray
+                        }
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = ('A' + index).toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                        Text(
+                            text = option,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = MaterialTheme.typography.bodyLarge.fontSize * textScale
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuestionPaletteDialog(
+    totalQuestions: Int,
+    currentIndex: Int,
+    answeredQuestions: Set<Int>,
+    bookmarkedQuestions: List<Int>,
+    onQuestionSelected: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Questions Overview",
+                style = MaterialTheme.typography.titleLarge,
+                color = Color(0xFF303F9F)
+            )
+        },
+        text = {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(5),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(totalQuestions) { index ->
+                    Box(
+                        modifier = Modifier
+                            .aspectRatio(1f)
+                            .background(
+                                color = when {
+                                    index == currentIndex -> Color(0xFF9C27B0)
+                                    index in answeredQuestions -> Color(0xFF4CAF50)
+                                    index in bookmarkedQuestions -> Color(0xFFFFA000)
+                                    else -> Color(0xFFBDBDBD)
+                                },
+                                shape = MaterialTheme.shapes.small
+                            )
+                            .clickable { onQuestionSelected(index) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = (index + 1).toString(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (index == currentIndex) Color.White else Color.Black
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = Color(0xFF303F9F))
+            }
+        }
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -159,6 +371,7 @@ fun MockTestScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MockTestContent(
     state: MockTestUiState.InProgress,
@@ -195,183 +408,171 @@ private fun MockTestContent(
         return formattedText
     }
     
-    // Handle empty state gracefully
-    if (state.questions.isEmpty()) {
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = "No questions available",
-                    style = MaterialTheme.typography.headlineMedium
-                )
-                Text(
-                    text = "Please try again later",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
+    var textScale by remember { mutableStateOf(1f) }
+    var showQuestionPalette by remember { mutableStateOf(false) }
+    val bookmarkedQuestions = remember { mutableStateListOf<Int>() }
+    val coroutineScope = rememberCoroutineScope()
+
+    // Calculate time per question (in seconds)
+    val totalTimeInSeconds = (state.mockTest?.duration ?: 120) * 60 // Default 120 minutes
+    val timePerQuestion = totalTimeInSeconds / state.questions.size
+    
+    // Calculate time remaining for current question
+    val questionTimeElapsed by remember(state.currentQuestionStartTime) {
+        derivedStateOf {
+            (System.currentTimeMillis() - state.currentQuestionStartTime) / 1000 // Convert to seconds
         }
-        return
     }
+    val questionTimeRemaining = (timePerQuestion - questionTimeElapsed).coerceAtLeast(0)
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(8.dp)
     ) {
-        // Timer and Progress Section
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Timer
             Card(
-                modifier = Modifier.weight(1f).padding(end = 8.dp)
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                colors = CardDefaults.cardColors(
+                    containerColor = when {
+                        state.timeRemaining > 600 -> Color(0xFFE8F5E9)
+                        state.timeRemaining > 300 -> Color(0xFFFFF3E0)
+                        else -> Color(0xFFFFEBEE)
+                    }
+                )
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Time Remaining",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = BackwardCompatColors.analysis
+                    Icon(
+                        Icons.Default.Timer,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = when {
+                            state.timeRemaining > 600 -> Color(0xFF4CAF50)
+                            state.timeRemaining > 300 -> Color(0xFFFF9800)
+                            else -> Color(0xFFF44336)
+                        }
                     )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = formatTime(state.timeRemaining),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = BackwardCompatColors.memory
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
             }
 
-            // Progress
             Card(
-                modifier = Modifier.weight(1f).padding(start = 8.dp)
+                modifier = Modifier.weight(0.7f).fillMaxHeight(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD))
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "Progress",
+                        text = formatSeconds(questionTimeRemaining),
                         style = MaterialTheme.typography.titleMedium,
-                        color = BackwardCompatColors.analysis
+                        color = Color(0xFF1565C0)
                     )
+                }
+            }
+
+            Card(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF3E5F5))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = "${state.currentQuestionIndex + 1}/${state.questions.size}",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = BackwardCompatColors.revision
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
             }
         }
 
-        // Question Section
-        val currentQuestion = state.questions.getOrNull(state.currentQuestionIndex)
-        if (currentQuestion != null) {
-            Card(
-                modifier = Modifier.weight(1f)
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Question Number and Text
-                    Text(
-                        text = "Question ${state.currentQuestionIndex + 1}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = BackwardCompatColors.analysis
-                    )
-                    Text(
-                        text = formatQuestionText(currentQuestion.text),
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
-                        )
-                    )
+        // Question Pager
+        val pagerState = rememberPagerState(
+            initialPage = state.currentQuestionIndex,
+            initialPageOffsetFraction = 0f,
+            pageCount = { state.questions.size }
+        )
 
-                    // Options
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        currentQuestion.options.forEachIndexed { index, option ->
-                            val isSelected = state.answers[state.currentQuestionIndex] == index
-                            OutlinedButton(
-                                onClick = { onAnswerSelected(state.currentQuestionIndex, index) },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (isSelected) {
-                                        if (state.showAnswers && index == currentQuestion.correctOptionIndex)
-                                            BackwardCompatColors.success.copy(alpha = 0.1f)
-                                        else if (state.showAnswers)
-                                            BackwardCompatColors.important.copy(alpha = 0.1f)
-                                        else
-                                            BackwardCompatColors.practice.copy(alpha = 0.1f)
-                                    } else if (state.showAnswers && index == currentQuestion.correctOptionIndex) {
-                                        BackwardCompatColors.success.copy(alpha = 0.05f)
-                                    } else
-                                        MaterialTheme.colorScheme.surface
-                                )
-                            ) {
-                                Text(
-                                    text = option,
-                                    color = if (isSelected) {
-                                        if (state.showAnswers && index == currentQuestion.correctOptionIndex)
-                                            BackwardCompatColors.success
-                                        else if (state.showAnswers)
-                                            BackwardCompatColors.important
-                                        else
-                                            BackwardCompatColors.practice
-                                    } else if (state.showAnswers && index == currentQuestion.correctOptionIndex) {
-                                        BackwardCompatColors.success
-                                    } else
-                                        MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+        // Sync pager with question index
+        LaunchedEffect(state.currentQuestionIndex) {
+            if (pagerState.currentPage != state.currentQuestionIndex) {
+                pagerState.animateScrollToPage(state.currentQuestionIndex)
+            }
+        }
+
+        // Main Question Area (Larger space)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 8.dp)
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                pageSpacing = 8.dp
+            ) { page ->
+                QuestionCard(
+                    question = state.questions[page],
+                    isSelected = state.answers[page],
+                    showAnswer = state.showAnswers,
+                    onAnswerSelected = { onAnswerSelected(page, it) },
+                    textScale = textScale,
+                    isBookmarked = page in bookmarkedQuestions,
+                    onBookmarkToggle = {
+                        if (page in bookmarkedQuestions) {
+                            bookmarkedQuestions.remove(page)
+                        } else {
+                            bookmarkedQuestions.add(page)
                         }
-                    }
-                }
+                    },
+                    onTextSizeChanged = { textScale = it }
+                )
             }
         }
 
-        // Navigation Buttons
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedButton(
                 onClick = onMoveToPrevious,
                 modifier = Modifier.weight(1f),
-                enabled = state.currentQuestionIndex > 0,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = BackwardCompatColors.focus
-                )
+                enabled = state.currentQuestionIndex > 0
             ) {
                 Text("Previous")
             }
             
-            // Check Answer Button
+            OutlinedButton(
+                onClick = { showQuestionPalette = true },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("All")
+            }
+            
             OutlinedButton(
                 onClick = onToggleShowAnswers,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (state.showAnswers)
-                        BackwardCompatColors.success.copy(alpha = 0.1f)
-                    else
-                        MaterialTheme.colorScheme.surface
-                )
+                modifier = Modifier.weight(1f)
             ) {
-                Text(
-                    text = if (state.showAnswers) "Hide" else "Check",
-                    color = if (state.showAnswers)
-                        BackwardCompatColors.success
-                    else
-                        MaterialTheme.colorScheme.onSurface
-                )
+                Text(if (state.showAnswers) "Hide" else "Check")
             }
             
             Button(
@@ -380,10 +581,7 @@ private fun MockTestContent(
                 } else {
                     onMoveToNext
                 },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = BackwardCompatColors.practice
-                )
+                modifier = Modifier.weight(1f)
             ) {
                 Text(
                     if (state.currentQuestionIndex == state.questions.size - 1)
@@ -392,6 +590,22 @@ private fun MockTestContent(
                         "Next"
                 )
             }
+        }
+
+        if (showQuestionPalette) {
+            QuestionPaletteDialog(
+                totalQuestions = state.questions.size,
+                currentIndex = state.currentQuestionIndex,
+                answeredQuestions = state.answers.keys,
+                bookmarkedQuestions = bookmarkedQuestions,
+                onQuestionSelected = { index ->
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(index)
+                    }
+                    showQuestionPalette = false
+                },
+                onDismiss = { showQuestionPalette = false }
+            )
         }
     }
 }

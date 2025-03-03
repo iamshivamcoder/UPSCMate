@@ -15,6 +15,10 @@ import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
+import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
+import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
+import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
+import com.example.upscmate.data.database.dao.syllabus.MainsSectionDao
 import com.example.upscmate.data.database.entity.practice.AttemptEntity
 import com.example.upscmate.data.database.entity.practice.MockTestEntity
 import com.example.upscmate.data.database.entity.practice.QuestionEntity
@@ -34,6 +38,10 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity as NewMockTestEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestQuestionEntity as NewMockTestQuestionEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity as NewMockTestAttemptEntity
+import com.example.upscmate.data.database.entity.syllabus.PreliminarySubjectEntity
+import com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity
+import com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity
+import com.example.upscmate.data.database.entity.syllabus.MainsSectionEntity
 
 @Database(
     entities = [
@@ -61,12 +69,16 @@ import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttem
         // Syllabus Module
         SubjectEntity::class,
         TopicEntity::class,
+        PreliminarySubjectEntity::class,
+        MainsSubjectEntity::class,
+        MainsSectionEntity::class,
+        OptionalSubjectEntity::class,
         
         // Profile Module
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 9, 
+    version = 10, 
     exportSchema = true
 )
 @TypeConverters(DatabaseConverters::class)
@@ -86,12 +98,16 @@ abstract class AppDatabase : RoomDatabase() {
     // Syllabus Module DAOs
     abstract fun subjectDao(): SubjectDao
     abstract fun topicDao(): TopicDao
+    abstract fun preliminarySubjectDao(): PreliminarySubjectDao
+    abstract fun mainsSubjectDao(): MainsSubjectDao
+    abstract fun mainsSectionDao(): MainsSectionDao
+    abstract fun optionalSubjectDao(): OptionalSubjectDao
     
     // Profile Module DAOs
     abstract fun profileDao(): ProfileDao
 
     companion object {
         const val DATABASE_NAME = "upsc_mate.db"
-        const val VERSION = 9  
+        const val VERSION = 10  
     }
 }

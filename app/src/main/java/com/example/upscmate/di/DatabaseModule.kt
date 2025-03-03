@@ -4,27 +4,26 @@ import android.content.Context
 import androidx.room.Room
 import com.example.upscmate.data.database.AppDatabase
 import com.example.upscmate.data.database.DatabaseMigrations
-import com.example.upscmate.data.database.dao.mocktest.MockTestDao
-import com.example.upscmate.data.database.dao.study.StudySessionDao
-import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
+import com.example.upscmate.data.database.dao.profile.ProfileDao
+import com.example.upscmate.data.database.dao.study.StudyProgressDao
+import com.example.upscmate.data.database.dao.study.StudySessionDao
+import com.example.upscmate.data.database.dao.syllabus.MainsSectionDao
+import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
+import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
+import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.database.dao.profile.ProfileDao
-import com.example.upscmate.data.database.dao.study.*
-import com.example.upscmate.data.database.dao.syllabus.*
 import com.example.upscmate.data.mapper.mocktest.MockTestMapper
-import com.example.upscmate.data.repository.MockTestRepositoryImpl
-import com.example.upscmate.domain.repository.MockTestRepository
-import com.example.upscmate.data.database.dao.practice.MockTestDao as PracticeMockTestDao
-import com.example.upscmate.data.database.entity.practice.MockTestEntity as PracticeMockTestEntity
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
 import kotlinx.coroutines.flow.flowOf
+import javax.inject.Singleton
+import com.example.upscmate.data.database.dao.practice.MockTestDao as PracticeMockTestDao
+import com.example.upscmate.data.database.entity.practice.MockTestEntity as PracticeMockTestEntity
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -45,7 +44,9 @@ object DatabaseModule {
         DatabaseMigrations.MIGRATION_4_5,
         DatabaseMigrations.MIGRATION_5_6,
         DatabaseMigrations.MIGRATION_6_7,
-        DatabaseMigrations.MIGRATION_7_8
+        DatabaseMigrations.MIGRATION_7_8,
+        DatabaseMigrations.MIGRATION_8_9,
+        DatabaseMigrations.MIGRATION_9_10
     )
     .fallbackToDestructiveMigration() // As a safety net if migration fails
     .build()
@@ -97,6 +98,26 @@ object DatabaseModule {
     @Singleton
     fun provideTopicDao(database: AppDatabase): TopicDao =
         database.topicDao()
+
+    @Provides
+    @Singleton
+    fun providePreliminarySubjectDao(database: AppDatabase): PreliminarySubjectDao =
+        database.preliminarySubjectDao()
+
+    @Provides
+    @Singleton
+    fun provideMainsSubjectDao(database: AppDatabase): MainsSubjectDao =
+        database.mainsSubjectDao()
+
+    @Provides
+    @Singleton
+    fun provideOptionalSubjectDao(database: AppDatabase): OptionalSubjectDao =
+        database.optionalSubjectDao()
+
+    @Provides
+    @Singleton
+    fun provideMainsSectionDao(database: AppDatabase): MainsSectionDao =
+        database.mainsSectionDao()
 
     // Profile Module DAOs
     @Provides

@@ -427,4 +427,30 @@ object DatabaseMigrations {
             database.execSQL("CREATE INDEX IF NOT EXISTS index_mock_test_attempts_mockTestId_questionId ON mock_test_attempts(mockTestId, questionId)")
         }
     }
+    
+    val MIGRATION_9_10 = object : Migration(9, 10) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            // Create mains_sections table
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS mains_sections (
+                    sectionId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    mainsSubjectId INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    description TEXT,
+                    marksAllocation INTEGER,
+                    orderIndex INTEGER NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'NOT_STARTED',
+                    completionPercentage REAL NOT NULL DEFAULT 0.0,
+                    createdAt INTEGER NOT NULL DEFAULT ${System.currentTimeMillis()},
+                    updatedAt INTEGER NOT NULL DEFAULT ${System.currentTimeMillis()},
+                    FOREIGN KEY(mainsSubjectId) REFERENCES mains_subjects(mainsSubjectId) ON DELETE CASCADE
+                )
+            """)
+            
+            // Create indices for mains_sections
+            database.execSQL("CREATE INDEX IF NOT EXISTS index_mains_sections_mainsSubjectId ON mains_sections(mainsSubjectId)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS index_mains_sections_title ON mains_sections(title)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS index_mains_sections_mainsSubjectId_orderIndex ON mains_sections(mainsSubjectId, orderIndex)")
+        }
+    }
 }
