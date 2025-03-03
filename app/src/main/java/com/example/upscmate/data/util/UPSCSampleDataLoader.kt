@@ -253,6 +253,405 @@ class UPSCSampleDataLoader @Inject constructor(
     }
     
     private suspend fun addMoreQuestionsToMockTest(mockTestId: Long) {
-        // Add additional questions here..
+        // Question 1
+        val q1 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 1,
+            questionText = "The Parliament of India can make laws on the subjects enumerated in " +
+                "(a) Union List only " +
+                "(b) Union and Concurrent Lists only " +
+                "(c) State List only " +
+                "(d) Union, State and Concurrent Lists",
+            explanation = "According to the Constitution of India, the Parliament has exclusive powers to make " +
+                "laws with respect to any of the matters enumerated in the Union List. Both Parliament and " +
+                "State Legislature can make laws with respect to any of the matters enumerated in the " +
+                "Concurrent List. In case of contradiction between Central and State laws on a subject in the " +
+                "Concurrent List, the Central law prevails. The Parliament can also make laws on State List " +
+                "subjects under specific circumstances like when Rajya Sabha passes a resolution, during " +
+                "national emergency, etc.",
+            subject = "Polity",
+            topic = "Parliament",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Union List only",
+                "(b) Union and Concurrent Lists only",
+                "(c) State List only",
+                "(d) Union, State and Concurrent Lists"
+            ),
+            correctOptionIndex = 3 // Option (d) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q1)
+        
+        // Question 2
+        val q2 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 2,
+            questionText = "The minimum age required to become the Prime Minister of India is " +
+                "(a) 18 years " +
+                "(b) 21 years " +
+                "(c) 25 years " +
+                "(d) 35 years",
+            explanation = "The Constitution of India does not specify any minimum age requirement to become " +
+                "the Prime Minister of India. However, to become a member of the Lok Sabha, the minimum " +
+                "age required is 25 years. Since the Prime Minister is usually the leader of the majority " +
+                "party in the Lok Sabha, the effective minimum age to become the Prime Minister of India " +
+                "is 25 years.",
+            subject = "Polity",
+            topic = "Executive",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) 18 years",
+                "(b) 21 years",
+                "(c) 25 years",
+                "(d) 35 years"
+            ),
+            correctOptionIndex = 2 // Option (c) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q2)
+        
+        // Question 3
+        val q3 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 3,
+            questionText = "Who among the following is the Supreme Commander of the Indian Armed Forces? " +
+                "(a) Prime Minister " +
+                "(b) President " +
+                "(c) Defence Minister " +
+                "(d) Chief of Defence Staff",
+            explanation = "As per Article 53(2) of the Constitution of India, the supreme command of the " +
+                "Defence Forces of the Union is vested in the President of India. However, the President " +
+                "exercises this power in accordance with the law. In practice, this power is exercised by " +
+                "the Union Cabinet headed by the Prime Minister.",
+            subject = "Polity",
+            topic = "President",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Prime Minister",
+                "(b) President",
+                "(c) Defence Minister",
+                "(d) Chief of Defence Staff"
+            ),
+            correctOptionIndex = 1 // Option (b) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q3)
+        
+        // Question 4
+        val q4 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 4,
+            questionText = "Which of the following rivers flows through a rift valley? " +
+                "(a) Godavari " +
+                "(b) Krishna " +
+                "(c) Narmada " +
+                "(d) Mahanadi",
+            explanation = "Narmada and Tapti rivers flow through rift valleys. The Narmada originates on " +
+                "the western flank of the Amarkantak plateau in Madhya Pradesh and flows westwards " +
+                "through a rift valley between the Satpura Range in the south and the Vindhya Range " +
+                "in the north. The Godavari, Krishna, and Mahanadi rivers flow over the Deccan plateau " +
+                "and not through rift valleys.",
+            subject = "Geography",
+            topic = "Indian Geography",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Godavari",
+                "(b) Krishna",
+                "(c) Narmada",
+                "(d) Mahanadi"
+            ),
+            correctOptionIndex = 2 // Option (c) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q4)
+        
+        // Question 5
+        val q5 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 5,
+            questionText = "Which one of the following is NOT a group of Fundamental Rights guaranteed by " +
+                "the Constitution of India? " +
+                "(a) Right to Equality " +
+                "(b) Right against Exploitation " +
+                "(c) Right to Property " +
+                "(d) Right to Freedom of Religion",
+            explanation = "The Right to Property was originally included as a fundamental right under " +
+                "Article 31 of the Constitution. However, the 44th Amendment Act, 1978 removed the " +
+                "Right to Property from the list of Fundamental Rights and made it only a legal right " +
+                "under Article 300A. The current six Fundamental Rights are: Right to Equality, Right " +
+                "to Freedom, Right against Exploitation, Right to Freedom of Religion, Cultural and " +
+                "Educational Rights, and Right to Constitutional Remedies.",
+            subject = "Polity",
+            topic = "Fundamental Rights",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Right to Equality",
+                "(b) Right against Exploitation",
+                "(c) Right to Property",
+                "(d) Right to Freedom of Religion"
+            ),
+            correctOptionIndex = 2 // Option (c) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q5)
+        
+        // Question 6
+        val q6 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 6,
+            questionText = "Which of the following industries uses bauxite as a raw material? " +
+                "(a) Iron and Steel Industry " +
+                "(b) Aluminum Industry " +
+                "(c) Cement Industry " +
+                "(d) Paper Industry",
+            explanation = "Bauxite is the primary raw material used in the production of aluminum. Bauxite " +
+                "is an ore that contains a large amount of aluminum hydroxide (Al(OH)₃), along with " +
+                "other compounds. The aluminum is extracted from bauxite through the Bayer process " +
+                "followed by the Hall-Héroult process for electrolysis.",
+            subject = "Geography",
+            topic = "Industries",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Iron and Steel Industry",
+                "(b) Aluminum Industry",
+                "(c) Cement Industry",
+                "(d) Paper Industry"
+            ),
+            correctOptionIndex = 1 // Option (b) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q6)
+        
+        // Question 7
+        val q7 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 7,
+            questionText = "The famous Dilwara temples are located in " +
+                "(a) Rajasthan " +
+                "(b) Maharashtra " +
+                "(c) Madhya Pradesh " +
+                "(d) Tamil Nadu",
+            explanation = "The Dilwara Temples are located in Mount Abu, Rajasthan. These Jain temples " +
+                "are renowned for their extraordinary marble carvings and architectural splendor. They were " +
+                "built between the 11th and 13th centuries AD by Vastupala and Tejpala, ministers of the " +
+                "Solanki rulers of Gujarat.",
+            subject = "History",
+            topic = "Art and Culture",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Rajasthan",
+                "(b) Maharashtra",
+                "(c) Madhya Pradesh",
+                "(d) Tamil Nadu"
+            ),
+            correctOptionIndex = 0 // Option (a) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q7)
+        
+        // Question 8
+        val q8 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 8,
+            questionText = "Which of the following is NOT a greenhouse gas? " +
+                "(a) Carbon dioxide " +
+                "(b) Methane " +
+                "(c) Nitrogen " +
+                "(d) Water vapor",
+            explanation = "Nitrogen (N₂) is not a greenhouse gas. The main greenhouse gases in the Earth's " +
+                "atmosphere are Carbon dioxide (CO₂), Methane (CH₄), Nitrous oxide (N₂O), Ozone (O₃), " +
+                "and Water vapor (H₂O). These gases trap heat in the atmosphere, contributing to the " +
+                "greenhouse effect. While nitrogen makes up about 78% of Earth's atmosphere, it does " +
+                "not absorb infrared radiation and thus does not contribute directly to the greenhouse effect.",
+            subject = "Environment",
+            topic = "Climate Change",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Carbon dioxide",
+                "(b) Methane",
+                "(c) Nitrogen",
+                "(d) Water vapor"
+            ),
+            correctOptionIndex = 2 // Option (c) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q8)
+        
+        // Question 9
+        val q9 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 9,
+            questionText = "Who among the following was the founder of the Brahmo Samaj? " +
+                "(a) Raja Ram Mohan Roy " +
+                "(b) Dayanand Saraswati " +
+                "(c) Jyotiba Phule " +
+                "(d) Ishwar Chandra Vidyasagar",
+            explanation = "Raja Ram Mohan Roy founded the Brahmo Samaj on August 20, 1828, in Calcutta " +
+                "(now Kolkata). It was one of the most influential religious movements of the Bengal " +
+                "Renaissance of the 19th century. The Brahmo Samaj emphasized monotheism, rationalism, " +
+                "and opposed idolatry, caste rigidity, and other social evils.",
+            subject = "History",
+            topic = "Modern India",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Raja Ram Mohan Roy",
+                "(b) Dayanand Saraswati",
+                "(c) Jyotiba Phule",
+                "(d) Ishwar Chandra Vidyasagar"
+            ),
+            correctOptionIndex = 0 // Option (a) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q9)
+        
+        // Question 10
+        val q10 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 10,
+            questionText = "The term 'Fiscal Policy' refers to " +
+                "(a) Money supply in the economy " +
+                "(b) Government's revenue and expenditure policy " +
+                "(c) Export-Import policy " +
+                "(d) Bank's lending policy",
+            explanation = "Fiscal policy refers to the use of government revenue and expenditure to " +
+                "influence the economy. The main instruments of fiscal policy are government taxation " +
+                "and expenditure. Changes in the level and composition of taxation and government " +
+                "spending can affect aggregate demand, resource allocation, and income distribution.",
+            subject = "Economics",
+            topic = "Fiscal Policy",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Money supply in the economy",
+                "(b) Government's revenue and expenditure policy",
+                "(c) Export-Import policy",
+                "(d) Bank's lending policy"
+            ),
+            correctOptionIndex = 1 // Option (b) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q10)
+        
+        // Question 11
+        val q11 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 11,
+            questionText = "The term 'Chipko Movement' is related to " +
+                "(a) Protection of wildlife " +
+                "(b) Conservation of forests " +
+                "(c) Conservation of water " +
+                "(d) Protection of human rights",
+            explanation = "The Chipko Movement was a forest conservation movement where villagers, " +
+                "especially women, hugged trees to prevent their cutting by contractors. It began in the " +
+                "1970s in Uttarakhand (then part of Uttar Pradesh) and was led by environmental activist " +
+                "Sundarlal Bahuguna. The name 'Chipko' comes from the Hindi word meaning 'to hug' or " +
+                "'to cling to', as the protesters hugged the trees to prevent their felling.",
+            subject = "Environment",
+            topic = "Environmental Movements",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Protection of wildlife",
+                "(b) Conservation of forests",
+                "(c) Conservation of water",
+                "(d) Protection of human rights"
+            ),
+            correctOptionIndex = 1 // Option (b) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q11)
+        
+        // Question 12
+        val q12 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 12,
+            questionText = "Which of the following is NOT a member of BRICS? " +
+                "(a) Brazil " +
+                "(b) Russia " +
+                "(c) Indonesia " +
+                "(d) China",
+            explanation = "BRICS is an acronym for an association of five major emerging national economies: " +
+                "Brazil, Russia, India, China, and South Africa. The grouping was originally known as BRIC " +
+                "before the inclusion of South Africa in 2010. Indonesia is not a part of BRICS; it is a member " +
+                "of other groups such as ASEAN and G20.",
+            subject = "International Relations",
+            topic = "International Organizations",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Brazil",
+                "(b) Russia",
+                "(c) Indonesia",
+                "(d) China"
+            ),
+            correctOptionIndex = 2 // Option (c) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q12)
+        
+        // Question 13
+        val q13 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 13,
+            questionText = "Which of the following is the highest gallantry award in India during peacetime? " +
+                "(a) Param Vir Chakra " +
+                "(b) Ashok Chakra " +
+                "(c) Kirti Chakra " +
+                "(d) Shaurya Chakra",
+            explanation = "The Ashok Chakra is India's highest peacetime military decoration awarded for " +
+                "valor, courageous action or self-sacrifice away from the battlefield. It is the peace time " +
+                "equivalent of the Param Vir Chakra, which is India's highest military decoration awarded " +
+                "for the highest degree of valor or self-sacrifice in the presence of the enemy.",
+            subject = "General Knowledge",
+            topic = "Awards and Honors",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Param Vir Chakra",
+                "(b) Ashok Chakra",
+                "(c) Kirti Chakra",
+                "(d) Shaurya Chakra"
+            ),
+            correctOptionIndex = 1 // Option (b) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q13)
+        
+        // Question 14
+        val q14 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 14,
+            questionText = "Who among the following is known as the 'Father of the Indian Constitution'? " +
+                "(a) Jawaharlal Nehru " +
+                "(b) Mahatma Gandhi " +
+                "(c) Sardar Vallabhbhai Patel " +
+                "(d) Dr. B.R. Ambedkar",
+            explanation = "Dr. B.R. Ambedkar is known as the 'Father of the Indian Constitution'. He was " +
+                "the Chairman of the Constitution Drafting Committee formed by the Constituent Assembly " +
+                "to draft the Constitution of India. His expertise in constitutional law and economics made " +
+                "him a vital figure in the framing of the Constitution. He is also known for his contributions " +
+                "to social reforms and the upliftment of backward classes in India.",
+            subject = "Polity",
+            topic = "Constitution",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Jawaharlal Nehru",
+                "(b) Mahatma Gandhi",
+                "(c) Sardar Vallabhbhai Patel",
+                "(d) Dr. B.R. Ambedkar"
+            ),
+            correctOptionIndex = 3 // Option (d) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q14)
+        
+        // Question 15
+        val q15 = MockTestQuestionEntity(
+            mockTestId = mockTestId,
+            orderNumber = 15,
+            questionText = "Which of the following is the largest planet in our Solar System? " +
+                "(a) Earth " +
+                "(b) Jupiter " +
+                "(c) Saturn " +
+                "(d) Neptune",
+            explanation = "Jupiter is the largest planet in our Solar System. It has a diameter of about " +
+                "139,822 km, which is over 11 times the diameter of Earth. Jupiter is primarily composed " +
+                "of hydrogen and helium and is classified as a gas giant. It has the most prominent system " +
+                "of planetary rings in the Solar System, along with having 79 known moons.",
+            subject = "Science",
+            topic = "Astronomy",
+            difficulty = "EASY",
+            options = listOf(
+                "(a) Earth",
+                "(b) Jupiter",
+                "(c) Saturn",
+                "(d) Neptune"
+            ),
+            correctOptionIndex = 1 // Option (b) is correct
+        )
+        mockTestDao.insertMockTestQuestion(q15)
     }
 }

@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.screens.practice.mock
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -8,12 +9,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.viewmodel.practice.MockTestViewModel
 import com.example.upscmate.ui.viewmodel.practice.MockTestUiState
 import com.example.upscmate.ui.viewmodel.practice.MockTestResult
@@ -74,6 +76,24 @@ fun MockTestScreen(
                 }
             }
             is MockTestUiState.InProgress -> {
+                // Color Test Box - Will display a fixed lavender color for reference
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(20.dp)
+                        .background(Color(0xFF7C4DFF)) // Hardcoded lavender color
+                        .padding(padding)
+                )
+                
+                // Color Test Box - Will display the BackwardCompatColors.practice
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(20.dp)
+                        .background(BackwardCompatColors.practice)
+                        .padding(padding)
+                )
+                
                 // Debug info about the state
                 println("DEBUG: InProgress state with ${state.questions.size} questions, current index: ${state.currentQuestionIndex}")
                 val currentQuestion = state.questions.getOrNull(state.currentQuestionIndex)
@@ -85,6 +105,7 @@ fun MockTestScreen(
                     onMoveToNext = viewModel::moveToNextQuestion,
                     onMoveToPrevious = viewModel::moveToPreviousQuestion,
                     onSubmitTest = viewModel::submitTest,
+                    onToggleShowAnswers = viewModel::toggleShowAnswers,
                     modifier = Modifier.padding(padding)
                 )
             }
@@ -145,10 +166,34 @@ private fun MockTestContent(
     onMoveToNext: () -> Unit,
     onMoveToPrevious: () -> Unit,
     onSubmitTest: () -> Unit,
+    onToggleShowAnswers: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Additional debugging
     println("DEBUG: MockTestContent called with ${state.questions.size} questions")
+    
+    fun formatQuestionText(text: String): String {
+        // Split by patterns like "(a)", "(b)", etc.
+        val optionPatterns = listOf(
+            "(a)", "(b)", "(c)", "(d)", "(e)", "(f)",
+            "a)", "b)", "c)", "d)", "e)", "f)",
+            "(A)", "(B)", "(C)", "(D)", "(E)", "(F)",
+            "A)", "B)", "C)", "D)", "E)", "F)"
+        )
+        
+        var formattedText = text
+        for (pattern in optionPatterns) {
+            // Find the first occurrence of an option pattern
+            val index = formattedText.indexOf(pattern)
+            if (index > 0) {
+                // Keep only text before the first option
+                formattedText = formattedText.substring(0, index).trim()
+                break
+            }
+        }
+        
+        return formattedText
+    }
     
     // Handle empty state gracefully
     if (state.questions.isEmpty()) {
@@ -195,12 +240,13 @@ private fun MockTestContent(
                 ) {
                     Text(
                         text = "Time Remaining",
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        color = BackwardCompatColors.analysis
                     )
                     Text(
                         text = formatTime(state.timeRemaining),
                         style = MaterialTheme.typography.headlineMedium,
-                        color = ThemeConfig.AppColors.practice
+                        color = BackwardCompatColors.memory
                     )
                 }
             }
@@ -214,12 +260,13 @@ private fun MockTestContent(
                 ) {
                     Text(
                         text = "Progress",
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        color = BackwardCompatColors.analysis
                     )
                     Text(
                         text = "${state.currentQuestionIndex + 1}/${state.questions.size}",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = ThemeConfig.AppColors.practice
+                        color = BackwardCompatColors.revision
                     )
                 }
             }
@@ -238,11 +285,13 @@ private fun MockTestContent(
                     Text(
                         text = "Question ${state.currentQuestionIndex + 1}",
                         style = MaterialTheme.typography.titleMedium,
-                        color = ThemeConfig.AppColors.practice
+                        color = BackwardCompatColors.analysis
                     )
                     Text(
-                        text = currentQuestion.text,
-                        style = MaterialTheme.typography.bodyLarge
+                        text = formatQuestionText(currentQuestion.text),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+                        )
                     )
 
                     // Options
@@ -255,17 +304,31 @@ private fun MockTestContent(
                                 onClick = { onAnswerSelected(state.currentQuestionIndex, index) },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (isSelected) 
-                                        ThemeConfig.AppColors.practice.copy(alpha = 0.1f)
-                                    else
+                                    containerColor = if (isSelected) {
+                                        if (state.showAnswers && index == currentQuestion.correctOptionIndex)
+                                            BackwardCompatColors.success.copy(alpha = 0.1f)
+                                        else if (state.showAnswers)
+                                            BackwardCompatColors.important.copy(alpha = 0.1f)
+                                        else
+                                            BackwardCompatColors.practice.copy(alpha = 0.1f)
+                                    } else if (state.showAnswers && index == currentQuestion.correctOptionIndex) {
+                                        BackwardCompatColors.success.copy(alpha = 0.05f)
+                                    } else
                                         MaterialTheme.colorScheme.surface
                                 )
                             ) {
                                 Text(
                                     text = option,
-                                    color = if (isSelected)
-                                        ThemeConfig.AppColors.practice
-                                    else
+                                    color = if (isSelected) {
+                                        if (state.showAnswers && index == currentQuestion.correctOptionIndex)
+                                            BackwardCompatColors.success
+                                        else if (state.showAnswers)
+                                            BackwardCompatColors.important
+                                        else
+                                            BackwardCompatColors.practice
+                                    } else if (state.showAnswers && index == currentQuestion.correctOptionIndex) {
+                                        BackwardCompatColors.success
+                                    } else
                                         MaterialTheme.colorScheme.onSurface
                                 )
                             }
@@ -283,10 +346,34 @@ private fun MockTestContent(
             OutlinedButton(
                 onClick = onMoveToPrevious,
                 modifier = Modifier.weight(1f),
-                enabled = state.currentQuestionIndex > 0
+                enabled = state.currentQuestionIndex > 0,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = BackwardCompatColors.focus
+                )
             ) {
                 Text("Previous")
             }
+            
+            // Check Answer Button
+            OutlinedButton(
+                onClick = onToggleShowAnswers,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (state.showAnswers)
+                        BackwardCompatColors.success.copy(alpha = 0.1f)
+                    else
+                        MaterialTheme.colorScheme.surface
+                )
+            ) {
+                Text(
+                    text = if (state.showAnswers) "Hide" else "Check",
+                    color = if (state.showAnswers)
+                        BackwardCompatColors.success
+                    else
+                        MaterialTheme.colorScheme.onSurface
+                )
+            }
+            
             Button(
                 onClick = if (state.currentQuestionIndex == state.questions.size - 1) {
                     onSubmitTest
@@ -295,7 +382,7 @@ private fun MockTestContent(
                 },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ThemeConfig.AppColors.practice
+                    containerColor = BackwardCompatColors.practice
                 )
             ) {
                 Text(
@@ -331,7 +418,7 @@ private fun MockTestResult(
                 Text(
                     text = "Test Complete!",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = ThemeConfig.AppColors.practice
+                    color = BackwardCompatColors.practice
                 )
                 Text(
                     text = "Score: ${result.score}/${result.totalMarks}",
@@ -382,7 +469,7 @@ private fun MockTestResult(
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(
-                containerColor = ThemeConfig.AppColors.practice
+                containerColor = BackwardCompatColors.practice
             )
         ) {
             Text("Close")

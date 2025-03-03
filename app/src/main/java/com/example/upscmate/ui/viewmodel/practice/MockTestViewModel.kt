@@ -2,6 +2,9 @@ package com.example.upscmate.ui.viewmodel.practice
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.upscmate.data.database.dao.mocktest.MockTestDao
+import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity
+import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.model.practice.MockTest
 import com.example.upscmate.domain.model.practice.Question
 import com.example.upscmate.domain.usecase.practice.CreateMockTestUseCase
@@ -10,6 +13,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Date
 import javax.inject.Inject
@@ -24,7 +28,8 @@ sealed interface MockTestUiState {
         val currentQuestionIndex: Int = 0,
         val answers: Map<Int, Int> = emptyMap(),
         val timeRemaining: Int = 0,
-        val startTime: Long = System.currentTimeMillis()
+        val startTime: Long = System.currentTimeMillis(),
+        val showAnswers: Boolean = false
     ) : MockTestUiState
     data class Completed(val result: MockTestResult) : MockTestUiState
     data class Error(val message: String) : MockTestUiState
@@ -55,7 +60,9 @@ data class MockTestResult(
 @HiltViewModel
 class MockTestViewModel @Inject constructor(
     private val createMockTestUseCase: CreateMockTestUseCase,
-    private val evaluateMockTestUseCase: EvaluateMockTestUseCase
+    private val evaluateMockTestUseCase: EvaluateMockTestUseCase,
+    private val mockTestDao: MockTestDao,
+    private val mockTestMapper: MockTestMapper
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<MockTestUiState>(MockTestUiState.Initial)
@@ -94,12 +101,39 @@ class MockTestViewModel @Inject constructor(
                     startedAt = Date()
                 )
                 
-                // Let's skip the database operation for now since it might be failing
-                // Generate some sample questions directly
-                val questions = generateSampleQuestions(totalQuestions)
+                // Get test ID based on difficulty
+                val existingTests = mockTestDao.getAllMockTests().first()
+                val existingTest = existingTests.find { it.difficulty == difficulty.uppercase() }
                 
-                // Use a fake test ID for now
-                val testId = 1L
+                val testId = existingTest?.id ?: 1L
+                
+                // Load questions from the database
+                val dbQuestions = mockTestDao.getMockTestQuestions(testId).first()
+                
+                // If we have questions in the database, use them
+                val questions = if (dbQuestions.isNotEmpty()) {
+                    dbQuestions.map { entity ->
+                        Question(
+                            index = entity.orderNumber - 1,
+                            text = entity.questionText,
+                            options = entity.options,
+                            correctOptionIndex = entity.correctOptionIndex,
+                            explanation = entity.explanation ?: "",
+                            difficulty = when (entity.difficulty) {
+                                "EASY" -> 1
+                                "MEDIUM" -> 2
+                                "HARD" -> 3
+                                else -> 2
+                            },
+                            topic = entity.topic ?: "",
+                            topicId = 1L // Default topic ID if not available
+                        )
+                    }
+                } else {
+                    // Fallback to generated questions if database is empty
+                    println("DEBUG: No questions found in database for $difficulty difficulty, using generated questions")
+                    generateSampleQuestions(totalQuestions)
+                }
                 
                 _uiState.value = MockTestUiState.InProgress(
                     mockTest = newTest.copy(id = testId),
@@ -107,8 +141,8 @@ class MockTestViewModel @Inject constructor(
                     timeRemaining = (duration * 60).toInt() // Convert to seconds
                 )
                 
-                // For debugging - print the number of questions generated
-                println("DEBUG: Generated ${questions.size} questions for $difficulty difficulty")
+                // For debugging - print the number of questions loaded
+                println("DEBUG: Loaded ${questions.size} questions for $difficulty difficulty")
                 
             } catch (e: Exception) {
                 // Print the error for debugging
@@ -160,12 +194,10 @@ class MockTestViewModel @Inject constructor(
                 val difficultyPerformance = mutableMapOf<String, MutableList<Boolean>>()
                 val questionTimes = mutableListOf<Long>()
                 
-                // In a real implementation, you would compare with actual answers
-                // For now, let's assume odd-indexed questions have correct answer = 0,
-                // and even-indexed questions have correct answer = 1
+                // Now use the actual correct answers from our loaded questions
                 currentState.answers.forEach { (questionIndex, userAnswer) ->
                     val question = currentState.questions[questionIndex]
-                    val correctAnswer = if (questionIndex % 2 == 0) 0 else 1
+                    val correctAnswer = question.correctOptionIndex
                     val isCorrect = userAnswer == correctAnswer
                     
                     // Track subject-wise performance
@@ -266,6 +298,11 @@ class MockTestViewModel @Inject constructor(
         if (timeRemaining <= 0) {
             submitTest()
         }
+    }
+    
+    fun toggleShowAnswers() {
+        val currentState = _uiState.value as? MockTestUiState.InProgress ?: return
+        _uiState.value = currentState.copy(showAnswers = !currentState.showAnswers)
     }
     
     // Helper function to generate sample questions for demo purposes
