@@ -46,7 +46,10 @@ data class MockTestResult(
     val wrongAnswers: Int,
     val unattempted: Int,
     val timeTaken: Long,  // in minutes
-    val accuracy: Float   // percentage
+    val accuracy: Float,   // percentage
+    val subjectWisePerformance: Map<String, Float>? = null,
+    val difficultyWiseAccuracy: Map<String, Float>? = null,
+    val averageTimePerQuestion: Float? = null
 )
 
 @HiltViewModel
@@ -83,6 +86,10 @@ class MockTestViewModel @Inject constructor(
                     totalQuestions = totalQuestions,
                     marksPerQuestion = 2,
                     negativeMarking = 0.33f,
+                    difficulty = difficulty.uppercase(),
+                    instructionsHtml = generateInstructions(difficulty, totalQuestions, duration),
+                    passingPercentage = 35f,
+                    timePerQuestion = 2,
                     createdAt = Date(),
                     startedAt = Date()
                 )
@@ -146,17 +153,41 @@ class MockTestViewModel @Inject constructor(
                 // Calculate score
                 var correctCount = 0
                 var wrongCount = 0
+                var totalTime = 0L
+                
+                // Track performance by subject and difficulty
+                val subjectPerformance = mutableMapOf<String, MutableList<Boolean>>()
+                val difficultyPerformance = mutableMapOf<String, MutableList<Boolean>>()
+                val questionTimes = mutableListOf<Long>()
                 
                 // In a real implementation, you would compare with actual answers
                 // For now, let's assume odd-indexed questions have correct answer = 0,
                 // and even-indexed questions have correct answer = 1
                 currentState.answers.forEach { (questionIndex, userAnswer) ->
+                    val question = currentState.questions[questionIndex]
                     val correctAnswer = if (questionIndex % 2 == 0) 0 else 1
-                    if (userAnswer == correctAnswer) {
+                    val isCorrect = userAnswer == correctAnswer
+                    
+                    // Track subject-wise performance
+                    val subject = question.topic ?: "General"
+                    subjectPerformance.getOrPut(subject) { mutableListOf() }.add(isCorrect)
+                    
+                    // Track difficulty-wise performance
+                    val difficulty = when (question.difficulty) {
+                        1 -> "EASY"
+                        2 -> "MEDIUM"
+                        else -> "HARD"
+                    }
+                    difficultyPerformance.getOrPut(difficulty) { mutableListOf() }.add(isCorrect)
+                    
+                    if (isCorrect) {
                         correctCount++
                     } else {
                         wrongCount++
                     }
+                    
+                    // Add time taken for this question (simulated)
+                    questionTimes.add((1..120).random().toLong()) // Random time between 1-120 seconds
                 }
                 
                 val unattemptedCount = currentState.questions.size - (correctCount + wrongCount)
@@ -170,12 +201,38 @@ class MockTestViewModel @Inject constructor(
                 val timeElapsed = System.currentTimeMillis() - currentState.startTime
                 val timeTakenMinutes = timeElapsed / (1000 * 60)
                 
+                // Calculate average time per question
+                val averageTimePerQuestion = if (questionTimes.isNotEmpty()) {
+                    questionTimes.average().toFloat()
+                } else null
+                
+                // Calculate subject-wise accuracy
+                val subjectWiseAccuracy = subjectPerformance.mapValues { (_, attempts) ->
+                    if (attempts.isNotEmpty()) {
+                        attempts.count { it }.toFloat() / attempts.size * 100
+                    } else 0f
+                }
+                
+                // Calculate difficulty-wise accuracy
+                val difficultyWiseAccuracy = difficultyPerformance.mapValues { (_, attempts) ->
+                    if (attempts.isNotEmpty()) {
+                        attempts.count { it }.toFloat() / attempts.size * 100
+                    } else 0f
+                }
+                
                 // In a real implementation, update the mock test in the database
                 evaluateMockTestUseCase(
                     mockTestId = mockTest.id,
                     score = score,
                     accuracy = accuracy,
-                    timeTaken = timeTakenMinutes
+                    timeTaken = timeTakenMinutes,
+                    attemptedQuestions = correctCount + wrongCount,
+                    correctAnswers = correctCount,
+                    incorrectAnswers = wrongCount,
+                    skippedQuestions = unattemptedCount,
+                    averageTimePerQuestion = averageTimePerQuestion,
+                    subjectWisePerformance = subjectWiseAccuracy,
+                    difficultyWiseAccuracy = difficultyWiseAccuracy
                 ).getOrNull()
                 
                 // Update UI state with results
@@ -188,7 +245,10 @@ class MockTestViewModel @Inject constructor(
                     wrongAnswers = wrongCount,
                     unattempted = unattemptedCount,
                     timeTaken = timeTakenMinutes,
-                    accuracy = accuracy
+                    accuracy = accuracy,
+                    subjectWisePerformance = subjectWiseAccuracy,
+                    difficultyWiseAccuracy = difficultyWiseAccuracy,
+                    averageTimePerQuestion = averageTimePerQuestion
                 )
                 
                 _uiState.value = MockTestUiState.Completed(result)
@@ -230,7 +290,8 @@ class MockTestViewModel @Inject constructor(
                 ),
                 correctOptionIndex = i % 4, // Cycle through 0,1,2,3 as correct answers
                 topicId = (i % sampleTopics.size + 1).toLong(), // Assign topic IDs from 1-7
-                difficulty = (i % 3) + 1 // 1=Easy, 2=Medium, 3=Hard
+                difficulty = (i % 3) + 1, // 1=Easy, 2=Medium, 3=Hard
+                topic = topic // Add topic name for analytics
             )
             questions.add(question)
             println("DEBUG: Generated question: ${question.text}")
@@ -238,5 +299,25 @@ class MockTestViewModel @Inject constructor(
         
         println("DEBUG: Returning ${questions.size} questions")
         return questions
+    }
+    
+    private fun generateInstructions(difficulty: String, totalQuestions: Int, duration: Long): String {
+        return """
+            <h2>Test Instructions</h2>
+            <ul>
+                <li>This is a <strong>$difficulty level</strong> mock test.</li>
+                <li>Total questions: $totalQuestions</li>
+                <li>Time allowed: $duration minutes</li>
+                <li>Marks per question: 2</li>
+                <li>Negative marking: 0.33 marks for wrong answers</li>
+                <li>Passing percentage: 35%</li>
+            </ul>
+            <p><strong>Note:</strong></p>
+            <ul>
+                <li>You can mark questions for review and return to them later</li>
+                <li>The test will auto-submit when the time is up</li>
+                <li>Make sure you have a stable internet connection</li>
+            </ul>
+        """.trimIndent()
     }
 }

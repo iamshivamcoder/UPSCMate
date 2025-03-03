@@ -6,8 +6,9 @@ data class Question(
     val text: String,
     val options: List<String>,
     val correctOptionIndex: Int,
-    val explanation: String? = null,
     val topicId: Long,
     val difficulty: Int,
+    val topic: String? = null,
+    val explanation: String? = null,
     val selectedOption: Int? = null
 )

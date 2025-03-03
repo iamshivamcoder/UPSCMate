@@ -22,12 +22,15 @@ class QuestionMapper @Inject constructor() {
             explanation = question.explanation,
             topicId = question.topicId,
             difficulty = question.difficulty,
+            topic = null, // This should be set by the repository or UI layer
             selectedOption = null // This is typically set by UI, not from database
         )
     }
     
     fun mapToDomainList(questionsWithOptions: List<QuestionWithOptions>): List<Question> {
-        return questionsWithOptions.map { mapToDomain(it) }
+        return questionsWithOptions.mapIndexed { index, questionWithOptions ->  
+            mapToDomain(questionWithOptions).copy(index = index)
+        }
     }
     
     // You might need additional mapping methods depending on your use cases

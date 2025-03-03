@@ -1,78 +1,34 @@
 # UPSCMate Future File Mapping Guide
 
-This guide provides STRICT rules for file creation, naming, and placement. ALWAYS follow these rules without exception.
+This guide provides rules for file creation, naming, and placement. It follows a hybrid approach that respects existing code while establishing guidelines for new development.
 
 ## Table of Contents
-1. [Directory Structure Rules](#directory-structure-rules)
-2. [File Naming Rules](#file-naming-rules)
-3. [Feature Module Mapping](#feature-module-mapping)
-4. [Implementation Order Rules](#implementation-order-rules)
-5. [Function Location Rules](#function-location-rules)
-6. [Future Feature Guidelines](#future-feature-guidelines)
-7. [Code Organization Rules](#code-organization-rules)
+1. [Hybrid Development Approach](#hybrid-development-approach)
+2. [Directory Structure Rules](#directory-structure-rules)
+3. [File Naming Rules](#file-naming-rules)
+4. [Feature Module Mapping](#feature-module-mapping)
+5. [Implementation Order Rules](#implementation-order-rules)
+6. [Function Location Rules](#function-location-rules)
+7. [Future Feature Guidelines](#future-feature-guidelines)
+8. [Code Organization Rules](#code-organization-rules)
 
-## Directory Structure Rules
+## Hybrid Development Approach
 
-### Base Directory Structure
-NEVER deviate from this structure:
-```
-com.example.upscmate/
-├── data/                    # Data Layer
-│   ├── database/           # Local Database
-│   │   ├── dao/
-│   │   ├── entity/
-│   │   ├── converter/
-│   │   └── AppDatabase.kt
-│   ├── repository/         # Repositories
-│   ├── preferences/        # SharedPreferences
-│   └── remote/             # Remote Data Sources
-├── domain/                 # Domain Layer
-│   ├── model/             # Domain Models
-│   ├── usecase/           # Use Cases
-│   └── mapper/            # Model Mappers
-├── ui/                     # Presentation Layer
-│   ├── screens/           # Main Screens
-│   ├── components/        # Reusable Components
-│   ├── viewmodel/         # ViewModels
-│   ├── navigation/        # Navigation
-│   └── theme/             # Theme
-└── di/                    # Dependency Injection
-```
+### Existing Code Guidelines
+- Respect existing file structure and patterns when modifying current code
+- Make minimal structural changes to existing files
+- Focus on functionality over restructuring
+- Fix bugs (like syntax errors) without unnecessary refactoring
 
-### Feature Module Structure
-EVERY new feature MUST follow this structure:
-```
-feature_name/
-├── data/
-│   ├── database/
-│   │   ├── entity/
-│   │   │   └── FeatureNameEntity.kt
-│   │   └── dao/
-│   │       └── FeatureNameDao.kt
-│   └── repository/
-│       ├── FeatureNameRepository.kt
-│       └── FeatureNameRepositoryImpl.kt
-├── domain/
-│   ├── model/
-│   │   └── FeatureName.kt
-│   ├── usecase/
-│   │   ├── CreateFeatureNameUseCase.kt
-│   │   ├── GetFeatureNameUseCase.kt
-│   │   ├── UpdateFeatureNameUseCase.kt
-│   │   └── DeleteFeatureNameUseCase.kt
-│   └── mapper/
-│       └── FeatureNameMapper.kt
-└── ui/
-    ├── screens/
-    │   └── FeatureNameScreen.kt
-    ├── components/
-    │   ├── FeatureNameItem.kt
-    │   └── FeatureNameList.kt
-    └── viewmodel/
-        └── FeatureNameViewModel.kt
-```
+### New Code Guidelines
+- Apply structural and naming rules to all new files and features
+- Follow clean architecture principles for all new development
+- Document any necessary deviations from guidelines
 
-## File Naming Rules
+### Transition Strategy
+- Apply "boy scout rule": leave code better than you found it
+- Consider full-feature refactoring rather than individual files
+- Document legacy patterns that differ from guidelines
 
 ### 1. Entity Files
 - Location: `data/database/entity/feature_name/`

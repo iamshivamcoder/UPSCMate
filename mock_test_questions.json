@@ -1,0 +1,173 @@
+{
+  "mock_test": {
+    "id": 1,
+    "title": "UPSC CSE PRE 2020 GS (PAPER - 1)",
+    "type": "objective",
+    "total_questions": 100,
+    "total_marks": 200,
+    "time_duration": 120,
+    "year": 2020,
+    "questions": [
+      {
+        "id": 1,
+        "question_text": "Consider the following statements:\n1. Aadhaar metadata cannot be stored for more than three months.\n2. State cannot enter into any contract with private corporations for sharing of Aadhaar data.\n3. Aadhaar is mandatory for obtaining insurance products.\n4. Aadhaar is mandatory for getting benefits funded out of the Consolidated Fund of India.",
+        "question_type": "multiple_choice",
+        "options": [
+          "1 and 4 only",
+          "2 and 4 only",
+          "3 only",
+          "1, 2 and 3 only"
+        ],
+        "correct_answer": 1,
+        "explanation": "Key Supreme Court rulings on Aadhaar: 1) Metadata storage limited to 6 months, not 3 months. 2) Private corporations cannot verify Aadhaar data (Section 57 struck down). 3) Not mandatory for insurance and other financial services. 4) Mandatory only for welfare schemes funded from Consolidated Fund of India.",
+        "subject": "Polity",
+        "topic": "Aadhaar",
+        "difficulty": "MEDIUM"
+      },
+      {
+        "id": 2,
+        "question_text": "Rajya Sabha has equal powers with Lok Sabha in",
+        "question_type": "multiple_choice", 
+        "options": [
+          "the matter of creating new All India Services",
+          "amending the Constitution",
+          "the removal of the government",
+          "making cut motions"
+        ],
+        "correct_answer": 1,
+        "explanation": "Rajya Sabha has equal powers in constitutional amendments, requiring approval from both houses with special majority. No joint session provision exists here. However, it has unequal powers in government formation/removal and financial matters like cut motions. Its exclusive power includes authorizing creation of All-India Services under Article 312.",
+        "subject": "Polity",
+        "topic": "Parliament",
+        "difficulty": "MEDIUM"
+      },
+      {
+        "id": 3,
+        "question_text": "With reference to the funds under Members of Parliament Local Area Development Scheme (MPLADS), which of the following statements are correct?\n1. MPLADS funds must be used to create durable assets like physical infrastructure for health, education, etc.\n2. A specified portion of each MP's fund must benefit SC/ST populations.\n3. MPLADS funds are sanctioned on yearly basis and the unused funds cannot be carried forward to the next year.\n4. The district authority must inspect at least 10% of all works under implementation every year.",
+        "question_type": "multiple_choice",
+        "options": [
+          "1 and 2 only",
+          "3 and 4 only",
+          "1, 2 and 3 only",
+          "1, 2 and 4 only"
+        ],
+        "correct_answer": 3,
+        "explanation": "MPLADS key features: 1) Creates durable community assets. 2) 15% for SC and 7.5% for ST inhabited areas. 3) Funds are non-lapsable and can be carried forward. 4) District authority must inspect 10% of works annually.",
+        "subject": "Polity",
+        "topic": "MPLADS",
+        "difficulty": "MEDIUM"
+      },
+      {
+        "id": 4,
+        "question_text": "Which one of the following categories of Fundamental Rights incorporates protection against untouchability as a form of discrimination?",
+        "question_type": "multiple_choice",
+        "options": [
+          "Right against Exploitation",
+          "Right to Freedom",
+          "Right to Constitutional Remedies",
+          "Right to Equality"
+        ],
+        "correct_answer": 3,
+        "explanation": "Article 17 under Right to Equality (Articles 14-18) abolishes untouchability. It's placed under equality rights as untouchability violates the principle of equality among citizens regardless of caste.",
+        "subject": "Polity",
+        "topic": "Fundamental Rights",
+        "difficulty": "EASY"
+      },
+      {
+        "id": 5,
+        "question_text": "In India, separation of judiciary from the executive is enjoined by",
+        "question_type": "multiple_choice",
+        "options": [
+          "the Preamble of the Constitution",
+          "a Directive Principle of State Policy",
+          "the Seventh Schedule",
+          "the conventional practice"
+        ],
+        "correct_answer": 1,
+        "explanation": "Article 50 under Directive Principles of State Policy recommends separation of judiciary from executive. The Criminal Procedure Code (1973) implemented this separation in pursuance of Article 50.",
+        "subject": "Polity",
+        "topic": "Separation of Powers",
+        "difficulty": "MEDIUM"
+      },
+      {
+        "id": 6,
+        "question_text": "Along with the Budget, the Finance Minister also places other documents before the Parliament which include 'The Macro Economic Framework Statement'. The aforesaid document is presented because this is mandated by",
+        "question_type": "multiple_choice",
+        "options": [
+          "Long standing parliamentary convention",
+          "Article 112 and Article 110(1) of the Constitution of India",
+          "Article 113 of the Constitution of India",
+          "Provisions of the Fiscal Responsibility and Budget Management Act, 2003"
+        ],
+        "correct_answer": 3,
+        "explanation": "FRBM Act 2003 requires government to present three policy statements: Medium Term Fiscal Policy Statement, Fiscal Policy Strategy Statement, and Macroeconomic Framework Policy Statement. This ensures fiscal transparency and management.",
+        "subject": "Economy",
+        "topic": "Budget and FRBM",
+        "difficulty": "MEDIUM"
+      },
+      {
+        "id": 7,
+        "question_text": "A constitutional government by definition is a",
+        "question_type": "multiple_choice",
+        "options": [
+          "government by legislature",
+          "popular government",
+          "multi-party government",
+          "limited government"
+        ],
+        "correct_answer": 3,
+        "explanation": "Constitutional government means power is controlled through distribution among state organs, subjected to reciprocal controls. It's essentially about limited government with checks and balances.",
+        "subject": "Polity",
+        "topic": "Constitutional Government",
+        "difficulty": "EASY"
+      },
+      {
+        "id": 8,
+        "question_text": "Other than the Fundamental Rights, which of the following parts of the Constitution of India reflect/reflects the principles and provisions of the Universal Declaration of Human Rights (1948)?\n1. Preamble\n2. Directive Principles of State Policy\n3. Fundamental Duties",
+        "question_type": "multiple_choice",
+        "options": [
+          "1 and 2 only",
+          "2 only",
+          "1 and 3 only",
+          "1, 2 and 3"
+        ],
+        "correct_answer": 3,
+        "explanation": "UDHR principles are reflected in: 1) Preamble's liberty, equality, fraternity concepts 2) DPSP's socio-economic rights 3) Fundamental Duties' emphasis on individual duties towards society, matching UDHR Articles 28-30.",
+        "subject": "Polity",
+        "topic": "Human Rights",
+        "difficulty": "MEDIUM"
+      },
+      {
+        "id": 9,
+        "question_text": "In India, Legal Services Authorities provide free legal services to which of the following type of citizens?\n1. Person with an annual income of less than Rs 1,00,000\n2. Transgender with an annual income of less than Rs 2,00,000\n3. Member of Other Backward Classes (OBC) with an annual income of less than ₹ 3,00,000\n4. All Senior Citizens",
+        "question_type": "multiple_choice",
+        "options": [
+          "1 and 2 only",
+          "3 and 4 only",
+          "2 and 3 only",
+          "1 and 4 only"
+        ],
+        "correct_answer": 0,
+        "explanation": "Free legal aid eligibility: 1) Annual income below ₹1 lakh 2) Transgenders (up to ₹2 lakh in Delhi) 3) No special provision for OBCs 4) Senior citizens' eligibility varies by state rules.",
+        "subject": "Polity",
+        "topic": "Legal Services",
+        "difficulty": "MEDIUM"
+      },
+      {
+        "id": 10,
+        "question_text": "Consider the following pairs:\nInternational agreement/set-up — Subject\n1. Alma-Ata Declaration — Healthcare of the people\n2. Hague Convention — Biological and chemical weapons\n3. Talanoa Dialogue — Global climate change\n4. Under2 Coalition — Child rights",
+        "question_type": "multiple_choice",
+        "options": [
+          "1 and 2 only",
+          "4 only",
+          "1 and 3 only",
+          "2, 3 and 4 only"
+        ],
+        "correct_answer": 2,
+        "explanation": "1) Alma-Ata Declaration (1978) - Primary Healthcare approach 2) Hague Convention - Child abduction aspects 3) Talanoa Dialogue - Climate change under UNFCCC 4) Under2 Coalition - Subnational climate action, not child rights.",
+        "subject": "International Relations",
+        "topic": "International Agreements",
+        "difficulty": "MEDIUM"
+      }
+    ]
+  }
+}

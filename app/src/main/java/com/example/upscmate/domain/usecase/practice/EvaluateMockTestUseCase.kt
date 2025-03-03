@@ -14,7 +14,14 @@ class EvaluateMockTestUseCase @Inject constructor(
         mockTestId: Long,
         score: Int,
         accuracy: Float,
-        timeTaken: Long
+        timeTaken: Long,
+        attemptedQuestions: Int,
+        correctAnswers: Int,
+        incorrectAnswers: Int,
+        skippedQuestions: Int,
+        averageTimePerQuestion: Float?,
+        subjectWisePerformance: Map<String, Float>?,
+        difficultyWiseAccuracy: Map<String, Float>?
     ): Result<MockTest> = runCatching {
         val mockTest = repository.getMockTestById(mockTestId)?.let { mapper.mapToDomain(it) }
             ?: throw IllegalArgumentException("Mock test not found")
@@ -24,7 +31,14 @@ class EvaluateMockTestUseCase @Inject constructor(
             accuracy = accuracy,
             timeTaken = timeTaken,
             completedAt = Date(),
-            isCompleted = true
+            isCompleted = true,
+            attemptedQuestions = attemptedQuestions,
+            correctAnswers = correctAnswers,
+            incorrectAnswers = incorrectAnswers,
+            skippedQuestions = skippedQuestions,
+            averageTimePerQuestion = averageTimePerQuestion,
+            subjectWisePerformance = subjectWisePerformance,
+            difficultyWiseAccuracy = difficultyWiseAccuracy
         )
 
         repository.updateMockTest(mapper.mapToEntity(evaluatedTest))

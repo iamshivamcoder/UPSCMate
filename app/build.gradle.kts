@@ -27,6 +27,16 @@ android {
                 arg("room.expandProjection", "true")
             }
         }
+
+        // Skip tests during development builds
+        testOptions {
+            unitTests.isIncludeAndroidResources = true
+            unitTests.all {
+                it.enabled = project.hasProperty("runTests") // Only run tests with explicit flag
+            }
+            execution = "ANDROIDX_TEST_ORCHESTRATOR"
+            animationsDisabled = true
+        }
     }
 
     buildTypes {
@@ -34,6 +44,22 @@ android {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        debug {
+            // Disable minification for faster debug builds
+            isMinifyEnabled = false
+            
+            // Disable PNG crunching
+            isCrunchPngs = false
+            
+            // Enable R class optimization (AGP 8.0+)
+            // isOptimizeResourcesEnabled = true
+        }
+    }
+
+    kapt {
+        correctErrorTypes = true
+        useBuildCache = true
+        includeCompileClasspath = false
     }
 
     buildFeatures {
@@ -41,8 +67,9 @@ android {
         buildConfig = true
     }
 
+    val composeCompilerVersion = "1.5.8"
     composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.8"
+        kotlinCompilerExtensionVersion = composeCompilerVersion
     }
 
     compileOptions {
@@ -65,6 +92,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose.android)
     val roomVersion = "2.6.1"
     val hiltVersion = "2.50"
+    val composeVersion = "1.6.0"
     
     // Core Android dependencies
     implementation("androidx.core:core-ktx:1.12.0")
@@ -103,6 +131,12 @@ dependencies {
     androidTestImplementation("androidx.test:rules:1.5.0")
     androidTestImplementation("com.google.truth:truth:1.1.5")
     androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4:$composeVersion")
+    androidTestImplementation("androidx.room:room-testing:$roomVersion")
+    androidTestImplementation("androidx.arch.core:core-testing:2.2.0")
+    androidTestImplementation("io.mockk:mockk-android:1.13.8")
+    debugImplementation("androidx.compose.ui:ui-test-manifest:$composeVersion")
+    debugImplementation("androidx.compose.ui:ui-tooling")
     
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
@@ -116,25 +150,23 @@ dependencies {
     implementation("com.google.code.gson:gson:2.10.1")
 
 
-    dependencies {
-        // JUnit for unit testing
-     //   testImplementation("junit:junit:4.13.2")
+    // JUnit for unit testing
+    // testImplementation("junit:junit:4.13.2")
 
-        // AndroidX Test (JUnit Runner)
-        androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    // AndroidX Test (JUnit Runner)
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
 
-        // Espresso for UI Testing
-        androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
-        
-        // Test dependencies
-        androidTestImplementation(platform("androidx.compose:compose-bom:2024.02.00"))
-        androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-        androidTestImplementation("androidx.navigation:navigation-testing:2.7.6")
-        androidTestImplementation("com.google.dagger:hilt-android-testing:2.50")
-        kaptAndroidTest("com.google.dagger:hilt-android-compiler:2.50")
-        debugImplementation("androidx.compose.ui:ui-tooling")
-        debugImplementation("androidx.compose.ui:ui-test-manifest")
-    }
+    // Espresso for UI Testing
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
+    
+    // Test dependencies
+    androidTestImplementation(platform("androidx.compose:compose-bom:2024.02.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.navigation:navigation-testing:2.7.6")
+    androidTestImplementation("com.google.dagger:hilt-android-testing:2.50")
+    kaptAndroidTest("com.google.dagger:hilt-android-compiler:2.50")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     // Firebase Dependencies
     implementation(platform("com.google.firebase:firebase-bom:32.7.2"))

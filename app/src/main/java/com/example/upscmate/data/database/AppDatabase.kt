@@ -3,28 +3,37 @@ package com.example.upscmate.data.database
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import com.example.upscmate.data.database.dao.study.StudySessionDao
-import com.example.upscmate.data.database.dao.study.StudyProgressDao
+import com.example.upscmate.data.database.converter.DatabaseConverters
+import com.example.upscmate.data.database.dao.mocktest.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
-import com.example.upscmate.data.database.dao.practice.MockTestDao
+import com.example.upscmate.data.database.dao.profile.ProfileDao
+import com.example.upscmate.data.database.dao.study.FlashcardDao
+import com.example.upscmate.data.database.dao.study.MindMapDao
+import com.example.upscmate.data.database.dao.study.NoteDao
+import com.example.upscmate.data.database.dao.study.ResourceDao
+import com.example.upscmate.data.database.dao.study.StudyProgressDao
+import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.database.dao.profile.ProfileDao
-import com.example.upscmate.data.database.entity.study.StudySessionEntity
-import com.example.upscmate.data.database.entity.study.StudySessionTopicCrossRef
-import com.example.upscmate.data.database.entity.study.StudyGoalEntity
-import com.example.upscmate.data.database.entity.study.DailyProgressEntity
+import com.example.upscmate.data.database.entity.practice.AttemptEntity
+import com.example.upscmate.data.database.entity.practice.MockTestEntity
 import com.example.upscmate.data.database.entity.practice.QuestionEntity
 import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
-import com.example.upscmate.data.database.entity.practice.MockTestEntity
+import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
+import com.example.upscmate.data.database.entity.profile.UserProfileEntity
+import com.example.upscmate.data.database.entity.study.DailyProgressEntity
+import com.example.upscmate.data.database.entity.study.FlashcardEntity
+import com.example.upscmate.data.database.entity.study.MindMapEntity
+import com.example.upscmate.data.database.entity.study.NoteEntity
+import com.example.upscmate.data.database.entity.study.ResourceEntity
+import com.example.upscmate.data.database.entity.study.StudyGoalEntity
+import com.example.upscmate.data.database.entity.study.StudySessionEntity
+import com.example.upscmate.data.database.entity.study.StudySessionTopicCrossRef
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
-import com.example.upscmate.data.database.entity.profile.UserProfileEntity
-import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
-import com.example.upscmate.data.database.entity.study.FlashcardEntity
-import com.example.upscmate.data.database.dao.study.FlashcardDao
-import com.example.upscmate.data.database.converter.FlashcardConverters
-import com.example.upscmate.data.database.entity.practice.AttemptEntity
+import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity as NewMockTestEntity
+import com.example.upscmate.data.database.entity.practice.mocktest.MockTestQuestionEntity as NewMockTestQuestionEntity
+import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity as NewMockTestAttemptEntity
 
 @Database(
     entities = [
@@ -33,13 +42,21 @@ import com.example.upscmate.data.database.entity.practice.AttemptEntity
         StudySessionTopicCrossRef::class,
         StudyGoalEntity::class,
         DailyProgressEntity::class,
-        FlashcardEntity::class,  
+        FlashcardEntity::class,
+        NoteEntity::class,
+        ResourceEntity::class,
+        MindMapEntity::class,
         
         // Practice Module
         QuestionEntity::class,
         QuestionOptionEntity::class,
         AttemptEntity::class,
         MockTestEntity::class,
+        
+        // Mock Test Module (New Implementation)
+        NewMockTestEntity::class,
+        NewMockTestQuestionEntity::class,
+        NewMockTestAttemptEntity::class,
         
         // Syllabus Module
         SubjectEntity::class,
@@ -49,22 +66,22 @@ import com.example.upscmate.data.database.entity.practice.AttemptEntity
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 6, 
+    version = 9, 
     exportSchema = true
 )
-@TypeConverters(
-    Converters::class,
-    FlashcardConverters::class
-)
+@TypeConverters(DatabaseConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     // Study Module DAOs
     abstract fun studySessionDao(): StudySessionDao
     abstract fun studyProgressDao(): StudyProgressDao
-    abstract fun flashcardDao(): FlashcardDao  
+    abstract fun flashcardDao(): FlashcardDao
+    abstract fun noteDao(): NoteDao
+    abstract fun resourceDao(): ResourceDao
+    abstract fun mindMapDao(): MindMapDao
     
     // Practice Module DAOs
     abstract fun questionDao(): QuestionDao
-    abstract fun mockTestDao(): MockTestDao
+    abstract fun mockTestDao(): com.example.upscmate.data.database.dao.mocktest.MockTestDao
     
     // Syllabus Module DAOs
     abstract fun subjectDao(): SubjectDao
@@ -75,6 +92,6 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "upsc_mate.db"
-        const val VERSION = 5  
+        const val VERSION = 9  
     }
 }

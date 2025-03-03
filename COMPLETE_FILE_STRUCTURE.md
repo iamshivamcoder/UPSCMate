@@ -12,9 +12,11 @@ com.example.upscmate/
 │   │   │   ├── practice/
 │   │   │   │   ├── ✅ QuestionDao.kt
 │   │   │   │   ├── ✅ TestDao.kt
-│   │   │   │   ├── 📝 MockTestDao.kt
+│   │   │   │   ├── ✅ MockTestDao.kt
 │   │   │   │   ├── 📝 ReviewSessionDao.kt
 │   │   │   │   └── 📝 ActiveRecallDao.kt
+│   │   │   ├── mocktest/
+│   │   │   │   └── ✅ MockTestDao.kt
 │   │   │   ├── study/
 │   │   │   │   ├── ✅ StudySessionDao.kt
 │   │   │   │   ├── ✅ NotesDao.kt
@@ -35,11 +37,16 @@ com.example.upscmate/
 │   │   │
 │   │   ├── entity/
 │   │   │   ├── practice/
-│   │   │   │   ├── ✅ QuestionEntity.kt
-│   │   │   │   ├── ✅ TestEntity.kt
-│   │   │   │   ├── 📝 MockTestEntity.kt
-│   │   │   │   ├── 📝 ReviewSessionEntity.kt
-│   │   │   │   └── 📝 ActiveRecallEntity.kt
+│   │   │   │   ├── QuestionEntity.kt
+│   │   │   │   ├── TestEntity.kt
+│   │   │   │   ├── MockTestEntity.kt
+│   │   │   │   ├── ReviewSessionEntity.kt
+│   │   │   │   └── ActiveRecallEntity.kt
+│   │   │   ├── practice/
+│   │   │   │   └── mocktest/
+│   │   │   │       ├── MockTestEntity.kt
+│   │   │   │       ├── MockTestQuestionEntity.kt
+│   │   │   │       └── MockTestAttemptEntity.kt
 │   │   │   ├── study/
 │   │   │   │   ├── ✅ StudySessionEntity.kt
 │   │   │   │   ├── ✅ NoteEntity.kt
@@ -57,7 +64,7 @@ com.example.upscmate/
 │   │   │       ├── ✅ UserProfileEntity.kt
 │   │   │       ├── ✅ UserPreferencesEntity.kt
 │   │   │       └── 📝 UserAnalyticsEntity.kt
-│   │   │compon
+│   │   │
 │   │   ├── relations/
 │   │   │   ├── ✅ QuestionWithOptions.kt
 │   │   │   ├── ✅ StudySessionWithTopics.kt
@@ -78,7 +85,7 @@ com.example.upscmate/
 │   │   ├── practice/
 │   │   │   ├── ✅ QuestionRepository.kt
 │   │   │   ├── ✅ TestRepository.kt
-│   │   │   ├── 📝 MockTestRepository.kt
+│   │   │   ├── ✅ MockTestRepository.kt
 │   │   │   ├── 📝 ReviewSessionRepository.kt
 │   │   │   └── 📝 ActiveRecallRepository.kt
 │   │   ├── study/
@@ -109,9 +116,12 @@ com.example.upscmate/
 │   │   ├── practice/
 │   │   │   ├── ✅ Question.kt
 │   │   │   ├── ✅ Test.kt
-│   │   │   ├── 📝 MockTest.kt
+│   │   │   ├── ✅ MockTest.kt
 │   │   │   ├── 📝 ReviewSession.kt
 │   │   │   └── 📝 ActiveRecall.kt
+│   │   ├── mocktest/
+│   │   │   ├── ✅ MockTest.kt
+│   │   │   └── ✅ MockTestQuestion.kt
 │   │   ├── study/
 │   │   │   ├── ✅ StudySession.kt
 │   │   │   ├── ✅ Note.kt
@@ -134,8 +144,8 @@ com.example.upscmate/
 │   │   ├── practice/
 │   │   │   ├── ✅ GetQuestionsUseCase.kt
 │   │   │   ├── ✅ SubmitAnswerUseCase.kt
-│   │   │   ├── 📝 CreateMockTestUseCase.kt
-│   │   │   ├── 📝 EvaluateMockTestUseCase.kt
+│   │   │   ├── ✅ CreateMockTestUseCase.kt
+│   │   │   ├── ✅ EvaluateMockTestUseCase.kt
 │   │   │   └── 📝 GetReviewItemsUseCase.kt
 │   │   ├── study/
 │   │   │   ├── ✅ StartStudySessionUseCase.kt
@@ -157,8 +167,10 @@ com.example.upscmate/
 │       ├── practice/
 │       │   ├── ✅ QuestionMapper.kt
 │       │   ├── ✅ TestMapper.kt
-│       │   ├── 📝 MockTestMapper.kt
+│       │   ├── ✅ MockTestMapper.kt
 │       │   └── 📝 ReviewSessionMapper.kt
+│       ├── mocktest/
+│       │   └── ✅ MockTestMapper.kt
 │       ├── study/
 │       │   ├── ✅ StudySessionMapper.kt
 │       │   ├── ✅ NoteMapper.kt
@@ -263,6 +275,6 @@ com.example.upscmate/
    - Update tests for refactored components
 
 4. **Documentation Updates**:
-   - Update documentation for new file structure
+   - ✅ Update documentation for new file structure (done for mocktest package)
    - Add implementation guides for new features
    - Document migration steps for refactoring
