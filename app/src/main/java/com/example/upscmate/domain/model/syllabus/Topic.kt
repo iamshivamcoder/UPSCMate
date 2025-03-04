@@ -1,0 +1,48 @@
+package com.example.upscmate.domain.model.syllabus
+
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
+import com.example.upscmate.data.database.entity.syllabus.TopicStatus
+import java.util.Date
+
+/**
+ * Domain model for Topic
+ */
+data class Topic(
+    val id: Long,
+    val subjectId: Long,
+    val name: String,
+    val description: String?,
+    val importance: Int,
+    val status: TopicStatus,
+    val prelimsProgress: Float,
+    val mainsProgress: Float,
+    val lastStudiedFor: PreparationType?,
+    val prelimsRevisionCount: Int,
+    val mainsRevisionCount: Int,
+    val lastStudied: Date?,
+    val createdAt: Date,
+    val updatedAt: Date
+) {
+    val overallProgress: Float
+        get() = (prelimsProgress + mainsProgress) / 2
+
+    val isCompleted: Boolean
+        get() = prelimsProgress >= 1f && mainsProgress >= 1f
+
+    val needsRevision: Boolean
+        get() = (prelimsProgress > 0f || mainsProgress > 0f) && 
+               (System.currentTimeMillis() - (lastStudied?.time ?: 0)) > REVISION_THRESHOLD
+
+    companion object {
+        private const val REVISION_THRESHOLD = 7 * 24 * 60 * 60 * 1000L // 7 days in milliseconds
+    }
+}
+
+/**
+ * Represents progress for different preparation types
+ */
+data class TopicProgress(
+    val prelimsProgress: Float,
+    val mainsProgress: Float,
+    val lastStudiedFor: PreparationType?
+)

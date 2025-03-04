@@ -23,6 +23,19 @@ sealed interface Result<out T> {
 }
 
 abstract class UseCase<in P, R> {
+    suspend operator fun invoke(parameters: P): R = execute(parameters)
+
+    protected abstract suspend fun execute(parameters: P): R
+}
+
+// For use cases that don't need parameters
+abstract class NoParameterUseCase<R> {
+    suspend operator fun invoke(): R = execute()
+
+    protected abstract suspend fun execute(): R
+}
+
+abstract class FlowUseCase<in P, R> {
     operator fun invoke(parameters: P): Flow<Result<R>> = flow {
         emit(Result.Loading)
         try {
@@ -36,18 +49,9 @@ abstract class UseCase<in P, R> {
     protected abstract suspend fun execute(parameters: P): R
 }
 
-abstract class FlowUseCase<in P, R> {
-    operator fun invoke(parameters: P): Flow<Result<R>> =
-        execute(parameters)
-            .onStart { emit(Result.Loading) }
-            .catch { e -> emit(Result.Error(Exception(e))) }
-
-    protected abstract fun execute(parameters: P): Flow<Result<R>>
-}
-
 /** Use this when no parameters are needed */
 abstract class NoParamsUseCase<R> : UseCase<Unit, R>() {
-    fun execute() = invoke(Unit)
+   suspend fun execute() = invoke(Unit)
 }
 
 /** Use this when no parameters are needed and result is a Flow */

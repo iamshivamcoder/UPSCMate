@@ -14,10 +14,12 @@ data class Section(
 )
 
 data class Topic(
+    val id: Long = 0,  
     val title: String,
     val subtopics: List<Subtopic>,
     val description: String,
-    val keyPoints: List<String> = emptyList()
+    val keyPoints: List<String> = emptyList(),
+    val progress: Float = 0f  
 )
 
 data class Subtopic(

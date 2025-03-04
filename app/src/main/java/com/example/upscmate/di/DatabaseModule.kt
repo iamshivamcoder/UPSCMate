@@ -12,8 +12,11 @@ import com.example.upscmate.data.database.dao.syllabus.MainsSectionDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
+import com.example.upscmate.data.database.dao.syllabus.RevisionScheduleDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
+import com.example.upscmate.data.database.dao.practice.MockTestDao as PracticeMockTestDao
+import com.example.upscmate.data.database.entity.practice.MockTestEntity as PracticeMockTestEntity
 import com.example.upscmate.data.mapper.mocktest.MockTestMapper
 import dagger.Module
 import dagger.Provides
@@ -22,8 +25,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.flowOf
 import javax.inject.Singleton
-import com.example.upscmate.data.database.dao.practice.MockTestDao as PracticeMockTestDao
-import com.example.upscmate.data.database.entity.practice.MockTestEntity as PracticeMockTestEntity
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -46,7 +47,10 @@ object DatabaseModule {
         DatabaseMigrations.MIGRATION_6_7,
         DatabaseMigrations.MIGRATION_7_8,
         DatabaseMigrations.MIGRATION_8_9,
-        DatabaseMigrations.MIGRATION_9_10
+        DatabaseMigrations.MIGRATION_9_10,
+        DatabaseMigrations.MIGRATION_10_11,
+        DatabaseMigrations.MIGRATION_11_12,
+        DatabaseMigrations.MIGRATION_12_13  // Added new migration
     )
     .fallbackToDestructiveMigration() // As a safety net if migration fails
     .build()
@@ -129,6 +133,11 @@ object DatabaseModule {
     @Singleton
     fun provideMockTestMapper(): MockTestMapper =
         MockTestMapper()
+
+    @Provides
+    @Singleton
+    fun provideRevisionScheduleDao(database: AppDatabase): RevisionScheduleDao =
+        database.revisionScheduleDao()
     
     // This is now provided in the RepositoryModule
     /*

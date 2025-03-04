@@ -11,21 +11,18 @@
 
 package com.example.upscmate.domain.usecase.study
 
-import com.example.upscmate.domain.model.study.Flashcard
 import com.example.upscmate.data.repository.study.FlashcardRepository
+import com.example.upscmate.domain.model.study.Flashcard
 import com.example.upscmate.domain.usecase.FlowUseCase
-import com.example.upscmate.domain.usecase.Result
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 class GetDueFlashcardsUseCase @Inject constructor(
     private val repository: FlashcardRepository
 ) : FlowUseCase<Unit, List<Flashcard>>() {
 
-    override fun execute(parameters: Unit): Flow<Result<List<Flashcard>>> =
-        repository.getDueForReview(System.currentTimeMillis())
-            .map { Result.Success(it) }
+    override suspend fun execute(parameters: Unit): List<Flashcard> =
+        repository.getDueForReview(System.currentTimeMillis()).first()
 }
 
 // Optional: Get count of due flashcards for quick status check
@@ -33,9 +30,8 @@ class GetDueFlashcardsCountUseCase @Inject constructor(
     private val repository: FlashcardRepository
 ) : FlowUseCase<Unit, Int>() {
 
-    override fun execute(parameters: Unit): Flow<Result<Int>> =
-        repository.getDueForReview(System.currentTimeMillis())
-            .map { Result.Success(it.size) }
+    override suspend fun execute(parameters: Unit): Int =
+        repository.getDueForReview(System.currentTimeMillis()).first().size
 }
 
 // For topic-specific review sessions
@@ -43,13 +39,10 @@ class GetDueFlashcardsByTopicUseCase @Inject constructor(
     private val repository: FlashcardRepository
 ) : FlowUseCase<Long, List<Flashcard>>() {
 
-    override fun execute(parameters: Long): Flow<Result<List<Flashcard>>> =
+    override suspend fun execute(parameters: Long): List<Flashcard> =
         repository.getByTopic(parameters)
-            .map { flashcards ->
-                Result.Success(
-                    flashcards.filter { 
-                        it.nextReviewDate <= System.currentTimeMillis() 
-                    }
-                )
+            .first()
+            .filter { 
+                it.nextReviewDate <= System.currentTimeMillis() 
             }
 } // added closing brace here

@@ -17,7 +17,7 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
         ),
         ForeignKey(
             entity = TopicEntity::class,
-            parentColumns = ["topicId"],
+            parentColumns = ["id"],
             childColumns = ["topicId"],
             onDelete = ForeignKey.NO_ACTION
         )

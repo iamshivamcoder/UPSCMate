@@ -2,19 +2,20 @@ package com.example.upscmate.data.database.dao.syllabus
 
 import androidx.room.*
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TopicDao {
-    @Query("SELECT * FROM topics WHERE subjectId = :subjectId ORDER BY name")
+    @Query("SELECT * FROM topics WHERE subject_id = :subjectId ORDER BY name")
     fun getTopicsBySubject(subjectId: Long): Flow<List<TopicEntity>>
 
     @Query("""
         SELECT * FROM topics 
-        WHERE subjectId = :subjectId 
+        WHERE subject_id = :subjectId 
         AND status = :status 
-        ORDER BY lastStudied DESC
+        ORDER BY last_studied DESC
     """)
     fun getTopicsByStatus(
         subjectId: Long,
@@ -24,7 +25,7 @@ interface TopicDao {
     @Query("""
         SELECT * FROM topics 
         WHERE status = 'IN_PROGRESS' 
-        ORDER BY lastStudied DESC 
+        ORDER BY last_studied DESC 
         LIMIT :limit
     """)
     fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>>
@@ -38,32 +39,109 @@ interface TopicDao {
     @Delete
     suspend fun deleteTopic(topic: TopicEntity)
 
-    @Query("UPDATE topics SET status = :status WHERE topicId = :topicId")
+    @Query("UPDATE topics SET status = :status WHERE id = :topicId")
     suspend fun updateTopicStatus(topicId: Long, status: TopicStatus)
 
-    @Query("UPDATE topics SET lastStudied = :timestamp WHERE topicId = :topicId")
+    @Query("UPDATE topics SET last_studied = :timestamp WHERE id = :topicId")
     suspend fun updateLastStudied(topicId: Long, timestamp: Long = System.currentTimeMillis())
 
-    @Query("UPDATE topics SET revisionCount = revisionCount + 1 WHERE topicId = :topicId")
+    @Query("UPDATE topics SET revision_count = revision_count + 1 WHERE id = :topicId")
     suspend fun incrementRevisionCount(topicId: Long)
+
+    @Query("UPDATE topics SET prelims_progress = :progress WHERE id = :topicId")
+    suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float)
+
+    @Query("UPDATE topics SET mains_progress = :progress WHERE id = :topicId")
+    suspend fun updateTopicMainsProgress(topicId: Long, progress: Float)
+
+    @Query("UPDATE topics SET prelims_progress = :progress, mains_progress = :progress WHERE id = :topicId")
+    suspend fun updateTopicBothProgress(topicId: Long, progress: Float)
+
+    @Query("""
+        UPDATE topics 
+        SET prelims_progress = :progress,
+            last_studied_for = 'PRELIMS',
+            prelims_revision_count = prelims_revision_count + 1,
+            last_studied = :timestamp
+        WHERE id = :topicId
+    """)
+    suspend fun updatePrelimsProgress(
+        topicId: Long, 
+        progress: Float,
+        timestamp: Long = System.currentTimeMillis()
+    )
+
+    @Query("""
+        UPDATE topics 
+        SET mains_progress = :progress,
+            last_studied_for = 'MAINS',
+            mains_revision_count = mains_revision_count + 1,
+            last_studied = :timestamp
+        WHERE id = :topicId
+    """)
+    suspend fun updateMainsProgress(
+        topicId: Long, 
+        progress: Float,
+        timestamp: Long = System.currentTimeMillis()
+    )
+
+    @Query("""
+        UPDATE topics 
+        SET prelims_progress = :progress,
+            mains_progress = :progress,
+            last_studied_for = 'BOTH',
+            prelims_revision_count = prelims_revision_count + 1,
+            mains_revision_count = mains_revision_count + 1,
+            last_studied = :timestamp
+        WHERE id = :topicId
+    """)
+    suspend fun updateBothProgress(
+        topicId: Long, 
+        progress: Float,
+        timestamp: Long = System.currentTimeMillis()
+    )
+
+    @Query("""
+        SELECT * FROM topics 
+        WHERE subject_id = :subjectId 
+        AND (prelims_progress >= :minProgress OR mains_progress >= :minProgress)
+        ORDER BY last_studied DESC
+    """)
+    fun getStudiedTopics(
+        subjectId: Long,
+        minProgress: Float = 0f
+    ): Flow<List<TopicEntity>>
+
+    @Query("""
+        SELECT * FROM topics
+        WHERE subject_id = :subjectId
+        AND last_studied_for = :preparationType
+        ORDER BY last_studied DESC
+    """)
+    fun getTopicsByPreparationType(
+        subjectId: Long,
+        preparationType: PreparationType
+    ): Flow<List<TopicEntity>>
 
     @Transaction
     suspend fun markTopicAsStudied(topicId: Long) {
         updateLastStudied(topicId)
         incrementRevisionCount(topicId)
         updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
+        updateTopicBothProgress(topicId, 0.5f)  // Default to 50% for in progress
     }
 
     @Transaction
     suspend fun markTopicAsCompleted(topicId: Long) {
         updateLastStudied(topicId)
         updateTopicStatus(topicId, TopicStatus.COMPLETED)
+        updateTopicBothProgress(topicId, 1.0f)  // 100% for completed
         getTopicById(topicId)?.subjectId?.let { subjectId ->
             updateCompletedTopicsCount(subjectId)
         }
     }
 
-    @Query("SELECT * FROM topics WHERE topicId = :topicId")
+    @Query("SELECT * FROM topics WHERE id = :topicId")
     suspend fun getTopicById(topicId: Long): TopicEntity?
 
     @Query("""
@@ -76,7 +154,7 @@ interface TopicDao {
     @Query("""
         SELECT COUNT(*) 
         FROM topics 
-        WHERE subjectId = :subjectId 
+        WHERE subject_id = :subjectId 
         AND status = 'COMPLETED'
     """)
     suspend fun getCompletedTopicsCount(subjectId: Long): Int

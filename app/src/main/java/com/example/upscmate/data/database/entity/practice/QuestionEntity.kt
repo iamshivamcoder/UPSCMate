@@ -11,20 +11,20 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
     foreignKeys = [
         ForeignKey(
             entity = TopicEntity::class,
-            parentColumns = ["topicId"],
-            childColumns = ["topicId"],
+            parentColumns = ["id"],
+            childColumns = ["topic_id"],
             onDelete = ForeignKey.CASCADE
         )
     ],
     indices = [
-        Index("topicId"),
+        Index("topic_id"),
         Index("difficulty")
     ]
 )
 data class QuestionEntity(
     @PrimaryKey(autoGenerate = true)
     val questionId: Long = 0,
-    val topicId: Long,
+    val topic_id: Long,
     val questionText: String,
     val correctAnswer: String,
     val explanation: String?,

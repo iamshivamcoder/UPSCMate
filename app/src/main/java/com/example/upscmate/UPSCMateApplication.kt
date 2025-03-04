@@ -28,6 +28,7 @@ class UPSCMateApplication : Application() {
     
     override fun onCreate() {
         super.onCreate()
+        Log.d("Database", "UPSCMateApplication created - database migration should run")
         initializeFirebase()
         
         // Initialize sample data if not already done

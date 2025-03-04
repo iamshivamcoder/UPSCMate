@@ -23,7 +23,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.upscmate.ui.navigation.AppNavigation
 import com.example.upscmate.ui.navigation.NavigationProvider
-import com.example.upscmate.ui.screens.Screen
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)

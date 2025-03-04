@@ -11,7 +11,13 @@
 
 package com.example.upscmate.data.database.dao.study
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
 import com.example.upscmate.data.database.entity.study.FlashcardEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -83,8 +89,8 @@ interface FlashcardDao {
     @Transaction
     @Query("""
         SELECT f.* FROM flashcards f
-        INNER JOIN topics t ON f.topic_id = t.topicId
-        WHERE t.subjectId = :subjectId
+        INNER JOIN topics t ON f.topic_id = t.id
+        WHERE t.subject_id = :subjectId
         ORDER BY f.next_review_date ASC
     """)
     fun getBySubject(subjectId: Long): Flow<List<FlashcardEntity>>

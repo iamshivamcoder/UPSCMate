@@ -4,59 +4,92 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.upscmate.ui.screens.syllabus.data.Section
-import com.example.upscmate.ui.screens.syllabus.data.Subject
+import com.example.upscmate.ui.model.TopicGroupItem
 import com.example.upscmate.ui.screens.syllabus.data.Subtopic
-import com.example.upscmate.ui.screens.syllabus.data.Topic
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @Composable
 fun SubjectContent(
-    subject: Subject,
+    subject: String,
+    topics: List<TopicGroupItem>,
+    onTopicProgressUpdate: (Long, Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Text(
-                text = subject.description,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                text = subject,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
             )
         }
-
-        items(subject.sections) { section ->
-            SectionCard(section = section)
+        
+        items(topics) { topic ->
+            TopicItem(
+                topic = topic,
+                onProgressUpdate = { progress ->
+                    onTopicProgressUpdate(topic.id, progress)
+                }
+            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SectionCard(section: Section) {
+private fun TopicItem(
+    topic: TopicGroupItem,
+    onProgressUpdate: (Float) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
-    val rotationState by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f
-    )
-
+    var showProgressDialog by remember { mutableStateOf(false) }
+    
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { showProgressDialog = true },
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         )
@@ -65,65 +98,45 @@ private fun SectionCard(section: Section) {
             modifier = Modifier.padding(16.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = section.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
+                        text = topic.title,
+                        style = MaterialTheme.typography.titleMedium,
                         color = ThemeConfig.AppColors.study
                     )
-                    Text(
-                        text = section.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    LinearProgressIndicator(
+                        progress = { topic.progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .height(4.dp),
+                        color = when {
+                            topic.progress >= 1f -> Color(0xFF4CAF50)  // Green
+                            topic.progress >= 0.75f -> Color(0xFF8BC34A)  // Light Green
+                            topic.progress >= 0.5f -> Color(0xFFFFC107)  // Amber
+                            topic.progress >= 0.25f -> Color(0xFFFF9800)  // Orange
+                            topic.progress > 0f -> Color(0xFFFF5722)  // Deep Orange
+                            else -> Color.Gray
+                        },
                     )
                 }
-                IconButton(onClick = { expanded = !expanded }) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = if (expanded) "Collapse" else "Expand",
-                        modifier = Modifier.rotate(rotationState)
-                    )
-                }
-            }
-
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier.padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                
+                Box(
+                    modifier = Modifier.padding(start = 16.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    section.topics.forEach { topic ->
-                        TopicCard(topic = topic)
-                    }
+                    Text(
+                        text = "${(topic.progress * 100).toInt()}%",
+                        color = ThemeConfig.AppColors.study
+                    )
                 }
             }
-        }
-    }
-}
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TopicCard(topic: Topic) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.study.copy(alpha = 0.05f)
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
+            // Expand/Collapse Row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -132,11 +145,9 @@ private fun TopicCard(topic: Topic) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = topic.title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = ThemeConfig.AppColors.study
+                    text = "View Details",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
@@ -153,17 +164,78 @@ private fun TopicCard(topic: Topic) {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Key Points
-                    if (topic.keyPoints.isNotEmpty()) {
-                        KeyPointsList(keyPoints = topic.keyPoints)
+                    if (topic.subtopics.isNotEmpty()) {  
+                        KeyPointsList(keyPoints = topic.subtopics)  
                     }
 
                     // Subtopics
-                    topic.subtopics.forEach { subtopic ->
-                        SubtopicContent(subtopic = subtopic)
+                    topic.subtopics.forEach { subtopicString ->
+                        Row(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(4.dp)
+                                    .background(
+                                        color = ThemeConfig.AppColors.study,
+                                        shape = MaterialTheme.shapes.small
+                                    )
+                            )
+                            Text(
+                                text = subtopicString,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                        }
                     }
                 }
             }
         }
+
+        // Progress Selection Dialog
+        if (showProgressDialog) {
+            AlertDialog(
+                onDismissRequest = { showProgressDialog = false },
+                title = { Text("Update Progress") },
+                text = {
+                    Column {
+                        Text("Current progress: ${(topic.progress * 100).toInt()}%")
+                        Slider(
+                            value = topic.progress,
+                            onValueChange = { onProgressUpdate(it) },
+                            steps = 20,
+                            valueRange = 0f..1f
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showProgressDialog = false }) {
+                        Text("Done")
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProgressOption(
+    text: String,
+    progress: Float,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f)
+        )
+    ) {
+        Text(text)
     }
 }
 

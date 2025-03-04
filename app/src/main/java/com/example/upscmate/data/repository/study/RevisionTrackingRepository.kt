@@ -4,7 +4,7 @@ import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.model.Result
-import com.example.upscmate.utils.FlowExtensions.asResult
+import com.example.upscmate.util.FlowUtils.asResult
 import kotlinx.coroutines.flow.*
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject

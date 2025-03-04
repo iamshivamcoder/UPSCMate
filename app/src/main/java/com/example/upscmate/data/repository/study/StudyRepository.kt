@@ -15,8 +15,8 @@ import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.ValidationResult
 import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.model.study.StudySessionValidation
-import com.example.upscmate.utils.FlowExtensions.asResult
-import com.example.upscmate.utils.FlowExtensions.asNonNullResult
+import com.example.upscmate.util.FlowUtils.asResult
+import com.example.upscmate.util.FlowUtils.asNonNullResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import javax.inject.Inject
@@ -279,7 +279,7 @@ class StudyRepository @Inject constructor(
             // Add topics for History
             val historyTopics = listOf(
                 TopicEntity(
-                    topicId = 0L,
+                    id = 0L,
                     name = "Ancient India",
                     description = "Prehistoric Period to Gupta Dynasty",
                     subjectId = subjectIds[0],
@@ -287,7 +287,7 @@ class StudyRepository @Inject constructor(
                     status = TopicStatus.NOT_STARTED
                 ),
                 TopicEntity(
-                    topicId = 0L,
+                    id = 0L,
                     name = "Medieval India",
                     description = "Delhi Sultanate to Mughal Empire",
                     subjectId = subjectIds[0],
@@ -295,7 +295,7 @@ class StudyRepository @Inject constructor(
                     status = TopicStatus.NOT_STARTED
                 ),
                 TopicEntity(
-                    topicId = 0L,
+                    id = 0L,
                     name = "Modern India",
                     description = "British Period to Independence",
                     subjectId = subjectIds[0],
@@ -307,7 +307,7 @@ class StudyRepository @Inject constructor(
             // Add topics for Geography
             val geographyTopics = listOf(
                 TopicEntity(
-                    topicId = 0L,
+                    id = 0L,
                     name = "Physical Geography",
                     description = "Geomorphology and Oceanography",
                     subjectId = subjectIds[1],
@@ -315,7 +315,7 @@ class StudyRepository @Inject constructor(
                     status = TopicStatus.NOT_STARTED
                 ),
                 TopicEntity(
-                    topicId = 0L,
+                    id = 0L,
                     name = "Indian Geography",
                     description = "Physical Features and Climate",
                     subjectId = subjectIds[1],
@@ -323,7 +323,7 @@ class StudyRepository @Inject constructor(
                     status = TopicStatus.NOT_STARTED
                 ),
                 TopicEntity(
-                    topicId = 0L,
+                    id = 0L,
                     name = "Economic Geography",
                     description = "Resources and Industries",
                     subjectId = subjectIds[1],
@@ -335,7 +335,7 @@ class StudyRepository @Inject constructor(
             // Add topics for Polity
             val polityTopics = listOf(
                 TopicEntity(
-                    topicId = 0L,
+                    id = 0L,
                     name = "Indian Constitution",
                     description = "Constitutional Framework and Features",
                     subjectId = subjectIds[2],
@@ -343,7 +343,7 @@ class StudyRepository @Inject constructor(
                     status = TopicStatus.NOT_STARTED
                 ),
                 TopicEntity(
-                    topicId = 0L,
+                    id = 0L,
                     name = "Fundamental Rights",
                     description = "Rights and Duties of Citizens",
                     subjectId = subjectIds[2],
@@ -351,7 +351,7 @@ class StudyRepository @Inject constructor(
                     status = TopicStatus.NOT_STARTED
                 ),
                 TopicEntity(
-                    topicId = 0L,
+                    id = 0L,
                     name = "Union Government",
                     description = "Parliament and Executive",
                     subjectId = subjectIds[2],

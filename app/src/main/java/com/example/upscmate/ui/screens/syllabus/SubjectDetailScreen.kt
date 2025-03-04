@@ -1,98 +1,305 @@
 package com.example.upscmate.ui.screens.syllabus
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
+import com.example.upscmate.navigation.Navigator
+import com.example.upscmate.ui.components.common.ErrorState
+import com.example.upscmate.ui.components.common.LoadingIndicator
+import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
+import com.example.upscmate.ui.model.TopicGroupItem
+import com.example.upscmate.ui.screens.syllabus.components.SubjectContent
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubjectDetailScreen(
+    subjectId: Long,
+    viewModel: SyllabusViewModel = hiltViewModel(),
     navController: NavController,
-    subjectName: String = "History"  // For sample, we're using History
+    navigator: Navigator
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(subjectName) },
-            navigationIcon = {
-                IconButton(onClick = { navController.navigateUp() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    
+    LaunchedEffect(subjectId) {
+        viewModel.setCurrentSubject(subjectId)
+    }
+
+    Scaffold(
+        topBar = {
+            SyllabusTopBar(
+                title = uiState.subject?.name ?: "Subject Details",
+                navController = navController,
+                onNavigateBack = { navigator.navigateBack() }
+            )
+        }
+    ) { padding ->
+        when {
+            uiState.isLoading -> {
+                LoadingIndicator(
+                    modifier = Modifier.padding(padding)
+                )
+            }
+            uiState.error != null -> {
+                ErrorState(
+                    message = uiState.error!!,
+                    onRetry = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
+                    modifier = Modifier.padding(padding)
+                )
+            }
+            else -> {
+                val topics = uiState.topics.map { topic ->
+                    TopicGroupItem(
+                        id = topic.topic.id,
+                        title = topic.topic.name,
+                        description = topic.topic.description,
+                        progress = topic.topic.overallProgress,
+                        subtopics = listOf(topic.topic.description ?: "")
+                    )
+                }
+                
+                Column(modifier = Modifier.padding(padding)) {
+                    SubjectContent(
+                        subject = uiState.subject?.name ?: "",
+                        topics = topics,
+                        onTopicProgressUpdate = { id, progress ->
+                            viewModel.viewModelScope.launch {
+                                try {
+                                    viewModel.updateTopicProgress(id, progress)
+                                } catch (e: Exception) {
+                                    // Handle error through UI state
+                                    viewModel.onEvent(
+                                        SyllabusEvent.ClearError
+                                    )
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopicCard(
+    topic: SyllabusViewModel.TopicData,
+    viewModel: SyllabusViewModel,
+    onTopicClick: ((Long) -> Unit)? = null
+) {
+    var showProgressDialog by remember { mutableStateOf(false) }
+    
+    // Log topic data when it changes
+    LaunchedEffect(topic.id, topic.progress) {
+        android.util.Log.d("TopicTracking", "Displaying topic ${topic.title} (ID: ${topic.id}) with progress: ${topic.progress}")
+    }
+    
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ),
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            // Topic header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = topic.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Bold
+                )
+                
+                // Progress indicator
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${(topic.progress * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = "Expand",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            // Progress bar
+            LinearProgressIndicator(
+                progress = { topic.progress },
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Subtopics
+            topic.subtopics.forEach { subtopic ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp, horizontal = 8.dp)
+                        .clickable {
+                            showProgressDialog = true
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(MaterialTheme.colorScheme.primary)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = subtopic,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+    
+    // Progress selector dialog
+    if (showProgressDialog) {
+        var updating by remember { mutableStateOf(false) }
+        var updateError by remember { mutableStateOf<String?>(null) }
+        
+        AlertDialog(
+            onDismissRequest = { 
+                if (!updating) showProgressDialog = false 
+            },
+            title = { Text("Set Topic Progress") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Select progress level for this topic:")
+                    
+                    // Error message if any
+                    if (updateError != null) {
+                        Text(
+                            text = updateError!!,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    
+                    // Progress options
+                    listOf(
+                        0f to "Not Started (0%)",
+                        0.25f to "Just Started (25%)",
+                        0.5f to "In Progress (50%)",
+                        0.75f to "Almost Done (75%)",
+                        1f to "Completed (100%)"
+                    ).forEach { (progress, label) ->
+                        val isCurrentProgress = progress == topic.progress
+                        
+                        Button(
+                            onClick = {
+                                updating = true
+                                updateError = null
+                                android.util.Log.d("SyllabusUpdate", "Updating topic ${topic.title} to $progress")
+                                
+                                // Use coroutine to perform update
+                                viewModel.viewModelScope.launch {
+                                    try {
+                                        viewModel.updateTopicProgress(topic.id, progress)
+                                        updating = false
+                                        showProgressDialog = false
+                                    } catch (e: Exception) {
+                                        updating = false
+                                        updateError = e.message ?: "Unknown error occurred"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !updating && !isCurrentProgress,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isCurrentProgress) 
+                                    MaterialTheme.colorScheme.primaryContainer 
+                                else MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Text(label)
+                        }
+                    }
+                    
+                    if (updating) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    }
                 }
             },
-            actions = {
-                IconButton(onClick = { /* AI Help */ }) {
-                    Icon(Icons.Default.AutoAwesome, "AI Help")
+            confirmButton = {},
+            dismissButton = {
+                TextButton(
+                    onClick = { showProgressDialog = false },
+                    enabled = !updating
+                ) {
+                    Text("Cancel")
                 }
             }
         )
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Ancient India Section
-            item {
-                ChapterSection(
-                    chapterName = "Ancient India",
-                    topics = listOf(
-                        "Indus Valley Civilization" to listOf(
-                            "Urban Planning",
-                            "Art and Craft",
-                            "Economic Activities"
-                        ),
-                        "Vedic Period" to listOf(
-                            "Early Vedic Period",
-                            "Later Vedic Period",
-                            "Social Structure"
-                        ),
-                        "Mauryan Empire" to listOf(
-                            "Rise of Magadha",
-                            "Ashoka and His Dhamma",
-                            "Art and Architecture"
-                        )
-                    ),
-                    onTopicClick = { topic, subtopic -> 
-                        // Navigation will be handled later
-                    }
-                )
-            }
-
-            // Medieval India Section
-            item {
-                ChapterSection(
-                    chapterName = "Medieval India",
-                    topics = listOf(
-                        "Delhi Sultanate" to listOf(
-                            "Administrative System",
-                            "Art and Architecture",
-                            "Socio-Economic Changes"
-                        ),
-                        "Mughal Empire" to listOf(
-                            "Administration",
-                            "Art and Culture",
-                            "Decline of Mughals"
-                        )
-                    ),
-                    onTopicClick = { topic, subtopic -> 
-                        // Navigation will be handled later
-                    }
-                )
-            }
-        }
     }
 }
 
@@ -101,10 +308,12 @@ fun SubjectDetailScreen(
 private fun ChapterSection(
     chapterName: String,
     topics: List<Pair<String, List<String>>>,
-    onTopicClick: (String, String?) -> Unit
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false,
+    viewModel: SyllabusViewModel
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(
@@ -123,8 +332,7 @@ private fun ChapterSection(
             topics.forEach { (topic, subtopics) ->
                 TopicItem(
                     topicName = topic,
-                    subtopics = subtopics,
-                    onTopicClick = onTopicClick
+                    subtopics = subtopics
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
@@ -137,7 +345,7 @@ private fun ChapterSection(
 private fun TopicItem(
     topicName: String,
     subtopics: List<String>,
-    onTopicClick: (String, String?) -> Unit
+    onTopicClick: ((String, String?) -> Unit)? = null
 ) {
     Card(
         modifier = Modifier

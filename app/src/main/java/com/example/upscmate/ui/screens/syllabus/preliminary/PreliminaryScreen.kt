@@ -15,9 +15,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.screens.syllabus.components.SyllabusTopBar
-import com.example.upscmate.ui.screens.syllabus.components.SyllabusCard
-import com.example.upscmate.ui.screens.syllabus.components.SyllabusSection
+import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
+import com.example.upscmate.ui.components.syllabus.SyllabusCard
+import com.example.upscmate.ui.components.syllabus.SyllabusSection
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

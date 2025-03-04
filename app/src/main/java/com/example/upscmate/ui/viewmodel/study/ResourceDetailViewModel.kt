@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.ui.models.ResourceType
 import com.example.upscmate.ui.models.UiResourceDetail
-import com.example.upscmate.ui.screens.Screen
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.utils.FormatUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +17,7 @@ class ResourceDetailViewModel(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val resourceId: String = checkNotNull(savedStateHandle[Screen.RESOURCE_ID_KEY])
+    private val resourceId: String = checkNotNull(savedStateHandle["resourceId"])
     
     private val _state = MutableStateFlow(ResourceDetailState())
     val state: StateFlow<ResourceDetailState> = _state.asStateFlow()

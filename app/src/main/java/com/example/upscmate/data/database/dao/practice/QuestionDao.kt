@@ -1,9 +1,14 @@
 package com.example.upscmate.data.database.dao.practice
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import com.example.upscmate.data.database.entity.practice.AttemptEntity
 import com.example.upscmate.data.database.entity.practice.QuestionEntity
 import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
-import com.example.upscmate.data.database.entity.practice.AttemptEntity
 import com.example.upscmate.data.database.relations.QuestionWithOptions
 import kotlinx.coroutines.flow.Flow
 
@@ -12,7 +17,7 @@ interface QuestionDao {
     @Transaction
     @Query("""
         SELECT * FROM questions 
-        WHERE topicId = :topicId 
+        WHERE topic_id = :topicId 
         ORDER BY RANDOM() 
         LIMIT :limit
     """)
@@ -21,7 +26,7 @@ interface QuestionDao {
     @Transaction
     @Query("""
         SELECT * FROM questions 
-        WHERE topicId = :topicId 
+        WHERE topic_id = :topicId 
         AND difficulty = :difficulty 
         ORDER BY questionId
     """)

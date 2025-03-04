@@ -13,125 +13,127 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.syllabus.ChapterSection
+import com.example.upscmate.ui.screens.syllabus.common.GenericSubjectScreen
+import com.example.upscmate.ui.screens.syllabus.common.SectionData
+import com.example.upscmate.ui.screens.syllabus.common.TopicData
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainsGSIScreen(
     navController: NavController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: SyllabusViewModel = hiltViewModel()
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "General Studies Paper I",
-                        color = ThemeConfig.AppColors.practice
+    val gsISections = listOf(
+        SectionData(
+            title = "Indian Heritage and Culture",
+            topics = listOf(
+                TopicData(
+                    title = "Art Forms",
+                    subtopics = listOf(
+                        "Classical Dances",
+                        "Music Traditions",
+                        "Folk Arts",
+                        "Performing Arts"
                     )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack, 
-                            contentDescription = "Back",
-                            tint = ThemeConfig.AppColors.practice
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                TopicData(
+                    title = "Architecture",
+                    subtopics = listOf(
+                        "Ancient Architecture",
+                        "Temple Architecture",
+                        "Medieval Architecture",
+                        "Modern Architecture"
+                    )
+                ),
+                TopicData(
+                    title = "Literature",
+                    subtopics = listOf(
+                        "Ancient Literature",
+                        "Medieval Literature",
+                        "Modern Literature",
+                        "Regional Literature"
+                    )
                 )
             )
-        }
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)  // Increased spacing
-        ) {
-            item {
-                ChapterSection(
-                    chapterName = "Indian Heritage and Culture",
-                    topics = listOf(
-                        "Art Forms" to listOf(
-                            "Classical Dances",
-                            "Music Traditions",
-                            "Folk Arts",
-                            "Performing Arts"
-                        ),
-                        "Architecture" to listOf(
-                            "Ancient Architecture",
-                            "Temple Architecture",
-                            "Medieval Architecture",
-                            "Modern Architecture"
-                        ),
-                        "Literature" to listOf(
-                            "Ancient Literature",
-                            "Medieval Literature",
-                            "Modern Literature",
-                            "Regional Literature"
-                        )
+        ),
+        SectionData(
+            title = "Modern Indian History",
+            topics = listOf(
+                TopicData(
+                    title = "Colonial Period",
+                    subtopics = listOf(
+                        "British East India Company",
+                        "Colonial Administration",
+                        "Economic Policies",
+                        "Social Reforms"
+                    )
+                ),
+                TopicData(
+                    title = "Freedom Movement",
+                    subtopics = listOf(
+                        "Nationalist Movement",
+                        "Revolutionary Movement",
+                        "Gandhian Era",
+                        "Indian National Congress"
+                    )
+                ),
+                TopicData(
+                    title = "Post Independence",
+                    subtopics = listOf(
+                        "Integration of States",
+                        "Economic Development",
+                        "Foreign Relations",
+                        "Social Changes"
                     )
                 )
-            }
+            )
+        ),
+        SectionData(
+            title = "World History",
+            topics = listOf(
+                TopicData(
+                    title = "World Wars",
+                    subtopics = listOf(
+                        "Causes of World Wars",
+                        "Major Battles",
+                        "Impact on World",
+                        "Post-War World"
+                    )
+                ),
+                TopicData(
+                    title = "Cold War Era",
+                    subtopics = listOf(
+                        "Formation of Blocs",
+                        "Arms Race",
+                        "Proxy Wars",
+                        "Fall of USSR"
+                    )
+                ),
+                TopicData(
+                    title = "Decolonization",
+                    subtopics = listOf(
+                        "Asian Independence",
+                        "African Independence",
+                        "Neo-Colonialism",
+                        "Modern Conflicts"
+                    )
+                )
+            )
+        )
+    )
 
-            item {
-                ChapterSection(
-                    chapterName = "Modern Indian History",
-                    topics = listOf(
-                        "Colonial Period" to listOf(
-                            "British East India Company",
-                            "Colonial Administration",
-                            "Economic Policies",
-                            "Social Reforms"
-                        ),
-                        "Freedom Movement" to listOf(
-                            "Nationalist Movement",
-                            "Revolutionary Movement",
-                            "Gandhian Era",
-                            "Indian National Congress"
-                        ),
-                        "Post Independence" to listOf(
-                            "Integration of States",
-                            "Economic Development",
-                            "Foreign Relations",
-                            "Social Changes"
-                        )
-                    )
-                )
-            }
-
-            item {
-                ChapterSection(
-                    chapterName = "World History",
-                    topics = listOf(
-                        "World Wars" to listOf(
-                            "Causes of World Wars",
-                            "Major Battles",
-                            "Impact on World",
-                            "Post-War World"
-                        ),
-                        "Cold War Era" to listOf(
-                            "Formation of Blocs",
-                            "Arms Race",
-                            "Proxy Wars",
-                            "Fall of USSR"
-                        ),
-                        "Decolonization" to listOf(
-                            "Asian Independence",
-                            "African Independence",
-                            "Neo-Colonialism",
-                            "Modern Conflicts"
-                        )
-                    )
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-    }
+    // Use the generic subject screen
+    GenericSubjectScreen(
+        navController = navController,
+        title = "General Studies Paper I",
+        subjectId = 10L, // Assuming Mains GS-I is subject ID 10
+        sections = gsISections,
+        viewModel = viewModel
+    )
 }
 
 @Composable

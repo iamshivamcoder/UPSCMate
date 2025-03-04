@@ -19,6 +19,7 @@ import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSectionDao
+import com.example.upscmate.data.database.dao.syllabus.RevisionScheduleDao
 import com.example.upscmate.data.database.entity.practice.AttemptEntity
 import com.example.upscmate.data.database.entity.practice.MockTestEntity
 import com.example.upscmate.data.database.entity.practice.QuestionEntity
@@ -42,6 +43,7 @@ import com.example.upscmate.data.database.entity.syllabus.PreliminarySubjectEnti
 import com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.MainsSectionEntity
+import com.example.upscmate.data.database.entity.syllabus.RevisionScheduleEntity
 
 @Database(
     entities = [
@@ -73,12 +75,13 @@ import com.example.upscmate.data.database.entity.syllabus.MainsSectionEntity
         MainsSubjectEntity::class,
         MainsSectionEntity::class,
         OptionalSubjectEntity::class,
+        RevisionScheduleEntity::class,  // Add this in the correct order
         
         // Profile Module
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 10, 
+    version = 13,  // Updated version for new migration
     exportSchema = true
 )
 @TypeConverters(DatabaseConverters::class)
@@ -102,12 +105,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mainsSubjectDao(): MainsSubjectDao
     abstract fun mainsSectionDao(): MainsSectionDao
     abstract fun optionalSubjectDao(): OptionalSubjectDao
-    
+    abstract fun revisionScheduleDao(): RevisionScheduleDao  // Add this
+
     // Profile Module DAOs
     abstract fun profileDao(): ProfileDao
 
     companion object {
         const val DATABASE_NAME = "upsc_mate.db"
-        const val VERSION = 10  
+        const val VERSION = 13  // Updated version
     }
 }

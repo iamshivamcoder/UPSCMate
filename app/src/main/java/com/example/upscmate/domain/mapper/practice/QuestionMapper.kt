@@ -20,7 +20,7 @@ class QuestionMapper @Inject constructor() {
             options = options.map { it.optionText },
             correctOptionIndex = correctOptionIndex.takeIf { it >= 0 } ?: 0,
             explanation = question.explanation,
-            topicId = question.topicId,
+            topicId = question.topic_id,
             difficulty = question.difficulty,
             topic = null, // This should be set by the repository or UI layer
             selectedOption = null // This is typically set by UI, not from database

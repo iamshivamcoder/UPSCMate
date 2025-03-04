@@ -52,6 +52,7 @@ object BackwardCompatColors {
     // Status colors
     val completed = Color(0xFF4CAF50) // Mint
     val in_progress = Color(0xFFFFA000) // Amber
+    val half_way = Color(0xFFF57C00) // Orange
     val scheduled = Color(0xFF607D8B) // Blue Grey
     val overdue = Color(0xFFFF5252) // Coral
     val cancelled = Color(0xFF795548) // Brown

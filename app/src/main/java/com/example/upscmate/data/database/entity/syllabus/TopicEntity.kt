@@ -6,33 +6,59 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+enum class PreparationType {
+    PRELIMS,
+    MAINS,
+    BOTH
+}
+
 @Entity(
     tableName = "topics",
     foreignKeys = [
         ForeignKey(
             entity = SubjectEntity::class,
             parentColumns = ["subjectId"],
-            childColumns = ["subjectId"],
+            childColumns = ["subject_id"],
             onDelete = ForeignKey.CASCADE
         )
     ],
     indices = [
-        Index("subjectId"),
+        Index("subject_id"),
         Index("name"),
-        Index(value = ["subjectId", "status"])
+        Index(value = ["subject_id", "status"])
     ]
 )
 data class TopicEntity(
     @PrimaryKey(autoGenerate = true)
-    val topicId: Long = 0,
+    @ColumnInfo(name = "id")
+    val id: Long = 0,
+    @ColumnInfo(name = "subject_id")
     val subjectId: Long,
+    @ColumnInfo(name = "name")
     val name: String,
+    @ColumnInfo(name = "description")
     val description: String?,
+    @ColumnInfo(name = "importance")
     val importance: Int,
-    @ColumnInfo(defaultValue = "'NOT_STARTED'")
+    @ColumnInfo(name = "status", defaultValue = "'NOT_STARTED'")
     val status: TopicStatus = TopicStatus.NOT_STARTED,
+    @ColumnInfo(name = "last_studied")
     val lastStudied: Long? = null,
+    @ColumnInfo(name = "revision_count")
     val revisionCount: Int = 0,
+    // Progress tracking for different exam types
+    @ColumnInfo(name = "prelims_progress")
+    val prelimsProgress: Float = 0f,
+    @ColumnInfo(name = "mains_progress")
+    val mainsProgress: Float = 0f,
+    @ColumnInfo(name = "last_studied_for")
+    val lastStudiedFor: PreparationType? = null,
+    @ColumnInfo(name = "prelims_revision_count")
+    val prelimsRevisionCount: Int = 0,
+    @ColumnInfo(name = "mains_revision_count")
+    val mainsRevisionCount: Int = 0,
+    @ColumnInfo(name = "created_at")
     val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(name = "updated_at")
     val updatedAt: Long = System.currentTimeMillis()
 )

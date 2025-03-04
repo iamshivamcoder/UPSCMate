@@ -18,7 +18,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.upscmate.ui.screens.Screen
+import com.example.upscmate.navigation.AppNavigator
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
 import com.example.upscmate.ui.screens.practice.daily.DailyChallengeScreen
@@ -63,6 +64,7 @@ import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PolityScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.ScienceTechScreen
 import com.example.upscmate.ui.screens.study.resources.ResourceDetailScreen
+import com.example.upscmate.ui.screens.syllabus.SubjectDetailScreen
 
 @Composable
 fun AppNavigation(
@@ -140,9 +142,9 @@ private fun NavGraphBuilder.studyScreens(
     
     // Resource Detail Screen
     composable(
-        route = Screen.ResourceDetail.route,
+        route = "resource_detail/{resourceId}",
         arguments = listOf(
-            navArgument(Screen.RESOURCE_ID_KEY) {
+            navArgument("resourceId") {
                 type = NavType.StringType
             }
         )
@@ -257,6 +259,23 @@ private fun NavGraphBuilder.syllabusScreens(
     // Progress screen
     composable("syllabus_progress") {
         SyllabusProgressScreen(navController = navController)
+    }
+    
+    // Subject detail screen with topic progress
+    composable(
+        route = "subject_detail/{subjectId}",
+        arguments = listOf(
+            navArgument("subjectId") {
+                type = NavType.LongType
+                defaultValue = 1L
+            }
+        )
+    ) { entry ->
+        SubjectDetailScreen(
+            subjectId = entry.arguments?.getLong("subjectId") ?: 1L,
+            navController = navController,
+            navigator = AppNavigator(navController)
+        )
     }
 
     // Preliminary screens

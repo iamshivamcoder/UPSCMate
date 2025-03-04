@@ -3,7 +3,7 @@ package com.example.upscmate.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.navigation.NavHostController
-import com.example.upscmate.ui.screens.Screen
+import com.example.upscmate.ui.navigation.Screen
 
 /**
  * Manages navigation actions and state for the app

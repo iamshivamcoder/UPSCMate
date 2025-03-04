@@ -13,7 +13,7 @@ data class StudySessionWithTopics(
     
     @Relation(
         parentColumn = "sessionId",
-        entityColumn = "topicId",
+        entityColumn = "id",
         associateBy = Junction(
             value = StudySessionTopicCrossRef::class,
             parentColumn = "sessionId",

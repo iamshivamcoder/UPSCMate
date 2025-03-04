@@ -14,7 +14,7 @@ data class OptionalSubjectWithTopics(
     
     @Relation(
         parentColumn = "optionalSubjectId",
-        entityColumn = "subjectId"
+        entityColumn = "subject_id"
     )
     val topics: List<TopicEntity>
 )

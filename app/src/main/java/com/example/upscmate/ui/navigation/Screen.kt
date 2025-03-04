@@ -1,6 +1,7 @@
 package com.example.upscmate.ui.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Analytics
@@ -51,7 +52,7 @@ sealed class Screen(
     // Practice Features
     object DailyChallenge : Screen("daily_challenge", "Daily Challenge", Icons.Default.EmojiEvents)
     object CustomPractice : Screen("custom_practice", "Custom Practice", Icons.Default.Create)
-    object MockTest : Screen("mock_test", "Mock Test", Icons.Default.Assignment)
+    object MockTest : Screen("mock_test", "Mock Test", Icons.AutoMirrored.Filled.Assignment)
     object AddQuestion : Screen("add_question", "Add Question", Icons.Default.Create)
     object PerformanceReview : Screen("performance_review", "Performance Review", Icons.Default.Analytics)
     object Quiz : Screen("quiz", "Quiz", Icons.Default.Quiz)
@@ -62,9 +63,16 @@ sealed class Screen(
     object ResourceBank : Screen("resource_bank", "Resource Bank", Icons.Default.BookmarkBorder)
     object RevisionTracker : Screen("revision_tracker", "Revision Tracker", Icons.Default.Timeline)
     
+    // Resource Detail
+    object ResourceDetail : Screen("resource_detail", "Resource Detail", Icons.Default.Book) {
+        fun createRoute(resourceId: String): String {
+            return "resource_detail/$resourceId"
+        }
+    }
+    
     // Syllabus Screens
     object Preliminary : Screen("syllabus/preliminary", "Preliminary", Icons.Default.Book)
-    object Mains : Screen("syllabus/mains", "Mains", Icons.Default.Assignment)
+    object Mains : Screen("syllabus/mains", "Mains", Icons.AutoMirrored.Filled.Assignment)
     object Optional : Screen("syllabus/optional", "Optional", Icons.AutoMirrored.Filled.MenuBook)
     
     // Preliminary Subjects

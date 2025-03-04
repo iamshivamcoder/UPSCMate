@@ -31,7 +31,7 @@ import com.example.upscmate.ui.components.cards.ThemedCard
 import com.example.upscmate.ui.components.syllabus.ProgressCard
 import com.example.upscmate.ui.components.syllabus.ActionItem
 import com.example.upscmate.ui.components.syllabus.ProgressBar
-import com.example.upscmate.ui.screens.Screen
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -175,7 +175,10 @@ fun SyllabusScreen(navController: NavController) {
                                 title = subject.title,
                                 progress = prelimsProgress.value,
                                 color = ThemeConfig.AppColors.study,
-                                onClick = { navController.navigate(subject.route) }
+                                onClick = { 
+                                    // Navigate to the subject detail screen instead
+                                    navController.navigate("subject_detail/1?name=${subject.title}")
+                                }
                             )
                         }
                     }
@@ -468,7 +471,7 @@ fun CollapsibleSection(
             
             // Divider when expanded
             if (isExpanded) {
-                Divider(
+                HorizontalDivider(
                     color = color.copy(alpha = 0.1f),
                     thickness = 1.dp
                 )

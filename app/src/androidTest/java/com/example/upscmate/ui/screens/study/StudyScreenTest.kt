@@ -4,10 +4,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.upscmate.MainActivity
-import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.study.StudyPatternStats
-import com.example.upscmate.data.model.models.StudyUiState
+import com.example.upscmate.data.model.study.StudyUiState
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Before

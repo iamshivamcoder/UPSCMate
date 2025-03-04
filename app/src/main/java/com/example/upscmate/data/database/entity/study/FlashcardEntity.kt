@@ -25,7 +25,7 @@ enum class FlashcardDifficulty {
     foreignKeys = [
         ForeignKey(
             entity = TopicEntity::class,
-            parentColumns = ["topicId"],  
+            parentColumns = ["id"],  
             childColumns = ["topic_id"],
             onDelete = ForeignKey.CASCADE
         )

@@ -8,14 +8,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.screens.syllabus.components.SyllabusTopBar
-import com.example.upscmate.ui.screens.syllabus.components.SyllabusCard
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.upscmate.ui.screens.syllabus.common.GenericSubjectScreen
+import com.example.upscmate.ui.screens.syllabus.common.SectionData
+import com.example.upscmate.ui.screens.syllabus.common.TopicData
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 
 @Composable
 fun MainsGSScreen(
     navController: NavController,
     paperNumber: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: SyllabusViewModel = hiltViewModel()
 ) {
     val title = when (paperNumber) {
         1 -> "GS Paper I - Indian Heritage, Culture, History & Geography"
@@ -24,7 +28,9 @@ fun MainsGSScreen(
         4 -> "GS Paper IV - Ethics, Integrity & Aptitude"
         else -> "General Studies"
     }
-
+    
+    val subjectId = 9L + paperNumber // Subject IDs 10, 11, 12, 13 for GS papers 1-4
+    
     val topics = when (paperNumber) {
         1 -> gs1Topics
         2 -> gs2Topics
@@ -32,28 +38,52 @@ fun MainsGSScreen(
         4 -> gs4Topics
         else -> emptyList()
     }
-
-    Column(modifier = modifier.fillMaxSize()) {
-        SyllabusTopBar(
-            title = title,
-            navController = navController
-        )
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(topics) { topic ->
-                SyllabusCard(
-                    title = topic,
-                    subtitle = null,
-                    progress = 0f,
-                    onClick = { /* Navigate to topic detail */ }
+    
+    // Convert the list of topics to the format expected by GenericSubjectScreen
+    val sections = listOf(
+        SectionData(
+            title = "Key Topics",
+            topics = topics.map { topicName ->
+                TopicData(
+                    title = topicName,
+                    subtopics = getSubtopics(paperNumber, topicName),
+                    topicId = 0L // Will be replaced by database ID or hash
                 )
             }
+        )
+    )
+    
+    Column(modifier = modifier.fillMaxSize()) {
+        GenericSubjectScreen(
+            navController = navController,
+            title = title,
+            subjectId = subjectId,
+            sections = sections,
+            viewModel = viewModel
+        )
+    }
+}
+
+// Helper function to get subtopics for a given topic
+private fun getSubtopics(paperNumber: Int, topicName: String): List<String> {
+    return when(paperNumber) {
+        1 -> when(topicName) {
+            "Indian Heritage and Culture" -> listOf(
+                "Art Forms and Architecture",
+                "Literature",
+                "Religion and Philosophy"
+            )
+            "Modern Indian History" -> listOf(
+                "Nationalist Movement",
+                "Constitutional Development",
+                "Social and Religious Reforms"
+            )
+            else -> listOf("Subtopic 1", "Subtopic 2", "Subtopic 3")
         }
+        2 -> listOf("Subtopic A", "Subtopic B", "Subtopic C")
+        3 -> listOf("Subtopic X", "Subtopic Y", "Subtopic Z")
+        4 -> listOf("Case Study 1", "Case Study 2", "Case Study 3")
+        else -> emptyList()
     }
 }
 

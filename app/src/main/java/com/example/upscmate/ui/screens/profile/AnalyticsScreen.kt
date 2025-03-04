@@ -330,7 +330,7 @@ private fun SubjectProgressBar(subject: String, progress: Float) {
             )
         }
         LinearProgressIndicator(
-            progress = progress,
+            progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp)
@@ -360,7 +360,7 @@ private fun GoalItem(goal: String, progress: Float) {
                 style = MaterialTheme.typography.bodyMedium
             )
             LinearProgressIndicator(
-                progress = progress,
+                progress = { progress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp)

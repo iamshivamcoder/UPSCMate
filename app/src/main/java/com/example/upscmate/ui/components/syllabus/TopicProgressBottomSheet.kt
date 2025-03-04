@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.components.syllabus
 
+import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -14,6 +15,9 @@ fun TopicProgressBottomSheet(
     onProgressSelected: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
+    // Log that the bottom sheet is opening
+    Log.d("ProgressUpdate", "Opening progress selection bottom sheet")
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface
@@ -30,20 +34,36 @@ fun TopicProgressBottomSheet(
                 style = MaterialTheme.typography.titleLarge
             )
             
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            // Progress options in a more efficient layout
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
+                // Define progress options with labels
+                val progressOptions = listOf(
+                    0f to "Not Started", 
+                    0.25f to "Started", 
+                    0.50f to "Halfway", 
+                    0.75f to "Almost Done", 
+                    1f to "Completed"
+                )
+                
                 val progressColors = listOf(
                     BackwardCompatColors.not_started,
                     BackwardCompatColors.in_progress,
+                    BackwardCompatColors.half_way,
                     BackwardCompatColors.good,
                     BackwardCompatColors.completed
                 )
                 
-                listOf(0f, 0.25f, 0.50f, 1f).forEachIndexed { index, progress ->
+                progressOptions.forEachIndexed { index, (progress, _) ->
                     FilledTonalButton(
                         onClick = {
+                            Log.d("ProgressUpdate", "Selected progress: $progress")
                             onProgressSelected(progress)
                             onDismiss()
                         },
@@ -56,6 +76,12 @@ fun TopicProgressBottomSheet(
                     }
                 }
             }
+            // Informative text
+            Text(
+                text = "This will update your progress for this topic",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

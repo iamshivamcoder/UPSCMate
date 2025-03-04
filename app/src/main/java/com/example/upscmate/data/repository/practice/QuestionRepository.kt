@@ -43,7 +43,7 @@ class QuestionRepository @Inject constructor(
     suspend fun addQuestion(question: Question, syncWithRemote: Boolean = true): String {
         // First save to local database
         val questionEntity = QuestionEntity(
-            topicId = question.topicId,
+            topic_id = question.topicId,
             questionText = question.text,
             correctAnswer = question.options[question.correctOptionIndex],
             explanation = question.explanation,
@@ -92,7 +92,7 @@ class QuestionRepository @Inject constructor(
                 // For simplicity, we'll just add all remote questions for now
                 
                 val questionEntity = QuestionEntity(
-                    topicId = remoteQuestion.topicId,
+                    topic_id = remoteQuestion.topicId,
                     questionText = remoteQuestion.text,
                     correctAnswer = remoteQuestion.options[remoteQuestion.correctOptionIndex],
                     explanation = remoteQuestion.explanation,

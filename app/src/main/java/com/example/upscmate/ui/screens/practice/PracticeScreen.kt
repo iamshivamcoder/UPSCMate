@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,7 +27,7 @@ import com.example.upscmate.ui.components.common.SectionHeader
 import com.example.upscmate.ui.components.common.ThemedCard
 import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
 import com.example.upscmate.ui.components.practice.SubjectPerformanceCard
-import com.example.upscmate.ui.screens.Screen
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 
 data class PracticeSettings(
@@ -161,7 +162,7 @@ fun PracticeScreen(navController: NavController) {
                         title = "Mock Test",
                         description = "Full-length exam simulation",
                         stats = "75% completion rate",
-                        icon = Icons.Default.Assignment,
+                        icon = Icons.AutoMirrored.Filled.Assignment,
                         onClick = { showDifficultyDialog = true },
                         color = ThemeConfig.AppColors.analysis,
                         progress = 0.75f
@@ -236,7 +237,7 @@ fun PracticeScreen(navController: NavController) {
                                 title = "Previous Year Papers",
                                 description = "Learn from past questions",
                                 stats = "50 papers solved",
-                                icon = Icons.Default.Assignment,
+                                icon = Icons.AutoMirrored.Filled.Assignment,
                                 color = ThemeConfig.AppColors.analysis,
                                 onClick = { navController.navigate(Screen.PYQ.route) }
                             )

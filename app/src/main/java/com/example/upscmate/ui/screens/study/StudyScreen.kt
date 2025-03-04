@@ -34,14 +34,25 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.screens.Screen
-import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
+import com.example.upscmate.data.repository.study.StudyRepository
+import com.example.upscmate.data.repository.syllabus.SyllabusRepository
+import com.example.upscmate.ui.navigation.Screen
+import com.example.upscmate.ui.screens.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroScreen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroTimerViewModel
 import com.example.upscmate.ui.screens.study.pomodoro.TimerState
 import com.example.upscmate.ui.theme.ThemeConfig
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -49,7 +60,8 @@ import kotlin.math.sin
 @Composable
 fun StudyScreen(
     navController: NavController,
-    pomodoroViewModel: PomodoroTimerViewModel = viewModel()
+    pomodoroViewModel: PomodoroTimerViewModel = viewModel(),
+    studyViewModel: StudyViewModel = hiltViewModel()
 ) {
     val timerState by pomodoroViewModel.timerState.collectAsState()
     var showTimerDialog by remember { mutableStateOf(false) }
@@ -129,7 +141,8 @@ fun StudyScreen(
                         onActiveRecallClick = { navController.navigate(Screen.ActiveRecall.route) },
                         onMindMapClick = { navController.navigate(Screen.MindMap.route) },
                         onFlashcardsClick = { navController.navigate(Screen.Flashcards.route) },
-                        onSummarizerClick = { navController.navigate(Screen.Summarizer.route) }
+                        onSummarizerClick = { navController.navigate(Screen.Summarizer.route) },
+                        studyViewModel = studyViewModel
                     )
                 }
 
@@ -156,10 +169,11 @@ fun StudyScreen(
             // Floating Timer Control
             if (timerState.isRunning && !showTimerDialog) {
                 FloatingTimerControl(
+                    isBreakTime = timerState.isBreakTime,
                     isPaused = timerState.isPaused,
-                    sessionType = if (timerState.isBreakTime) "Break" else "Focus",
                     remainingTime = pomodoroViewModel.formatTime(timerState.remainingSeconds),
-                    onToggle = { showTimerDialog = true },
+                    onPauseResume = { pomodoroViewModel.togglePause() },
+                    onRestore = { showTimerDialog = true },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 16.dp)
@@ -175,31 +189,35 @@ private fun QuickActionsGrid(
     onActiveRecallClick: () -> Unit,
     onMindMapClick: () -> Unit,
     onFlashcardsClick: () -> Unit,
-    onSummarizerClick: () -> Unit
+    onSummarizerClick: () -> Unit,
+    studyViewModel: StudyViewModel
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         LearningToolsRow(
             onActiveRecallClick = onActiveRecallClick,
-            onMindMapClick = onMindMapClick
+            onMindMapClick = onMindMapClick,
+            studyViewModel = studyViewModel
         )
         
         StudyAidsRow(
             onFlashcardsClick = onFlashcardsClick,
-            onSummarizerClick = onSummarizerClick
+            onSummarizerClick = onSummarizerClick,
+            studyViewModel = studyViewModel
         )
         
-        ResourcesRow(navController = navController)
+        ResourcesRow(navController = navController, studyViewModel = studyViewModel)
         
-        TrackingRow(navController = navController)
+        TrackingRow(navController = navController, studyViewModel = studyViewModel)
     }
 }
 
 @Composable
 private fun LearningToolsRow(
     onActiveRecallClick: () -> Unit,
-    onMindMapClick: () -> Unit
+    onMindMapClick: () -> Unit,
+    studyViewModel: StudyViewModel
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -210,14 +228,16 @@ private fun LearningToolsRow(
             icon = Icons.Default.Psychology,
             onClick = onActiveRecallClick,
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.focus 
+            color = ThemeConfig.AppColors.focus,
+            studyViewModel = studyViewModel
         )
         QuickActionCard(
             title = "Mind Map",
             icon = Icons.Default.AccountTree,
             onClick = onMindMapClick,
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.success
+            color = ThemeConfig.AppColors.success,
+            studyViewModel = studyViewModel
         )
     }
 }
@@ -225,7 +245,8 @@ private fun LearningToolsRow(
 @Composable
 private fun StudyAidsRow(
     onFlashcardsClick: () -> Unit,
-    onSummarizerClick: () -> Unit
+    onSummarizerClick: () -> Unit,
+    studyViewModel: StudyViewModel
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -236,20 +257,22 @@ private fun StudyAidsRow(
             icon = Icons.Default.Style,
             onClick = onFlashcardsClick,
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.memory
+            color = ThemeConfig.AppColors.memory,
+            studyViewModel = studyViewModel
         )
         QuickActionCard(
             title = "AI Summarizer",
             icon = Icons.Default.Summarize,
             onClick = onSummarizerClick,
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.analysis
+            color = ThemeConfig.AppColors.analysis,
+            studyViewModel = studyViewModel
         )
     }
 }
 
 @Composable
-private fun ResourcesRow(navController: NavController) {
+private fun ResourcesRow(navController: NavController, studyViewModel: StudyViewModel) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -259,20 +282,22 @@ private fun ResourcesRow(navController: NavController) {
             icon = Icons.AutoMirrored.Filled.LibraryBooks,
             onClick = { navController.navigate(Screen.ResourceBank.route) },
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.study
+            color = ThemeConfig.AppColors.study,
+            studyViewModel = studyViewModel
         )
         QuickActionCard(
             title = "Study Stats",
             icon = Icons.AutoMirrored.Filled.TrendingUp,
             onClick = { navController.navigate(Screen.Stats.route) },
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.analysis
+            color = ThemeConfig.AppColors.analysis,
+            studyViewModel = studyViewModel
         )
     }
 }
 
 @Composable
-private fun TrackingRow(navController: NavController) {
+private fun TrackingRow(navController: NavController, studyViewModel: StudyViewModel) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -282,7 +307,8 @@ private fun TrackingRow(navController: NavController) {
             icon = Icons.Default.Description,
             onClick = { navController.navigate(Screen.Notes.route) },
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.study
+            color = ThemeConfig.AppColors.study,
+            studyViewModel = studyViewModel
         )
         QuickActionCard(
             title = "Previous Year Papers",
@@ -291,7 +317,8 @@ private fun TrackingRow(navController: NavController) {
                 navController.navigate(Screen.PYQ.route)
             },
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.memory
+            color = ThemeConfig.AppColors.memory,
+            studyViewModel = studyViewModel
         )
     }
 }
@@ -303,10 +330,17 @@ private fun QuickActionCard(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color
+    color: Color,
+    studyViewModel: StudyViewModel
 ) {
     Card(
-        onClick = onClick,
+        onClick = {
+            onClick()
+            // When any study action is completed, mark the current topic as completed
+            if (title in listOf("Active Recall", "Mind Map", "Flashcards", "Notes", "AI Summarizer", "Previous Year Papers")) {
+                studyViewModel.markCurrentTopicAsCompleted()
+            }
+        },
         modifier = modifier.height(120.dp),
         colors = CardDefaults.cardColors(
             containerColor = color.copy(alpha = 0.1f)

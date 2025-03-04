@@ -7,7 +7,8 @@ import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.repository.study.StudyRepository
-import com.example.upscmate.data.model.models.StudyUiState
+import com.example.upscmate.data.model.study.StudyUiState
+import com.example.upscmate.data.repository.syllabus.SyllabusRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
@@ -16,7 +17,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class StudyViewModel @Inject constructor(
-    private val studyRepository: StudyRepository
+    private val studyRepository: StudyRepository,
+    private val syllabusRepository: SyllabusRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<StudyUiState>(StudyUiState.Loading)
@@ -27,6 +29,9 @@ class StudyViewModel @Inject constructor(
 
     private val _recentSessions = MutableStateFlow<Result<List<StudySessionEntity>>>(Result.Loading)
     val recentSessions: StateFlow<Result<List<StudySessionEntity>>> = _recentSessions.asStateFlow()
+
+    private val _currentTopicId = MutableStateFlow<Long?>(null)
+    val currentTopicId: StateFlow<Long?> = _currentTopicId.asStateFlow()
 
     init {
         android.util.Log.d("StudyViewModel", "Initializing ViewModel")
@@ -78,6 +83,18 @@ class StudyViewModel @Inject constructor(
                 // Still try to load data even if initialization fails
                 loadInitialData()
                 _uiState.value = StudyUiState.Idle
+            }
+        }
+    }
+
+    fun setCurrentTopic(topicId: Long) {
+        _currentTopicId.value = topicId
+    }
+
+    fun markCurrentTopicAsCompleted() {
+        viewModelScope.launch {
+            _currentTopicId.value?.let { topicId ->
+                syllabusRepository.markTopicAsCompleted(topicId)
             }
         }
     }

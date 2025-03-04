@@ -22,7 +22,7 @@ data class UiRevisionItem(
     val topic: String,
     val lastRevised: String,
     val progress: Float,
-    val topicId: Long
+    val id: Long
 )
 
 data class StudyProgressState(
@@ -177,7 +177,7 @@ class StudyProgressViewModel @Inject constructor(
                 topic = topic.name,
                 lastRevised = formatLastRevised(topic.lastStudied),
                 progress = calculateTopicProgress(topic),
-                topicId = topic.topicId
+                id = topic.id
             )
         }
     }
