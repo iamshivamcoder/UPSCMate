@@ -1,6 +1,11 @@
 package com.example.upscmate.data.database.dao.syllabus
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.relations.SubjectWithTopics
 import kotlinx.coroutines.flow.Flow
@@ -11,7 +16,10 @@ interface SubjectDao {
     fun getAllSubjects(): Flow<List<SubjectEntity>>
 
     @Query("SELECT * FROM subjects WHERE subjectId = :subjectId")
-    fun getSubjectById(subjectId: Long): Flow<SubjectEntity>
+    suspend fun getSubjectById(subjectId: Long): SubjectEntity?
+
+    @Query("SELECT * FROM subjects WHERE name = :name LIMIT 1")
+    suspend fun getSubjectByName(name: String): SubjectEntity?
 
     @Transaction
     @Query("SELECT * FROM subjects WHERE subjectId = :subjectId")
@@ -52,4 +60,10 @@ interface SubjectDao {
         WHERE subjectId = :subjectId
     """)
     suspend fun updateTotalTopicsCount(subjectId: Long)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM subjects WHERE subjectId = :subjectId)")
+    fun exists(subjectId: Long): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM subjects WHERE name = :name)")
+    suspend fun exists(name: String): Boolean
 }

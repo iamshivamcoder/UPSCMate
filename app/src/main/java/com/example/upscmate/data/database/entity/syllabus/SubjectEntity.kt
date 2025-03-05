@@ -15,7 +15,7 @@ import androidx.room.PrimaryKey
 data class SubjectEntity(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "subjectId")
-    val subjectId: Long = 0,
+    val subjectId: Long = 0,  // Let Room handle ID generation
     @ColumnInfo(name = "name")
     val name: String,
     @ColumnInfo(name = "description")

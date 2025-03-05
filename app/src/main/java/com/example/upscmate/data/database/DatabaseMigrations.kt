@@ -564,4 +564,53 @@ object DatabaseMigrations {
             db.execSQL("DROP TABLE topics_old")
         }
     }
+
+    val MIGRATION_13_14 = object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // Drop the existing indices and foreign keys
+            db.execSQL("DROP INDEX IF EXISTS index_session_topic_refs_topicId")
+            db.execSQL("DROP INDEX IF EXISTS index_session_topic_refs_sessionId")
+            
+            // Create temporary table with correct schema
+            db.execSQL("""
+                CREATE TABLE IF NOT EXISTS session_topic_refs_temp (
+                    sessionId INTEGER NOT NULL,
+                    topicId INTEGER NOT NULL,
+                    timeSpent INTEGER NOT NULL DEFAULT 0,
+                    lastInteraction INTEGER NOT NULL DEFAULT ${System.currentTimeMillis()},
+                    PRIMARY KEY(sessionId, topicId),
+                    FOREIGN KEY(sessionId) REFERENCES study_sessions(sessionId) ON DELETE CASCADE,
+                    FOREIGN KEY(topicId) REFERENCES topics(id) ON DELETE NO ACTION
+                )
+            """)
+
+            // Copy data to temporary table
+            db.execSQL("""
+                INSERT OR REPLACE INTO session_topic_refs_temp (sessionId, topicId, timeSpent, lastInteraction)
+                SELECT sessionId, topicId, timeSpent, lastInteraction FROM session_topic_refs
+            """)
+
+            // Drop old table
+            db.execSQL("DROP TABLE session_topic_refs")
+
+            // Rename temp table to original
+            db.execSQL("ALTER TABLE session_topic_refs_temp RENAME TO session_topic_refs")
+
+            // Recreate indices
+            db.execSQL("""
+                CREATE INDEX IF NOT EXISTS index_session_topic_refs_sessionId 
+                ON session_topic_refs (sessionId)
+            """)
+            db.execSQL("""
+                CREATE INDEX IF NOT EXISTS index_session_topic_refs_topicId 
+                ON session_topic_refs (topicId)
+            """)
+        }
+    }
+    
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // Add your migration logic here
+        }
+    }
 }

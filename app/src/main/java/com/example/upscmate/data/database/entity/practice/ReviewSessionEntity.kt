@@ -3,6 +3,7 @@ package com.example.upscmate.data.database.entity.practice
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.ForeignKey
+import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity
 import java.util.Date
 
 @Entity(

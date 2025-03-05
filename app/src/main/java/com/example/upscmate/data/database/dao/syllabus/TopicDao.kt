@@ -144,6 +144,15 @@ interface TopicDao {
     @Query("SELECT * FROM topics WHERE id = :topicId")
     suspend fun getTopicById(topicId: Long): TopicEntity?
 
+    @Query("SELECT * FROM topics WHERE subject_id = :subjectId AND name = :name LIMIT 1")
+    suspend fun getTopicBySubjectAndName(subjectId: Long, name: String): TopicEntity?
+
+    @Query("SELECT * FROM topics WHERE name = :name LIMIT 1")
+    suspend fun getTopicByName(name: String): TopicEntity?
+
+    @Query("SELECT * FROM topics WHERE name = :name")
+    fun getTopicsByName(name: String): Flow<List<TopicEntity>>
+
     @Query("""
         UPDATE subjects 
         SET completedTopics = completedTopics + 1 
