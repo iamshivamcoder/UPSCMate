@@ -83,7 +83,7 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 @TypeConverters(DatabaseConverters::class)
@@ -114,7 +114,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "upsc_mate.db"
-        const val DATABASE_VERSION = 15
+        const val DATABASE_VERSION = 16
         
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -207,6 +207,31 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
         
+        // Migration from 15 to 16
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Add new columns to the topics table for enhanced progress tracking
+                database.execSQL("ALTER TABLE topics ADD COLUMN next_revision_due INTEGER")
+                database.execSQL("ALTER TABLE topics ADD COLUMN difficulty_level INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE topics ADD COLUMN confidence_level INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE topics ADD COLUMN avg_study_time INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE topics ADD COLUMN is_flagged INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE topics ADD COLUMN last_test_score REAL")
+                
+                // Create index for efficient revision scheduling queries
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_topics_next_revision_due ON topics(next_revision_due)"
+                )
+                
+                // Create index for flagged topics
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_topics_is_flagged ON topics(is_flagged)"
+                )
+                
+                android.util.Log.d("AppDatabase", "Migration 15 to 16 completed successfully")
+            }
+        }
+        
         @JvmStatic
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -222,7 +247,8 @@ abstract class AppDatabase : RoomDatabase() {
             )
             .addMigrations(
                 MIGRATION_13_14,
-                MIGRATION_14_15
+                MIGRATION_14_15,
+                MIGRATION_15_16
             )
             .build()
         }

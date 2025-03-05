@@ -1,12 +1,22 @@
 package com.example.upscmate.ui.screens.syllabus
 
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -14,10 +24,31 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,27 +58,39 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.cards.ThemedCard
 import com.example.upscmate.ui.components.syllabus.ProgressCard
-import com.example.upscmate.ui.components.syllabus.ActionItem
-import com.example.upscmate.ui.components.syllabus.ProgressBar
-import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SyllabusScreen(navController: NavController) {
+fun SyllabusScreen(
+    navController: NavController,
+    viewModel: SyllabusViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+) {
     var isPreliminaryExpanded by remember { mutableStateOf(false) }
     var isMainsExpanded by remember { mutableStateOf(false) }
     var isOptionalExpanded by remember { mutableStateOf(false) }
 
-    // Progress tracking states (replace with actual progress from ViewModel later)
-    val prelimsProgress = remember { mutableStateOf(0.45f) }
-    val mainsProgress = remember { mutableStateOf(0.30f) }
-    val optionalProgress = remember { mutableStateOf(0.25f) }
+    // Add LaunchedEffect to initialize syllabus when screen is shown
+    LaunchedEffect(Unit) {
+        android.util.Log.d("SyllabusScreen", "Initializing syllabus")
+        viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
+    }
+
+    // Progress tracking states
+    val prelimsProgress = remember { mutableFloatStateOf(0.45f) }
+    val mainsProgress = remember { mutableFloatStateOf(0.30f) }
+    val optionalProgress = remember { mutableFloatStateOf(0.25f) }
+
+    // Collect UI state
+    val uiState by viewModel.uiState.collectAsState()
     
-    // Remove unused variable
-    // val overallProgress = (prelimsProgress.value + mainsProgress.value + optionalProgress.value) / 3
+    LaunchedEffect(uiState) {
+        android.util.Log.d("SyllabusScreen", "UI State updated: loading=${uiState.isLoading}, error=${uiState.error}, " +
+            "subjectId=${uiState.subjectId}, topics=${uiState.topics.size}")
+    }
 
     Scaffold(
         topBar = {
@@ -76,6 +119,16 @@ fun SyllabusScreen(navController: NavController) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Show error message if there is one
+            if (uiState.error != null) {
+                item {
+                    ErrorMessageCard(
+                        errorMessage = uiState.error!!,
+                        onDismiss = { viewModel.onEvent(SyllabusEvent.ClearError) }
+                    )
+                }
+            }
+
             // Overall Progress Section
             item {
                 OverallProgressCard(
@@ -131,7 +184,7 @@ fun SyllabusScreen(navController: NavController) {
                             progress = optionalProgress.value,
                             color = ThemeConfig.AppColors.focus
                         )
-
+                        
                         Spacer(modifier = Modifier.height(8.dp))
                         
                         Row(
@@ -170,16 +223,33 @@ fun SyllabusScreen(navController: NavController) {
                         modifier = Modifier.padding(top = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Screen.preliminarySubjects.forEach { subject ->
-                            ProgressCard(
-                                title = subject.title,
-                                progress = prelimsProgress.value,
-                                color = ThemeConfig.AppColors.study,
-                                onClick = { 
-                                    // Navigate to the subject detail screen instead
-                                    navController.navigate("subject_detail/1?name=${subject.title}")
-                                }
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.CenterHorizontally),
+                                color = ThemeConfig.AppColors.study
                             )
+                        } else {
+                            val prelimsSubjects = uiState.topics.filter { topic ->
+                                topic.topic.subjectId in 1L..3L 
+                            }
+                            android.util.Log.d("SyllabusScreen", "Found ${prelimsSubjects.size} preliminary subjects")
+                            if (prelimsSubjects.isEmpty() && uiState.error == null) {
+                                Text(
+                                    text = "No subjects available. Tap to initialize syllabus.",
+                                    modifier = Modifier.clickable { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) }
+                                )
+                            } else {
+                                prelimsSubjects.forEach { topicWithProgress ->
+                                    ProgressCard(
+                                        title = topicWithProgress.topic.name,
+                                        progress = topicWithProgress.prelimsProgress,
+                                        color = ThemeConfig.AppColors.study,
+                                        onClick = { 
+                                            navController.navigate("subject_detail/${topicWithProgress.topic.subjectId}")
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -199,13 +269,33 @@ fun SyllabusScreen(navController: NavController) {
                         modifier = Modifier.padding(top = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Screen.mainsPapers.forEach { paper ->
-                            ProgressCard(
-                                title = paper.title,
-                                progress = mainsProgress.value,
-                                color = ThemeConfig.AppColors.practice,
-                                onClick = { navController.navigate(paper.route) }
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.CenterHorizontally),
+                                color = ThemeConfig.AppColors.practice
                             )
+                        } else {
+                            val mainsSubjects = uiState.topics.filter { topic ->
+                                topic.topic.subjectId == 4L
+                            }
+                            android.util.Log.d("SyllabusScreen", "Found ${mainsSubjects.size} mains subjects")
+                            if (mainsSubjects.isEmpty() && uiState.error == null) {
+                                Text(
+                                    text = "No subjects available. Tap to initialize syllabus.",
+                                    modifier = Modifier.clickable { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) }
+                                )
+                            } else {
+                                mainsSubjects.forEach { topicWithProgress ->
+                                    ProgressCard(
+                                        title = topicWithProgress.topic.name,
+                                        progress = topicWithProgress.mainsProgress,
+                                        color = ThemeConfig.AppColors.practice,
+                                        onClick = { 
+                                            navController.navigate("subject_detail/${topicWithProgress.topic.subjectId}")
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -225,13 +315,33 @@ fun SyllabusScreen(navController: NavController) {
                         modifier = Modifier.padding(top = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Screen.optionalPapers.forEach { paper ->
-                            ProgressCard(
-                                title = paper.title,
-                                progress = optionalProgress.value,
-                                color = ThemeConfig.AppColors.focus,
-                                onClick = { navController.navigate(paper.route) }
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.CenterHorizontally),
+                                color = ThemeConfig.AppColors.focus
                             )
+                        } else {
+                            val optionalSubjects = uiState.topics.filter { topic ->
+                                topic.topic.subjectId in 5L..6L
+                            }
+                            android.util.Log.d("SyllabusScreen", "Found ${optionalSubjects.size} optional subjects")
+                            if (optionalSubjects.isEmpty() && uiState.error == null) {
+                                Text(
+                                    text = "No subjects available. Tap to initialize syllabus.",
+                                    modifier = Modifier.clickable { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) }
+                                )
+                            } else {
+                                optionalSubjects.forEach { topicWithProgress ->
+                                    ProgressCard(
+                                        title = topicWithProgress.topic.name,
+                                        progress = (topicWithProgress.prelimsProgress + topicWithProgress.mainsProgress) / 2f,
+                                        color = ThemeConfig.AppColors.focus,
+                                        onClick = {
+                                            navController.navigate("subject_detail/${topicWithProgress.topic.subjectId}")
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -280,7 +390,7 @@ fun OverallProgressCard(
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(
-                    progress = { overallProgress },
+                    progress = overallProgress,
                     modifier = Modifier.fillMaxSize(),
                     color = ThemeConfig.AppColors.study,
                     trackColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f),
@@ -293,60 +403,6 @@ fun OverallProgressCard(
                     color = ThemeConfig.AppColors.study
                 )
             }
-        }
-    }
-}
-
-@Composable
-fun ProgressBreakdownCard(
-    prelimsProgress: Float,
-    mainsProgress: Float,
-    optionalProgress: Float,
-    modifier: Modifier = Modifier
-) {
-    ElevatedCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp)),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(
-                text = "Progress Breakdown",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            ProgressBreakdownItem(
-                label = "Prelims",
-                progress = prelimsProgress,
-                color = ThemeConfig.AppColors.study
-            )
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            ProgressBreakdownItem(
-                label = "Mains",
-                progress = mainsProgress,
-                color = ThemeConfig.AppColors.practice
-            )
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            ProgressBreakdownItem(
-                label = "Optional",
-                progress = optionalProgress,
-                color = ThemeConfig.AppColors.focus
-            )
         }
     }
 }
@@ -379,7 +435,7 @@ fun ProgressBreakdownItem(
         Spacer(modifier = Modifier.height(4.dp))
         
         LinearProgressIndicator(
-            progress = { progress },
+            progress = progress,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
@@ -444,7 +500,7 @@ fun CollapsibleSection(
                     if (progress != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         LinearProgressIndicator(
-                            progress = { progress },
+                            progress = progress,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(4.dp)
@@ -492,19 +548,19 @@ fun CollapsibleSection(
 }
 
 @Composable
-private fun CourseCard(
-    title: String,
-    progress: Float,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
+fun ErrorMessageCard(
+    errorMessage: String,
+    onDismiss: () -> Unit
 ) {
-    ThemedCard(
-        modifier = modifier.fillMaxWidth(),
-        color = ThemeConfig.AppColors.getSurfaceColor(1)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+        )
     ) {
         Column(
             modifier = Modifier
-                .clickable(onClick = onClick)
+                .fillMaxWidth()
                 .padding(16.dp)
         ) {
             Row(
@@ -513,59 +569,26 @@ private fun CourseCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = ThemeConfig.AppColors.study
+                    text = "Error",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer
                 )
-                Text(
-                    text = "${(progress * 100).toInt()}%",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ThemeConfig.AppColors.study
-                )
+                
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Dismiss",
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
             }
+            
             Spacer(modifier = Modifier.height(8.dp))
-            ProgressBar(
-                progress = progress,
-                color = ThemeConfig.AppColors.study,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-@Composable
-private fun SubjectCard(
-    title: String,
-    color: androidx.compose.ui.graphics.Color,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.UI.cardBackground,
-            contentColor = color
-        ),
-        onClick = onClick
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = color
-            )
             
             Text(
-                text = "Click to view details",
+                text = errorMessage,
                 style = MaterialTheme.typography.bodyMedium,
-                color = ThemeConfig.AppColors.UI.textSecondary
+                color = MaterialTheme.colorScheme.onErrorContainer
             )
         }
     }

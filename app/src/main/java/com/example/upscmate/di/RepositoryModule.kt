@@ -7,7 +7,7 @@ import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.mapper.mocktest.MockTestMapper
+import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.data.remote.FirebaseQuestionRepository
 import com.example.upscmate.data.repository.MockTestRepositoryImpl
 import com.example.upscmate.data.repository.practice.PracticeRepository
@@ -20,77 +20,67 @@ import com.example.upscmate.data.repository.syllabus.SyllabusRepository
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
-import com.example.upscmate.data.database.dao.practice.MockTestDao as PracticeMockTestDao
 
 @Module
 @InstallIn(SingletonComponent::class)
-object RepositoryModule {
-    @Provides
+interface RepositoryModule {
+    
+    @Binds
     @Singleton
-    fun provideStudyRepository(
-        studySessionDao: StudySessionDao,
-        topicDao: TopicDao,
-        subjectDao: SubjectDao
-    ): StudyRepository = StudyRepository(studySessionDao, topicDao, subjectDao)
+    fun bindMockTestRepository(impl: MockTestRepositoryImpl): MockTestRepository
 
-    @Provides
-    @Singleton
-    fun provideFlashcardRepository(
-        flashcardDao: FlashcardDao,
-        mapper: FlashcardMapper
-    ): FlashcardRepository = FlashcardRepositoryImpl(flashcardDao, mapper)
+    companion object {
+        @Provides
+        @Singleton
+        fun provideStudyRepository(
+            studySessionDao: StudySessionDao,
+            topicDao: TopicDao,
+            subjectDao: SubjectDao
+        ): StudyRepository = StudyRepository(studySessionDao, topicDao, subjectDao)
 
-    @Provides
-    @Singleton
-    fun providePracticeRepository(
-        questionDao: QuestionDao
-    ): PracticeRepository = PracticeRepository(questionDao)
+        @Provides
+        @Singleton
+        fun provideFlashcardRepository(
+            flashcardDao: FlashcardDao,
+            mapper: FlashcardMapper
+        ): FlashcardRepository = FlashcardRepositoryImpl(flashcardDao, mapper)
 
-    @Provides
-    @Singleton
-    fun provideSyllabusRepository(
-        subjectDao: SubjectDao,
-        topicDao: TopicDao
-    ): SyllabusRepository {
-        return SyllabusRepository(subjectDao, topicDao)
-    }
+        @Provides
+        @Singleton
+        fun providePracticeRepository(
+            questionDao: QuestionDao
+        ): PracticeRepository = PracticeRepository(questionDao)
 
-    @Provides
-    @Singleton
-    fun provideProfileRepository(
-        profileDao: ProfileDao
-    ): ProfileRepository = ProfileRepository(profileDao)
+        @Provides
+        @Singleton
+        fun provideSyllabusRepository(
+            subjectDao: SubjectDao,
+            topicDao: TopicDao
+        ): SyllabusRepository = SyllabusRepository(subjectDao, topicDao)
 
-    @Provides
-    @Singleton
-    fun provideMockTestMapper(): MockTestMapper = MockTestMapper()
+        @Provides
+        @Singleton
+        fun provideProfileRepository(
+            profileDao: ProfileDao
+        ): ProfileRepository = ProfileRepository(profileDao)
 
-    @Provides
-    @Singleton
-    fun provideMockTestRepository(
-        mockTestDao: MockTestDao,
-        mapper: MockTestMapper
-    ): MockTestRepository = MockTestRepositoryImpl(mockTestDao, mapper)
+        @Provides
+        @Singleton
+        fun provideMockTestMapper(): MockTestMapper = MockTestMapper()
 
-    @Provides
-    @Singleton
-    fun providePracticeMockTestRepository(
-        mockTestDao: PracticeMockTestDao
-    ): com.example.upscmate.data.repository.practice.MockTestRepository = 
-        com.example.upscmate.data.repository.practice.MockTestRepositoryImpl(mockTestDao)
 
-    @Provides
-    @Singleton
-    fun provideQuestionRepository(
-        questionDao: QuestionDao,
-        firebaseQuestionRepository: FirebaseQuestionRepository,
-        questionMapper: QuestionMapper
-    ): QuestionRepository {
-        return QuestionRepository(questionDao, firebaseQuestionRepository, questionMapper)
+        @Provides
+        @Singleton
+        fun provideQuestionRepository(
+            questionDao: QuestionDao,
+            firebaseQuestionRepository: FirebaseQuestionRepository,
+            questionMapper: QuestionMapper
+        ): QuestionRepository = QuestionRepository(questionDao, firebaseQuestionRepository, questionMapper)
     }
 }

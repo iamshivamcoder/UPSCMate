@@ -2,12 +2,14 @@ package com.example.upscmate.data.repository
 
 import com.example.upscmate.data.database.dao.mocktest.MockTestDao
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity
-import com.example.upscmate.data.mapper.mocktest.MockTestMapper
+import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.model.mocktest.MockTest
 import com.example.upscmate.domain.model.mocktest.MockTestQuestion
 import com.example.upscmate.domain.repository.MockTestRepository
-import kotlinx.coroutines.flow.*
-import java.util.Date
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,13 +21,13 @@ class MockTestRepositoryImpl @Inject constructor(
     
     override suspend fun createMockTest(mockTest: MockTest, questions: List<MockTestQuestion>): Long {
         return mockTestDao.createMockTestWithQuestions(
-            mapper.toEntity(mockTest),
+            mapper.mapToEntity(mockTest),
             questions.map { mapper.toQuestionEntity(it) }
         )
     }
 
     override suspend fun updateMockTest(mockTest: MockTest) {
-        mockTestDao.updateMockTest(mapper.toEntity(mockTest))
+        mockTestDao.updateMockTest(mapper.mapToEntity(mockTest))
     }
 
     override suspend fun deleteMockTest(mockTestId: Long) {
@@ -33,21 +35,36 @@ class MockTestRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getMockTestById(mockTestId: Long): MockTest? {
-        val mockTest = mockTestDao.getMockTestById(mockTestId) ?: return null
-        val questions = mockTestDao.getMockTestQuestions(mockTestId).first()
-        val attempts = mockTestDao.getMockTestAttempts(mockTestId).first()
-        
-        return mapper.toDomain(mockTest, questions, attempts)
+        return try {
+            val mockTest = mockTestDao.getMockTestById(mockTestId) ?: return null
+            val questions = mockTestDao.getMockTestQuestions(mockTestId).first()
+            val attempts = mockTestDao.getMockTestAttempts(mockTestId).first()
+            
+            // Log successful data retrieval
+            android.util.Log.d("MockTestRepository", "Retrieved mock test with ID: $mockTestId, with ${questions.size} questions and ${attempts.size} attempts")
+            
+            mapper.toDomain(mockTest, questions, attempts)
+        } catch (e: Exception) {
+            android.util.Log.e("MockTestRepository", "Error retrieving mock test with ID: $mockTestId", e)
+            null
+        }
     }
 
     override fun getAllMockTests(): Flow<List<MockTest>> {
-        return mockTestDao.getAllMockTests().map { mockTests ->
-            mockTests.map { mockTest ->
-                val questions = mockTestDao.getMockTestQuestions(mockTest.id).first()
-                val attempts = mockTestDao.getMockTestAttempts(mockTest.id).first()
-                mapper.toDomain(mockTest, questions, attempts)
+        return mockTestDao.getAllMockTests()
+            .map { mockTests ->
+                android.util.Log.d("MockTestRepository", "Fetched ${mockTests.size} mock tests")
+                mockTests.mapNotNull { mockTest ->
+                    try {
+                        val questions = mockTestDao.getMockTestQuestions(mockTest.id).first()
+                        val attempts = mockTestDao.getMockTestAttempts(mockTest.id).first()
+                        mapper.toDomain(mockTest, questions, attempts)
+                    } catch (e: Exception) {
+                        android.util.Log.e("MockTestRepository", "Error mapping mock test ${mockTest.id}", e)
+                        null
+                    }
+                }
             }
-        }
     }
 
     override fun getPendingMockTests(): Flow<List<MockTest>> {
@@ -95,26 +112,80 @@ class MockTestRepositoryImpl @Inject constructor(
         confidence: Int?,
         notes: String?
     ) {
-        // Get the question to determine if the answer is correct
-        val question = mockTestDao.getMockTestQuestions(mockTestId).first()
-            .find { it.id == questionId }
-            ?: throw IllegalStateException("Question not found")
+        try {
+            // Use runCatching for better error handling
+            val question = runCatching {
+                mockTestDao.getMockTestQuestions(mockTestId).first()
+                    .find { it.id == questionId }
+            }.getOrNull() ?: run {
+                android.util.Log.e("MockTestRepository", "Question not found for mockTestId: $mockTestId, questionId: $questionId")
+                throw IllegalStateException("Question not found for mockTestId: $mockTestId, questionId: $questionId")
+            }
 
-        val isCorrect = selectedOptionIndex?.let { it == question.correctOptionIndex }
+            val isCorrect = selectedOptionIndex?.let { it == question.correctOptionIndex }
 
-        val attempt = MockTestAttemptEntity(
-            mockTestId = mockTestId,
-            questionId = questionId,
-            selectedOptionIndex = selectedOptionIndex,
-            isCorrect = isCorrect,
-            timeTaken = timeTaken,
-            isMarkedForReview = isMarkedForReview,
-            isGuesswork = isGuesswork,
-            confidence = confidence,
-            notes = notes
-        )
+            val attempt = MockTestAttemptEntity(
+                mockTestId = mockTestId,
+                questionId = questionId,
+                selectedOptionIndex = selectedOptionIndex,
+                isCorrect = isCorrect,
+                timeTaken = timeTaken,
+                isMarkedForReview = isMarkedForReview,
+                isGuesswork = isGuesswork,
+                confidence = confidence,
+                notes = notes
+            )
 
-        mockTestDao.insertMockTestAttempt(attempt)
+            val attemptId = mockTestDao.insertMockTestAttempt(attempt)
+            android.util.Log.d("MockTestRepository", "Recorded attempt (id: $attemptId) for question $questionId in test $mockTestId")
+            
+            // If the question was answered, update the test progress
+            if (selectedOptionIndex != null) {
+                updateTestProgress(mockTestId)
+            }
+            
+        } catch (e: Exception) {
+            android.util.Log.e("MockTestRepository", "Failed to record attempt", e)
+            throw e
+        }
+    }
+
+    /**
+     * Updates the test progress metrics after an attempt is recorded
+     */
+    private suspend fun updateTestProgress(mockTestId: Long) {
+        try {
+            val mockTest = mockTestDao.getMockTestById(mockTestId) ?: return
+            val questions = mockTestDao.getMockTestQuestions(mockTestId).first()
+            val attempts = mockTestDao.getMockTestAttempts(mockTestId).first()
+            
+            val attemptedCount = attempts.count { it.selectedOptionIndex != null }
+            val correctCount = attempts.count { it.isCorrect == true }
+            val incorrectCount = attempts.count { it.isCorrect == false }
+            val skippedCount = questions.size - attemptedCount
+            
+            val accuracy = if (attemptedCount > 0) {
+                (correctCount.toFloat() / attemptedCount) * 100
+            } else 0f
+            
+            // Only update necessary fields to avoid overriding other data
+            val updatedTest = mockTest.copy(
+                attemptedQuestions = attemptedCount,
+                correctAnswers = correctCount,
+                incorrectAnswers = incorrectCount,
+                skippedQuestions = skippedCount,
+                accuracy = accuracy,
+                updatedAt = java.util.Date()
+            )
+            
+            mockTestDao.updateMockTest(updatedTest)
+            android.util.Log.d("MockTestRepository", "Updated test progress for $mockTestId: " +
+                               "attempted=$attemptedCount, correct=$correctCount, accuracy=$accuracy%")
+            
+        } catch (e: Exception) {
+            android.util.Log.e("MockTestRepository", "Failed to update test progress", e)
+            // Don't throw here to avoid breaking the main flow
+        }
     }
 
     override suspend fun updateAttemptReview(

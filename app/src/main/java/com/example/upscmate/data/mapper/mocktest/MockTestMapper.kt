@@ -105,7 +105,7 @@ class MockTestMapper @Inject constructor() {
             questionText = entity.questionText,
             explanation = entity.explanation,
             subject = entity.subject,
-            topic = entity.topic ?: "", // changed to provide a default value if null
+            topic = entity.topic ?: "", // Default value if null
             difficulty = entity.difficulty,
             options = entity.options,
             correctOptionIndex = entity.correctOptionIndex,

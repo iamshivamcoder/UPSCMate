@@ -11,65 +11,93 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import javax.inject.Named
 
 @HiltAndroidApp
 class UPSCMateApplication : Application() {
-    companion object {
-        private const val TAG = "UPSCMateApplication"
-        private const val PREF_NAME = "UPSCMatePrefs"
-        private const val KEY_DATA_INITIALIZED = "data_initialized"
-    }
-    
-    @Inject
-    lateinit var sampleDataLoader: UPSCSampleDataLoader
-    
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    
-    override fun onCreate() {
-        super.onCreate()
-        Log.d("Database", "UPSCMateApplication created - database migration should run")
-        initializeFirebase()
-        
-        // Initialize sample data if not already done
-        applicationScope.launch {
-            initializeSampleData()
-        }
-    }
+   companion object {
+       private const val TAG = "UPSCMateApplication"
+       private const val KEY_DATA_INITIALIZED = "data_initialized"
+   }
+   
+   @Inject
+   lateinit var sampleDataLoader: UPSCSampleDataLoader
+   
+   @Inject
+   @Named("dataInitPrefs")
+   lateinit var dataInitPrefs: SharedPreferences
+   
+   private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+   
+   override fun onCreate() {
+       super.onCreate()
+       Log.d("Database", "UPSCMateApplication created - database migration should run")
+       initializeFirebase()
+       
+       // Initialize sample data if not already done
+       applicationScope.launch {
+           try {
+               initializeSampleData()
+           } catch (e: Exception) {
+               Log.e(TAG, "Failed to initialize application data", e)
+               // Handle initialization failure
+               handleInitializationFailure()
+           }
+       }
+   }
 
-    private fun initializeFirebase() {
-        try {
-            // Initialize Firebase
-            FirebaseApp.initializeApp(this)
-            Log.d(TAG, "Firebase initialized successfully")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to initialize Firebase", e)
-            // Log stack trace for debugging
-            e.printStackTrace()
-        }
-        // Add any other app-wide initialization here if needed
-    }
-    
-    private suspend fun initializeSampleData() {
-        val prefs: SharedPreferences = applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        val isDataInitialized = prefs.getBoolean(KEY_DATA_INITIALIZED, false)
-        
-        if (!isDataInitialized) {
-            try {
-                // Load sample UPSC questions
-                sampleDataLoader.loadSampleUPSCQuestions()
-                Log.d(TAG, "Loaded medium difficulty sample questions")
-                
-                // Load more sample questions (easy difficulty)
-                sampleDataLoader.addMoreUPSCQuestions()
-                Log.d(TAG, "Loaded easy difficulty sample questions")
-                
-                // Mark initialization as complete
-                prefs.edit().putBoolean(KEY_DATA_INITIALIZED, true).apply()
-            } catch (e: Exception) {
-                Log.e(TAG, "Error initializing sample data", e)
-                e.printStackTrace()
-            }
-        }
-    }
+   private fun initializeFirebase() {
+       try {
+           // Initialize Firebase
+           FirebaseApp.initializeApp(this)
+           Log.d(TAG, "Firebase initialized successfully")
+       } catch (e: Exception) {
+           Log.e(TAG, "Failed to initialize Firebase", e)
+           // Log stack trace for debugging
+           e.printStackTrace()
+       }
+       // Add any other app-wide initialization here if needed
+   }
+   
+   private suspend fun initializeSampleData() {
+       val isDataInitialized = dataInitPrefs.getBoolean(KEY_DATA_INITIALIZED, false)
+       
+       if (!isDataInitialized) {
+           var success = false
+           try {
+               withContext(Dispatchers.IO) {
+                   // Load sample UPSC questions
+                   sampleDataLoader.loadSampleUPSCQuestions()
+                   Log.d(TAG, "Loaded medium difficulty sample questions")
+                   
+                   // Load more sample questions (easy difficulty)
+                   sampleDataLoader.addMoreUPSCQuestions()
+                   Log.d(TAG, "Loaded easy difficulty sample questions")
+               }
+               success = true
+           } catch (e: Exception) {
+               Log.e(TAG, "Error initializing sample data", e)
+               throw e // Rethrow to trigger error handling
+           } finally {
+               // Only mark as initialized if successful
+               if (success) {
+                   dataInitPrefs.edit()
+                       .putBoolean(KEY_DATA_INITIALIZED, true)
+                       .apply()
+               }
+           }
+       }
+   }
+
+   private fun handleInitializationFailure() {
+       // Clear any partial initialization
+       dataInitPrefs.edit()
+           .putBoolean(KEY_DATA_INITIALIZED, false)
+           .apply()
+
+       // Log critical error
+       Log.e(TAG, "Application initialization failed - data may be in an inconsistent state")
+   }
 }

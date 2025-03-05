@@ -123,6 +123,9 @@ interface TopicDao {
         preparationType: PreparationType
     ): Flow<List<TopicEntity>>
 
+    @Query("SELECT * FROM topics WHERE subject_id = :subjectId ORDER BY name")
+    suspend fun getTopicsBySubjectSync(subjectId: Long): List<TopicEntity>
+
     @Transaction
     suspend fun markTopicAsStudied(topicId: Long) {
         updateLastStudied(topicId)

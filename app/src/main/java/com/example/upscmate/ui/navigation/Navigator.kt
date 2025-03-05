@@ -5,6 +5,19 @@ import androidx.navigation.NavOptionsBuilder
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 
+sealed class NavigationCommand {
+   data class NavigateTo(
+       val route: String,
+       val popUpTo: String? = null,
+       val inclusive: Boolean = false,
+       val singleTop: Boolean = true,
+       val builder: (NavOptionsBuilder.() -> Unit)? = null
+   ) : NavigationCommand()
+   
+   object NavigateBack : NavigationCommand()
+   data class NavigateUp(val route: String? = null) : NavigationCommand()
+}
+
 class Navigator {
     private val navigationCommands = Channel<NavigationCommand>()
     val commands = navigationCommands.receiveAsFlow()
@@ -38,8 +51,8 @@ class Navigator {
     suspend fun navigateToRoot() {
         navigationCommands.send(
             NavigationCommand.NavigateTo(
-                route = NavigationRoute.Root.route,
-                popUpTo = NavigationRoute.Root.route,
+                route = Screen.Study.route,
+                popUpTo = Screen.Study.route,
                 inclusive = true,
                 singleTop = true
             )
@@ -50,7 +63,7 @@ class Navigator {
         navigationCommands.send(
             NavigationCommand.NavigateTo(
                 route = route,
-                popUpTo = NavigationRoute.Root.route,
+                popUpTo = Screen.Study.route,
                 inclusive = true,
                 singleTop = true
             )

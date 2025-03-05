@@ -15,8 +15,8 @@ import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.ValidationResult
 import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.model.study.StudySessionValidation
-import com.example.upscmate.util.FlowUtils.asResult
-import com.example.upscmate.util.FlowUtils.asNonNullResult
+import com.example.upscmate.util.core.FlowUtils.asResult
+import com.example.upscmate.util.core.FlowUtils.asNonNullResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import javax.inject.Inject

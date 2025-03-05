@@ -57,6 +57,18 @@ data class TopicEntity(
     val prelimsRevisionCount: Int = 0,
     @ColumnInfo(name = "mains_revision_count")
     val mainsRevisionCount: Int = 0,
+    @ColumnInfo(name = "next_revision_due")
+    val nextRevisionDue: Long? = null,
+    @ColumnInfo(name = "difficulty_level")
+    val difficultyLevel: Int = 0, // 0=Not rated, 1=Easy, 2=Medium, 3=Hard
+    @ColumnInfo(name = "confidence_level")
+    val confidenceLevel: Int = 0, // 0=Not rated, 1=Low, 2=Medium, 3=High
+    @ColumnInfo(name = "avg_study_time")
+    val avgStudyTime: Long = 0, // in minutes
+    @ColumnInfo(name = "is_flagged")
+    val isFlagged: Boolean = false,
+    @ColumnInfo(name = "last_test_score")
+    val lastTestScore: Float? = null,
     @ColumnInfo(name = "created_at")
     val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "updated_at")

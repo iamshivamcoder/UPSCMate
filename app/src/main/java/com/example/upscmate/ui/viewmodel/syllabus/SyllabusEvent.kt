@@ -19,6 +19,8 @@ sealed class SyllabusEvent {
     
     object RefreshTopics : SyllabusEvent()
     
+    object InitializeSyllabus : SyllabusEvent()
+    
     object ClearError : SyllabusEvent()
 }
 

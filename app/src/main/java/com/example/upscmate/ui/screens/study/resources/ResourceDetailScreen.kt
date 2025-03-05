@@ -1,6 +1,5 @@
 package com.example.upscmate.ui.screens.study.resources
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,12 +11,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -27,11 +24,13 @@ import com.example.upscmate.ui.components.feedback.ErrorMessage
 import com.example.upscmate.ui.components.feedback.LoadingSpinner
 import com.example.upscmate.ui.components.inputs.AppChip
 import com.example.upscmate.ui.components.layout.FlowRow
-import com.example.upscmate.ui.models.UiResourceDetail
+import com.example.upscmate.ui.model.UiResourceDetail
 import com.example.upscmate.ui.theme.AppSpacing
 import com.example.upscmate.ui.theme.AppShape
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.utils.FormatUtils
+import com.example.upscmate.ui.viewmodel.study.ResourceDetailViewModel
+import com.example.upscmate.util.io.FileUtils
+import com.example.upscmate.util.core.TimeUtils
 
 @Composable
 fun ResourceDetailScreen(
@@ -211,7 +210,7 @@ private fun ResourceMetaSection(resource: UiResourceDetail) {
             MetaRow(
                 icon = Icons.Default.CalendarToday,
                 label = "Added",
-                value = FormatUtils.formatDate(resource.dateAdded)
+                value = TimeUtils.formatDate(resource.dateAdded)
             )
             
             if (resource.author != null) {
@@ -349,7 +348,7 @@ private fun DownloadSection(
             text = if (resource.isDownloaded) {
                 "Remove Download"
             } else {
-                "Download (${FormatUtils.formatFileSize(resource.fileSize)})"
+                "Download (${FileUtils.formatFileSize(resource.fileSize)})"
             }
         )
     }
@@ -381,13 +380,4 @@ private fun TagsSection(tags: List<String>) {
     }
 }
 
-private fun formatFileSize(bytes: Long?): String {
-    if (bytes == null) return ""
-    val kb = bytes / 1024.0
-    val mb = kb / 1024.0
-    return when {
-        mb >= 1.0 -> String.format("%.1f MB", mb)
-        kb >= 1.0 -> String.format("%.1f KB", kb)
-        else -> String.format("%d bytes", bytes)
-    }
-}
+// Removed the formatFileSize method as it is now part of FileUtils

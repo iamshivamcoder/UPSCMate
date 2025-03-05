@@ -221,17 +221,16 @@ class MockTestViewModel @Inject constructor(
         
         viewModelScope.launch {
             try {
-                // Calculate score
+                // Calculate score, accuracy etc. locally
                 var correctCount = 0
                 var wrongCount = 0
-                var totalTime = 0L
                 
                 // Track performance by subject and difficulty
                 val subjectPerformance = mutableMapOf<String, MutableList<Boolean>>()
                 val difficultyPerformance = mutableMapOf<String, MutableList<Boolean>>()
                 val questionTimes = mutableListOf<Long>()
                 
-                // Now use the actual correct answers from our loaded questions
+                // Use the actual correct answers from our loaded questions
                 currentState.answers.forEach { (questionIndex, userAnswer) ->
                     val question = currentState.questions[questionIndex]
                     val correctAnswer = question.correctOptionIndex
@@ -291,19 +290,7 @@ class MockTestViewModel @Inject constructor(
                 }
                 
                 // In a real implementation, update the mock test in the database
-                evaluateMockTestUseCase(
-                    mockTestId = mockTest.id,
-                    score = score,
-                    accuracy = accuracy,
-                    timeTaken = timeTakenMinutes,
-                    attemptedQuestions = correctCount + wrongCount,
-                    correctAnswers = correctCount,
-                    incorrectAnswers = wrongCount,
-                    skippedQuestions = unattemptedCount,
-                    averageTimePerQuestion = averageTimePerQuestion,
-                    subjectWisePerformance = subjectWiseAccuracy,
-                    difficultyWiseAccuracy = difficultyWiseAccuracy
-                ).getOrNull()
+                val evaluationResult = evaluateMockTestUseCase(mockTest.id).getOrNull()
                 
                 // Update UI state with results
                 val result = MockTestResult(

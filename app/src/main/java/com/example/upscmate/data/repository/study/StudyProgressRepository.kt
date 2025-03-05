@@ -4,8 +4,8 @@ import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.entity.study.StudyGoalEntity
 import com.example.upscmate.data.database.entity.study.DailyProgressEntity
 import com.example.upscmate.data.model.Result
-import com.example.upscmate.util.FlowUtils.asResult
-import com.example.upscmate.util.FlowUtils.asNonNullResult
+import com.example.upscmate.util.core.FlowUtils.asResult
+import com.example.upscmate.util.core.FlowUtils.asNonNullResult
 import kotlinx.coroutines.flow.*
 import javax.inject.Inject
 import javax.inject.Singleton

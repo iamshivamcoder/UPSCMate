@@ -2,8 +2,7 @@ package com.example.upscmate.util
 
 import android.content.Context
 import android.util.Log
-import com.example.upscmate.data.database.entity.practice.MockTestEntity
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity as NewMockTestEntity
+import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestQuestionEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity
 import kotlinx.coroutines.Dispatchers

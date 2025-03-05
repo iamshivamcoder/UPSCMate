@@ -29,8 +29,8 @@ import com.example.upscmate.ui.components.appbar.AppTopBar
 import com.example.upscmate.ui.components.common.ErrorMessage
 import com.example.upscmate.ui.components.common.IconContainer
 import com.example.upscmate.ui.components.common.LoadingSpinner
-import com.example.upscmate.ui.models.ResourceType
-import com.example.upscmate.ui.models.UiResource
+import com.example.upscmate.ui.model.ResourceType
+import com.example.upscmate.ui.model.UiResource
 import com.example.upscmate.ui.theme.AppAlpha
 import com.example.upscmate.ui.theme.AppShape
 import com.example.upscmate.ui.theme.AppSpacing

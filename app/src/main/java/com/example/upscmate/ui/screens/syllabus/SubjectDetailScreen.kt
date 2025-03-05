@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,17 +34,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
-import com.example.upscmate.navigation.Navigator
 import com.example.upscmate.ui.components.common.ErrorState
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
@@ -59,9 +61,10 @@ fun SubjectDetailScreen(
     subjectId: Long,
     viewModel: SyllabusViewModel = hiltViewModel(),
     navController: NavController,
-    navigator: Navigator
+    navigator: NavController // changed AppNavigator to NavController
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val viewModelScope = rememberCoroutineScope()
     
     LaunchedEffect(subjectId) {
         viewModel.setCurrentSubject(subjectId)
@@ -72,55 +75,147 @@ fun SubjectDetailScreen(
             SyllabusTopBar(
                 title = uiState.subject?.name ?: "Subject Details",
                 navController = navController,
-                onNavigateBack = { navigator.navigateBack() }
+                onNavigateBack = { navigator.navigateUp() } // updated the navigation
             )
         }
     ) { padding ->
-        when {
-            uiState.isLoading -> {
-                LoadingIndicator(
-                    modifier = Modifier.padding(padding)
-                )
-            }
-            uiState.error != null -> {
-                ErrorState(
-                    message = uiState.error!!,
-                    onRetry = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
-                    modifier = Modifier.padding(padding)
-                )
-            }
-            else -> {
-                val topics = uiState.topics.map { topic ->
-                    TopicGroupItem(
-                        id = topic.topic.id,
-                        title = topic.topic.name,
-                        description = topic.topic.description,
-                        progress = topic.topic.overallProgress,
-                        subtopics = listOf(topic.topic.description ?: "")
-                    )
-                }
-                
+       when {
+           uiState.isLoading -> {
+               LoadingIndicator(
+                   modifier = Modifier.padding(padding)
+               )
+           }
+           uiState.error != null -> {
+               ErrorState(
+                   message = uiState.error!!,
+                   onRetry = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
+                   modifier = Modifier.padding(padding)
+               )
+           }
+           else -> {
+                if (uiState.topics.isEmpty()) {
+                    // Empty state with direct action
+                   Column(
+                       modifier = Modifier
+                           .fillMaxSize()
+                           .padding(padding)
+                           .padding(16.dp),
+                       horizontalAlignment = Alignment.CenterHorizontally,
+                       verticalArrangement = Arrangement.Center
+                   ) {
+                       Text(
+                           text = "No topics available",
+                           style = MaterialTheme.typography.titleLarge,
+                           color = MaterialTheme.colorScheme.onSurfaceVariant
+                       )
+                       Spacer(modifier = Modifier.height(8.dp))
+                       Text(
+                           text = "The topics for this subject haven't been loaded yet",
+                           style = MaterialTheme.typography.bodyLarge,
+                           color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                           textAlign = TextAlign.Center
+                       )
+                       Spacer(modifier = Modifier.height(24.dp))
+                       var isLoading by remember { mutableStateOf(false) }
+                       val message = uiState.message
+                       
+                       LaunchedEffect(message) {
+                           if (message != null && message.contains("Topics initialized successfully")) {
+                               isLoading = false
+                           }
+                       }
+                       
+                       Button(
+                           onClick = { 
+                               // Set loading state first
+                               isLoading = true
+                               // Then initialize syllabus in a separate coroutine
+                               viewModelScope.launch {
+                                   viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
+                                   // Don't reset loading state here - let LaunchedEffect handle it
+                               }
+                           },
+                           enabled = !isLoading
+                       ) {
+                           if (isLoading) {
+                               CircularProgressIndicator(
+                                   modifier = Modifier.size(24.dp),
+                                   color = MaterialTheme.colorScheme.onPrimary
+                               )
+                               Spacer(modifier = Modifier.width(8.dp))
+                           }
+                           Text("Initialize Topics")
+                       }
+                       Spacer(modifier = Modifier.height(8.dp))
+                       Button(
+                           onClick = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
+                           enabled = !isLoading
+                       ) {
+                           Text("Refresh")
+                       }
+                       
+                       if (isLoading) {
+                           Spacer(modifier = Modifier.height(16.dp))
+                           Text(
+                               text = "Initializing topics, please wait...",
+                               style = MaterialTheme.typography.bodyMedium,
+                               color = MaterialTheme.colorScheme.primary
+                           )
+                       }
+                   }
+               } else {
                 Column(modifier = Modifier.padding(padding)) {
-                    SubjectContent(
-                        subject = uiState.subject?.name ?: "",
-                        topics = topics,
-                        onTopicProgressUpdate = { id, progress ->
-                            viewModel.viewModelScope.launch {
-                                try {
-                                    viewModel.updateTopicProgress(id, progress)
-                                } catch (e: Exception) {
-                                    // Handle error through UI state
-                                    viewModel.onEvent(
-                                        SyllabusEvent.ClearError
-                                    )
-                                }
-                            }
-                        }
-                    )
+                    // Success message if present
+                    uiState.message?.let { message ->
+                       Box(
+                           modifier = Modifier
+                               .fillMaxWidth()
+                               .padding(16.dp)
+                               .background(
+                                   color = MaterialTheme.colorScheme.primaryContainer,
+                                   shape = RoundedCornerShape(8.dp)
+                               )
+                               .padding(16.dp)
+                       ) {
+                           Text(
+                               text = message,
+                               color = MaterialTheme.colorScheme.onPrimaryContainer,
+                               style = MaterialTheme.typography.bodyMedium
+                           )
+                       }
+                   }
+                   
+                   val topics = uiState.topics.map { topic ->
+                       TopicGroupItem(
+                           id = topic.topic.id,
+                           title = topic.topic.name,
+                           description = topic.topic.description,
+                           progress = topic.topic.overallProgress,
+                           subtopics = listOf(topic.topic.description ?: "")
+                       )
+                   }
+                   
+                   SubjectContent(
+                       subject = uiState.subject?.name ?: "",
+                       topics = topics,
+                       onTopicProgressUpdate = { id, progress ->
+                           viewModel.viewModelScope.launch {
+                               try {
+                                   viewModel.updateTopicProgress(id, progress)
+                               } catch (e: Exception) {
+                                   // Handle error through UI state
+                                   viewModel.onEvent(
+                                       SyllabusEvent.ClearError
+                                   )
+                               }
+                           }
+                       }
+                   )
                 }
-            }
-        }
-    }
+                }
+           }
+       }
+   }
 }
 
 @Composable

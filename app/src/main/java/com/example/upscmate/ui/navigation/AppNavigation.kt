@@ -18,8 +18,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.upscmate.navigation.AppNavigator
 import com.example.upscmate.ui.navigation.Screen
+import com.example.upscmate.ui.navigation.rememberNavigationManager
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
 import com.example.upscmate.ui.screens.practice.daily.DailyChallengeScreen
@@ -78,17 +78,16 @@ fun AppNavigation(
         startDestination = Screen.Study.route,
         modifier = modifier.fillMaxSize()
     ) {
-        mainScreens(navController, navigationManager)
-        practiceScreens(navController, navigationManager)
-        studyScreens(navController, navigationManager)
-        profileScreens(navController, navigationManager)
-        syllabusScreens(navController, navigationManager)
+        mainScreens(navController)
+        practiceScreens(navController)
+        studyScreens(navController)
+        profileScreens(navController)
+        syllabusScreens(navController)
     }
 }
 
 private fun NavGraphBuilder.mainScreens(
-    navController: NavHostController,
-    navigationManager: NavigationManager
+    navController: NavHostController
 ) {
     // Main navigation screens
     composable(Screen.Study.route) {
@@ -103,8 +102,7 @@ private fun NavGraphBuilder.mainScreens(
 }
 
 private fun NavGraphBuilder.studyScreens(
-    navController: NavHostController,
-    navigationManager: NavigationManager
+    navController: NavHostController
 ) {
     // Basic study screens
     composable(Screen.Notes.route) {
@@ -185,8 +183,7 @@ private fun NavGraphBuilder.studyScreens(
 }
 
 private fun NavGraphBuilder.practiceScreens(
-    navController: NavHostController,
-    navigationManager: NavigationManager
+    navController: NavHostController
 ) {
     composable(Screen.DailyChallenge.route) {
         DailyChallengeScreen(navController = navController)
@@ -214,8 +211,7 @@ private fun NavGraphBuilder.practiceScreens(
 }
 
 private fun NavGraphBuilder.profileScreens(
-    navController: NavHostController,
-    navigationManager: NavigationManager
+    navController: NavHostController
 ) {
     composable(Screen.Profile.route) {
         ProfileScreen(navController = navController)
@@ -253,8 +249,7 @@ private fun NavGraphBuilder.profileScreens(
 }
 
 private fun NavGraphBuilder.syllabusScreens(
-    navController: NavHostController,
-    navigationManager: NavigationManager
+    navController: NavHostController
 ) {
     // Progress screen
     composable("syllabus_progress") {
@@ -274,7 +269,7 @@ private fun NavGraphBuilder.syllabusScreens(
         SubjectDetailScreen(
             subjectId = entry.arguments?.getLong("subjectId") ?: 1L,
             navController = navController,
-            navigator = AppNavigator(navController)
+            navigator = navController
         )
     }
 

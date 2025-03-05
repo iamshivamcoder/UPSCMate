@@ -1,12 +1,10 @@
-package com.example.upscmate.ui.screens.study.resources
+package com.example.upscmate.ui.viewmodel.study
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.upscmate.ui.models.ResourceType
-import com.example.upscmate.ui.models.UiResourceDetail
-import com.example.upscmate.ui.navigation.Screen
-import com.example.upscmate.ui.utils.FormatUtils
+import com.example.upscmate.ui.model.ResourceType
+import com.example.upscmate.ui.model.UiResourceDetail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

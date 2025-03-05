@@ -52,6 +52,9 @@ fun SubjectContent(
     onTopicProgressUpdate: (Long, Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Stabilize topics list with remember to prevent unnecessary recompositions
+    val stableTopics = androidx.compose.runtime.remember(topics) { topics }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -66,12 +69,19 @@ fun SubjectContent(
             )
         }
         
-        items(topics) { topic ->
+        // Use key parameter to maintain item identity across recompositions
+        items(
+            items = stableTopics,
+            key = { it.id } // Use stable IDs to maintain item identity
+        ) { topic ->
+            // Use remember for the callback to prevent unnecessary recompositions
+            val updateCallback = androidx.compose.runtime.remember(topic.id) {
+                { progress: Float -> onTopicProgressUpdate(topic.id, progress) }
+            }
+
             TopicItem(
                 topic = topic,
-                onProgressUpdate = { progress ->
-                    onTopicProgressUpdate(topic.id, progress)
-                }
+                onProgressUpdate = updateCallback
             )
         }
     }
@@ -83,9 +93,22 @@ private fun TopicItem(
     topic: TopicGroupItem,
     onProgressUpdate: (Float) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var showProgressDialog by remember { mutableStateOf(false) }
+    // Remember expanded state based on topic.id to maintain state through recompositions
+    var expanded by remember(topic.id) { mutableStateOf(false) }
+    var showProgressDialog by remember(topic.id) { mutableStateOf(false) }
     
+    // Use remember for colors to avoid recalculations
+    val progressColor = remember(topic.progress) {
+        when {
+            topic.progress >= 1f -> Color(0xFF4CAF50)  // Green
+            topic.progress >= 0.75f -> Color(0xFF8BC34A)  // Light Green
+            topic.progress >= 0.5f -> Color(0xFFFFC107)  // Amber
+            topic.progress >= 0.25f -> Color(0xFFFF9800)  // Orange
+            topic.progress > 0f -> Color(0xFFFF5722)  // Deep Orange
+            else -> Color.Gray
+        }
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -114,14 +137,7 @@ private fun TopicItem(
                             .fillMaxWidth()
                             .padding(top = 8.dp)
                             .height(4.dp),
-                        color = when {
-                            topic.progress >= 1f -> Color(0xFF4CAF50)  // Green
-                            topic.progress >= 0.75f -> Color(0xFF8BC34A)  // Light Green
-                            topic.progress >= 0.5f -> Color(0xFFFFC107)  // Amber
-                            topic.progress >= 0.25f -> Color(0xFFFF9800)  // Orange
-                            topic.progress > 0f -> Color(0xFFFF5722)  // Deep Orange
-                            else -> Color.Gray
-                        },
+                        color = progressColor
                     )
                 }
                 

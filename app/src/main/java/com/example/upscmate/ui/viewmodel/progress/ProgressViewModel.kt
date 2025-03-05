@@ -1,5 +1,7 @@
 package com.example.upscmate.ui.viewmodel.progress
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
@@ -83,6 +85,7 @@ class ProgressViewModel @Inject constructor(
     }
 
     // Get total study hours this week
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun getWeeklyStudyTime(): Flow<Int> {
         // Calculate the start of the current week (Sunday)
         val startOfWeek = LocalDate.now().minusDays(LocalDate.now().dayOfWeek.value.toLong())
@@ -97,6 +100,7 @@ class ProgressViewModel @Inject constructor(
     }
 
     // Get current streak of consecutive days with study sessions
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun getCurrentStreak(): Flow<Int> {
         val currentDate = LocalDate.now()
         val endDate = currentDate.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
@@ -175,6 +179,7 @@ class ProgressViewModel @Inject constructor(
     }
 
     // Get study time pattern for each day of the week
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun getWeeklyStudyPattern(): Flow<Map<String, Int>> {
         val daysOfWeek = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
         val currentDate = LocalDate.now()

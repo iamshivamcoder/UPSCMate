@@ -1,6 +1,5 @@
 package com.example.upscmate.ui.screens.study
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,35 +11,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Style
-import androidx.compose.material.icons.filled.Summarize
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.geometry.Offset
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.upscmate.data.repository.study.StudyRepository
-import com.example.upscmate.data.repository.syllabus.SyllabusRepository
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.screens.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroScreen
@@ -55,6 +39,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.cos
 import kotlin.math.sin
+
+// ... rest of existing code ...
+
+// Removed duplicate import
+// Removed line: import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -407,7 +396,7 @@ private fun DueRevisionsCard(
 
 @Composable
 private fun DueRevisionsHeader(
-    title: String,
+    title: String = "Due Revisions",
     onViewAllClick: () -> Unit
 ) {
     Row(

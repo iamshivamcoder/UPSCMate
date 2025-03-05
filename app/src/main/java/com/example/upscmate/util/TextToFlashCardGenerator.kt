@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.utils
+package com.example.upscmate.util
 
 import com.example.upscmate.data.model.study.flashcard.FlashCard
 import java.util.regex.Pattern

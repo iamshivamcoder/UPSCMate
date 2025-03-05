@@ -15,6 +15,7 @@ data class SyllabusUiState(
     val topics: List<TopicWithProgress> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null,
+    val message: String? = null,
     val subject: SubjectEntity? = null
 )
 

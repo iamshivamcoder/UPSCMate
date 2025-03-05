@@ -6,6 +6,7 @@ import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
+import com.example.upscmate.data.repository.syllabus.SyllabusRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.model.syllabus.Topic
@@ -20,13 +21,16 @@ import com.example.upscmate.domain.usecase.syllabus.MarkTopicAsStudiedUseCase
 import com.example.upscmate.domain.usecase.syllabus.UpdateTopicProgressParams
 import com.example.upscmate.domain.usecase.syllabus.UpdateTopicProgressUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,7 +38,6 @@ import java.util.Date
 import javax.inject.Inject
 
 @HiltViewModel
-@OptIn(ExperimentalCoroutinesApi::class)
 class SyllabusViewModel @Inject constructor(
     private val getTopicsByPreparationTypeUseCase: GetTopicsByPreparationTypeUseCase,
     private val updateTopicProgressUseCase: UpdateTopicProgressUseCase,
@@ -45,7 +48,8 @@ class SyllabusViewModel @Inject constructor(
     private val getInProgressTopicsUseCase: GetInProgressTopicsUseCase,
     private val getStudiedTopicsUseCase: GetStudiedTopicsUseCase,
     private val topicMapper: TopicMapper,
-    private val topicRepository: TopicRepository
+    private val topicRepository: TopicRepository,
+    private val syllabusRepository: SyllabusRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SyllabusUiState())
@@ -84,6 +88,7 @@ class SyllabusViewModel @Inject constructor(
             }
             SyllabusEvent.RefreshTopics -> refreshTopics()
             SyllabusEvent.ClearError -> _uiState.update { it.copy(error = null) }
+            SyllabusEvent.InitializeSyllabus -> initializeSyllabus()
             is SyllabusEvent.MarkTopicStudied -> markTopicAsStudied(event.topicId)
             is SyllabusEvent.MarkTopicCompleted -> markTopicAsCompleted(event.topicId)
         }
@@ -112,8 +117,47 @@ class SyllabusViewModel @Inject constructor(
     * @param subjectId The ID of the subject to set as current
     */
     fun setCurrentSubject(subjectId: Long) {
-        _uiState.update { it.copy(subjectId = subjectId) }
-        refreshTopics()
+        // Check if this is the same subject and we already have topics for it
+        if (_uiState.value.subjectId == subjectId && 
+            _uiState.value.topics.isNotEmpty() && 
+            _uiState.value.topics.first().topic.subjectId == subjectId) {
+            android.util.Log.d("SyllabusViewModel", "Subject $subjectId already selected with topics loaded, skipping")
+            return
+        }
+        
+        _uiState.update { it.copy(subjectId = subjectId, isLoading = true) }
+        
+        viewModelScope.launch {
+            try {
+                // First load the subject entity
+                android.util.Log.d("SyllabusViewModel", "Loading subject with ID: $subjectId")
+                val subject = syllabusRepository.getSubjectById(subjectId)
+                
+                if (subject != null) {
+                    android.util.Log.d("SyllabusViewModel", "Subject loaded: ${subject.name} with ${subject.totalTopics} topics")
+                    _uiState.update { it.copy(subject = subject) }
+                } else {
+                    android.util.Log.e("SyllabusViewModel", "Subject with ID $subjectId not found")
+                    _uiState.update { 
+                        it.copy(
+                            error = "Subject with ID $subjectId not found",
+                            isLoading = false
+                        )
+                    }
+                }
+                
+                // Then refresh topics for this subject
+                refreshTopics()
+            } catch (e: Exception) {
+                android.util.Log.e("SyllabusViewModel", "Error loading subject: ${e.message}", e)
+                _uiState.update { 
+                    it.copy(
+                        error = "Error loading subject: ${e.message}",
+                        isLoading = false
+                    )
+                }
+            }
+        }
     }
     
     fun updateTopicProgressByName(topicName: String, progress: Float) {
@@ -167,8 +211,12 @@ class SyllabusViewModel @Inject constructor(
                 refreshTopics()
             } catch (e: Exception) {
                 _uiState.update { 
-                    it.copy(error = e.message)
+                    it.copy(
+                        error = e.message ?: "Failed to initialize syllabus",
+                        isLoading = false
+                    )
                 }
+                android.util.Log.e("SyllabusViewModel", "Error initializing syllabus", e)
             }
         }
     }
@@ -209,13 +257,22 @@ class SyllabusViewModel @Inject constructor(
     }
 
     private fun refreshTopics() {
-        _uiState.update { it.copy(isLoading = true) }
+        // Only update loading state if we're not already loading
+        // This prevents multiple loading indicators and multiple state changes
+        if (!_uiState.value.isLoading) {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+        }
+        
         val subjectId = _uiState.value.subjectId
         if (subjectId != null) {
+            android.util.Log.d("SyllabusViewModel", "Refreshing topics for subject ID: $subjectId")
             viewModelScope.launch {
                 try {
-                    getTopicsBySubjectUseCase(subjectId)
+                    // Use a single collection to avoid multiple state updates
+                    val topics = getTopicsBySubjectUseCase(subjectId)
+                        .flowOn(kotlinx.coroutines.Dispatchers.IO)
                         .catch { e ->
+                            android.util.Log.e("SyllabusViewModel", "Error getting topics: ${e.message}", e)
                             _uiState.update { 
                                 it.copy(
                                     error = e.message,
@@ -223,52 +280,64 @@ class SyllabusViewModel @Inject constructor(
                                 )
                             }
                         }
-                        .collect { topics ->
-                            // Convert the domain.model.Topic to domain.model.syllabus.Topic before creating TopicWithProgress
-                            _uiState.update { state ->
-                                state.copy(
-                                    topics = topics.map { domainTopic -> 
-                                        // Get the entity from repository to convert to syllabus topic
-                                        val topicEntity = topicRepository.getTopicById(domainTopic.id)
-                                        val syllabusTopicData = topicEntity?.let { 
-                                            topicMapper.mapToDomain(it)
-                                        } ?: Topic(
-                                            id = domainTopic.id,
-                                            subjectId = domainTopic.subjectId,
-                                            name = domainTopic.name,
-                                            description = domainTopic.description,
-                                            importance = domainTopic.importance,
-                                            status = domainTopic.status,
-                                            prelimsProgress = domainTopic.prelimsProgress,
-                                            mainsProgress = domainTopic.mainsProgress,
-                                            lastStudiedFor = domainTopic.lastStudiedFor,
-                                            prelimsRevisionCount = domainTopic.prelimsRevisionCount,
-                                            mainsRevisionCount = domainTopic.mainsRevisionCount,
-                                            lastStudied = null,
-                                            createdAt = Date(),
-                                            updatedAt = Date()
-                                        )
-                                        TopicWithProgress(
-                                            topic = syllabusTopicData,
-                                            prelimsProgress = domainTopic.prelimsProgress,
-                                            mainsProgress = domainTopic.mainsProgress,
-                                            lastStudiedFor = domainTopic.lastStudiedFor,
-                                            revisionsDue = false
-                                        )
-                                    },
-                                    isLoading = false
-                                )
-                            }
+                        .first() // Get just the first emission to prevent continuous updates
+                        
+                    android.util.Log.d("SyllabusViewModel", "Collected ${topics.size} topics for subject $subjectId")
+                    
+                    // Process data in IO dispatcher to avoid blocking the main thread
+                    val processedTopics = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        topics.map { domainTopic -> 
+                            val topicEntity = topicRepository.getTopicById(domainTopic.id)
+                            val syllabusTopicData = topicEntity?.let { 
+                                topicMapper.mapToDomain(it)
+                            } ?: Topic(
+                                id = domainTopic.id,
+                                subjectId = domainTopic.subjectId,
+                                name = domainTopic.name,
+                                description = domainTopic.description,
+                                importance = domainTopic.importance,
+                                status = domainTopic.status,
+                                prelimsProgress = domainTopic.prelimsProgress,
+                                mainsProgress = domainTopic.mainsProgress,
+                                lastStudiedFor = domainTopic.lastStudiedFor,
+                                prelimsRevisionCount = domainTopic.prelimsRevisionCount,
+                                mainsRevisionCount = domainTopic.mainsRevisionCount,
+                                lastStudied = null,
+                                createdAt = Date(),
+                                updatedAt = Date()
+                            )
+                            TopicWithProgress(
+                                topic = syllabusTopicData,
+                                prelimsProgress = domainTopic.prelimsProgress,
+                                mainsProgress = domainTopic.mainsProgress,
+                                lastStudiedFor = domainTopic.lastStudiedFor,
+                                revisionsDue = false
+                            )
                         }
+                    }
+                    
+                    // Do a single update to the UI state with processed data
+                    _uiState.update { state ->
+                        state.copy(
+                            topics = processedTopics,
+                            isLoading = false
+                        )
+                    }
+                    
+                    android.util.Log.d("SyllabusViewModel", "UI state updated with ${processedTopics.size} topics")
                 } catch (e: Exception) {
+                    android.util.Log.e("SyllabusViewModel", "Exception in refreshTopics: ${e.message}", e)
                     _uiState.update { 
                         it.copy(
-                            error = e.message,
+                            error = "Error loading topics: ${e.message}",
                             isLoading = false
                         )
                     }
                 }
             }
+        } else {
+            android.util.Log.e("SyllabusViewModel", "Cannot refresh topics: subjectId is null")
+            _uiState.update { it.copy(isLoading = false, error = "No subject selected") }
         }
     }
 
@@ -277,54 +346,47 @@ class SyllabusViewModel @Inject constructor(
             _uiState
                 .map { it.subjectId }
                 .filterNotNull()
+                .distinctUntilChanged() // Only react to actual changes in subjectId
+                .debounce(300) // Add debounce to prevent rapid changes
                 .collectLatest { subjectId ->
+                    android.util.Log.d("SyllabusViewModel", "observeTopics: collecting for subject $subjectId")
                     val params = GetTopicsByPreparationTypeParams(
                         subjectId = subjectId,
                         preparationType = _uiState.value.selectedType
                     )
                     
                     getTopicsByPreparationTypeUseCase(params)
+                        .flowOn(kotlinx.coroutines.Dispatchers.IO)
                         .catch { e ->
+                            android.util.Log.e("SyllabusViewModel", "Error observing topics: ${e.message}", e)
                             _uiState.update { 
                                 it.copy(
-                                    error = e.message,
+                                    error = "Error loading topics: ${e.message}",
                                     isLoading = false
                                 )
                             }
                         }
-                        .collect { topics ->
-                            // Convert the domain.model.Topic to domain.model.syllabus.Topic before creating TopicWithProgress
+                        .debounce(200) // Collect less frequently to avoid UI flickering
+                        .collectLatest { topics ->
+                            android.util.Log.d("SyllabusViewModel", "observeTopics: received ${topics.size} topics")
+                            
+                            // Skip processing if topics haven't changed
+                            if (topics.size == _uiState.value.topics.size && !_uiState.value.isLoading) {
+                                return@collectLatest
+                            }
+                            
+                            // Process data in IO dispatcher
+                            val processedTopics = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                topics.map { domainTopic -> 
+                                    // Use the factory method from TopicWithProgress for better consistency
+                                    TopicWithProgress.fromDomainTopic(domainTopic)
+                                }
+                            }
+                            
+                            // Update UI state with processed data - single atomic update
                             _uiState.update { state ->
                                 state.copy(
-                                    topics = topics.map { domainTopic -> 
-                                        // Get the entity from repository to convert to syllabus topic
-                                        val topicEntity = topicRepository.getTopicById(domainTopic.id)
-                                        val syllabusTopicData = topicEntity?.let { 
-                                            topicMapper.mapToDomain(it)
-                                        } ?: Topic(
-                                            id = domainTopic.id,
-                                            subjectId = domainTopic.subjectId,
-                                            name = domainTopic.name,
-                                            description = domainTopic.description,
-                                            importance = domainTopic.importance,
-                                            status = domainTopic.status,
-                                            prelimsProgress = domainTopic.prelimsProgress,
-                                            mainsProgress = domainTopic.mainsProgress,
-                                            lastStudiedFor = domainTopic.lastStudiedFor,
-                                            prelimsRevisionCount = domainTopic.prelimsRevisionCount,
-                                            mainsRevisionCount = domainTopic.mainsRevisionCount,
-                                            lastStudied = null,
-                                            createdAt = Date(),
-                                            updatedAt = Date()
-                                        )
-                                        TopicWithProgress(
-                                            topic = syllabusTopicData,
-                                            prelimsProgress = domainTopic.prelimsProgress,
-                                            mainsProgress = domainTopic.mainsProgress,
-                                            lastStudiedFor = domainTopic.lastStudiedFor,
-                                            revisionsDue = false
-                                        )
-                                    },
+                                    topics = processedTopics,
                                     isLoading = false
                                 )
                             }
@@ -505,5 +567,65 @@ class SyllabusViewModel @Inject constructor(
             createdAt = Date(),
             updatedAt = Date()
         )
+    }
+
+    private fun initializeSyllabus() {
+        viewModelScope.launch {
+            try {
+                _uiState.update { it.copy(isLoading = true, error = null, message = null) }
+                
+                syllabusRepository.populateUPSCSyllabus()
+                syllabusRepository.populateMainsSyllabus()
+                syllabusRepository.populateOptionalSyllabus()
+
+                val allSubjects = syllabusRepository.getAllSubjects().first()
+                
+                val allTopics = mutableListOf<TopicWithProgress>()
+                for (subject in allSubjects) {
+                    val topics = getTopicsBySubjectUseCase(subject.subjectId).first()
+                    val processed = topics.map { topic ->
+                        TopicWithProgress(
+                            topic = topicMapper.mapToDomain(topicRepository.getTopicById(topic.id)!!),
+                            prelimsProgress = topic.prelimsProgress,
+                            mainsProgress = topic.mainsProgress,
+                            lastStudiedFor = topic.lastStudiedFor,
+                            revisionsDue = false
+                        )
+                    }
+                    allTopics.addAll(processed)
+                    android.util.Log.d("SyllabusViewModel", "Loaded ${processed.size} topics for ${subject.name}")
+                }
+
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        topics = allTopics,
+                        subject = allSubjects.firstOrNull(),
+                        subjectId = allSubjects.firstOrNull()?.subjectId,
+                        selectedType = PreparationType.BOTH,
+                        isLoading = false,
+                        message = "Loaded ${allTopics.size} topics across ${allSubjects.size} subjects"
+                    )
+                }
+                
+                // Clear success message after delay, but keep other state intact
+                kotlinx.coroutines.delay(3000)
+                _uiState.update { currentState -> 
+                    currentState.copy(message = null)
+                }
+                
+            } catch (e: Exception) {
+                android.util.Log.e("SyllabusViewModel", "Error initializing syllabus", e)
+                _uiState.update { 
+                    it.copy(
+                        isLoading = false,
+                        error = "Failed to initialize syllabus: ${e.message ?: "Unknown error"}"
+                    )
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "SyllabusViewModel"
     }
 }

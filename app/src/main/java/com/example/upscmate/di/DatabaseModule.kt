@@ -2,8 +2,11 @@ package com.example.upscmate.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.upscmate.data.database.AppDatabase
 import com.example.upscmate.data.database.DatabaseMigrations
+import com.example.upscmate.data.database.dao.mocktest.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.ProfileDao
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
@@ -15,15 +18,17 @@ import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.RevisionScheduleDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.database.dao.practice.MockTestDao as PracticeMockTestDao
-import com.example.upscmate.data.database.entity.practice.MockTestEntity as PracticeMockTestEntity
-import com.example.upscmate.data.mapper.mocktest.MockTestMapper
+import com.example.upscmate.domain.mapper.practice.MockTestMapper
+import com.example.upscmate.data.repository.syllabus.SyllabusRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import javax.inject.Singleton
 
 @Module
@@ -50,9 +55,22 @@ object DatabaseModule {
         DatabaseMigrations.MIGRATION_9_10,
         DatabaseMigrations.MIGRATION_10_11,
         DatabaseMigrations.MIGRATION_11_12,
-        DatabaseMigrations.MIGRATION_12_13  // Added new migration
+        DatabaseMigrations.MIGRATION_12_13,
+        DatabaseMigrations.MIGRATION_13_14,
+        DatabaseMigrations.MIGRATION_14_15  // Added new migration
     )
-    .fallbackToDestructiveMigration() // As a safety net if migration fails
+    .fallbackToDestructiveMigration()
+    .addCallback(object : RoomDatabase.Callback() {
+        override fun onCreate(db: SupportSQLiteDatabase) {
+            super.onCreate(db)
+            // Populate database in the background
+            CoroutineScope(Dispatchers.IO).launch {
+                val database = provideDatabase(context)
+                val syllabusRepo = SyllabusRepository(database.subjectDao(), database.topicDao())
+                syllabusRepo.populateUPSCSyllabus()
+            }
+        }
+    })
     .build()
 
     // Study Module DAOs
@@ -74,23 +92,8 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideMockTestDao(database: AppDatabase): com.example.upscmate.data.database.dao.mocktest.MockTestDao =
+    fun provideMockTestDao(database: AppDatabase): MockTestDao =
         database.mockTestDao()
-
-    @Provides
-    @Singleton
-    fun providePracticeMockTestDao(): PracticeMockTestDao =
-        object : PracticeMockTestDao {
-            override fun getAllMockTests() = flowOf<List<PracticeMockTestEntity>>(emptyList())
-            override suspend fun getMockTestById(id: Long) = null
-            override fun getPendingMockTests() = flowOf<List<PracticeMockTestEntity>>(emptyList())
-            override fun getCompletedMockTests() = flowOf<List<PracticeMockTestEntity>>(emptyList())
-            override fun getMockTestsByDateRange(startDate: java.util.Date, endDate: java.util.Date) = flowOf<List<PracticeMockTestEntity>>(emptyList())
-            override suspend fun insertMockTest(mockTest: PracticeMockTestEntity) = 0L
-            override suspend fun updateMockTest(mockTest: PracticeMockTestEntity) {}
-            override suspend fun deleteMockTest(mockTest: PracticeMockTestEntity) {}
-            override suspend fun deleteMockTestById(id: Long) {}
-        }
 
     // Syllabus Module DAOs
     @Provides
@@ -128,11 +131,6 @@ object DatabaseModule {
     @Singleton
     fun provideProfileDao(database: AppDatabase): ProfileDao =
         database.profileDao()
-
-    @Provides
-    @Singleton
-    fun provideMockTestMapper(): MockTestMapper =
-        MockTestMapper()
 
     @Provides
     @Singleton
