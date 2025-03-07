@@ -28,9 +28,8 @@ object SyllabusModule {
    
     @Provides
     @Singleton
-    fun provideTopicRepository(topicDao: TopicDao): TopicRepository {
-       return TopicRepositoryImpl(topicDao)
-    }
+    fun provideTopicRepository(topicDao: TopicDao): TopicRepository =
+        TopicRepositoryImpl(topicDao)
 
     @Provides
     @Singleton

@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.components.syllabus.ChapterSection
 import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
 import com.example.upscmate.ui.theme.ThemeConfig
@@ -57,6 +58,15 @@ fun GenericSubjectScreen(
     // Set the current subject in the ViewModel
     LaunchedEffect(subjectId) {
         viewModel.setCurrentSubject(subjectId)
+        
+        // Identify subject type based on ID range and set it
+        val preparationType = when(subjectId) {
+            in 1L..10L -> PreparationType.PRELIMS
+            in 11L..20L -> PreparationType.MAINS
+            in 21L..30L -> PreparationType.BOTH  // Use BOTH for optional papers
+            else -> PreparationType.BOTH
+        }
+        viewModel.onEvent(SyllabusEvent.SelectPreparationType(preparationType))
     }
     
     val coroutineScope = rememberCoroutineScope()

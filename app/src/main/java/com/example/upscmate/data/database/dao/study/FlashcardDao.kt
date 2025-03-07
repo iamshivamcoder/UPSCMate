@@ -90,7 +90,7 @@ interface FlashcardDao {
     @Query("""
         SELECT f.* FROM flashcards f
         INNER JOIN topics t ON f.topic_id = t.id
-        WHERE t.subject_id = :subjectId
+        WHERE t.subjectId = :subjectId
         ORDER BY f.next_review_date ASC
     """)
     fun getBySubject(subjectId: Long): Flow<List<FlashcardEntity>>

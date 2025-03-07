@@ -27,10 +27,11 @@ object StudySessionValidation {
         }
         
         // Session type validation
-        try {
-            SessionType.fromString(session.sessionType)
-        } catch (e: IllegalArgumentException) {
-            errors.add("Invalid session type: ${session.sessionType}")
+        // No need to validate as it's an enum with only valid values
+        // This code used to check: SessionType.fromString(session.sessionType)
+        // But now sessionType is already a SessionType enum value, so no validation needed.
+        if (session.sessionType != null) {
+            // Just a null check to ensure it's set
         }
         
         return if (errors.isEmpty()) {

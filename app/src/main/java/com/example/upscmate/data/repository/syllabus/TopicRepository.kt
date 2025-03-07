@@ -6,60 +6,60 @@ import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import kotlinx.coroutines.flow.Flow
 
 interface TopicRepository {
+    // Basic CRUD Operations
     fun getTopicsBySubject(subjectId: Long): Flow<List<TopicEntity>>
-    
-    fun getTopicsByStatus(subjectId: Long, status: TopicStatus): Flow<List<TopicEntity>>
-    
-    fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>>
-    
+    suspend fun getTopicsBySubjectSync(subjectId: Long): List<TopicEntity>
+    suspend fun getTopicById(topicId: Long): TopicEntity?
+    suspend fun getTopicByName(name: String): TopicEntity?
+    suspend fun getTopicBySubjectAndName(subjectId: Long, name: String): TopicEntity?
     suspend fun insertTopic(topic: TopicEntity): Long
-    
+    suspend fun insertTopicsSafely(topics: List<TopicEntity>)
     suspend fun updateTopic(topic: TopicEntity)
-    
     suspend fun deleteTopic(topic: TopicEntity)
-    
+
+    // Status and Progress
     suspend fun updateTopicStatus(topicId: Long, status: TopicStatus)
-    
     suspend fun updateLastStudied(topicId: Long, timestamp: Long = System.currentTimeMillis())
-    
     suspend fun incrementRevisionCount(topicId: Long)
     
+    // Progress tracking methods
     suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float)
-    
     suspend fun updateTopicMainsProgress(topicId: Long, progress: Float)
-    
     suspend fun updateTopicBothProgress(topicId: Long, progress: Float)
-    
-    suspend fun updatePrelimsProgress(
+    suspend fun updatePrelimsProgress(topicId: Long, progress: Float, timestamp: Long = System.currentTimeMillis())
+    suspend fun updateMainsProgress(topicId: Long, progress: Float, timestamp: Long = System.currentTimeMillis())
+    suspend fun updateBothProgress(topicId: Long, progress: Float, timestamp: Long = System.currentTimeMillis())
+
+    // Comprehensive progress updates
+    suspend fun updateTopicProgress(
         topicId: Long,
-        progress: Float,
-        timestamp: Long = System.currentTimeMillis()
-    )
-    
-    suspend fun updateMainsProgress(
-        topicId: Long,
-        progress: Float,
-        timestamp: Long = System.currentTimeMillis()
-    )
-    
-    suspend fun updateBothProgress(
-        topicId: Long,
-        progress: Float,
-        timestamp: Long = System.currentTimeMillis()
-    )
-    
+        preparationType: PreparationType,
+        progress: Float
+    ): Boolean
+
+    suspend fun updateTopicProgressByName(
+        topicName: String,
+        subjectId: Long? = null,
+        progress: Float
+    ): Boolean
+
+    // Topic queries
+    fun getTopicsByStatus(subjectId: Long, status: TopicStatus): Flow<List<TopicEntity>>
+    fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>>
     fun getStudiedTopics(subjectId: Long, minProgress: Float = 0f): Flow<List<TopicEntity>>
-    
-    fun getTopicsByPreparationType(
-        subjectId: Long,
-        preparationType: PreparationType
-    ): Flow<List<TopicEntity>>
-    
+    fun getTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>>
+
+    // Topic status changes
     suspend fun markTopicAsStudied(topicId: Long)
-    
     suspend fun markTopicAsCompleted(topicId: Long)
-    
-    suspend fun getTopicById(topicId: Long): TopicEntity?
-    
+
+    // Statistics
     suspend fun getCompletedTopicsCount(subjectId: Long): Int
+
+    // Hierarchical structure
+    fun getChaptersBySubject(subjectId: Long): Flow<List<TopicEntity>>
+    fun getTopicsByChapter(chapterId: Long): Flow<List<TopicEntity>>
+    fun getSubtopicsByTopic(topicId: Long): Flow<List<TopicEntity>>
+    fun getChildrenForParent(parentId: Long): Flow<List<TopicEntity>>
+    suspend fun getChildCountForParent(parentId: Long): Int
 }

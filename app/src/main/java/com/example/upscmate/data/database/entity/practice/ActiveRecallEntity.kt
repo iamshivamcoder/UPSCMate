@@ -2,9 +2,17 @@ package com.example.upscmate.data.database.entity.practice
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.Index
 import java.util.Date
 
-@Entity(tableName = "active_recall")
+@Entity(
+    tableName = "active_recall",
+    indices = [
+        Index("topic"),
+        Index("nextRecallDate"),
+        Index("recallStrength")
+    ]
+)
 data class ActiveRecallEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,

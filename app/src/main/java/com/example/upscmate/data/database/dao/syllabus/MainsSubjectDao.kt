@@ -30,7 +30,7 @@ interface MainsSubjectDao {
     @Query("SELECT * FROM mains_subjects ORDER BY orderIndex")
     fun getAllMainsSubjectsWithSections(): Flow<List<MainsSubjectWithSections>>
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMainsSubject(mainsSubject: MainsSubjectEntity): Long
 
     @Update

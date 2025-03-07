@@ -15,10 +15,16 @@ import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.ValidationResult
 import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.model.study.StudySessionValidation
-import com.example.upscmate.util.core.FlowUtils.asResult
+import com.example.upscmate.data.model.syllabus.SubjectType
 import com.example.upscmate.util.core.FlowUtils.asNonNullResult
+import com.example.upscmate.util.core.FlowUtils.asResult
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -107,7 +113,7 @@ class StudyRepository @Inject constructor(
     }
 
     fun getTotalFocusTimeForDate(date: Long): Flow<Result<Int>> =
-        studySessionDao.getTotalFocusTimeForDate(date).asNonNullResult()
+        studySessionDao.getTotalFocusTimeForDate(date, SessionType.FOCUS.name).asNonNullResult()
 
     fun getSessionWithTopics(sessionId: Long): Flow<Result<StudySessionWithTopics>> =
         studySessionDao.getSessionWithTopics(sessionId).asResult()
@@ -157,7 +163,7 @@ class StudyRepository @Inject constructor(
                 android.util.Log.d("StudyRepository", "Processing session: startTime=${session.startTime}, duration=${session.duration}, type=${session.sessionType}")
             }
             
-            val focusSessions = sessions.filter { it.sessionType == SessionType.FOCUS.toString() }
+            val focusSessions = sessions.filter { it.sessionType == SessionType.FOCUS }
             android.util.Log.d("StudyRepository", "Found ${focusSessions.size} focus sessions")
             
             val totalFocusTime = focusSessions.sumOf { it.duration }
@@ -198,7 +204,7 @@ class StudyRepository @Inject constructor(
 
     private fun calculateMostProductiveTime(sessions: List<StudySessionEntity>): String {
         val hourlyFocusTime = sessions
-            .filter { SessionType.isFocusSession(it.sessionType) }
+            .filter { it.sessionType == SessionType.FOCUS }
             .groupBy { (it.startTime / (60 * 60 * 1000)) % 24 }
             .mapValues { (_, sessions) -> sessions.sumOf { it.duration } }
         
@@ -245,6 +251,7 @@ class StudyRepository @Inject constructor(
                     subjectId = 0L,
                     name = "History",
                     description = "Indian History - Ancient, Medieval, Modern and World History",
+                    type = SubjectType.PRELIMINARY,
                     iconUrl = null,
                     totalTopics = 45,
                     completedTopics = 0,
@@ -254,6 +261,7 @@ class StudyRepository @Inject constructor(
                     subjectId = 0L,
                     name = "Geography",
                     description = "Physical, Indian and World Geography",
+                    type = SubjectType.PRELIMINARY,
                     iconUrl = null,
                     totalTopics = 35,
                     completedTopics = 0,
@@ -263,6 +271,7 @@ class StudyRepository @Inject constructor(
                     subjectId = 0L,
                     name = "Polity",
                     description = "Indian Constitution and Political System",
+                    type = SubjectType.PRELIMINARY,
                     iconUrl = null,
                     totalTopics = 30,
                     completedTopics = 0,
@@ -377,19 +386,19 @@ class StudyRepository @Inject constructor(
                 StudySessionEntity(
                     startTime = currentTime - (2 * 60 * 60 * 1000),
                     duration = 45 * 60 * 1000,
-                    sessionType = SessionType.FOCUS.toString()
+                    sessionType = SessionType.FOCUS
                 ),
                 // Physical Geography sessions
                 StudySessionEntity(
                     startTime = currentTime - oneDayMillis - (5 * 60 * 60 * 1000),
                     duration = 60 * 60 * 1000,
-                    sessionType = SessionType.FOCUS.toString()
+                    sessionType = SessionType.FOCUS
                 ),
                 // Indian Constitution sessions
                 StudySessionEntity(
                     startTime = currentTime - (2 * oneDayMillis) - (3 * 60 * 60 * 1000),
                     duration = 30 * 60 * 1000,
-                    sessionType = SessionType.FOCUS.toString()
+                    sessionType = SessionType.FOCUS
                 )
             )
 

@@ -42,139 +42,203 @@ fun HistoryScreen(
     navController: NavController,
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
-    // Define the history sections
-    val historySections = listOf(
-        SectionData(
-            title = "Ancient India",
-            topics = listOf(
-                TopicData(
-                    title = "Pre-Historic Period",
-                    subtopics = listOf(
-                        "Stone Age",
-                        "Bronze Age", 
-                        "Early Civilizations",
-                        "Megalithic Cultures"
+    val uiState by viewModel.uiState.collectAsState()
+   
+    // Fetch History data when screen is displayed
+    LaunchedEffect(Unit) {
+        // Set preparation type to PRELIMS and subject to History (ID 1 based on repository)
+        viewModel.onEvent(com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent.SelectPreparationType(
+            com.example.upscmate.data.database.entity.syllabus.PreparationType.PRELIMS
+        ))
+        viewModel.onEvent(com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent.SelectSubject(1L)) // Updated: History now has ID 1 (in Prelims range 1-10)
+        
+        // Refresh topics if needed
+        if (uiState.topics.isEmpty()) {
+            viewModel.onEvent(com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent.RefreshTopics)
+        }
+    }
+   
+    // If we have data from the database, use it
+    val historySections = if (uiState.topics.isNotEmpty()) {
+        // Group topics into sections based on their content
+        uiState.topics.groupBy { topic ->
+            when {
+                topic.topic.name.contains("Ancient") || 
+                topic.topic.name.contains("Indus") || 
+                topic.topic.name.contains("Vedic") -> "Ancient India"
+                
+                topic.topic.name.contains("Medieval") || 
+                topic.topic.name.contains("Delhi") || 
+                topic.topic.name.contains("Mughal") -> "Medieval India"
+                
+                topic.topic.name.contains("Modern") || 
+                topic.topic.name.contains("British") || 
+                topic.topic.name.contains("Freedom") -> "Modern India"
+                
+                topic.topic.name.contains("Post") || 
+                topic.topic.name.contains("Independence") -> "Post Independence"
+                
+                else -> "Other Topics"
+            }
+        }.map { (sectionTitle, topics) ->
+            SectionData(
+                title = sectionTitle,
+                topics = topics.map { topicWithProgress ->
+                    // Extract subtopics from description if available
+                    val subtopics = (topicWithProgress.topic.description ?: "")
+                        .split(",")
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                    
+                    TopicData(
+                        title = topicWithProgress.topic.name,
+                        subtopics = if (subtopics.isEmpty()) {
+                            listOf("No subtopics available")
+                        } else {
+                            subtopics
+                        },
+                        topicId = topicWithProgress.topic.id
                     )
-                ),
-                TopicData(
-                    title = "Indus Valley Civilization",
-                    subtopics = listOf(
-                        "Origin and Extent",
-                        "Town Planning",
-                        "Economic Life",
-                        "Art and Culture"
-                    )
-                ),
-                TopicData(
-                    title = "Vedic Period",
-                    subtopics = listOf(
-                        "Early Vedic Period",
-                        "Later Vedic Period",
-                        "Political Organization",
-                        "Social Life"
-                    )
-                ),
-                TopicData(
-                    title = "Buddhism and Jainism",
-                    subtopics = listOf(
-                        "Origins",
-                        "Major Teachings",
-                        "Spread and Decline",
-                        "Impact on Society"
+                }
+            )
+        }
+    } else {
+        // Fallback to hardcoded data if database data isn't available yet
+        listOf(
+            SectionData(
+                title = "Ancient India",
+                topics = listOf(
+                    TopicData(
+                        title = "Pre-Historic Period",
+                        subtopics = listOf(
+                            "Stone Age",
+                            "Bronze Age", 
+                            "Early Civilizations",
+                            "Megalithic Cultures"
+                        )
+                    ),
+                    TopicData(
+                        title = "Indus Valley Civilization",
+                        subtopics = listOf(
+                            "Origin and Extent",
+                            "Town Planning",
+                            "Economic Life",
+                            "Art and Culture"
+                        )
+                    ),
+                    TopicData(
+                        title = "Vedic Period",
+                        subtopics = listOf(
+                            "Early Vedic Period",
+                            "Later Vedic Period",
+                            "Political Organization",
+                            "Social Life"
+                        )
+                    ),
+                    TopicData(
+                        title = "Buddhism and Jainism",
+                        subtopics = listOf(
+                            "Origins",
+                            "Major Teachings",
+                            "Spread and Decline",
+                            "Impact on Society"
+                        )
                     )
                 )
-            )
-        ),
-        SectionData(
-            title = "Medieval India",
-            topics = listOf(
-                TopicData(
-                    title = "Delhi Sultanate",
-                    subtopics = listOf(
-                        "Various Dynasties",
-                        "Administration",
-                        "Art and Architecture",
-                        "Socio-Economic Life"
-                    )
-                ),
-                TopicData(
-                    title = "Mughal Empire",
-                    subtopics = listOf(
-                        "Major Rulers",
-                        "Administration",
-                        "Art and Culture",
-                        "Decline of Mughals"
-                    )
-                ),
-                TopicData(
-                    title = "Vijayanagara Empire",
-                    subtopics = listOf(
-                        "Rise and Growth",
-                        "Administration",
-                        "Economy and Society",
-                        "Art and Architecture"
-                    )
-                )
-            )
-        ),
-        SectionData(
-            title = "Modern India",
-            topics = listOf(
-                TopicData(
-                    title = "British Expansion",
-                    subtopics = listOf(
-                        "Advent of Europeans",
-                        "Colonial Policies",
-                        "Land Revenue Systems",
-                        "Economic Impact"
-                    )
-                ),
-                TopicData(
-                    title = "Socio-Religious Reforms",
-                    subtopics = listOf(
-                        "Reform Movements",
-                        "Important Reformers",
-                        "Social Changes",
-                        "Educational Development"
-                    )
-                ),
-                TopicData(
-                    title = "Freedom Movement",
-                    subtopics = listOf(
-                        "Early Resistance",
-                        "National Movement",
-                        "Gandhian Era",
-                        "Independence"
+            ),
+            // Keep other hardcoded sections as fallback
+            SectionData(
+                title = "Medieval India",
+                topics = listOf(
+                    TopicData(
+                        title = "Delhi Sultanate",
+                        subtopics = listOf(
+                            "Various Dynasties",
+                            "Administration",
+                            "Art and Architecture",
+                            "Socio-Economic Life"
+                        )
+                    ),
+                    TopicData(
+                        title = "Mughal Empire",
+                        subtopics = listOf(
+                            "Major Rulers",
+                            "Administration",
+                            "Art and Culture",
+                            "Decline of Mughals"
+                        )
+                    ),
+                    TopicData(
+                        title = "Vijayanagara Empire",
+                        subtopics = listOf(
+                            "Rise and Growth",
+                            "Administration",
+                            "Economy and Society",
+                            "Art and Architecture"
+                        )
                     )
                 )
-            )
-        ),
-        SectionData(
-            title = "Post Independence",
-            topics = listOf(
-                TopicData(
-                    title = "Integration & Reorganization",
-                    subtopics = listOf(
-                        "Princely States",
-                        "State Reorganization",
-                        "Constitutional Development",
-                        "Political Integration"
+            ),
+            // Other existing sections remain the same
+            SectionData(
+                title = "Modern India",
+                topics = listOf(
+                    TopicData(
+                        title = "British Expansion",
+                        subtopics = listOf(
+                            "Advent of Europeans",
+                            "Colonial Policies",
+                            "Land Revenue Systems",
+                            "Economic Impact"
+                        )
+                    ),
+                    TopicData(
+                        title = "Socio-Religious Reforms",
+                        subtopics = listOf(
+                            "Reform Movements",
+                            "Important Reformers",
+                            "Social Changes",
+                            "Educational Development"
+                        )
+                    ),
+                    TopicData(
+                        title = "Freedom Movement",
+                        subtopics = listOf(
+                            "Early Resistance",
+                            "National Movement",
+                            "Gandhian Era",
+                            "Independence"
+                        )
                     )
-                ),
-                TopicData(
-                    title = "Major Events",
-                    subtopics = listOf(
-                        "Five Year Plans",
-                        "Green Revolution",
-                        "Economic Reforms",
-                        "Foreign Policy"
+                )
+            ),
+            SectionData(
+                title = "Post Independence",
+                topics = listOf(
+                    TopicData(
+                        title = "Integration & Reorganization",
+                        subtopics = listOf(
+                            "Princely States",
+                            "State Reorganization",
+                            "Constitutional Development",
+                            "Political Integration"
+                        )
+                    ),
+                    TopicData(
+                        title = "Major Events",
+                        subtopics = listOf(
+                            "Five Year Plans",
+                            "Green Revolution",
+                            "Economic Reforms",
+                            "Foreign Policy"
+                        )
                     )
                 )
             )
         )
-    )
-    
-    // Use the generic subject screen
+    }
+   
+    // Use the generic subject screen with the same layout
     GenericSubjectScreen(
         navController = navController,
         title = "History",

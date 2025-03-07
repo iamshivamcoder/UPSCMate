@@ -7,9 +7,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.upscmate.data.database.AppDatabase
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.database.entity.study.StudySessionTopicCrossRef
+import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
+import com.example.upscmate.data.model.syllabus.SubjectType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -49,6 +51,7 @@ class StudySessionDaoTest {
         val subject = SubjectEntity(
             name = "Test Subject",
             description = "Test Description",
+            type = SubjectType.PRELIMINARY,
             iconUrl = null,
             orderIndex = 1
         )
@@ -68,7 +71,7 @@ class StudySessionDaoTest {
         val session = StudySessionEntity(
             startTime = System.currentTimeMillis(),
             duration = 30 * 60 * 1000, // 30 minutes
-            sessionType = "FOCUS"
+            sessionType = SessionType.FOCUS
         )
         val sessionId = studySessionDao.insertSession(session)
 
@@ -82,13 +85,13 @@ class StudySessionDaoTest {
         // Verify session was inserted
         val recentSessions = studySessionDao.getRecentSessions(1).first()
         assert(recentSessions.isNotEmpty())
-        assert(recentSessions[0].sessionType == "FOCUS")
+        assert(recentSessions[0].sessionType == SessionType.FOCUS)
         assert(recentSessions[0].duration == 30 * 60 * 1000)
 
         // Verify session-topic relationship
         val sessionWithTopics = studySessionDao.getSessionWithTopics(sessionId).first()
         assert(sessionWithTopics.topics.isNotEmpty())
-        assert(sessionWithTopics.topics[0].topicId == topicId)
+        assert(sessionWithTopics.topics[0].id == topicId)
     }
 
     @Test
@@ -102,17 +105,17 @@ class StudySessionDaoTest {
             StudySessionEntity(
                 startTime = currentTime - oneDayMillis * 2, // 2 days ago
                 duration = 30 * 60 * 1000,
-                sessionType = "FOCUS"
+                sessionType = SessionType.FOCUS
             ),
             StudySessionEntity(
                 startTime = currentTime - oneDayMillis, // 1 day ago
                 duration = 45 * 60 * 1000,
-                sessionType = "FOCUS"
+                sessionType = SessionType.FOCUS
             ),
             StudySessionEntity(
                 startTime = currentTime, // today
                 duration = 60 * 60 * 1000,
-                sessionType = "FOCUS"
+                sessionType = SessionType.FOCUS
             )
         )
 

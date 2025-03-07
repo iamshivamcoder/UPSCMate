@@ -9,12 +9,10 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
  * Relationship class representing an Optional Subject with its associated Topics
  */
 data class OptionalSubjectWithTopics(
-    @Embedded
-    val optionalSubject: OptionalSubjectEntity,
-    
+    @Embedded val optionalSubject: OptionalSubjectEntity,
     @Relation(
         parentColumn = "optionalSubjectId",
-        entityColumn = "subject_id"
+        entityColumn = "subjectId"
     )
-    val topics: List<TopicEntity>
+    val topics: List<TopicEntity> = emptyList()
 )

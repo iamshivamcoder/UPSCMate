@@ -9,7 +9,7 @@ data class SubjectWithTopics(
     @Embedded val subject: SubjectEntity,
     @Relation(
         parentColumn = "subjectId",
-        entityColumn = "subject_id"
+        entityColumn = "subjectId"
     )
-    val topics: List<TopicEntity>
+    val topics: List<TopicEntity> = emptyList()
 )

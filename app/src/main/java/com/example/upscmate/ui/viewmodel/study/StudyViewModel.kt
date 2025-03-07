@@ -8,7 +8,7 @@ import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.model.study.StudyUiState
-import com.example.upscmate.data.repository.syllabus.SyllabusRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
@@ -18,7 +18,7 @@ import javax.inject.Inject
 @HiltViewModel
 class StudyViewModel @Inject constructor(
     private val studyRepository: StudyRepository,
-    private val syllabusRepository: SyllabusRepository
+    private val topicRepository: TopicRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<StudyUiState>(StudyUiState.Loading)
@@ -94,7 +94,7 @@ class StudyViewModel @Inject constructor(
     fun markCurrentTopicAsCompleted() {
         viewModelScope.launch {
             _currentTopicId.value?.let { topicId ->
-                syllabusRepository.markTopicAsCompleted(topicId)
+                topicRepository.markTopicAsCompleted(topicId)
             }
         }
     }
@@ -112,7 +112,7 @@ class StudyViewModel @Inject constructor(
             val session = StudySessionEntity(
                 startTime = currentTime,
                 duration = durationMinutes * 60 * 1000,
-                sessionType = SessionType.FOCUS.toString()
+                sessionType = SessionType.FOCUS
             )
 
             when (val result = studyRepository.startSession(session, topicIds)) {
@@ -145,7 +145,7 @@ class StudyViewModel @Inject constructor(
                 sessionId = sessionId,
                 startTime = currentState.startTime,
                 duration = (System.currentTimeMillis() - currentState.startTime).toInt(),
-                sessionType = SessionType.FOCUS.toString()
+                sessionType = SessionType.FOCUS
             )
 
             when (val result = studyRepository.updateSession(session)) {

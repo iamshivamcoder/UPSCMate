@@ -30,7 +30,7 @@ interface PreliminarySubjectDao {
     @Query("SELECT * FROM preliminary_subjects ORDER BY orderIndex")
     fun getAllPreliminarySubjectsWithTopics(): Flow<List<PreliminarySubjectWithTopics>>
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPreliminarySubject(preliminarySubject: PreliminarySubjectEntity): Long
 
     @Update

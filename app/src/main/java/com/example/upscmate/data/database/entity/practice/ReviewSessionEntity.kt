@@ -3,6 +3,7 @@ package com.example.upscmate.data.database.entity.practice
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.ForeignKey
+import androidx.room.Index
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity
 import java.util.Date
 
@@ -15,6 +16,11 @@ import java.util.Date
             childColumns = ["mockTestId"],
             onDelete = ForeignKey.CASCADE
         )
+    ],
+    indices = [
+        Index("mockTestId"),
+        Index("startTime"),
+        Index("createdAt")
     ]
 )
 data class ReviewSessionEntity(

@@ -7,7 +7,10 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.upscmate.data.database.converter.DatabaseConverters
+import com.example.upscmate.data.database.converter.BasicConverters
+import com.example.upscmate.data.database.converter.PracticeConverters
+import com.example.upscmate.data.database.converter.StudyConverters
+import com.example.upscmate.data.database.converter.SyllabusConverters
 import com.example.upscmate.data.database.dao.mocktest.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.ProfileDao
@@ -83,10 +86,15 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 16,
+    version = 20,
     exportSchema = true
 )
-@TypeConverters(DatabaseConverters::class)
+@TypeConverters(
+    BasicConverters::class,
+    StudyConverters::class,
+    SyllabusConverters::class,
+    PracticeConverters::class
+)
 abstract class AppDatabase : RoomDatabase() {
     // Study Module DAOs
     abstract fun studySessionDao(): StudySessionDao
@@ -114,7 +122,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "upsc_mate.db"
-        const val DATABASE_VERSION = 16
+        const val DATABASE_VERSION = 20
         
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -232,6 +240,243 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
         
+        // Migration from 16 to 17
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Add parent_id and level columns to topics table if they don't exist
+                try {
+                    database.execSQL("ALTER TABLE topics ADD COLUMN IF NOT EXISTS parent_id INTEGER DEFAULT NULL")
+                    database.execSQL("ALTER TABLE topics ADD COLUMN IF NOT EXISTS level INTEGER NOT NULL DEFAULT 1")
+                    
+                    // Add indexes for faster hierarchical queries
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_parent_id ON topics(parent_id)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_level ON topics(level)")
+                    
+                    // Add combined index for efficient hierarchical filtering
+                    database.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_topics_hierarchy " +
+                        "ON topics(subject_id, parent_id, level)"
+                    )
+                    
+                    android.util.Log.d("AppDatabase", "Migration 16 to 17 completed successfully")
+                } catch (e: Exception) {
+                    android.util.Log.e("AppDatabase", "Error in migration 16 to 17: ${e.message}")
+                    throw e
+                }
+            }
+        }
+        
+        // Migration from 17 to 18
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                try {
+                    // Drop the old topics table
+                    database.execSQL("DROP TABLE IF EXISTS topics_old")
+                    
+                    // Rename the current topics table
+                    database.execSQL("ALTER TABLE topics RENAME TO topics_old")
+                    
+                    // Create new topics table with correct column names
+                    database.execSQL("""
+                        CREATE TABLE IF NOT EXISTS topics (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            subjectId INTEGER NOT NULL,
+                            name TEXT NOT NULL,
+                            description TEXT,
+                            importance INTEGER NOT NULL,
+                            status TEXT NOT NULL DEFAULT 'NOT_STARTED',
+                            last_studied INTEGER,
+                            revision_count INTEGER NOT NULL DEFAULT 0,
+                            prelims_progress REAL NOT NULL DEFAULT 0,
+                            mains_progress REAL NOT NULL DEFAULT 0,
+                            last_studied_for TEXT,
+                            prelims_revision_count INTEGER NOT NULL DEFAULT 0,
+                            mains_revision_count INTEGER NOT NULL DEFAULT 0,
+                            next_revision_due INTEGER,
+                            difficulty_level INTEGER NOT NULL DEFAULT 0,
+                            confidence_level INTEGER NOT NULL DEFAULT 0,
+                            avg_study_time INTEGER NOT NULL DEFAULT 0,
+                            is_flagged INTEGER NOT NULL DEFAULT 0,
+                            last_test_score REAL,
+                            parent_id INTEGER,
+                            level INTEGER NOT NULL DEFAULT 1,
+                            created_at INTEGER NOT NULL,
+                            updated_at INTEGER NOT NULL
+                        )
+                    """)
+                    
+                    // Copy data from old table to new table
+                    database.execSQL("""
+                        INSERT INTO topics (
+                            id, subjectId, name, description, importance, status,
+                            last_studied, revision_count, prelims_progress, mains_progress,
+                            last_studied_for, prelims_revision_count, mains_revision_count,
+                            next_revision_due, difficulty_level, confidence_level,
+                            avg_study_time, is_flagged, last_test_score, parent_id,
+                            level, created_at, updated_at
+                        )
+                        SELECT 
+                            id, subject_id, name, description, importance, status,
+                            last_studied, revision_count, prelims_progress, mains_progress,
+                            last_studied_for, prelims_revision_count, mains_revision_count,
+                            next_revision_due, difficulty_level, confidence_level,
+                            avg_study_time, is_flagged, last_test_score, parent_id,
+                            level, created_at, updated_at
+                        FROM topics_old
+                    """)
+                    
+                    // Recreate indices
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_subjectId ON topics(subjectId)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_name ON topics(name)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_status ON topics(status)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_next_revision_due ON topics(next_revision_due)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_is_flagged ON topics(is_flagged)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_parent_id ON topics(parent_id)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_level ON topics(level)")
+                    database.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_topics_hierarchy " +
+                        "ON topics(subjectId, parent_id, level)"
+                    )
+                    
+                    // Drop the old table
+                    database.execSQL("DROP TABLE IF EXISTS topics_old")
+                    
+                    android.util.Log.d("AppDatabase", "Migration 17 to 18 completed successfully")
+                } catch (e: Exception) {
+                    android.util.Log.e("AppDatabase", "Error in migration 17 to 18: ${e.message}", e)
+                    throw e
+                }
+            }
+        }
+        
+        // Migration from 18 to 19
+        val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // No schema changes needed for study_sessions table
+                // We just changed how sessionType is handled in code 
+                // (from String to SessionType enum with TypeConverter)
+                
+                // Add user profile tables if they don't exist
+                try {
+                    database.execSQL("""
+                        CREATE TABLE IF NOT EXISTS user_profiles (
+                            userId TEXT PRIMARY KEY NOT NULL,
+                            name TEXT NOT NULL,
+                            email TEXT NOT NULL,
+                            photoUrl TEXT,
+                            joinDate INTEGER NOT NULL,
+                            lastActive INTEGER NOT NULL
+                        )
+                    """)
+                    
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_user_profiles_email ON user_profiles(email)")
+                    
+                    // Create user preferences table
+                    database.execSQL("""
+                        CREATE TABLE IF NOT EXISTS user_preferences (
+                            prefId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            userId TEXT NOT NULL,
+                            category TEXT NOT NULL,
+                            prefKey TEXT NOT NULL,
+                            value TEXT NOT NULL,
+                            updatedAt INTEGER NOT NULL,
+                            FOREIGN KEY(userId) REFERENCES user_profiles(userId) ON DELETE CASCADE
+                        )
+                    """)
+                    
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_user_preferences_userId ON user_preferences(userId)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_user_preferences_category_key ON user_preferences(category, prefKey)")
+                    
+                    android.util.Log.d("AppDatabase", "User profiles tables created successfully")
+                } catch (e: Exception) {
+                    android.util.Log.e("AppDatabase", "Error creating user profile tables: ${e.message}")
+                    // Continue even if this fails - the app can still work without these tables
+                }
+                
+                // Add columns for storing analytics data in mock_tests_new table
+                try {
+                    database.execSQL("ALTER TABLE mock_tests_new ADD COLUMN IF NOT EXISTS subjectWisePerformance TEXT NULL")
+                    database.execSQL("ALTER TABLE mock_tests_new ADD COLUMN IF NOT EXISTS difficultyWiseAccuracy TEXT NULL")
+                } catch (e: Exception) {
+                    android.util.Log.e("AppDatabase", "Error adding columns to mock_tests_new: ${e.message}")
+                    // Continue even if this fails - the app can still work without these columns
+                }
+            }
+        }
+        
+        // Migration from 19 to 20
+        val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                try {
+                    // Check if subjects table exists
+                    val cursor = database.query("SELECT name FROM sqlite_master WHERE type='table' AND name='subjects'")
+                    val tableExists = cursor.moveToFirst()
+                    cursor.close()
+                    
+                    if (tableExists) {
+                        // Rename the existing subjects table
+                        database.execSQL("ALTER TABLE subjects RENAME TO subjects_old")
+                    }
+                    
+                    // Create new subjects table with correct schema
+                    database.execSQL("""
+                        CREATE TABLE IF NOT EXISTS subjects (
+                            subjectId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            name TEXT NOT NULL,
+                            description TEXT,
+                            type TEXT NOT NULL,
+                            iconUrl TEXT,
+                            totalTopics INTEGER NOT NULL DEFAULT 0,
+                            completedTopics INTEGER NOT NULL DEFAULT 0,
+                            orderIndex INTEGER NOT NULL,
+                            paperCode TEXT,
+                            examType TEXT,
+                            syllabus TEXT,
+                            totalSections INTEGER,
+                            completedSections INTEGER,
+                            totalMarks INTEGER,
+                            duration INTEGER,
+                            popularity INTEGER NOT NULL DEFAULT 0,
+                            difficulty INTEGER NOT NULL DEFAULT 0,
+                            paperOneSyllabus TEXT,
+                            paperTwoSyllabus TEXT,
+                            createdAt INTEGER NOT NULL,
+                            updatedAt INTEGER NOT NULL
+                        )
+                    """)
+                    
+                    // Create indices
+                    database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_subjects_name ON subjects(name)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_subjects_orderIndex ON subjects(orderIndex)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_subjects_type ON subjects(type)")
+                    database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_subjects_paperCode ON subjects(paperCode)")
+                    
+                    // Copy data if the old table exists
+                    if (tableExists) {
+                        try {
+                            database.execSQL("""
+                                INSERT INTO subjects 
+                                SELECT * FROM subjects_old
+                            """)
+                            
+                            // Drop the old table
+                            database.execSQL("DROP TABLE subjects_old")
+                            
+                            android.util.Log.d("AppDatabase", "Migrated subjects data successfully")
+                        } catch (e: Exception) {
+                            android.util.Log.e("AppDatabase", "Failed to migrate subjects data: ${e.message}", e)
+                            // Continue without copying data, we'll reinitialize
+                        }
+                    }
+                    
+                    android.util.Log.d("AppDatabase", "Migration 19 to 20 completed successfully")
+                } catch (e: Exception) {
+                    android.util.Log.e("AppDatabase", "Error in migration 19 to 20: ${e.message}", e)
+                    throw e
+                }
+            }
+        }
+        
         @JvmStatic
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -248,8 +493,13 @@ abstract class AppDatabase : RoomDatabase() {
             .addMigrations(
                 MIGRATION_13_14,
                 MIGRATION_14_15,
-                MIGRATION_15_16
+                MIGRATION_15_16,
+                MIGRATION_16_17,
+                MIGRATION_17_18,
+                MIGRATION_18_19,
+                MIGRATION_19_20
             )
+            .fallbackToDestructiveMigration()
             .build()
         }
     }

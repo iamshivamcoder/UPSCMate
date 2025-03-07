@@ -3,25 +3,31 @@ package com.example.upscmate.ui.viewmodel.syllabus
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
 
 sealed class SyllabusEvent {
+    // Progress events
     data class UpdateProgress(
         val topicId: Long,
         val preparationType: PreparationType,
         val progress: Float
     ) : SyllabusEvent()
-    
-    data class SelectSubject(val subjectId: Long) : SyllabusEvent()
-    
+
+    // Selection events
     data class SelectPreparationType(val type: PreparationType) : SyllabusEvent()
-    
-    data class MarkTopicStudied(val topicId: Long) : SyllabusEvent()
-    
-    data class MarkTopicCompleted(val topicId: Long) : SyllabusEvent()
-    
+    data class SelectSubject(val subjectId: Long) : SyllabusEvent()
+
+    // Status events
     object RefreshTopics : SyllabusEvent()
-    
-    object InitializeSyllabus : SyllabusEvent()
-    
     object ClearError : SyllabusEvent()
+    object InitializeSyllabus : SyllabusEvent()
+
+    // Topic events
+    data class MarkTopicStudied(val topicId: Long) : SyllabusEvent()
+    data class MarkTopicCompleted(val topicId: Long) : SyllabusEvent()
+
+    // Navigation events
+    data class NavigateToChapter(val subjectId: Long) : SyllabusEvent()
+    data class NavigateToTopic(val chapterId: Long) : SyllabusEvent()
+    data class NavigateToSubtopic(val topicId: Long) : SyllabusEvent()
+    data class NavigateBack(val targetLevel: Int? = null) : SyllabusEvent()
 }
 
 data class SyllabusError(

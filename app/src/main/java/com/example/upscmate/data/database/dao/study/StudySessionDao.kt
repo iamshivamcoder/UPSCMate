@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface StudySessionDao {
-    @Query("SELECT * FROM study_sessions WHERE date(startTime/1000, 'unixepoch') = date(:date/1000, 'unixepoch')")
+    @Query("SELECT * FROM study_sessions WHERE strftime('%Y-%m-%d', startTime/1000, 'unixepoch') = strftime('%Y-%m-%d', :date/1000, 'unixepoch')")
     fun getSessionsByDate(date: Long): Flow<List<StudySessionEntity>>
 
     @Query("SELECT * FROM study_sessions ORDER BY startTime DESC LIMIT :limit")
@@ -43,10 +43,10 @@ interface StudySessionDao {
     @Query("""
         SELECT SUM(duration) 
         FROM study_sessions 
-        WHERE sessionType = 'FOCUS' 
-        AND date(startTime/1000, 'unixepoch') = date(:date/1000, 'unixepoch')
+        WHERE sessionType = :focusSessionType 
+        AND strftime('%Y-%m-%d', startTime/1000, 'unixepoch') = strftime('%Y-%m-%d', :date/1000, 'unixepoch')
     """)
-    fun getTotalFocusTimeForDate(date: Long): Flow<Int?>
+    fun getTotalFocusTimeForDate(date: Long, focusSessionType: String = "FOCUS"): Flow<Int?>
 
     @Transaction
     @Query("SELECT * FROM study_sessions WHERE sessionId = :sessionId")

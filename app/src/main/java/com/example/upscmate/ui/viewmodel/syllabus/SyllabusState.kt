@@ -16,11 +16,18 @@ data class SyllabusUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val message: String? = null,
-    val subject: SubjectEntity? = null
+    val subject: SubjectEntity? = null,
+    // Hierarchical navigation state
+    val currentLevel: Int = 0, // 0=Subject, 1=Chapter, 2=Topic, 3=Subtopic
+    val currentChapterId: Long? = null,
+    val currentTopicId: Long? = null,
+    // Display state
+    val showSubtopics: Boolean = false,
+    val expandedTopicIds: Set<Long> = emptySet()
 )
 
 /**
- * Represents a topic with its progress for different preparation types
+ * Represents a topic with its progress information
  */
 data class TopicWithProgress(
     val topic: Topic,

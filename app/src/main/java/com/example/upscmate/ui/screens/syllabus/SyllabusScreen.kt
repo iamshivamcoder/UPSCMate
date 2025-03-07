@@ -75,7 +75,7 @@ fun SyllabusScreen(
 
     // Add LaunchedEffect to initialize syllabus when screen is shown
     LaunchedEffect(Unit) {
-        android.util.Log.d("SyllabusScreen", "Initializing syllabus")
+        android.util.Log.d("SyllabusDebug", "SyllabusScreen launched - Initializing syllabus")
         viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
     }
 
@@ -88,8 +88,14 @@ fun SyllabusScreen(
     val uiState by viewModel.uiState.collectAsState()
     
     LaunchedEffect(uiState) {
-        android.util.Log.d("SyllabusScreen", "UI State updated: loading=${uiState.isLoading}, error=${uiState.error}, " +
-            "subjectId=${uiState.subjectId}, topics=${uiState.topics.size}")
+        android.util.Log.d("SyllabusDebug", """
+            UI State updated:
+            - Loading: ${uiState.isLoading}
+            - Error: ${uiState.error}
+            - SubjectId: ${uiState.subjectId}
+            - Total topics: ${uiState.topics.size}
+            - Message: ${uiState.message}
+        """.trimIndent())
     }
 
     Scaffold(
@@ -229,23 +235,39 @@ fun SyllabusScreen(
                                 color = ThemeConfig.AppColors.study
                             )
                         } else {
-                            val prelimsSubjects = uiState.topics.filter { topic ->
-                                topic.topic.subjectId in 1L..3L 
-                            }
-                            android.util.Log.d("SyllabusScreen", "Found ${prelimsSubjects.size} preliminary subjects")
+                            // Filter subjects for Preliminary section
+                            val prelimsSubjects = uiState.topics
+                                .filter { it.topic.subjectId in 1L..10L } // IDs 1-10 are Preliminary subjects
+                                .groupBy { it.topic.subjectId }
+                            android.util.Log.d("SyllabusDebug", "Found ${prelimsSubjects.size} preliminary subjects: ${prelimsSubjects.keys}")
                             if (prelimsSubjects.isEmpty() && uiState.error == null) {
                                 Text(
                                     text = "No subjects available. Tap to initialize syllabus.",
                                     modifier = Modifier.clickable { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) }
                                 )
                             } else {
-                                prelimsSubjects.forEach { topicWithProgress ->
+                                prelimsSubjects.forEach { (subjectId, topics) ->
+                                    val topicWithProgress = topics.first() // Use first topic to get subject info
+                                    // Create a descriptive name for the subject
+                                    val subjectName = when (subjectId) {
+                                        1L -> "History"
+                                        2L -> "Geography"
+                                        3L -> "Polity"
+                                        4L -> "Economy"
+                                        5L -> "Environment"
+                                        6L -> "Science & Technology"
+                                        7L -> "Current Affairs"
+                                        8L -> "CSAT Paper I"
+                                        9L -> "CSAT Paper II"
+                                        10L -> "General Knowledge"
+                                        else -> "Subject $subjectId"
+                                    }
                                     ProgressCard(
-                                        title = topicWithProgress.topic.name,
+                                        title = subjectName,
                                         progress = topicWithProgress.prelimsProgress,
                                         color = ThemeConfig.AppColors.study,
-                                        onClick = { 
-                                            navController.navigate("subject_detail/${topicWithProgress.topic.subjectId}")
+                                        onClick = {
+                                            navController.navigate("subject_detail/$subjectId")
                                         }
                                     )
                                 }
@@ -275,23 +297,36 @@ fun SyllabusScreen(
                                 color = ThemeConfig.AppColors.practice
                             )
                         } else {
-                            val mainsSubjects = uiState.topics.filter { topic ->
-                                topic.topic.subjectId == 4L
-                            }
-                            android.util.Log.d("SyllabusScreen", "Found ${mainsSubjects.size} mains subjects")
+                            val mainsSubjects = uiState.topics
+                                .filter { it.topic.subjectId in 11L..15L }
+                                .groupBy { it.topic.subjectId }
+                            android.util.Log.d("SyllabusDebug", "Found ${mainsSubjects.size} mains subjects: ${mainsSubjects.keys}")
+                            // Additional logging to check what topics are available in uiState
+                            val allTopics = uiState.topics
+                            val distinctSubjectIds = allTopics.map { it.topic.subjectId }.distinct()
+                            android.util.Log.d("SyllabusDebug", "Available subjectIds in topics: $distinctSubjectIds")
                             if (mainsSubjects.isEmpty() && uiState.error == null) {
                                 Text(
                                     text = "No subjects available. Tap to initialize syllabus.",
                                     modifier = Modifier.clickable { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) }
                                 )
                             } else {
-                                mainsSubjects.forEach { topicWithProgress ->
+                                mainsSubjects.forEach { (subjectId, topics) ->
+                                    val topicWithProgress = topics.first() // Use first topic to get subject info
+                                    val subjectName = when (subjectId) {
+                                        11L -> "General Studies Paper I"
+                                        12L -> "General Studies Paper II"
+                                        13L -> "General Studies Paper III"
+                                        14L -> "General Studies Paper IV"
+                                        15L -> "Essay Paper"
+                                        else -> "GS Paper ${subjectId-10}"
+                                    }
                                     ProgressCard(
-                                        title = topicWithProgress.topic.name,
+                                        title = subjectName,
                                         progress = topicWithProgress.mainsProgress,
                                         color = ThemeConfig.AppColors.practice,
-                                        onClick = { 
-                                            navController.navigate("subject_detail/${topicWithProgress.topic.subjectId}")
+                                        onClick = {
+                                            navController.navigate("subject_detail/$subjectId")
                                         }
                                     )
                                 }
@@ -321,27 +356,41 @@ fun SyllabusScreen(
                                 color = ThemeConfig.AppColors.focus
                             )
                         } else {
-                            val optionalSubjects = uiState.topics.filter { topic ->
-                                topic.topic.subjectId in 5L..6L
-                            }
-                            android.util.Log.d("SyllabusScreen", "Found ${optionalSubjects.size} optional subjects")
-                            if (optionalSubjects.isEmpty() && uiState.error == null) {
-                                Text(
-                                    text = "No subjects available. Tap to initialize syllabus.",
-                                    modifier = Modifier.clickable { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) }
-                                )
-                            } else {
-                                optionalSubjects.forEach { topicWithProgress ->
-                                    ProgressCard(
-                                        title = topicWithProgress.topic.name,
-                                        progress = (topicWithProgress.prelimsProgress + topicWithProgress.mainsProgress) / 2f,
-                                        color = ThemeConfig.AppColors.focus,
-                                        onClick = {
-                                            navController.navigate("subject_detail/${topicWithProgress.topic.subjectId}")
-                                        }
-                                    )
-                                }
-                            }
+                           // Filter optional subjects by ID range
+                           val optionalSubjects = uiState.topics
+                               .filter { it.topic.subjectId in 21L..30L } // IDs 21-30 are Optional subjects
+                               .groupBy { it.topic.subjectId }
+                           
+                           android.util.Log.d("SyllabusDebug", "Found ${optionalSubjects.size} optional subjects: ${optionalSubjects.keys}")
+                           // Additional logging to check what topics are available in uiState
+                           val distinctSubjectIds = uiState.topics.map { it.topic.subjectId }.distinct()
+                           android.util.Log.d("SyllabusDebug", "Available subjectIds in topics: $distinctSubjectIds")
+                           if (optionalSubjects.isEmpty() && uiState.error == null) {
+                               Text(
+                                   text = "No subjects available. Tap to initialize syllabus.",
+                                   modifier = Modifier.clickable { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) }
+                               )
+                           } else {
+                               optionalSubjects.forEach { (subjectId, topics) ->
+                                   val topicWithProgress = topics.first() // Use first topic to get subject info
+                                   
+                                   // Create descriptive name for the subject
+                                   val subjectName = when (subjectId) {
+                                       21L -> "Psychology Paper I"
+                                       22L -> "Psychology Paper II"
+                                       else -> "Optional Paper ${subjectId-20}"
+                                   }
+                                   
+                                   ProgressCard(
+                                       title = subjectName,
+                                       progress = (topicWithProgress.prelimsProgress + topicWithProgress.mainsProgress) / 2f,
+                                       color = ThemeConfig.AppColors.focus,
+                                       onClick = { 
+                                           navController.navigate("subject_detail/$subjectId")
+                                       }
+                                   )
+                               }
+                           }
                         }
                     }
                 }
@@ -390,11 +439,11 @@ fun OverallProgressCard(
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(
-                    progress = overallProgress,
+                    progress = { overallProgress },
                     modifier = Modifier.fillMaxSize(),
                     color = ThemeConfig.AppColors.study,
+                    strokeWidth = 8.dp,
                     trackColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f),
-                    strokeWidth = 8.dp
                 )
                 Text(
                     text = "${(overallProgress * 100).toInt()}%",
@@ -433,15 +482,15 @@ fun ProgressBreakdownItem(
         }
         
         Spacer(modifier = Modifier.height(4.dp))
-        
+
         LinearProgressIndicator(
-            progress = progress,
+            progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp)),
             color = color,
-            trackColor = color.copy(alpha = 0.1f)
+            trackColor = color.copy(alpha = 0.1f),
         )
     }
 }
@@ -500,13 +549,13 @@ fun CollapsibleSection(
                     if (progress != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         LinearProgressIndicator(
-                            progress = progress,
+                            progress = { progress },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(2.dp)),
                             color = color,
-                            trackColor = color.copy(alpha = 0.1f)
+                            trackColor = color.copy(alpha = 0.1f),
                         )
                     }
                 }

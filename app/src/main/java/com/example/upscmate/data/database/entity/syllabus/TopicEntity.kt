@@ -18,21 +18,21 @@ enum class PreparationType {
         ForeignKey(
             entity = SubjectEntity::class,
             parentColumns = ["subjectId"],
-            childColumns = ["subject_id"],
+            childColumns = ["subjectId"],
             onDelete = ForeignKey.CASCADE
         )
     ],
     indices = [
-        Index("subject_id"),
+        Index("subjectId"),
         Index("name"),
-        Index(value = ["subject_id", "status"])
+        Index(value = ["subjectId", "status"])
     ]
 )
 data class TopicEntity(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "id")
     val id: Long = 0,
-    @ColumnInfo(name = "subject_id")
+    @ColumnInfo(name = "subjectId")
     val subjectId: Long,
     @ColumnInfo(name = "name")
     val name: String,
@@ -69,6 +69,11 @@ data class TopicEntity(
     val isFlagged: Boolean = false,
     @ColumnInfo(name = "last_test_score")
     val lastTestScore: Float? = null,
+    // Hierarchical structure fields
+    @ColumnInfo(name = "parent_id")
+    val parentId: Long? = null, // null for top-level chapters
+    @ColumnInfo(name = "level")
+    val level: Int = 1, // 1=Chapter, 2=Topic, 3=Subtopic
     @ColumnInfo(name = "created_at")
     val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "updated_at")

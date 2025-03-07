@@ -7,7 +7,6 @@ import com.example.upscmate.data.database.AppDatabase
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
-import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After

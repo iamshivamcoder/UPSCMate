@@ -13,7 +13,7 @@ data class StudySessionEntity(
     val sessionId: Long = 0,
     val startTime: Long,
     val duration: Int,
-    val sessionType: String,  // Stored as string in database: "FOCUS" or "BREAK"
+    val sessionType: SessionType,  // Will be converted using TypeConverter
     val progressPercentage: Float = 0f,
     val completed: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()

@@ -1,13 +1,14 @@
 package com.example.upscmate.di
 
-import com.example.upscmate.data.database.dao.mocktest.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.ProfileDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
+import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
+import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
+import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.data.remote.FirebaseQuestionRepository
 import com.example.upscmate.data.repository.MockTestRepositoryImpl
 import com.example.upscmate.data.repository.practice.PracticeRepository
@@ -16,7 +17,9 @@ import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.data.repository.study.FlashcardRepository
 import com.example.upscmate.data.repository.study.FlashcardRepositoryImpl
 import com.example.upscmate.data.repository.study.StudyRepository
-import com.example.upscmate.data.repository.syllabus.SyllabusRepository
+import com.example.upscmate.data.repository.syllabus.SubjectRepository
+import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
+import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
@@ -59,10 +62,17 @@ interface RepositoryModule {
 
         @Provides
         @Singleton
-        fun provideSyllabusRepository(
+        fun provideSubjectRepository(
             subjectDao: SubjectDao,
-            topicDao: TopicDao
-        ): SyllabusRepository = SyllabusRepository(subjectDao, topicDao)
+            preliminarySubjectDao: PreliminarySubjectDao,
+            mainsSubjectDao: MainsSubjectDao,
+            optionalSubjectDao: OptionalSubjectDao
+        ): SubjectRepository = SubjectRepositoryImpl(
+            subjectDao,
+            preliminarySubjectDao,
+            mainsSubjectDao,
+            optionalSubjectDao
+        )
 
         @Provides
         @Singleton
@@ -73,7 +83,6 @@ interface RepositoryModule {
         @Provides
         @Singleton
         fun provideMockTestMapper(): MockTestMapper = MockTestMapper()
-
 
         @Provides
         @Singleton

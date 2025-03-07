@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 16,
-    "identityHash": "10056defc66de374efb53b88c6343690",
+    "identityHash": "8a6a496a81128571aceb814d7d141e9d",
     "entities": [
       {
         "tableName": "study_sessions",
@@ -1581,7 +1581,7 @@
       },
       {
         "tableName": "topics",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `subject_id` INTEGER NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `importance` INTEGER NOT NULL, `status` TEXT NOT NULL DEFAULT 'NOT_STARTED', `last_studied` INTEGER, `revision_count` INTEGER NOT NULL, `prelims_progress` REAL NOT NULL, `mains_progress` REAL NOT NULL, `last_studied_for` TEXT, `prelims_revision_count` INTEGER NOT NULL, `mains_revision_count` INTEGER NOT NULL, `next_revision_due` INTEGER, `difficulty_level` INTEGER NOT NULL, `confidence_level` INTEGER NOT NULL, `avg_study_time` INTEGER NOT NULL, `is_flagged` INTEGER NOT NULL, `last_test_score` REAL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`subject_id`) REFERENCES `subjects`(`subjectId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `subject_id` INTEGER NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `importance` INTEGER NOT NULL, `status` TEXT NOT NULL DEFAULT 'NOT_STARTED', `last_studied` INTEGER, `revision_count` INTEGER NOT NULL, `prelims_progress` REAL NOT NULL, `mains_progress` REAL NOT NULL, `last_studied_for` TEXT, `prelims_revision_count` INTEGER NOT NULL, `mains_revision_count` INTEGER NOT NULL, `next_revision_due` INTEGER, `difficulty_level` INTEGER NOT NULL, `confidence_level` INTEGER NOT NULL, `avg_study_time` INTEGER NOT NULL, `is_flagged` INTEGER NOT NULL, `last_test_score` REAL, `parent_id` INTEGER, `level` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`subject_id`) REFERENCES `subjects`(`subjectId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -1697,6 +1697,18 @@
             "columnName": "last_test_score",
             "affinity": "REAL",
             "notNull": false
+          },
+          {
+            "fieldPath": "parentId",
+            "columnName": "parent_id",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "level",
+            "columnName": "level",
+            "affinity": "INTEGER",
+            "notNull": true
           },
           {
             "fieldPath": "createdAt",
@@ -2488,7 +2500,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '10056defc66de374efb53b88c6343690')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8a6a496a81128571aceb814d7d141e9d')"
     ]
   }
 }

@@ -35,10 +35,10 @@ fun MainsScreen(
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
     val papers = listOf(
-        "GS Paper I" to "Indian Heritage, Culture, History & Geography",
-        "GS Paper II" to "Governance, Constitution & IR",
-        "GS Paper III" to "Economy, Science & Technology",
-        "GS Paper IV" to "Ethics, Integrity & Aptitude",
+        "General Studies Paper I" to "Indian Heritage, Culture, History & Geography",
+        "General Studies Paper II" to "Governance, Constitution & International Relations",
+        "General Studies Paper III" to "Economy, Science & Technology, Environment",
+        "General Studies Paper IV" to "Ethics, Integrity & Aptitude",
         "Essay Paper" to "Current Issues & General Essays"
     )
 
@@ -99,16 +99,27 @@ fun MainsScreen(
                 ) {
                     items(papers.size) { index ->
                         val (title, subtitle) = papers[index]
+                        
+                        // Find subject ID for correct navigation
+                        val subjectId = when(title) {
+                            "General Studies Paper I" -> 11L
+                            "General Studies Paper II" -> 12L 
+                            "General Studies Paper III" -> 13L
+                            "General Studies Paper IV" -> 14L
+                            "Essay Paper" -> 15L
+                            else -> null
+                        }
+                        
                         SyllabusCard(
                             title = title,
                             subtitle = subtitle,
                             onClick = {
-                                when (index) {
-                                    0 -> navController.navigate("syllabus/mains/gs1")
-                                    1 -> navController.navigate("syllabus/mains/gs2")
-                                    2 -> navController.navigate("syllabus/mains/gs3")
-                                    3 -> navController.navigate("syllabus/mains/gs4")
-                                    4 -> navController.navigate("syllabus/mains/essay")
+                                when (title) {
+                                    "General Studies Paper I" -> navController.navigate("syllabus/mains/gs1")
+                                    "General Studies Paper II" -> navController.navigate("syllabus/mains/gs2")
+                                    "General Studies Paper III" -> navController.navigate("syllabus/mains/gs3")
+                                    "General Studies Paper IV" -> navController.navigate("syllabus/mains/gs4")
+                                    "Essay Paper" -> navController.navigate("syllabus/mains/essay")
                                 }
                             }
                         )
@@ -135,7 +146,7 @@ fun MainsGSIScreen(
                 viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
             }
             viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-            viewModel.onEvent(SyllabusEvent.SelectSubject(10L))
+            viewModel.onEvent(SyllabusEvent.SelectSubject(11L))  
             hasInitialized.value = true
         }
     }
@@ -211,7 +222,7 @@ fun MainsGSIScreen(
             GenericSubjectScreen(
                 navController = navController,
                 title = "General Studies Paper I",
-                subjectId = 10L,
+                subjectId = 11L,
                 sections = sections,
                 viewModel = viewModel,
                 modifier = modifier
@@ -233,10 +244,9 @@ fun MainsGSIIScreen(
         if (!hasInitialized.value) {
             if (uiState.topics.isEmpty() && !uiState.isLoading) {
                 viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-            } else {
-                viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-                viewModel.onEvent(SyllabusEvent.SelectSubject(11L))
             }
+            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+            viewModel.onEvent(SyllabusEvent.SelectSubject(12L))  
             hasInitialized.value = true
         }
     }
@@ -314,7 +324,7 @@ fun MainsGSIIScreen(
     GenericSubjectScreen(
         navController = navController,
         title = "General Studies Paper II",
-        subjectId = 11L,
+        subjectId = 12L,
         sections = sections,
         viewModel = viewModel,
         modifier = modifier
@@ -334,10 +344,9 @@ fun MainsGSIIIScreen(
         if (!hasInitialized.value) {
             if (uiState.topics.isEmpty() && !uiState.isLoading) {
                 viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-            } else {
-                viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-                viewModel.onEvent(SyllabusEvent.SelectSubject(12L))
             }
+            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+            viewModel.onEvent(SyllabusEvent.SelectSubject(13L))  
             hasInitialized.value = true
         }
     }
@@ -416,7 +425,7 @@ fun MainsGSIIIScreen(
     GenericSubjectScreen(
         navController = navController,
         title = "General Studies Paper III",
-        subjectId = 12L,
+        subjectId = 13L,
         sections = sections,
         viewModel = viewModel,
         modifier = modifier
@@ -436,10 +445,9 @@ fun MainsGSIVScreen(
         if (!hasInitialized.value) {
             if (uiState.topics.isEmpty() && !uiState.isLoading) {
                 viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-            } else {
-                viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-                viewModel.onEvent(SyllabusEvent.SelectSubject(13L))
             }
+            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+            viewModel.onEvent(SyllabusEvent.SelectSubject(14L))  
             hasInitialized.value = true
         }
     }
@@ -517,7 +525,7 @@ fun MainsGSIVScreen(
     GenericSubjectScreen(
         navController = navController,
         title = "General Studies Paper IV",
-        subjectId = 13L,
+        subjectId = 14L,
         sections = sections,
         viewModel = viewModel,
         modifier = modifier
@@ -533,93 +541,89 @@ fun MainsEssayScreen(
     val uiState by viewModel.uiState.collectAsState()
     val hasInitialized = remember { mutableStateOf(false) }
 
+    // Combine initialization into a single LaunchedEffect
     LaunchedEffect(Unit) {
         if (!hasInitialized.value) {
             if (uiState.topics.isEmpty() && !uiState.isLoading) {
                 viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-            } else {
-                viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-                viewModel.onEvent(SyllabusEvent.SelectSubject(14L))
             }
+            // Use subjectId 15 for Essay Paper
+            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+            viewModel.onEvent(SyllabusEvent.SelectSubject(15L))
             hasInitialized.value = true
         }
     }
 
-    if (uiState.isLoading) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            CircularProgressIndicator()
-            Text("Loading syllabus...", modifier = Modifier.padding(top = 16.dp))
-        }
-        return
-    }
-
-    if (!uiState.error.isNullOrBlank()) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("Error: ${uiState.error}")
-            Button(onClick = { 
-                viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-            }) {
-                Text("Initialize Syllabus")
+    // Content section
+    when {
+        uiState.isLoading -> {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CircularProgressIndicator()
+                Text("Loading syllabus...", modifier = Modifier.padding(top = 16.dp))
             }
         }
-        return
-    }
-    
-    if (uiState.topics.isEmpty()) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("Initializing syllabus...")
-            CircularProgressIndicator(modifier = Modifier.padding(16.dp))
-        }
-        return
-    }
-    
-    val sections = remember(uiState.topics) {
-        android.util.Log.d("MainsEssayScreen", "Processing ${uiState.topics.size} topics into sections")
-        uiState.topics.groupBy { topic ->
-            when {
-                topic.topic.name.contains("Philosophy") -> "Philosophical Topics"
-                topic.topic.name.contains("Social") -> "Social Issues"
-                topic.topic.name.contains("Current") -> "Current Affairs"
-                else -> "General Topics"
-            }
-        }.map { (sectionTitle, topics) ->
-            android.util.Log.d("MainsEssayScreen", "Section '$sectionTitle' has ${topics.size} topics")
-            SectionData(
-                title = sectionTitle,
-                topics = topics.map { topicWithProgress ->
-                    TopicData(
-                        title = topicWithProgress.topic.name,
-                        subtopics = (topicWithProgress.topic.description ?: "")
-                            .split(",")
-                            .map { it.trim() }
-                            .filter { it.isNotEmpty() },
-                        topicId = topicWithProgress.topic.id
-                    )
+        !uiState.error.isNullOrBlank() -> {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("Error: ${uiState.error}")
+                Button(onClick = { 
+                    viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
+                }) {
+                    Text("Initialize Syllabus")
                 }
+            }
+        }
+        uiState.topics.isEmpty() -> {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("Initializing syllabus...")
+                CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+            }
+        }
+        else -> {
+            val sections = uiState.topics.groupBy { topic ->
+                when {
+                    topic.topic.name.contains("Philosophical") -> "Philosophical Topics"
+                    topic.topic.name.contains("Contemporary") -> "Contemporary Issues"
+                    else -> "General Topics"
+                }
+            }.map { (sectionTitle, topics) ->
+                android.util.Log.d("MainsEssayScreen", "Section '$sectionTitle' has ${topics.size} topics")
+                SectionData(
+                    title = sectionTitle,
+                    topics = topics.map { topicWithProgress ->
+                        TopicData(
+                            title = topicWithProgress.topic.name,
+                            subtopics = (topicWithProgress.topic.description ?: "")
+                                .split(",")
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() },
+                            topicId = topicWithProgress.topic.id
+                        )
+                    }
+                )
+            }
+
+            android.util.Log.d("MainsEssayScreen", "Rendering screen with ${sections.size} sections")
+
+            GenericSubjectScreen(
+                navController = navController,
+                title = "Essay Paper",
+                subjectId = 15L,
+                sections = sections,
+                viewModel = viewModel,
+                modifier = modifier
             )
         }
     }
-
-    android.util.Log.d("MainsEssayScreen", "Rendering screen with ${sections.size} sections")
-
-    GenericSubjectScreen(
-        navController = navController,
-        title = "Essay",
-        subjectId = 14L,
-        sections = sections,
-        viewModel = viewModel,
-        modifier = modifier
-    )
 }

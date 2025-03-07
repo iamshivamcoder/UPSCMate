@@ -55,126 +55,137 @@ class DatabaseRecoveryUtil(private val context: Context) {
                 return@withContext RecoveryResult.Error("Database file does not exist")
             }
             
-            val database = SQLiteDatabase.openDatabase(
-                dbFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READONLY
-            )
-            
-            // Check if tables exist
-            val tables = getTables(database)
-            Log.d(TAG, "Found tables: $tables")
-            
             val mockTestsData = mutableListOf<Map<String, Any?>>()
             val newMockTestsData = mutableListOf<Map<String, Any?>>()
             val questionsData = mutableListOf<Map<String, Any?>>()
             val attemptsData = mutableListOf<Map<String, Any?>>()
             
-            // Try to read from original mock_tests table
-            if (tables.contains("mock_tests")) {
-                val cursor = database.query(
-                    "mock_tests",
-                    null, null, null, null, null, null
+            val database = try {
+                SQLiteDatabase.openDatabase(
+                    dbFile.absolutePath,
+                    null,
+                    SQLiteDatabase.OPEN_READONLY
                 )
-                
-                if (cursor != null && cursor.moveToFirst()) {
-                    do {
-                        val mockTest = mutableMapOf<String, Any?>()
-                        for (i in 0 until cursor.columnCount) {
-                            val columnName = cursor.getColumnName(i)
-                            when (cursor.getType(i)) {
-                                android.database.Cursor.FIELD_TYPE_STRING -> mockTest[columnName] = cursor.getString(i)
-                                android.database.Cursor.FIELD_TYPE_INTEGER -> mockTest[columnName] = cursor.getLong(i)
-                                android.database.Cursor.FIELD_TYPE_FLOAT -> mockTest[columnName] = cursor.getDouble(i)
-                                android.database.Cursor.FIELD_TYPE_BLOB -> mockTest[columnName] = "[BLOB]"
-                                android.database.Cursor.FIELD_TYPE_NULL -> mockTest[columnName] = null
-                            }
-                        }
-                        mockTestsData.add(mockTest)
-                    } while (cursor.moveToNext())
-                    cursor.close()
-                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to open database", e)
+                return@withContext RecoveryResult.Error("Failed to open database: ${e.message}")
             }
             
-            // Try to read from new mock_tests_new table
-            if (tables.contains("mock_tests_new")) {
-                val cursor = database.query(
-                    "mock_tests_new",
-                    null, null, null, null, null, null
-                )
+            try {
+                // Check if tables exist
+                val tables = getTables(database)
+                Log.d(TAG, "Found tables: $tables")
                 
-                if (cursor != null && cursor.moveToFirst()) {
-                    do {
-                        val mockTest = mutableMapOf<String, Any?>()
-                        for (i in 0 until cursor.columnCount) {
-                            val columnName = cursor.getColumnName(i)
-                            when (cursor.getType(i)) {
-                                android.database.Cursor.FIELD_TYPE_STRING -> mockTest[columnName] = cursor.getString(i)
-                                android.database.Cursor.FIELD_TYPE_INTEGER -> mockTest[columnName] = cursor.getLong(i)
-                                android.database.Cursor.FIELD_TYPE_FLOAT -> mockTest[columnName] = cursor.getDouble(i)
-                                android.database.Cursor.FIELD_TYPE_BLOB -> mockTest[columnName] = "[BLOB]"
-                                android.database.Cursor.FIELD_TYPE_NULL -> mockTest[columnName] = null
-                            }
+                // Try to read from original mock_tests table
+                if (tables.contains("mock_tests")) {
+                    val cursor = database.query(
+                        "mock_tests",
+                        null, null, null, null, null, null
+                    )
+                    
+                    cursor?.use { c ->
+                        if (c.moveToFirst()) {
+                            do {
+                                val mockTest = mutableMapOf<String, Any?>()
+                                for (i in 0 until c.columnCount) {
+                                    val columnName = c.getColumnName(i)
+                                    when (c.getType(i)) {
+                                        android.database.Cursor.FIELD_TYPE_STRING -> mockTest[columnName] = c.getString(i)
+                                        android.database.Cursor.FIELD_TYPE_INTEGER -> mockTest[columnName] = c.getLong(i)
+                                        android.database.Cursor.FIELD_TYPE_FLOAT -> mockTest[columnName] = c.getDouble(i)
+                                        android.database.Cursor.FIELD_TYPE_BLOB -> mockTest[columnName] = "[BLOB]"
+                                        android.database.Cursor.FIELD_TYPE_NULL -> mockTest[columnName] = null
+                                    }
+                                }
+                                mockTestsData.add(mockTest)
+                            } while (c.moveToNext())
                         }
-                        newMockTestsData.add(mockTest)
-                    } while (cursor.moveToNext())
-                    cursor.close()
+                    }
                 }
-            }
-            
-            // Try to read from mock_test_questions table
-            if (tables.contains("mock_test_questions")) {
-                val cursor = database.query(
-                    "mock_test_questions",
-                    null, null, null, null, null, null
-                )
                 
-                if (cursor != null && cursor.moveToFirst()) {
-                    do {
-                        val questionData = mutableMapOf<String, Any?>()
-                        for (i in 0 until cursor.columnCount) {
-                            val columnName = cursor.getColumnName(i)
-                            when (cursor.getType(i)) {
-                                android.database.Cursor.FIELD_TYPE_STRING -> questionData[columnName] = cursor.getString(i)
-                                android.database.Cursor.FIELD_TYPE_INTEGER -> questionData[columnName] = cursor.getLong(i)
-                                android.database.Cursor.FIELD_TYPE_FLOAT -> questionData[columnName] = cursor.getDouble(i)
-                                android.database.Cursor.FIELD_TYPE_BLOB -> questionData[columnName] = "[BLOB]"
-                                android.database.Cursor.FIELD_TYPE_NULL -> questionData[columnName] = null
-                            }
+                // Try to read from new mock_tests_new table
+                if (tables.contains("mock_tests_new")) {
+                    val cursor = database.query(
+                        "mock_tests_new",
+                        null, null, null, null, null, null
+                    )
+                    
+                    cursor?.use { c ->
+                        if (c.moveToFirst()) {
+                            do {
+                                val mockTest = mutableMapOf<String, Any?>()
+                                for (i in 0 until c.columnCount) {
+                                    val columnName = c.getColumnName(i)
+                                    when (c.getType(i)) {
+                                        android.database.Cursor.FIELD_TYPE_STRING -> mockTest[columnName] = c.getString(i)
+                                        android.database.Cursor.FIELD_TYPE_INTEGER -> mockTest[columnName] = c.getLong(i)
+                                        android.database.Cursor.FIELD_TYPE_FLOAT -> mockTest[columnName] = c.getDouble(i)
+                                        android.database.Cursor.FIELD_TYPE_BLOB -> mockTest[columnName] = "[BLOB]"
+                                        android.database.Cursor.FIELD_TYPE_NULL -> mockTest[columnName] = null
+                                    }
+                                }
+                                newMockTestsData.add(mockTest)
+                            } while (c.moveToNext())
                         }
-                        questionsData.add(questionData)
-                    } while (cursor.moveToNext())
-                    cursor.close()
+                    }
                 }
-            }
-            
-            // Try to read from mock_test_attempts table
-            if (tables.contains("mock_test_attempts")) {
-                val cursor = database.query(
-                    "mock_test_attempts",
-                    null, null, null, null, null, null
-                )
                 
-                if (cursor != null && cursor.moveToFirst()) {
-                    do {
-                        val attemptData = mutableMapOf<String, Any?>()
-                        for (i in 0 until cursor.columnCount) {
-                            val columnName = cursor.getColumnName(i)
-                            when (cursor.getType(i)) {
-                                android.database.Cursor.FIELD_TYPE_STRING -> attemptData[columnName] = cursor.getString(i)
-                                android.database.Cursor.FIELD_TYPE_INTEGER -> attemptData[columnName] = cursor.getLong(i)
-                                android.database.Cursor.FIELD_TYPE_FLOAT -> attemptData[columnName] = cursor.getDouble(i)
-                                android.database.Cursor.FIELD_TYPE_BLOB -> attemptData[columnName] = "[BLOB]"
-                                android.database.Cursor.FIELD_TYPE_NULL -> attemptData[columnName] = null
-                            }
+                // Try to read from mock_test_questions table
+                if (tables.contains("mock_test_questions")) {
+                    val cursor = database.query(
+                        "mock_test_questions",
+                        null, null, null, null, null, null
+                    )
+                    
+                    cursor?.use { c ->
+                        if (c.moveToFirst()) {
+                            do {
+                                val questionData = mutableMapOf<String, Any?>()
+                                for (i in 0 until c.columnCount) {
+                                    val columnName = c.getColumnName(i)
+                                    when (c.getType(i)) {
+                                        android.database.Cursor.FIELD_TYPE_STRING -> questionData[columnName] = c.getString(i)
+                                        android.database.Cursor.FIELD_TYPE_INTEGER -> questionData[columnName] = c.getLong(i)
+                                        android.database.Cursor.FIELD_TYPE_FLOAT -> questionData[columnName] = c.getDouble(i)
+                                        android.database.Cursor.FIELD_TYPE_BLOB -> questionData[columnName] = "[BLOB]"
+                                        android.database.Cursor.FIELD_TYPE_NULL -> questionData[columnName] = null
+                                    }
+                                }
+                                questionsData.add(questionData)
+                            } while (c.moveToNext())
                         }
-                        attemptsData.add(attemptData)
-                    } while (cursor.moveToNext())
-                    cursor.close()
+                    }
                 }
+                
+                // Try to read from mock_test_attempts table
+                if (tables.contains("mock_test_attempts")) {
+                    val cursor = database.query(
+                        "mock_test_attempts",
+                        null, null, null, null, null, null
+                    )
+                    
+                    cursor?.use { c ->
+                        if (c.moveToFirst()) {
+                            do {
+                                val attemptData = mutableMapOf<String, Any?>()
+                                for (i in 0 until c.columnCount) {
+                                    val columnName = c.getColumnName(i)
+                                    when (c.getType(i)) {
+                                        android.database.Cursor.FIELD_TYPE_STRING -> attemptData[columnName] = c.getString(i)
+                                        android.database.Cursor.FIELD_TYPE_INTEGER -> attemptData[columnName] = c.getLong(i)
+                                        android.database.Cursor.FIELD_TYPE_FLOAT -> attemptData[columnName] = c.getDouble(i)
+                                        android.database.Cursor.FIELD_TYPE_BLOB -> attemptData[columnName] = "[BLOB]"
+                                        android.database.Cursor.FIELD_TYPE_NULL -> attemptData[columnName] = null
+                                    }
+                                }
+                                attemptsData.add(attemptData)
+                            } while (c.moveToNext())
+                        }
+                    }
+                }
+            } finally {
+                database.close()
             }
-            
-            database.close()
             
             // Save the recovered data to files
             exportDataToJson("mock_tests.json", mockTestsData)
@@ -216,17 +227,16 @@ class DatabaseRecoveryUtil(private val context: Context) {
      */
     private fun getTables(database: SQLiteDatabase): List<String> {
         val tables = mutableListOf<String>()
-        val cursor = database.rawQuery(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'android_%' AND name NOT LIKE 'room_%'",
-            null
-        )
-        
-        if (cursor.moveToFirst()) {
-            do {
-                tables.add(cursor.getString(0))
-            } while (cursor.moveToNext())
+        database.rawQuery(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'android_%' AND name NOT LIKE 'room_%'",
+                null
+            ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                do {
+                    tables.add(cursor.getString(0))
+                } while (cursor.moveToNext())
+            }
         }
-        cursor.close()
         
         return tables
     }

@@ -10,13 +10,18 @@ import androidx.compose.material3.*
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.components.syllabus.ProgressSelectorRow
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 
 // Topics data structure moved outside composable
 private val psychologyTopics = listOf(
@@ -199,55 +204,193 @@ private val optionalSubjects = listOf(
 @Composable
 fun OptionalPaperIIScreen(
     navController: NavController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: SyllabusViewModel = hiltViewModel()
 ) {
     var selectedSubject by remember { mutableStateOf("Psychology") }
-    
+    val progressOptions = listOf("0%", "25%", "50%", "75%", "100%")
+    var topicProgressMap by remember { mutableStateOf(mutableMapOf<String, String>()) }
+    val uiState by viewModel.uiState.collectAsState()
+
+    // Fetch data for Psychology Paper II
+    LaunchedEffect(Unit) {
+        viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.BOTH))
+        viewModel.onEvent(SyllabusEvent.SelectSubject(9L)) // Psychology Paper II has ID 9
+        viewModel.onEvent(SyllabusEvent.RefreshTopics)
+    }
+
     Scaffold(
+        modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Optional Paper II") },
+                title = { 
+                    Text(
+                        "Optional Paper II",
+                        color = ThemeConfig.AppColors.focus
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = ThemeConfig.AppColors.study
+                            tint = ThemeConfig.AppColors.focus
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             )
         }
     ) { paddingValues ->
-        if (selectedSubject == "Psychology") {
-            PsychologyPaperIIContent(
-                navController = navController,
+        if (uiState.isLoading) {
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
-            )
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(16.dp)
+                    .padding(paddingValues),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "Select Optional Subject",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                
+                CircularProgressIndicator()
+            }
+        } else if (uiState.error != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Error: ${uiState.error}")
+            }
+        } else {
+            if (selectedSubject == "Psychology") {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    items(optionalSubjects) { subject ->
-                        SubjectCard(
-                            subject = subject,
-                            isSelected = subject == selectedSubject,
-                            onSelect = { selectedSubject = subject }
+                    // Assessments in Psychology
+                    item {
+                        ChapterSection(
+                            chapterName = "Assessments in Psychology",
+                            topics = listOf(
+                                "Assessment Methods" to listOf(
+                                    "Intelligence and Aptitude Testing",
+                                    "Personality Assessment",
+                                    "Test Construction",
+                                    "Standardization Procedures"
+                                ),
+                                "Special Applications" to listOf(
+                                    "Clinical Assessment",
+                                    "Educational Testing",
+                                    "Organizational Assessment",
+                                    "Cross-Cultural Testing"
+                                )
+                            ),
+                            topicProgressMap = topicProgressMap,
+                            onProgressChange = { subtopic, progress ->
+                                topicProgressMap = topicProgressMap.toMutableMap().apply {
+                                    this[subtopic] = progress
+                                }
+                                
+                                // Convert string progress to float
+                                val progressFloat = when(progress) {
+                                    "0%" -> 0f
+                                    "25%" -> 0.25f
+                                    "50%" -> 0.5f
+                                    "75%" -> 0.75f
+                                    "100%" -> 1f
+                                    else -> 0f
+                                }
+                                
+                                // Update in database
+                                viewModel.updateTopicProgressByName(subtopic, progressFloat)
+                            },
+                            progressOptions = progressOptions
+                        )
+                    }
+
+                    // Therapeutic Approaches and Counselling
+                    item {
+                        ChapterSection(
+                            chapterName = "Therapeutic Approaches and Counselling",
+                            topics = listOf(
+                                "Therapeutic Methods" to listOf(
+                                    "Psychodynamic Therapy",
+                                    "Cognitive Behavioral Therapy",
+                                    "Humanistic Approaches",
+                                    "Group Therapy"
+                                ),
+                                "Clinical Issues" to listOf(
+                                    "Mental Health Assessment",
+                                    "Diagnostic Procedures",
+                                    "Treatment Planning",
+                                    "Therapeutic Alliance"
+                                )
+                            ),
+                            topicProgressMap = topicProgressMap,
+                            onProgressChange = { subtopic, progress ->
+                                topicProgressMap = topicProgressMap.toMutableMap().apply {
+                                    this[subtopic] = progress
+                                }
+                                
+                                // Convert string progress to float
+                                val progressFloat = when(progress) {
+                                    "0%" -> 0f
+                                    "25%" -> 0.25f
+                                    "50%" -> 0.5f
+                                    "75%" -> 0.75f
+                                    "100%" -> 1f
+                                    else -> 0f
+                                }
+                                
+                                // Update in database
+                                viewModel.updateTopicProgressByName(subtopic, progressFloat)
+                            },
+                            progressOptions = progressOptions
+                        )
+                    }
+
+                    // Contemporary Psychology
+                    item {
+                        ChapterSection(
+                            chapterName = "Contemporary Psychology",
+                            topics = listOf(
+                                "Modern Issues" to listOf(
+                                    "Technology and Behavior",
+                                    "Cultural Psychology",
+                                    "Environmental Psychology",
+                                    "Health Psychology"
+                                ),
+                                "Applied Fields" to listOf(
+                                    "Sports Psychology",
+                                    "Forensic Psychology",
+                                    "Military Psychology",
+                                    "Media Psychology"
+                                )
+                            ),
+                            topicProgressMap = topicProgressMap,
+                            onProgressChange = { subtopic, progress ->
+                                topicProgressMap = topicProgressMap.toMutableMap().apply {
+                                    this[subtopic] = progress
+                                }
+                                
+                                // Convert string progress to float
+                                val progressFloat = when(progress) {
+                                    "0%" -> 0f
+                                    "25%" -> 0.25f
+                                    "50%" -> 0.5f
+                                    "75%" -> 0.75f
+                                    "100%" -> 1f
+                                    else -> 0f
+                                }
+                                
+                                // Update in database
+                                viewModel.updateTopicProgressByName(subtopic, progressFloat)
+                            },
+                            progressOptions = progressOptions
                         )
                     }
                 }

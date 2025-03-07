@@ -54,6 +54,11 @@ fun SubjectContent(
 ) {
     // Stabilize topics list with remember to prevent unnecessary recompositions
     val stableTopics = androidx.compose.runtime.remember(topics) { topics }
+    
+    // Track progress updates locally to immediately reflect changes
+    val progressMap = remember {
+        mutableStateOf(topics.associate { it.id to it.progress })
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -74,13 +79,26 @@ fun SubjectContent(
             items = stableTopics,
             key = { it.id } // Use stable IDs to maintain item identity
         ) { topic ->
+            // Get the most up-to-date progress value
+            val currentProgress = progressMap.value[topic.id] ?: topic.progress
+            
+            // Create an updated topic with the current progress
+            val updatedTopic = topic.copy(progress = currentProgress)
+            
             // Use remember for the callback to prevent unnecessary recompositions
-            val updateCallback = androidx.compose.runtime.remember(topic.id) {
-                { progress: Float -> onTopicProgressUpdate(topic.id, progress) }
+            val updateCallback = remember(topic.id) {
+                ({ progress: Float -> 
+                    // Update both the repository and the local state
+                    onTopicProgressUpdate(topic.id, progress)
+                    progressMap.value = progressMap.value.toMutableMap().apply {
+                        this[topic.id] = progress
+                    }
+                    android.util.Log.d("ProgressUpdate", "Updated topic ${topic.id} to $progress")
+                }) as (Float) -> Unit
             }
 
             TopicItem(
-                topic = topic,
+                topic = updatedTopic,
                 onProgressUpdate = updateCallback
             )
         }
@@ -96,6 +114,9 @@ private fun TopicItem(
     // Remember expanded state based on topic.id to maintain state through recompositions
     var expanded by remember(topic.id) { mutableStateOf(false) }
     var showProgressDialog by remember(topic.id) { mutableStateOf(false) }
+    
+    // Remember the current progress during dialog interactions
+    var selectedProgress by remember(topic.id, topic.progress) { mutableStateOf(topic.progress) }
     
     // Use remember for colors to avoid recalculations
     val progressColor = remember(topic.progress) {
@@ -213,22 +234,66 @@ private fun TopicItem(
         // Progress Selection Dialog
         if (showProgressDialog) {
             AlertDialog(
-                onDismissRequest = { showProgressDialog = false },
+                onDismissRequest = { 
+                    // Reset selected progress if dialog is dismissed without confirmation
+                    selectedProgress = topic.progress
+                    showProgressDialog = false 
+                },
                 title = { Text("Update Progress") },
                 text = {
                     Column {
-                        Text("Current progress: ${(topic.progress * 100).toInt()}%")
+                        Text("Current progress: ${(selectedProgress * 100).toInt()}%")
+                        
+                        // Quick selection buttons
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { value ->
+                                OutlinedButton(
+                                    onClick = { selectedProgress = value },
+                                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = if (selectedProgress == value) 
+                                            ThemeConfig.AppColors.study.copy(alpha = 0.2f)
+                                        else
+                                            MaterialTheme.colorScheme.surface
+                                    )
+                                ) {
+                                    Text("${(value * 100).toInt()}%", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                        
+                        // Slider for fine-grained control
                         Slider(
-                            value = topic.progress,
-                            onValueChange = { onProgressUpdate(it) },
+                            value = selectedProgress,
+                            onValueChange = { selectedProgress = it },
                             steps = 20,
                             valueRange = 0f..1f
                         )
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showProgressDialog = false }) {
-                        Text("Done")
+                    TextButton(
+                        onClick = { 
+                            // Apply the update only when confirmed
+                            onProgressUpdate(selectedProgress)
+                            showProgressDialog = false 
+                        }
+                    ) {
+                        Text("Update")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { 
+                            // Reset and dismiss
+                            selectedProgress = topic.progress
+                            showProgressDialog = false 
+                        }
+                    ) {
+                        Text("Cancel")
                     }
                 }
             )

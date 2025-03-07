@@ -18,8 +18,7 @@ import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.RevisionScheduleDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.domain.mapper.practice.MockTestMapper
-import com.example.upscmate.data.repository.syllabus.SyllabusRepository
+import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -27,7 +26,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import javax.inject.Singleton
 
@@ -56,8 +54,12 @@ object DatabaseModule {
         DatabaseMigrations.MIGRATION_10_11,
         DatabaseMigrations.MIGRATION_11_12,
         DatabaseMigrations.MIGRATION_12_13,
-        DatabaseMigrations.MIGRATION_13_14,
-        DatabaseMigrations.MIGRATION_14_15  // Added new migration
+        AppDatabase.MIGRATION_13_14,
+        AppDatabase.MIGRATION_14_15,
+        AppDatabase.MIGRATION_15_16,
+        AppDatabase.MIGRATION_16_17,
+        AppDatabase.MIGRATION_17_18,
+        AppDatabase.MIGRATION_18_19
     )
     .fallbackToDestructiveMigration()
     .addCallback(object : RoomDatabase.Callback() {
@@ -66,8 +68,13 @@ object DatabaseModule {
             // Populate database in the background
             CoroutineScope(Dispatchers.IO).launch {
                 val database = provideDatabase(context)
-                val syllabusRepo = SyllabusRepository(database.subjectDao(), database.topicDao())
-                syllabusRepo.populateUPSCSyllabus()
+                val subjectRepository = SubjectRepositoryImpl(
+                    database.subjectDao(),
+                    database.preliminarySubjectDao(),
+                    database.mainsSubjectDao(),
+                    database.optionalSubjectDao()
+                )
+                subjectRepository.populateUPSCSyllabus()
             }
         }
     })

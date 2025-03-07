@@ -8,12 +8,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TopicDao {
-    @Query("SELECT * FROM topics WHERE subject_id = :subjectId ORDER BY name")
+    @Query("SELECT * FROM topics WHERE subjectId = :subjectId ORDER BY name")
     fun getTopicsBySubject(subjectId: Long): Flow<List<TopicEntity>>
 
     @Query("""
         SELECT * FROM topics 
-        WHERE subject_id = :subjectId 
+        WHERE subjectId = :subjectId 
         AND status = :status 
         ORDER BY last_studied DESC
     """)
@@ -30,7 +30,7 @@ interface TopicDao {
     """)
     fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>>
 
-    @Insert
+    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
     suspend fun insertTopic(topic: TopicEntity): Long
 
     @Update
@@ -103,7 +103,7 @@ interface TopicDao {
 
     @Query("""
         SELECT * FROM topics 
-        WHERE subject_id = :subjectId 
+        WHERE subjectId = :subjectId 
         AND (prelims_progress >= :minProgress OR mains_progress >= :minProgress)
         ORDER BY last_studied DESC
     """)
@@ -114,7 +114,7 @@ interface TopicDao {
 
     @Query("""
         SELECT * FROM topics
-        WHERE subject_id = :subjectId
+        WHERE subjectId = :subjectId
         AND last_studied_for = :preparationType
         ORDER BY last_studied DESC
     """)
@@ -123,7 +123,7 @@ interface TopicDao {
         preparationType: PreparationType
     ): Flow<List<TopicEntity>>
 
-    @Query("SELECT * FROM topics WHERE subject_id = :subjectId ORDER BY name")
+    @Query("SELECT * FROM topics WHERE subjectId = :subjectId ORDER BY name")
     suspend fun getTopicsBySubjectSync(subjectId: Long): List<TopicEntity>
 
     @Transaction
@@ -147,7 +147,7 @@ interface TopicDao {
     @Query("SELECT * FROM topics WHERE id = :topicId")
     suspend fun getTopicById(topicId: Long): TopicEntity?
 
-    @Query("SELECT * FROM topics WHERE subject_id = :subjectId AND name = :name LIMIT 1")
+    @Query("SELECT * FROM topics WHERE subjectId = :subjectId AND name = :name LIMIT 1")
     suspend fun getTopicBySubjectAndName(subjectId: Long, name: String): TopicEntity?
 
     @Query("SELECT * FROM topics WHERE name = :name LIMIT 1")
@@ -166,8 +166,61 @@ interface TopicDao {
     @Query("""
         SELECT COUNT(*) 
         FROM topics 
-        WHERE subject_id = :subjectId 
+        WHERE subjectId = :subjectId 
         AND status = 'COMPLETED'
     """)
     suspend fun getCompletedTopicsCount(subjectId: Long): Int
+
+    /**
+     * Gets all chapters (level 1) for a subject
+     */
+    @Query("""
+       SELECT * FROM topics
+       WHERE subjectId = :subjectId
+       AND parent_id IS NULL
+       AND level = 1
+       ORDER BY name
+   """)
+    fun getChaptersBySubject(subjectId: Long): Flow<List<TopicEntity>>
+
+    /**
+     * Gets all topics (level 2) for a chapter
+     */
+    @Query("""
+       SELECT * FROM topics
+       WHERE parent_id = :parentId
+       AND level = 2
+       ORDER BY name
+   """)
+    fun getTopicsByChapter(parentId: Long): Flow<List<TopicEntity>>
+
+    /**
+     * Gets all subtopics (level 3) for a topic
+     */
+    @Query("""
+       SELECT * FROM topics
+       WHERE parent_id = :parentId
+       AND level = 3
+       ORDER BY name
+   """)
+    fun getSubtopicsByTopic(parentId: Long): Flow<List<TopicEntity>>
+
+    /**
+     * Gets child count for a parent topic
+     */
+    @Query("""
+       SELECT COUNT(*) FROM topics
+       WHERE parent_id = :parentId
+   """)
+    suspend fun getChildCountForParent(parentId: Long): Int
+
+    /**
+     * Gets all direct children for a parent topic
+     */
+    @Query("""
+       SELECT * FROM topics
+       WHERE parent_id = :parentId
+       ORDER BY name
+   """)
+    fun getChildrenForParent(parentId: Long): Flow<List<TopicEntity>>
 }

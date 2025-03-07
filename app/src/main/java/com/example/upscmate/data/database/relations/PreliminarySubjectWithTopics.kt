@@ -14,7 +14,7 @@ data class PreliminarySubjectWithTopics(
     
     @Relation(
         parentColumn = "preliminarySubjectId",
-        entityColumn = "subject_id"
+        entityColumn = "subjectId"
     )
-    val topics: List<TopicEntity>
+    val topics: List<TopicEntity> = emptyList()
 )

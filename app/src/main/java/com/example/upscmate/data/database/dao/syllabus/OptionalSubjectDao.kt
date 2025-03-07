@@ -33,7 +33,7 @@ interface OptionalSubjectDao {
     @Query("SELECT * FROM optional_subjects ORDER BY orderIndex")
     fun getAllOptionalSubjectsWithTopics(): Flow<List<OptionalSubjectWithTopics>>
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertOptionalSubject(optionalSubject: OptionalSubjectEntity): Long
 
     @Update

@@ -18,13 +18,27 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
 import com.example.upscmate.ui.components.syllabus.SyllabusSection
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PreliminaryScreen(
-    navController: NavController
+    navController: NavController,
+    modifier: Modifier = Modifier,
+    viewModel: SyllabusViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    // Collect state from the ViewModel
+    val uiState by viewModel.uiState.collectAsState()
+    
+    // Initialize syllabus data if needed
+    LaunchedEffect(Unit) {
+        if (uiState.topics.isEmpty() && !uiState.isLoading) {
+            viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
+        }
+    }
+
+    Column(modifier = modifier.fillMaxSize()) {
         SyllabusTopBar(
             title = "Preliminary Exam",
             navController = navController
@@ -32,73 +46,103 @@ fun PreliminaryScreen(
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                SyllabusSection(
-                    title = "Core Subjects",
-                    content = {
-                        PrelimSubjectCard(
-                            title = "History",
-                            subtitle = "Ancient, Medieval & Modern",
-                            onClick = {
-                                val route = "syllabus/preliminary/history"
-                                navController.navigate(route)
-                            }
-                        )
-                        PrelimSubjectCard(
-                            title = "Geography",
-                            subtitle = "Physical, Human & Economic",
-                            onClick = {
-                                val route = "syllabus/preliminary/geography"
-                                navController.navigate(route)
-                            }
-                        )
-                        // Add other core subjects...
-                    }
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) {
+                CircularProgressIndicator(color = ThemeConfig.AppColors.study)
+            }
+        } else if (!uiState.error.isNullOrEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) {
+                Text(
+                    text = "Error: ${uiState.error}",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(16.dp)
                 )
             }
-            item {
-                SyllabusSection(
-                    title = "Current Affairs",
-                    content = {
-                        PrelimSubjectCard(
-                            title = "Current Events",
-                            subtitle = "National & International",
-                            onClick = {
-                                val route = "syllabus/preliminary/current_affairs"
-                                navController.navigate(route)
-                            }
-                        )
-                        // Add other current affairs sections...
-                    }
-                )
-            }
-            items(listOf(
-                "Economy" to 0.65f,
-                "Polity" to 0.60f,
-                "Science & Tech" to 0.55f,
-                "Environment" to 0.50f,
-                "CSAT" to 0.40f
-            )) { (subject, progress) ->
-                SubjectCard(
-                    title = subject,
-                    progress = progress,
-                    onClick = {
-                        val route = when (subject) {
-                            "Economy" -> "syllabus/preliminary/economy"
-                            "Polity" -> "syllabus/preliminary/polity"
-                            "Science & Tech" -> "syllabus/preliminary/science_tech"
-                            "Environment" -> "syllabus/preliminary/environment"
-                            else -> "syllabus/preliminary/csat"
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    SyllabusSection(
+                        title = "Core Subjects",
+                        content = {
+                            // Real data from database
+                            val historySubject = uiState.topics.find { it.topic.name == "History" }
+                            PrelimSubjectCard(
+                                title = "History",
+                                subtitle = "Ancient, Medieval & Modern",
+                                progress = historySubject?.prelimsProgress ?: 0f,
+                                onClick = {
+                                    val route = "syllabus/preliminary/history"
+                                    navController.navigate(route)
+                                }
+                            )
+                            
+                            val geographySubject = uiState.topics.find { it.topic.name == "Geography" }
+                            PrelimSubjectCard(
+                                title = "Geography",
+                                subtitle = "Physical, Human & Economic",
+                                progress = geographySubject?.prelimsProgress ?: 0f,
+                                onClick = {
+                                    val route = "syllabus/preliminary/geography"
+                                    navController.navigate(route)
+                                }
+                            )
                         }
-                        navController.navigate(route)
-                    }
+                    )
+                }
+                item {
+                    SyllabusSection(
+                        title = "Current Affairs",
+                        content = {
+                            val currentAffairsSubject = uiState.topics.find { 
+                                it.topic.name.contains("Current Affairs", ignoreCase = true) 
+                            }
+                            PrelimSubjectCard(
+                                title = "Current Events",
+                                subtitle = "National & International",
+                                progress = currentAffairsSubject?.prelimsProgress ?: 0f,
+                                onClick = {
+                                    val route = "syllabus/preliminary/current_affairs"
+                                    navController.navigate(route)
+                                }
+                            )
+                        }
+                    )
+                }
+                
+                // Generate items for remaining subjects from database
+                val subjectsList = listOf(
+                    "Economy" to "syllabus/preliminary/economy",
+                    "Polity" to "syllabus/preliminary/polity",
+                    "Science & Tech" to "syllabus/preliminary/science_tech",
+                    "Environment" to "syllabus/preliminary/environment",
+                    "CSAT" to "syllabus/preliminary/csat"
                 )
+                
+                items(subjectsList) { (subject, route) ->
+                    val subjectData = uiState.topics.find { 
+                        it.topic.name.contains(subject, ignoreCase = true) 
+                    }
+                    val progress = subjectData?.prelimsProgress ?: 0f
+                    
+                    SubjectCard(
+                        title = subject,
+                        progress = progress,
+                        onClick = {
+                            navController.navigate(route)
+                        }
+                    )
+                }
             }
         }
     }
@@ -109,6 +153,7 @@ fun PreliminaryScreen(
 private fun PrelimSubjectCard(
     title: String,
     subtitle: String,
+    progress: Float = 0f,
     onClick: () -> Unit
 ) {
     val subjectColor = when (title) {
@@ -130,18 +175,43 @@ private fun PrelimSubjectCard(
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = subjectColor
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = subjectColor
+                )
+                
+                Text(
+                    text = "${(progress * 100).toInt()}%",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = subjectColor
+                )
+            }
+            
             Spacer(modifier = Modifier.height(4.dp))
+            
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = subjectColor.copy(alpha = 0.7f)
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = subjectColor,
+                trackColor = subjectColor.copy(alpha = 0.1f)
             )
         }
     }

@@ -29,7 +29,7 @@ interface SubjectDao {
     @Query("SELECT * FROM subjects ORDER BY orderIndex")
     fun getAllSubjectsWithTopics(): Flow<List<SubjectWithTopics>>
 
-    @Insert
+    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
     suspend fun insertSubject(subject: SubjectEntity): Long
 
     @Update
