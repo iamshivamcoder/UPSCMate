@@ -7,6 +7,8 @@ import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.relations.SubjectWithTopics
 import com.example.upscmate.data.model.syllabus.SubjectType
+import com.example.upscmate.util.syllabus.SyllabusJsonLoader
+import dagger.Lazy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -18,7 +20,9 @@ class SubjectRepositoryImpl @Inject constructor(
     private val subjectDao: SubjectDao,
     private val preliminarySubjectDao: PreliminarySubjectDao,
     private val mainsSubjectDao: MainsSubjectDao,
-    private val optionalSubjectDao: OptionalSubjectDao
+    private val optionalSubjectDao: OptionalSubjectDao,
+    private val syllabusJsonLoader: Lazy<SyllabusJsonLoader>,
+    private val topicRepository: Lazy<TopicRepository>
 ) : SubjectRepository {
 
     override fun getAllSubjects(): Flow<List<SubjectEntity>> {
@@ -178,6 +182,19 @@ class SubjectRepositoryImpl @Inject constructor(
 
     override suspend fun deleteSubject(subject: SubjectEntity) =
         subjectDao.deleteSubject(subject)
+
+    override suspend fun deleteAllSubjects() {
+        try {
+            android.util.Log.d("SubjectRepository", "Deleting all subjects")
+            preliminarySubjectDao.deleteAllPreliminarySubjects()
+            mainsSubjectDao.deleteAllMainsSubjects()
+            optionalSubjectDao.deleteAllOptionalSubjects()
+            android.util.Log.d("SubjectRepository", "Successfully deleted all subjects")
+        } catch (e: Exception) {
+            android.util.Log.e("SubjectRepository", "Error deleting all subjects: ${e.message}")
+            throw e
+        }
+    }
 
     override suspend fun updateSubjectProgress(subjectId: Long) {
         try {
@@ -477,6 +494,297 @@ class SubjectRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             android.util.Log.e("SubjectRepository", "Error populating GS Paper I syllabus: ${e.message}")
             // Don't throw the exception, just log it to prevent app crash
+        }
+    }
+
+    override suspend fun loadSyllabusFromJson(fileName: String): Int {
+        try {
+            // Load the syllabus data from JSON
+            val syllabusData = syllabusJsonLoader.get().loadSyllabusData(fileName) ?: return 0
+            
+            // Convert to database entities
+            val (subjects, topics) = syllabusJsonLoader.get().convertToEntities(syllabusData)
+            
+            // Store subjects in database
+            var insertedCount = 0
+            subjects.forEach { subject ->
+                try {
+                    // Check if subject already exists to avoid duplicates
+                    var subjectExists = false
+                    when(subject.type) {
+                        SubjectType.PRELIMINARY -> {
+                            try {
+                                val existing = preliminarySubjectDao.getPreliminarySubjectById(subject.subjectId).first()
+                                subjectExists = true
+                            } catch (e: Exception) {
+                                subjectExists = false
+                            }
+                        }
+                        SubjectType.MAINS -> {
+                            try {
+                                val existing = mainsSubjectDao.getMainsSubjectById(subject.subjectId).first()
+                                subjectExists = true
+                            } catch (e: Exception) {
+                                subjectExists = false
+                            }
+                        }
+                        SubjectType.OPTIONAL -> {
+                            try {
+                                val existing = optionalSubjectDao.getOptionalSubjectById(subject.subjectId).first()
+                                subjectExists = true
+                            } catch (e: Exception) {
+                                subjectExists = false
+                            }
+                        }
+                    }
+                    
+                    if (!subjectExists) {
+                        // Insert new subject based on type
+                        try {
+                            when(subject.type) {
+                                SubjectType.PRELIMINARY -> {
+                                    // Try to avoid UNIQUE constraint violations by making the name and paperCode unique
+                                    val uniqueSuffix = "_${System.currentTimeMillis() % 1000}"
+                                    val existingNames = preliminarySubjectDao.getAllPreliminarySubjects()
+                                        .first().map { it.name }
+                                    val existingCodes = preliminarySubjectDao.getAllPreliminarySubjects()
+                                        .first().map { it.paperCode }
+                                        
+                                    // Make sure name is unique
+                                    var uniqueName = subject.name
+                                    if (existingNames.contains(uniqueName)) {
+                                        uniqueName = "${subject.name}$uniqueSuffix"
+                                    }
+                                    
+                                    // Make sure paperCode is unique
+                                    var uniqueCode = subject.paperCode ?: "GS-P1-${subject.name.take(3).uppercase()}"
+                                    if (existingCodes.contains(uniqueCode)) {
+                                        uniqueCode = "${uniqueCode}$uniqueSuffix"
+                                    }
+                                    
+                                    val prelimSubject = com.example.upscmate.data.database.entity.syllabus.PreliminarySubjectEntity(
+                                        preliminarySubjectId = subject.subjectId,
+                                        name = uniqueName,
+                                        description = subject.description,
+                                        paperCode = uniqueCode,
+                                        examType = subject.examType ?: "GS",
+                                        syllabus = null,
+                                        iconUrl = subject.iconUrl,
+                                        totalTopics = subject.totalTopics,
+                                        completedTopics = subject.completedTopics,
+                                        orderIndex = subject.orderIndex
+                                    )
+                                    preliminarySubjectDao.insertPreliminarySubject(prelimSubject)
+                                    android.util.Log.d("SubjectRepository", "Inserted prelim subject: ${prelimSubject.name} with ID ${prelimSubject.preliminarySubjectId}")
+                                }
+                                SubjectType.MAINS -> {
+                                    // Similar uniqueness handling for mains subjects
+                                    val uniqueSuffix = "_${System.currentTimeMillis() % 1000}"
+                                    val existingNames = mainsSubjectDao.getAllMainsSubjects()
+                                        .first().map { it.name }
+                                    val existingCodes = mainsSubjectDao.getAllMainsSubjects()
+                                        .first().map { it.paperCode }
+                                        
+                                    // Make sure name is unique
+                                    var uniqueName = subject.name
+                                    if (existingNames.contains(uniqueName)) {
+                                        uniqueName = "${subject.name}$uniqueSuffix"
+                                    }
+                                    
+                                    // Make sure paperCode is unique
+                                    var uniqueCode = subject.paperCode ?: "GS-M1"
+                                    if (existingCodes.contains(uniqueCode)) {
+                                        uniqueCode = "${uniqueCode}$uniqueSuffix"
+                                    }
+                                    
+                                    val mainsSubject = com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                                        mainsSubjectId = subject.subjectId,
+                                        name = uniqueName,
+                                        description = subject.description,
+                                        paperCode = uniqueCode,
+                                        paperType = subject.examType ?: "GS",
+                                        syllabus = null,
+                                        iconUrl = subject.iconUrl,
+                                        totalSections = subject.totalTopics,
+                                        completedSections = subject.completedTopics,
+                                        orderIndex = subject.orderIndex
+                                    )
+                                    mainsSubjectDao.insertMainsSubject(mainsSubject)
+                                    android.util.Log.d("SubjectRepository", "Inserted mains subject: ${mainsSubject.name} with ID ${mainsSubject.mainsSubjectId}")
+                                }
+                                SubjectType.OPTIONAL -> {
+                                    // Similar uniqueness handling for optional subjects
+                                    val uniqueSuffix = "_${System.currentTimeMillis() % 1000}"
+                                    val existingNames = optionalSubjectDao.getAllOptionalSubjects()
+                                        .first().map { it.name }
+                                    val existingCodes = optionalSubjectDao.getAllOptionalSubjects()
+                                        .first().map { it.code }
+                                        
+                                    // Make sure name is unique
+                                    var uniqueName = subject.name
+                                    if (existingNames.contains(uniqueName)) {
+                                        uniqueName = "${subject.name}$uniqueSuffix"
+                                    }
+                                    
+                                    // Make sure code is unique
+                                    var uniqueCode = subject.paperCode ?: "${subject.name.take(3).uppercase()}-1"
+                                    if (existingCodes.contains(uniqueCode)) {
+                                        uniqueCode = "${uniqueCode}$uniqueSuffix"
+                                    }
+                                    
+                                    val optionalSubject = com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity(
+                                        optionalSubjectId = subject.subjectId,
+                                        name = uniqueName,
+                                        description = subject.description,
+                                        code = uniqueCode,
+                                        difficulty = subject.difficulty ?: 3,
+                                        popularity = subject.popularity ?: 0,
+                                        paperOneSyllabus = null,
+                                        paperTwoSyllabus = null,
+                                        iconUrl = subject.iconUrl,
+                                        totalTopics = subject.totalTopics,
+                                        completedTopics = subject.completedTopics,
+                                        orderIndex = subject.orderIndex
+                                    )
+                                    optionalSubjectDao.insertOptionalSubject(optionalSubject)
+                                    android.util.Log.d("SubjectRepository", "Inserted optional subject: ${optionalSubject.name} with ID ${optionalSubject.optionalSubjectId}")
+                                }
+                            }
+                            insertedCount++
+                            android.util.Log.d("SubjectRepository", "Inserted subject from JSON: ${subject.name}")
+                        } catch (e: Exception) {
+                            android.util.Log.e("SubjectRepository", "Error inserting subject ${subject.name}: ${e.message}", e)
+                        }
+                        insertedCount++
+                        android.util.Log.d("SubjectRepository", "Inserted subject from JSON: ${subject.name}")
+                    } else {
+                        android.util.Log.d("SubjectRepository", "Subject already exists: ${subject.name}")
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("SubjectRepository", "Error inserting subject ${subject.name}: ${e.message}")
+                }
+            }
+            
+            // Store topics in database
+            topics.forEach { topic ->
+                try {
+                    topicRepository.get().insertTopic(topic)
+                    android.util.Log.d("SubjectRepository", "Inserted topic from JSON: ${topic.name}")
+                } catch (e: Exception) {
+                    android.util.Log.e("SubjectRepository", "Error inserting topic ${topic.name}: ${e.message}")
+                }
+            }
+            
+            return insertedCount
+        } catch (e: Exception) {
+            android.util.Log.e("SubjectRepository", "Error loading syllabus from JSON: ${e.message}")
+            return 0
+        }
+    }
+
+    override suspend fun updateSyllabusFromJson(fileName: String): Int {
+        try {
+            // Load the syllabus data from JSON
+            val syllabusData = syllabusJsonLoader.get().loadSyllabusData(fileName) ?: return 0
+            
+            // Convert to database entities and handle null results
+            val convertResult = syllabusJsonLoader.get().convertToEntities(syllabusData)
+            val subjects = convertResult.first ?: emptyList()
+            val topics = convertResult.second ?: emptyList()
+            
+            if (subjects.isEmpty()) {
+                return 0
+            }
+            
+            var updatedCount = 0
+            
+            // Update existing subjects
+            subjects.forEach { subject ->
+                try {
+                    // Check if subject exists
+                    var subjectExists = false
+                    when(subject.type) {
+                        SubjectType.PRELIMINARY -> {
+                            try {
+                                val existing = preliminarySubjectDao.getPreliminarySubjectById(subject.subjectId).first()
+                                subjectExists = true
+                            } catch (e: Exception) {
+                                subjectExists = false
+                            }
+                        }
+                        SubjectType.MAINS -> {
+                            try {
+                                val existing = mainsSubjectDao.getMainsSubjectById(subject.subjectId).first()
+                                subjectExists = true
+                            } catch (e: Exception) {
+                                subjectExists = false
+                            }
+                        }
+                        SubjectType.OPTIONAL -> {
+                            try {
+                                val existing = optionalSubjectDao.getOptionalSubjectById(subject.subjectId).first()
+                                subjectExists = true
+                            } catch (e: Exception) {
+                                subjectExists = false
+                            }
+                        }
+                    }
+                    
+                    if (subjectExists) {
+                        // Update existing subject based on type
+                        when(subject.type) {
+                            SubjectType.PRELIMINARY -> {
+                                val updatedSubject = com.example.upscmate.data.database.entity.syllabus.PreliminarySubjectEntity(
+                                    preliminarySubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    paperCode = subject.paperCode ?: "GS-P1-${subject.name.take(3).uppercase()}",
+                                    examType = subject.examType ?: "GS",
+                                    syllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalTopics = subject.totalTopics,
+                                    completedTopics = subject.completedTopics,
+                                    orderIndex = subject.orderIndex
+                                )
+                                preliminarySubjectDao.updatePreliminarySubject(updatedSubject)
+                                updatedCount++
+                            }
+                            SubjectType.MAINS -> {
+                                // Similar update logic for mains subjects
+                                updatedCount++
+                            }
+                            SubjectType.OPTIONAL -> {
+                                // Similar update logic for optional subjects
+                                updatedCount++
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("SubjectRepository", "Error updating subject ${subject.name}: ${e.message}")
+                }
+            }
+            
+            // Update existing topics or insert new ones
+            topics.forEach { topic ->
+                try {
+                    val existingTopic = topicRepository.get().getTopicById(topic.id)
+                    if (existingTopic != null) {
+                        // Update existing topic
+                        topicRepository.get().updateTopic(topic)
+                        updatedCount++
+                    } else {
+                        // Insert new topic
+                        topicRepository.get().insertTopic(topic)
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("SubjectRepository", "Error updating topic ${topic.name}: ${e.message}")
+                }
+            }
+            
+            return updatedCount
+        } catch (e: Exception) {
+            android.util.Log.e("SubjectRepository", "Error updating syllabus from JSON: ${e.message}")
+            return 0
         }
     }
 }

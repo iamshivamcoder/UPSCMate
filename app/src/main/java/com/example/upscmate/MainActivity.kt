@@ -1,5 +1,6 @@
 package com.example.upscmate
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -13,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.upscmate.data.model.firestore.FirestoreUser
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.ui.MainScreen
+import com.example.upscmate.ui.screens.ContentRendererTestActivity
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import com.example.upscmate.util.Resource
 import com.google.firebase.FirebaseApp
@@ -41,6 +43,21 @@ class MainActivity : ComponentActivity() {
             
             // Initialize test user silently
             createTestUser()
+            
+            // For testing: Launch content renderer test activity after 2 seconds
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Debug build detected, setting up test activity launcher")
+                lifecycleScope.launch {
+                    kotlinx.coroutines.delay(2000) // Wait 2 seconds to let the app initialize
+                    try {
+                        val intent = Intent(this@MainActivity, ContentRendererTestActivity::class.java)
+                        startActivity(intent)
+                        Log.d(TAG, "Launched test activity")
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to launch test activity", e)
+                    }
+                }
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Firebase initialization failed", e)
         }

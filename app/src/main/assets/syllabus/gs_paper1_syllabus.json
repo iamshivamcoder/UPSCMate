@@ -1,0 +1,178 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    },
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "gs_paper1",
+      "name": "General Studies Paper I",
+      "description": "Indian Heritage and Culture, History and Geography of the World and Society",
+      "type": "MAINS",
+      "paperCode": "GS-M1",
+      "examType": "GS",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 1,
+      "chapters": [
+        {
+          "id": "indian_heritage",
+          "name": "Indian Heritage and Culture",
+          "description": "Indian art, architecture, literature and culture",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "art_architecture",
+              "name": "Indian Art and Architecture",
+              "description": "Evolution of Indian art forms through different periods",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "buddhist_art",
+                  "name": "Buddhist Art and Architecture",
+                  "description": "Development of Buddhist artistic traditions in India",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Buddhist art and architecture evolved in India over nearly 1,500 years, starting from around the 3rd century BCE with Emperor Ashoka's patronage. It can be categorized into several distinct phases with unique characteristics and notable examples.\n\n**1. Early Buddhist Art (3rd century BCE - 1st century CE):**\n\n- **Stupas:** Dome-shaped structures containing Buddha's relics or commemorating significant events.\n   - *Sanchi Stupa* (Madhya Pradesh): One of the oldest stone structures in India, known for its ornate gateways (toranas) with intricate relief sculptures.\n   - *Bharhut Stupa* (Madhya Pradesh): Known for narrative relief sculptures depicting Jataka tales.\n   - *Amaravati Stupa* (Andhra Pradesh): Featured marble reliefs with intricate details.\n\n- **Characteristics:** Aniconic representation (Buddha shown through symbols like Bodhi tree, footprints, empty throne); narrative relief sculptures depicting Jataka tales.\n\n**2. Gandhara School (1st-5th century CE):**\n\n- **Geographical spread:** Modern-day Pakistan and Afghanistan.\n- **Characteristics:** Strong Greco-Roman influence; realistic depiction of Buddha with wavy hair, sharp nose, and draped robes resembling a Roman toga; first anthropomorphic representations of Buddha.\n- **Notable examples:** Buddha statues from Taxila and sculptures from Bamiyan.\n\n**3. Mathura School (1st-3rd century CE):**\n\n- **Geographical spread:** Modern-day Uttar Pradesh.\n- **Characteristics:** Indigenous Indian style; Buddha depicted with spiritual serenity; symbolic representation; use of local red sandstone.\n- **Notable examples:** Standing Buddha images with right hand in abhaya mudra (fearlessness gesture).\n\n**4. Amaravati School (2nd-3rd century CE):**\n\n- **Geographical spread:** Modern-day Andhra Pradesh.\n- **Characteristics:** Highly ornate; dynamic poses; distinctive narrative style; use of white marble.\n- **Notable examples:** Narrative panels on the outer railing of Amaravati Stupa.\n\n**5. Sarnath School (4th-6th century CE):**\n\n- **Geographical spread:** Modern-day Uttar Pradesh.\n- **Characteristics:** Refined, delicate features; spiritual expression; polished sandstone.\n- **Notable examples:** The Lion Capital of Ashoka (now India's national emblem).\n\n**6. Cave Architecture:**\n\n- **Chaitya Halls:** Prayer halls containing a stupa.\n- **Viharas:** Monastic residences for monks.\n- **Notable examples:** \n   - *Ajanta Caves* (Maharashtra): 29 rock-cut caves famous for paintings and sculptures.\n   - *Ellora Caves* (Maharashtra): Features Buddhist, Hindu, and Jain caves.\n   - *Karla Caves* (Maharashtra): Largest early chaitya hall with wooden architecture elements.\n\n**7. Later Buddhist Architecture (6th-12th century CE):**\n\n- **Mahavihara tradition:** Large university-monasteries.\n- **Notable examples:**\n   - *Nalanda* (Bihar): Ancient Buddhist university with extensive monastery complex.\n   - *Vikramshila* (Bihar): Major learning center with systematic layout.\n   - *Tabo Monastery* (Himachal Pradesh): One of the oldest continuously operating Buddhist enclaves.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "IMAGE",
+                      "content": "assets/images/syllabus/sanchi_stupa.jpg",
+                      "metadata": {
+                        "caption": "The Great Stupa at Sanchi with its ornate gateway (torana)",
+                        "attribution": "Archaeological Survey of India"
+                      }
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: Which school of Buddhist art was heavily influenced by Greco-Roman artistic traditions?|A: Gandhara School",
+                      "metadata": {
+                        "difficulty": "medium"
+                      }
+                    },
+                    {
+                      "type": "QUIZ",
+                      "content": "{\"question\":\"Which of the following is NOT a characteristic of early Buddhist art?\",\"options\":[\"Aniconic representation of Buddha\",\"Narrative sculptures depicting Jataka tales\",\"Use of symbols like the Bodhi tree and footprints\",\"Realistic human depiction of Buddha with a halo\"],\"correctAnswer\":3,\"explanation\":\"Early Buddhist art (3rd century BCE - 1st century CE) was aniconic and did not depict Buddha in human form. Buddha was represented through symbols like the Bodhi tree, footprints, and empty throne. Anthropomorphic representations of Buddha emerged later in the Gandhara and Mathura schools around the 1st century CE.\"}",
+                      "metadata": {
+                        "difficulty": "medium",
+                        "topics": ["art", "buddhism", "architecture"]
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Buddhist Art and Architecture",
+                      "url": "https://asimuseum.com/buddhist-art/",
+                      "notes": "Comprehensive overview with visual examples of different periods"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "indian_society",
+              "name": "Indian Society",
+              "description": "Structure, diversity and social issues in India",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "caste_system",
+                  "name": "Caste System in India",
+                  "description": "Historical evolution, contemporary relevance and challenges",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The caste system is one of the oldest forms of social stratification that has evolved in India over thousands of years. It is a complex social hierarchy that has significantly influenced Indian society throughout its history and continues to have relevance in contemporary times, despite legal prohibitions against caste-based discrimination.\n\n**Historical Evolution:**\n\n1. **Vedic Period (1500-500 BCE):**\n   - Origins traced to the four varnas mentioned in Rigveda: Brahmins (priests/scholars), Kshatriyas (warriors/rulers), Vaishyas (merchants/farmers), and Shudras (laborers/artisans).\n   - Initially, the system was relatively fluid with occupation-based classification rather than birth-based.\n\n2. **Later Vedic Period (500 BCE-500 CE):**\n   - Gradual rigidification of the varna system.\n   - Introduction of the concept of ritual purity and pollution.\n   - Emergence of the fifth category, the \"untouchables\" or those outside the varna system.\n   - Manusmriti formally codified hierarchical distinctions and rules.\n\n3. **Medieval Period (500-1700 CE):**\n   - Further entrenchment of the caste system with complex jati (sub-caste) structures.\n   - Regional variations in caste practices.\n   - Bhakti and Sufi movements challenging caste orthodoxy.\n\n4. **Colonial Period (1700-1947):**\n   - British colonial administration institutionalized caste through census, classification, and documentation.\n   - Caste associations emerged for social mobility and political representation.\n   - Social reform movements challenging caste discrimination (Jyotiba Phule, B.R. Ambedkar).\n\n**Contemporary Relevance:**\n\n1. **Constitutional Provisions:**\n   - Article 15: Prohibition of discrimination on grounds of religion, race, caste, etc.\n   - Article 17: Abolition of untouchability.\n   - Article 46: Promotion of educational and economic interests of SCs, STs, and weaker sections.\n\n2. **Reservation Policy:**\n   - Constitutional provisions for reservation in education, public employment, and political representation.\n   - Scheduled Castes (15%), Scheduled Tribes (7.5%), and Other Backward Classes (27%) reservation at the central level.\n   - Ongoing debates about creamy layer, reservation in private sector, and reservation based on economic criteria.\n\n3. **Caste Identity and Politics:**\n   - Emergence of caste-based political parties and vote bank politics.\n   - Rise of Dalit consciousness and assertion movements.\n   - Identity politics and caste census debates.\n\n**Contemporary Challenges:**\n\n1. **Discrimination and Atrocities:**\n   - Despite legal protections, persistence of discrimination and violence.\n   - Implementation gaps in the SC/ST Prevention of Atrocities Act.\n   - Social exclusion in rural areas and subtle discrimination in urban settings.\n\n2. **Intersection with Class and Gender:**\n   - Dalit women facing triple burden of caste, class, and gender discrimination.\n   - Economic liberalization having varied impacts on traditional caste hierarchies.\n\n3. **Caste in Modern Contexts:**\n   - Urban manifestations in housing discrimination, matrimonial preferences.\n   - New forms of caste-based networking and social capital in employment.\n   - Digital divide and access to opportunities.\n\n4. **Way Forward:**\n   - Need for effective implementation of existing laws.\n   - Educational and economic empowerment along with social awareness.\n   - Addressing intersectionality of caste with other forms of discrimination.\n   - Moving beyond identities toward substantive equality and social justice.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: Which Article of the Indian Constitution abolishes untouchability?|A: Article 17",
+                      "metadata": {
+                        "difficulty": "easy"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "BOOK",
+                      "title": "Annihilation of Caste",
+                      "url": "https://www.example.com/books/annihilation-of-caste",
+                      "notes": "Dr. B.R. Ambedkar's seminal work on caste system in India"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "modern_history",
+          "name": "Modern Indian History",
+          "description": "Significant events and personalities in modern Indian history",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "freedom_struggle",
+              "name": "Indian Freedom Struggle",
+              "description": "Key movements and leaders in India's struggle for independence",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "gandhian_era",
+                  "name": "Gandhian Era (1915-1947)",
+                  "description": "Mahatma Gandhi's role and impact on the freedom movement",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Mahatma Gandhi's return to India from South Africa in 1915 marked a significant turning point in India's freedom struggle. His philosophical approach of non-violent civil disobedience (Satyagraha) transformed the nature of the independence movement, making it a mass movement that engaged all sections of society.\n\n**Key Movements Led by Gandhi:**\n\n1. **Champaran Satyagraha (1917):**\n   - First civil disobedience movement in India led by Gandhi.\n   - Addressed grievances of indigo farmers against European planters.\n   - Resulted in Champaran Agrarian Act giving farmers control over cultivation.\n\n2. **Kheda Satyagraha (1918):**\n   - Supported peasants affected by crop failure and plague epidemic.\n   - Success led to tax collection suspension and return of confiscated property.\n\n3. **Khilafat and Non-Cooperation Movement (1920-22):**\n   - Combined Hindu-Muslim unity supporting Ottoman Caliphate.\n   - Boycott of foreign goods, educational institutions, courts, and elections.\n   - Suspension after Chauri Chaura incident (1922) where protesters set fire to a police station.\n\n4. **Civil Disobedience Movement (1930-34):**\n   - Began with the famous Dandi March to break the Salt Law.\n   - Widespread participation including women and lower castes.\n   - Resulted in Gandhi-Irwin Pact (1931) and Second Round Table Conference.\n\n5. **Quit India Movement (1942):**\n   - Final major push for independence during World War II.\n   - Famous \"Do or Die\" call given by Gandhi.\n   - Massive suppression by colonial government with over 100,000 arrests.\n   - Demonstrated Indian resolve for complete independence.\n\n**Gandhian Principles and Techniques:**\n\n1. **Satyagraha:** Non-violent resistance based on the power of truth and love.\n\n2. **Ahimsa:** Non-violence in thought, word, and deed.\n\n3. **Swaraj:** Self-rule, encompassing political, economic, and spiritual self-determination.\n\n4. **Swadeshi:** Self-sufficiency through promotion of domestic products and production techniques.\n\n5. **Mass Mobilization:** Involving all sections of society, including women, peasants, and lower castes.\n\n**Impact on Freedom Movement:**\n\n1. **Mass Character:** Transformed the movement from elite-driven to mass-based.\n\n2. **Moral High Ground:** Non-violent approach exposed the brutality of colonial rule.\n\n3. **Inclusive Participation:** Brought women, peasants, workers, and lower castes into political activism.\n\n4. **Alternative Leadership:** Developed second-tier leadership through Congress organizational work.\n\n5. **Social Reform Agenda:** Combined political freedom with campaigns against untouchability, alcoholism, and promoting education.\n\n6. **Economic Nationalism:** Promoted indigenous industries and economic self-sufficiency.\n\nGandhi's approach forced the British to negotiate rather than simply suppress, ultimately making continued colonial rule untenable. His methods influenced global civil rights movements and leaders like Martin Luther King Jr. and Nelson Mandela in subsequent decades.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "DIAGRAM",
+                      "content": "assets/images/syllabus/gandhi_movements_timeline.jpg",
+                      "metadata": {
+                        "caption": "Timeline of major Gandhian movements from 1917-1947",
+                        "attribution": "Based on historical sources"
+                      }
+                    },
+                    {
+                      "type": "QUIZ",
+                      "content": "{\"question\":\"Which of the following movements was suspended by Mahatma Gandhi after the Chauri Chaura incident?\",\"options\":[\"Civil Disobedience Movement\",\"Quit India Movement\",\"Swadeshi Movement\",\"Non-Cooperation Movement\"],\"correctAnswer\":3,\"explanation\":\"The Non-Cooperation Movement (1920-22) was suspended by Mahatma Gandhi after the Chauri Chaura incident on February 5, 1922, when protesters set fire to a police station, killing 22 policemen. Gandhi felt that the movement was turning violent and against his principles of non-violence.\"}",
+                      "metadata": {
+                        "difficulty": "medium",
+                        "topics": ["freedom struggle", "gandhi"]
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "BOOK",
+                      "title": "India's Struggle for Independence",
+                      "url": "https://www.example.com/books/india-struggle-bipan-chandra",
+                      "notes": "Comprehensive account of the freedom movement by Bipan Chandra"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

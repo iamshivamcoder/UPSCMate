@@ -1,8 +1,14 @@
 package com.example.upscmate.data.database.dao.syllabus
 
-import androidx.room.*
-import com.example.upscmate.data.database.entity.syllabus.TopicEntity
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
+import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import kotlinx.coroutines.flow.Flow
 
@@ -30,7 +36,7 @@ interface TopicDao {
     """)
     fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>>
 
-    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTopic(topic: TopicEntity): Long
 
     @Update
@@ -223,4 +229,7 @@ interface TopicDao {
        ORDER BY name
    """)
     fun getChildrenForParent(parentId: Long): Flow<List<TopicEntity>>
+
+    @Query("DELETE FROM topics")
+    suspend fun deleteAllTopics()
 }

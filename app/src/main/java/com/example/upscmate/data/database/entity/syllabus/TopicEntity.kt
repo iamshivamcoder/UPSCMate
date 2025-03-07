@@ -29,9 +29,9 @@ enum class PreparationType {
     ]
 )
 data class TopicEntity(
-    @PrimaryKey(autoGenerate = true)
+    @PrimaryKey(autoGenerate = false)
     @ColumnInfo(name = "id")
-    val id: Long = 0,
+    val id: Long,
     @ColumnInfo(name = "subjectId")
     val subjectId: Long,
     @ColumnInfo(name = "name")

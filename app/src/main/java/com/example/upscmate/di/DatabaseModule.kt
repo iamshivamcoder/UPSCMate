@@ -18,7 +18,6 @@ import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.RevisionScheduleDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -59,25 +58,10 @@ object DatabaseModule {
         AppDatabase.MIGRATION_15_16,
         AppDatabase.MIGRATION_16_17,
         AppDatabase.MIGRATION_17_18,
-        AppDatabase.MIGRATION_18_19
+        AppDatabase.MIGRATION_18_19,
+        AppDatabase.MIGRATION_19_20  // Added missing migration
     )
     .fallbackToDestructiveMigration()
-    .addCallback(object : RoomDatabase.Callback() {
-        override fun onCreate(db: SupportSQLiteDatabase) {
-            super.onCreate(db)
-            // Populate database in the background
-            CoroutineScope(Dispatchers.IO).launch {
-                val database = provideDatabase(context)
-                val subjectRepository = SubjectRepositoryImpl(
-                    database.subjectDao(),
-                    database.preliminarySubjectDao(),
-                    database.mainsSubjectDao(),
-                    database.optionalSubjectDao()
-                )
-                subjectRepository.populateUPSCSyllabus()
-            }
-        }
-    })
     .build()
 
     // Study Module DAOs

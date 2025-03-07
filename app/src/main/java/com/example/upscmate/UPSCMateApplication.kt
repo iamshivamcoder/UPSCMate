@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import com.example.upscmate.data.util.UPSCSampleDataLoader
+import com.example.upscmate.util.syllabus.SyllabusInitializer
 import com.google.firebase.FirebaseApp
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,9 @@ class UPSCMateApplication : Application() {
    
    @Inject
    lateinit var sampleDataLoader: UPSCSampleDataLoader
+   
+   @Inject
+   lateinit var syllabusInitializer: SyllabusInitializer
    
    @Inject
    @Named("dataInitPrefs")
@@ -75,6 +79,14 @@ class UPSCMateApplication : Application() {
                    // Load more sample questions (easy difficulty)
                    sampleDataLoader.addMoreUPSCQuestions()
                    Log.d(TAG, "Loaded easy difficulty sample questions")
+                   
+                   // Initialize syllabus from JSON files
+                   val syllabusInitialized = syllabusInitializer.initializeSyllabusIfNeeded()
+                   if (syllabusInitialized) {
+                       Log.d(TAG, "Successfully initialized syllabus from JSON")
+                   } else {
+                       Log.d(TAG, "Syllabus was already initialized")
+                   }
                }
                success = true
            } catch (e: Exception) {

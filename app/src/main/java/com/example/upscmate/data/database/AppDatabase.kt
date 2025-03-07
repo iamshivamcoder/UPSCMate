@@ -50,6 +50,8 @@ import com.example.upscmate.data.database.entity.syllabus.PreliminarySubjectEnti
 import com.example.upscmate.data.database.entity.syllabus.RevisionScheduleEntity
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Database(
     entities = [
@@ -86,7 +88,7 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = true
 )
 @TypeConverters(
@@ -122,7 +124,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "upsc_mate.db"
-        const val DATABASE_VERSION = 20
+        const val DATABASE_VERSION = 21
         
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -477,6 +479,137 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
         
+        // Migration from 20 to 21
+        val MIGRATION_20_21 = object : Migration(20, 21) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                try {
+                    // Drop existing tables if they exist
+                    database.execSQL("DROP TABLE IF EXISTS preliminary_subjects")
+                    database.execSQL("DROP TABLE IF EXISTS mains_subjects")
+                    database.execSQL("DROP TABLE IF EXISTS optional_subjects")
+                    database.execSQL("DROP TABLE IF EXISTS topics")
+
+                    // Create preliminary_subjects table
+                    database.execSQL("""
+                        CREATE TABLE IF NOT EXISTS preliminary_subjects (
+                            preliminarySubjectId INTEGER PRIMARY KEY NOT NULL,
+                            name TEXT NOT NULL,
+                            description TEXT,
+                            paperCode TEXT,
+                            examType TEXT NOT NULL,
+                            syllabus TEXT,
+                            iconUrl TEXT,
+                            totalTopics INTEGER NOT NULL DEFAULT 0,
+                            completedTopics INTEGER NOT NULL DEFAULT 0,
+                            orderIndex INTEGER NOT NULL DEFAULT 0,
+                            createdAt INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+                            updatedAt INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+                        )
+                    """)
+
+                    // Create mains_subjects table
+                    database.execSQL("""
+                        CREATE TABLE IF NOT EXISTS mains_subjects (
+                            mainsSubjectId INTEGER PRIMARY KEY NOT NULL,
+                            name TEXT NOT NULL,
+                            description TEXT,
+                            paperCode TEXT,
+                            paperType TEXT NOT NULL,
+                            syllabus TEXT,
+                            iconUrl TEXT,
+                            totalSections INTEGER NOT NULL DEFAULT 0,
+                            completedSections INTEGER NOT NULL DEFAULT 0,
+                            orderIndex INTEGER NOT NULL DEFAULT 0,
+                            totalMarks INTEGER,
+                            duration INTEGER,
+                            createdAt INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+                            updatedAt INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+                        )
+                    """)
+
+                    // Create optional_subjects table
+                    database.execSQL("""
+                        CREATE TABLE IF NOT EXISTS optional_subjects (
+                            optionalSubjectId INTEGER PRIMARY KEY NOT NULL,
+                            name TEXT NOT NULL,
+                            description TEXT,
+                            code TEXT,
+                            difficulty INTEGER NOT NULL DEFAULT 3,
+                            popularity INTEGER NOT NULL DEFAULT 0,
+                            paperOneSyllabus TEXT,
+                            paperTwoSyllabus TEXT,
+                            iconUrl TEXT,
+                            totalTopics INTEGER NOT NULL DEFAULT 0,
+                            completedTopics INTEGER NOT NULL DEFAULT 0,
+                            orderIndex INTEGER NOT NULL DEFAULT 0,
+                            createdAt INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+                            updatedAt INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+                        )
+                    """)
+
+                    // Create topics table
+                    database.execSQL("""
+                        CREATE TABLE IF NOT EXISTS topics (
+                            id INTEGER PRIMARY KEY NOT NULL,
+                            subjectId INTEGER NOT NULL,
+                            name TEXT NOT NULL,
+                            description TEXT,
+                            importance INTEGER NOT NULL DEFAULT 3,
+                            status TEXT NOT NULL DEFAULT 'NOT_STARTED',
+                            prelimsProgress REAL NOT NULL DEFAULT 0,
+                            mainsProgress REAL NOT NULL DEFAULT 0,
+                            lastStudiedFor TEXT,
+                            prelimsRevisionCount INTEGER NOT NULL DEFAULT 0,
+                            mainsRevisionCount INTEGER NOT NULL DEFAULT 0,
+                            lastStudied INTEGER,
+                            parentId INTEGER,
+                            level INTEGER NOT NULL DEFAULT 1,
+                            createdAt INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+                            updatedAt INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+                        )
+                    """)
+
+                    // Create indices
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_subjectId ON topics(subjectId)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_parentId ON topics(parentId)")
+                    database.execSQL("CREATE INDEX IF NOT EXISTS index_topics_level ON topics(level)")
+                    
+                    android.util.Log.d("AppDatabase", "Migration 20 to 21 completed successfully")
+                } catch (e: Exception) {
+                    android.util.Log.e("AppDatabase", "Error in migration 20 to 21: ${e.message}", e)
+                    throw e
+                }
+            }
+        }
+        
+        /**
+        * Utility method to clear all syllabus-related tables and start fresh
+        * This can be called when there are issues with syllabus data
+        */
+        suspend fun clearAllSyllabusData(context: Context) {
+            withContext(Dispatchers.IO) {
+                val db = Room.databaseBuilder(
+                    context,
+                    AppDatabase::class.java,
+                    DATABASE_NAME
+                ).build()
+                
+                try {
+                    // Clear all syllabus-related tables
+                    db.preliminarySubjectDao().deleteAllPreliminarySubjects()
+                    db.mainsSubjectDao().deleteAllMainsSubjects()
+                    db.optionalSubjectDao().deleteAllOptionalSubjects()
+                    db.topicDao().deleteAllTopics()
+                    
+                    android.util.Log.d("AppDatabase", "Cleared all syllabus data")
+                } catch (e: Exception) {
+                    android.util.Log.e("AppDatabase", "Error clearing syllabus data: ${e.message}")
+                } finally {
+                    db.close()
+                }
+            }
+        }
+        
         @JvmStatic
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -497,7 +630,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_16_17,
                 MIGRATION_17_18,
                 MIGRATION_18_19,
-                MIGRATION_19_20
+                MIGRATION_19_20,
+                MIGRATION_20_21
             )
             .fallbackToDestructiveMigration()
             .build()

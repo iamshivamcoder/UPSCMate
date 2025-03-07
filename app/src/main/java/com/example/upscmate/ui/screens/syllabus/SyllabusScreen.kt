@@ -1,3 +1,4 @@
+
 package com.example.upscmate.ui.screens.syllabus
 
 import androidx.compose.animation.AnimatedVisibility
@@ -8,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,9 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -84,6 +90,34 @@ fun SyllabusScreen(
     val mainsProgress = remember { mutableFloatStateOf(0.30f) }
     val optionalProgress = remember { mutableFloatStateOf(0.25f) }
 
+    // Add a way to manually reinitialize the syllabus
+    var showReinitializeDialog by remember { mutableStateOf(false) }
+
+    if (showReinitializeDialog) {
+        AlertDialog(
+            onDismissRequest = { showReinitializeDialog = false },
+            title = { Text("Reinitialize Syllabus?") },
+            text = { Text("This will reset your syllabus data. Are you sure?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
+                        showReinitializeDialog = false
+                    }
+                ) {
+                    Text("Yes, Reinitialize")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showReinitializeDialog = false }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     // Collect UI state
     val uiState by viewModel.uiState.collectAsState()
     
@@ -128,10 +162,67 @@ fun SyllabusScreen(
             // Show error message if there is one
             if (uiState.error != null) {
                 item {
+                    val error = uiState.error 
+                    val errorMessage = if (error != null && error.contains("Failed to load syllabus")) {
+                        "Failed to load syllabus. Please try again.\n\nDetails: $error"
+                    } else {
+                        error ?: "Unknown error"
+                    }
+                    
                     ErrorMessageCard(
-                        errorMessage = uiState.error!!,
-                        onDismiss = { viewModel.onEvent(SyllabusEvent.ClearError) }
+                        errorMessage = errorMessage,
+                       onDismiss = {
+                           viewModel.onEvent(SyllabusEvent.ClearError)
+                       }
+                   )
+                }
+            }
+            
+            // Show loading indicator during initialization
+            if (uiState.isLoading) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        CircularProgressIndicator(color = ThemeConfig.AppColors.study)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Loading syllabus data...", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+
+            // Show debug info with topics available (useful for debugging)
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Syllabus Status",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Topics loaded: ${uiState.topics.size}")
+                        Text("Subject IDs: ${uiState.topics.map { it.topic.subjectId }.distinct().sorted().joinToString()}")
+                        if (uiState.topics.isEmpty() && !uiState.isLoading) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Button(
+                                onClick = { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ThemeConfig.AppColors.study
+                                )
+                            ) {
+                                Text("Initialize Syllabus")
+                            }
+                        }
+                    }
                 }
             }
 
@@ -198,6 +289,16 @@ fun SyllabusScreen(
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Button(
+                                onClick = { showReinitializeDialog = true },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            ) {
+                                Text("Reinitialize Syllabus", style = MaterialTheme.typography.labelMedium)
+                            }
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "View Details",
                                 style = MaterialTheme.typography.bodyMedium,

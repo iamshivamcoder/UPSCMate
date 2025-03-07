@@ -1,0 +1,133 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "UPSC Syllabus Schema",
+  "description": "Schema for defining UPSC syllabus content",
+  "type": "object",
+  "required": ["version", "lastUpdated", "examTypes", "subjects"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Version of the syllabus schema"
+    },
+    "lastUpdated": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of last update"
+    },
+    "examTypes": {
+      "type": "array",
+      "description": "Different exam types in UPSC",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "subjects": {
+      "type": "array",
+      "description": "List of subjects in the syllabus",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "type", "chapters"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "type": { 
+            "type": "string",
+            "enum": ["PRELIMINARY", "MAINS", "OPTIONAL"] 
+          },
+          "paperCode": { "type": "string" },
+          "examType": { "type": "string" },
+          "totalMarks": { "type": "integer" },
+          "duration": { "type": "integer" },
+          "iconUrl": { "type": ["string", "null"] },
+          "orderIndex": { "type": "integer" },
+          "chapters": {
+            "type": "array",
+            "description": "Chapters under this subject",
+            "items": {
+              "type": "object",
+              "required": ["id", "name", "topics"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "description": { "type": "string" },
+                "importance": { 
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "topics": {
+                  "type": "array",
+                  "description": "Topics under this chapter",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "name"],
+                    "properties": {
+                      "id": { "type": "string" },
+                      "name": { "type": "string" },
+                      "description": { "type": "string" },
+                      "importance": { 
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      "subtopics": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": ["id", "name"],
+                          "properties": {
+                            "id": { "type": "string" },
+                            "name": { "type": "string" },
+                            "description": { "type": "string" },
+                            "content": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": ["type", "content"],
+                                "properties": {
+                                  "type": { 
+                                    "type": "string",
+                                    "enum": ["TEXT", "IMAGE", "VIDEO", "QUIZ", "FLASHCARD", "DIAGRAM", "MINDMAP"]
+                                  },
+                                  "content": { "type": "string" },
+                                  "metadata": { "type": ["object", "null"] }
+                                }
+                              }
+                            },
+                            "resources": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": ["type", "title", "url"],
+                                "properties": {
+                                  "type": { 
+                                    "type": "string",
+                                    "enum": ["ARTICLE", "VIDEO", "BOOK", "QUESTION_PAPER", "NOTES", "OTHER"]
+                                  },
+                                  "title": { "type": "string" },
+                                  "url": { "type": "string" },
+                                  "notes": { "type": ["string", "null"] }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

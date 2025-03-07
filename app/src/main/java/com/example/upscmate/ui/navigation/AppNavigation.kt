@@ -1,32 +1,20 @@
 package com.example.upscmate.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import com.example.upscmate.ui.screens.study.mindmap.MindMapScreen
-import com.example.upscmate.ui.screens.study.revision.RevisionTrackerScreen
-import com.example.upscmate.ui.screens.study.notes.NotesScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsScreen
-import com.example.upscmate.ui.screens.syllabus.optional.OptionalScreen
-import com.example.upscmate.ui.screens.syllabus.SyllabusProgressScreen
-
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.type
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.upscmate.ui.navigation.Screen
-import com.example.upscmate.ui.navigation.rememberNavigationManager
+import com.example.upscmate.ui.components.content.ContentRendererFactory
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
 import com.example.upscmate.ui.screens.practice.daily.DailyChallengeScreen
 import com.example.upscmate.ui.screens.practice.mock.MockTestScreen
 import com.example.upscmate.ui.screens.practice.questions.AddQuestionScreen
-import com.example.upscmate.ui.screens.practice.recall.SpacedRepetitionScreen
-import com.example.upscmate.ui.screens.practice.review.PerformanceReviewScreen
 import com.example.upscmate.ui.screens.profile.AboutDeveloperScreen
 import com.example.upscmate.ui.screens.profile.AboutScreen
 import com.example.upscmate.ui.screens.profile.AnalyticsScreen
@@ -42,29 +30,32 @@ import com.example.upscmate.ui.screens.study.StudyScreen
 import com.example.upscmate.ui.screens.study.SummarizerScreen
 import com.example.upscmate.ui.screens.study.flashcards.FlashcardsScreen
 import com.example.upscmate.ui.screens.study.mindmap.MindMapScreen
+import com.example.upscmate.ui.screens.study.notes.NotesScreen
 import com.example.upscmate.ui.screens.study.pyq.PYQScreen
 import com.example.upscmate.ui.screens.study.recall.ActiveRecallScreen
 import com.example.upscmate.ui.screens.study.resources.ResourceBankScreen
+import com.example.upscmate.ui.screens.study.resources.ResourceDetailScreen
 import com.example.upscmate.ui.screens.study.revision.RevisionTrackerScreen
+import com.example.upscmate.ui.screens.syllabus.SubjectDetailScreen
+import com.example.upscmate.ui.screens.syllabus.SyllabusProgressScreen
 import com.example.upscmate.ui.screens.syllabus.SyllabusScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIIScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIIIScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIVScreen
 import com.example.upscmate.ui.screens.syllabus.mains.MainsEssayScreen
-import com.example.upscmate.ui.screens.syllabus.optional.OptionalPaperIScreen
+import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIIIScreen
+import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIIScreen
+import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIScreen
+import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIVScreen
 import com.example.upscmate.ui.screens.syllabus.optional.OptionalPaperIIScreen
+import com.example.upscmate.ui.screens.syllabus.optional.OptionalPaperIScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.CSATScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.CurrentAffairsScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.EconomyScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.EnvironmentScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.GeographyScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.HistoryScreen
-import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PolityScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.ScienceTechScreen
-import com.example.upscmate.ui.screens.study.resources.ResourceDetailScreen
-import com.example.upscmate.ui.screens.syllabus.SubjectDetailScreen
+import com.example.upscmate.ui.screens.test.ContentRendererTestScreen
 
 @Composable
 fun AppNavigation(
@@ -177,9 +168,6 @@ private fun NavGraphBuilder.studyScreens(
     composable(Screen.CSAT.route) {
         CSATScreen(navController = navController)
     }
-    composable(Screen.Profile.route) {
-        ProfileScreen(navController = navController)
-    }
 }
 
 private fun NavGraphBuilder.practiceScreens(
@@ -246,6 +234,13 @@ private fun NavGraphBuilder.profileScreens(
     composable(Screen.MyPreferences.route) {
         MyPreferencesScreen(navController = navController)
     }
+    
+    // Test screen for content renderer
+    composable(Screen.ContentRendererTest.route) {
+        ContentRendererTestScreen(
+            rendererFactory = ContentRendererFactory()
+        )
+    }
 }
 
 private fun NavGraphBuilder.syllabusScreens(
@@ -269,7 +264,7 @@ private fun NavGraphBuilder.syllabusScreens(
         SubjectDetailScreen(
             subjectId = entry.arguments?.getLong("subjectId") ?: 1L,
             navController = navController,
-            navigator = navController
+            contentRendererFactory = ContentRendererFactory()
         )
     }
 

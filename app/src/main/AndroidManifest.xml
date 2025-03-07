@@ -58,6 +58,15 @@
             android:name=".SummarizerPage"
             android:exported="false"
             android:theme="@style/Theme.UPSCMate" />
+        <activity
+           android:name=".ui.screens.ContentRendererTestActivity"
+           android:exported="true"
+           android:theme="@style/Theme.UPSCMate">
+           <intent-filter>
+               <action android:name="android.intent.action.VIEW" />
+               <category android:name="android.intent.category.DEFAULT" />
+           </intent-filter>
+       </activity>
     </application>
 
 </manifest>

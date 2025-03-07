@@ -1,5 +1,7 @@
 package com.example.upscmate.di
 
+import android.content.Context
+import android.content.SharedPreferences
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.ProfileDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
@@ -19,15 +21,19 @@ import com.example.upscmate.data.repository.study.FlashcardRepositoryImpl
 import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
+import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
+import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -66,12 +72,20 @@ interface RepositoryModule {
             subjectDao: SubjectDao,
             preliminarySubjectDao: PreliminarySubjectDao,
             mainsSubjectDao: MainsSubjectDao,
-            optionalSubjectDao: OptionalSubjectDao
+            optionalSubjectDao: OptionalSubjectDao,
+            syllabusJsonLoader: SyllabusJsonLoader,
+            topicRepository: TopicRepository
         ): SubjectRepository = SubjectRepositoryImpl(
             subjectDao,
             preliminarySubjectDao,
             mainsSubjectDao,
-            optionalSubjectDao
+            optionalSubjectDao,
+            object: dagger.Lazy<SyllabusJsonLoader> {
+                override fun get(): SyllabusJsonLoader = syllabusJsonLoader
+            },
+            object: dagger.Lazy<TopicRepository> {
+                override fun get(): TopicRepository = topicRepository
+            }
         )
 
         @Provides
@@ -91,5 +105,12 @@ interface RepositoryModule {
             firebaseQuestionRepository: FirebaseQuestionRepository,
             questionMapper: QuestionMapper
         ): QuestionRepository = QuestionRepository(questionDao, firebaseQuestionRepository, questionMapper)
+
+        @Provides
+        @Singleton
+        @Named("syllabusPrefs")
+        fun provideSyllabusPreferences(@ApplicationContext context: Context): SharedPreferences {
+            return context.getSharedPreferences("syllabus_preferences", Context.MODE_PRIVATE)
+        }
     }
 }

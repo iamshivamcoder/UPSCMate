@@ -10,14 +10,14 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "preliminary_subjects",
     indices = [
-        Index("name", unique = true),
-        Index("paperCode", unique = true),
+        Index("name"),
+        Index("paperCode"),
         Index("orderIndex")
     ]
 )
 data class PreliminarySubjectEntity(
-    @PrimaryKey(autoGenerate = true)
-    val preliminarySubjectId: Long = 0,
+    @PrimaryKey
+    val preliminarySubjectId: Long,  
     val name: String,         // e.g., "History", "Geography"
     val paperCode: String,    // e.g., "GS-P1", "CSAT"
     val description: String?,

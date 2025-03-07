@@ -1,0 +1,160 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-05T12:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    },
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "history",
+      "name": "History",
+      "description": "Indian History from Ancient to Modern times",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P1-HIS",
+      "examType": "GS",
+      "totalMarks": 100,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 1,
+      "chapters": [
+        {
+          "id": "ancient_history",
+          "name": "Ancient Indian History",
+          "description": "History of India from prehistoric times to 8th century CE",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "indus_valley",
+              "name": "Indus Valley Civilization",
+              "description": "Bronze Age civilization in northwestern regions of South Asia",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "origin_extent",
+                  "name": "Origin and Extent",
+                  "description": "Origin theories, geographical coverage and major sites of Indus Valley Civilization",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Indus Valley Civilization (IVC) was a Bronze Age civilization in the northwestern regions of South Asia, lasting from 3300 BCE to 1300 BCE. It was one of three early civilizations of the ancient world, along with Egypt and Mesopotamia.\n\nThe civilization's major urban centers include Harappa, Mohenjo-daro, Dholavira, Ganeriwala, and Rakhigarhi. At its peak, the IVC may have had a population of over five million people.\n\nKey features include urban planning, sophisticated drainage systems, standardized weights, and seals with undeciphered script.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "IMAGE",
+                      "content": "assets/images/syllabus/indus_valley_map.jpg",
+                      "metadata": {
+                        "caption": "Map showing major sites of Indus Valley Civilization",
+                        "attribution": "Archaeological Survey of India"
+                      }
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: What are the two most important cities of Indus Valley Civilization?|A: Harappa and Mohenjo-daro",
+                      "metadata": {
+                        "difficulty": "easy"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Recent Discoveries in Indus Valley Civilization",
+                      "url": "https://www.asi.nic.in/indus-valley-discoveries",
+                      "notes": "Important for recent updates in archaeological findings"
+                    },
+                    {
+                      "type": "VIDEO",
+                      "title": "Indus Valley Civilization: An Overview",
+                      "url": "https://www.example.com/videos/indus-valley",
+                      "notes": null
+                    }
+                  ]
+                },
+                {
+                  "id": "social_economic",
+                  "name": "Social and Economic Life",
+                  "description": "Social structure, occupations, trade networks, and economic systems",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Indus Valley society was highly organized with a clear social hierarchy. Evidence suggests the presence of different social classes, although the exact nature of political organization remains debated.\n\nThe economy was primarily based on agriculture, but trade and crafts were extensively developed. They maintained extensive trade networks extending as far as Mesopotamia and Central Asia.\n\nOccupations included farming, pottery, metallurgy, bead-making, and seal-making. They produced sophisticated pottery, bronze tools, and jewelry.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "DIAGRAM",
+                      "content": "assets/images/syllabus/indus_trade_routes.jpg",
+                      "metadata": {
+                        "caption": "Trade routes of Indus Valley Civilization",
+                        "attribution": "Based on archaeological evidence"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "BOOK",
+                      "title": "Economy and Society in the Indus Valley",
+                      "url": "https://www.example.com/books/indus-economy",
+                      "notes": "Pages 45-78 are most relevant"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "vedic_period",
+              "name": "Vedic Period",
+              "description": "Period in Indian history during which the Vedas were composed",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "early_vedic",
+                  "name": "Early Vedic Period",
+                  "description": "1500 BCE to 1000 BCE, including Rig Vedic society",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Early Vedic Period (1500-1000 BCE) is characterized by the composition of the Rig Veda, the oldest of the four Vedas. During this time, Aryan tribes migrated into northwestern India and established small kingdoms.\n\nThe society was primarily pastoral, with cattle wealth being highly valued. Social divisions were less rigid, and women enjoyed relatively higher status compared to later periods.\n\nThe religious practices centered around nature worship, with Indra, Varuna, Agni, and Surya as important deities.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "QUIZ",
+                      "content": "{\"question\":\"Which is the oldest Veda?\",\"options\":[\"Rig Veda\",\"Sama Veda\",\"Yajur Veda\",\"Atharva Veda\"],\"correctAnswer\":0,\"explanation\":\"The Rig Veda is considered the oldest of the four Vedas, composed approximately between 1500-1200 BCE.\"}",
+                      "metadata": {
+                        "difficulty": "medium",
+                        "topics": ["vedas", "ancient_literature"]
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "NOTES",
+                      "title": "Comparative Analysis of Early and Later Vedic Society",
+                      "url": "https://www.example.com/notes/vedic-society-comparison",
+                      "notes": "Contains tables comparing key social and political features"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "medieval_history",
+          "name": "Medieval Indian History",
+          "description": "History of India from 8th century CE to 18th century CE",
+          "importance": 3,
+          "topics": []
+        }
+      ]
+    }
+  ]
+}

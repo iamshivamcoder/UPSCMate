@@ -1,19 +1,28 @@
 package com.example.upscmate.data.repository.syllabus
 
+import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
+import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
+import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
+import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
+import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
+import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
+import com.example.upscmate.data.model.syllabus.SubjectType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class TopicRepositoryImpl @Inject constructor(
-    private val topicDao: TopicDao
+    private val topicDao: TopicDao,
+    private val subjectDao: SubjectDao,
+    private val preliminarySubjectDao: PreliminarySubjectDao,
+    private val mainsSubjectDao: MainsSubjectDao,
+    private val optionalSubjectDao: OptionalSubjectDao
 ) : TopicRepository {
 
     // Basic CRUD Operations
@@ -22,7 +31,18 @@ class TopicRepositoryImpl @Inject constructor(
 
     override suspend fun insertTopic(topic: TopicEntity): Long {
         return try {
-            android.util.Log.d("TopicRepository", "Inserting topic: ${topic.name}")
+            android.util.Log.d("TopicRepository", "Inserting topic: ${topic.name} for subject ${topic.subjectId}")
+            
+            // First check if the subject exists in the main table
+            val subjectExists = subjectDao.getSubjectById(topic.subjectId) != null
+            
+            // If subject doesn't exist, try to synchronize all subjects
+            if (!subjectExists) {
+                android.util.Log.d("TopicRepository", "Subject ${topic.subjectId} not found in main table, synchronizing...")
+                ensureSubjectsInMainTable()
+            }
+            
+            // Now try to insert the topic
             val id = topicDao.insertTopic(topic)
             android.util.Log.d("TopicRepository", "Successfully inserted topic with ID: $id")
             id
@@ -229,4 +249,116 @@ class TopicRepositoryImpl @Inject constructor(
 
     override suspend fun getChildCountForParent(parentId: Long): Int =
         topicDao.getChildCountForParent(parentId)
+    
+    override suspend fun deleteAllTopics() {
+        try {
+            android.util.Log.d("TopicRepository", "Deleting all topics")
+            topicDao.deleteAllTopics()
+            android.util.Log.d("TopicRepository", "Successfully deleted all topics")
+        } catch (e: Exception) {
+            android.util.Log.e("TopicRepository", "Error deleting all topics: ${e.message}")
+            throw e
+        }
+    }
+
+    /**
+     * Ensures all subjects exist in the main subjects table before inserting topics
+     * This fixes foreign key constraint issues when inserting topics
+     */
+    override suspend fun ensureSubjectsInMainTable() {
+        android.util.Log.d("TopicRepository", "Ensuring all subjects exist in the main subjects table")
+        
+        try {
+            // Define subject IDs and names for each type
+            val mainsSubjects = mapOf(
+                11L to "General Studies Paper I",
+                12L to "General Studies Paper II",
+                13L to "General Studies Paper III",
+                14L to "General Studies Paper IV",
+                15L to "Essay Paper"
+            )
+            
+            val optionalSubjects = mapOf(
+                21L to "Psychology Paper I",
+                22L to "Psychology Paper II"
+            )
+            
+            val preliminarySubjects = mapOf(
+                1L to "History",
+                2L to "Geography",
+                3L to "Polity",
+                4L to "Economy",
+                5L to "Environment",
+                6L to "Science & Technology",
+                7L to "Current Affairs",
+                8L to "CSAT"
+            )
+            
+            // Check and add mains subjects if needed
+            mainsSubjects.forEach { (subjectId, name) ->
+                val exists = subjectDao.getSubjectById(subjectId) != null
+                if (!exists) {
+                    val subject = SubjectEntity(
+                        subjectId = subjectId,
+                        name = name,
+                        description = "General Studies Paper",
+                        type = SubjectType.MAINS,
+                        iconUrl = null,
+                        totalTopics = 0,
+                        completedTopics = 0,
+                        orderIndex = (subjectId - 10).toInt(),
+                        paperCode = "GS-M${subjectId - 10}",
+                        examType = "GS"
+                    )
+                    val id = subjectDao.insertSubject(subject)
+                    android.util.Log.d("TopicRepository", "Added mains subject to main table: $name with ID $id")
+                }
+            }
+            
+            // Check and add optional subjects if needed
+            optionalSubjects.forEach { (subjectId, name) ->
+                val exists = subjectDao.getSubjectById(subjectId) != null
+                if (!exists) {
+                    val subject = SubjectEntity(
+                        subjectId = subjectId,
+                        name = name,
+                        description = "Psychology Optional Paper",
+                        type = SubjectType.OPTIONAL,
+                        iconUrl = null,
+                        totalTopics = 0,
+                        completedTopics = 0,
+                        orderIndex = (subjectId - 20).toInt(),
+                        paperCode = "PSY-${subjectId - 20}"
+                    )
+                    val id = subjectDao.insertSubject(subject)
+                    android.util.Log.d("TopicRepository", "Added optional subject to main table: $name with ID $id")
+                }
+            }
+            
+            // Check and add preliminary subjects if needed
+            preliminarySubjects.forEach { (subjectId, name) ->
+                val exists = subjectDao.getSubjectById(subjectId) != null
+                if (!exists) {
+                    val subject = SubjectEntity(
+                        subjectId = subjectId,
+                        name = name,
+                        description = "Preliminary Exam Subject",
+                        type = SubjectType.PRELIMINARY,
+                        iconUrl = null,
+                        totalTopics = 0,
+                        completedTopics = 0,
+                        orderIndex = subjectId.toInt(),
+                        paperCode = "GS-P1-${name.take(3).uppercase()}",
+                        examType = "GS"
+                    )
+                    val id = subjectDao.insertSubject(subject)
+                    android.util.Log.d("TopicRepository", "Added preliminary subject to main table: $name with ID $id")
+                }
+            }
+            
+            android.util.Log.d("TopicRepository", "Successfully synced all subjects to the main table")
+        } catch (e: Exception) {
+            android.util.Log.e("TopicRepository", "Error ensuring subjects in main table: ${e.message}")
+        }
+    }
 }

@@ -12,6 +12,7 @@ interface SubjectRepository {
     suspend fun insertSubject(subject: SubjectEntity): Long
     suspend fun updateSubject(subject: SubjectEntity)
     suspend fun deleteSubject(subject: SubjectEntity)
+    suspend fun deleteAllSubjects()
     
     // Relationship Queries
     fun getSubjectWithTopics(subjectId: Long): Flow<SubjectWithTopics>
@@ -26,4 +27,18 @@ interface SubjectRepository {
     suspend fun populateMainsSyllabus()
     suspend fun populateOptionalSyllabus()
     suspend fun populateMainsGSISyllabus()
+    
+    /**
+    * Loads syllabus content from JSON files and stores it in the database
+    * @param fileName Name of the JSON file to load
+    * @return Number of subjects loaded
+    */
+    suspend fun loadSyllabusFromJson(fileName: String): Int
+    
+    /**
+    * Updates existing syllabus with content from JSON
+    * @param fileName Name of the JSON file to update from
+    * @return Number of entities updated
+    */
+    suspend fun updateSyllabusFromJson(fileName: String): Int
 }

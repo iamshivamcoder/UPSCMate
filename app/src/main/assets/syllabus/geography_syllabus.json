@@ -1,0 +1,191 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-06T12:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    },
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "geography",
+      "name": "Geography",
+      "description": "Indian and World Geography - Physical, Social, Economic",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P1-GEO",
+      "examType": "GS",
+      "totalMarks": 100,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 2,
+      "chapters": [
+        {
+          "id": "physical_geography",
+          "name": "Physical Geography",
+          "description": "Study of natural features, processes, and phenomena on Earth",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "geomorphology",
+              "name": "Geomorphology",
+              "description": "Study of landforms and processes that shape them",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "interior_structure",
+                  "name": "Interior Structure of Earth",
+                  "description": "The internal composition and structure of Earth",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Earth is composed of several layers, each with distinct properties. From the surface to the center, these layers are:\n\n1. Crust: The thin outermost layer of the Earth, typically 5-70 km thick. It is thinner under oceans (oceanic crust) and thicker under continents (continental crust).\n\n2. Mantle: The largest layer of Earth's interior, about 2,900 km thick, composed mainly of silicate rocks rich in magnesium and iron.\n\n3. Core: The central part of Earth divided into:\n   - Outer Core: A liquid layer composed primarily of iron and nickel.\n   - Inner Core: A solid sphere, despite higher temperatures, due to enormous pressure.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "IMAGE",
+                      "content": "assets/images/syllabus/earth_structure.jpg",
+                      "metadata": {
+                        "caption": "Diagrammatic representation of Earth's interior structure",
+                        "attribution": "USGS"
+                      }
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: What is the Mohorovičić discontinuity (Moho)?|A: It is the boundary between the Earth's crust and mantle, characterized by a sudden increase in seismic wave velocity.",
+                      "metadata": {
+                        "difficulty": "medium"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Structure of the Earth",
+                      "url": "https://www.usgs.gov/special-topics/water-science-school/science/inside-earth",
+                      "notes": "Detailed explanation of Earth's interior structure by USGS"
+                    }
+                  ]
+                },
+                {
+                  "id": "plate_tectonics",
+                  "name": "Plate Tectonics",
+                  "description": "Theory explaining the movement of Earth's lithosphere",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Plate tectonics is a scientific theory that explains how large pieces of the Earth's outermost layer, called tectonic plates, move and interact. This theory helps us understand the formation of mountains, ocean trenches, earthquake activity, and volcanic eruptions.\n\nThe Earth's lithosphere is divided into about 15 major plates and several minor ones that move relative to each other at varying speeds, typically a few centimeters per year. The plates interact at boundaries that are classified into three types:\n\n1. Divergent boundaries: Places where plates move away from each other, such as mid-ocean ridges. New crust is formed as magma rises from the mantle.\n\n2. Convergent boundaries: Locations where plates move toward each other. When oceanic and continental plates collide, the denser oceanic plate subducts beneath the continental plate, forming features like deep ocean trenches and volcanic arcs. When two continental plates collide, mountain ranges like the Himalayas form.\n\n3. Transform boundaries: Regions where plates slide horizontally past each other. The San Andreas Fault in California is a famous example.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "DIAGRAM",
+                      "content": "assets/images/syllabus/plate_tectonics.jpg",
+                      "metadata": {
+                        "caption": "Major tectonic plates and their boundaries",
+                        "attribution": "USGS"
+                      }
+                    },
+                    {
+                      "type": "QUIZ",
+                      "content": "{\"question\":\"Which of the following features is formed at a convergent plate boundary?\",\"options\":[\"Mid-ocean ridges\",\"Rift valleys\",\"Ocean trenches\",\"Transform faults\"],\"correctAnswer\":2,\"explanation\":\"Ocean trenches form at convergent plate boundaries where one plate subducts beneath another. Mid-ocean ridges and rift valleys form at divergent boundaries, while transform faults occur at transform boundaries.\"}",
+                      "metadata": {
+                        "difficulty": "medium",
+                        "topics": ["plate_tectonics", "landforms"]
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "VIDEO",
+                      "title": "Plate Tectonics Explained",
+                      "url": "https://www.youtube.com/watch?v=ryrXAGY1dmE",
+                      "notes": "Clear visualization of plate movements and their effects"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "climatology",
+              "name": "Climatology",
+              "description": "Study of climate and weather patterns over time",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "atmospheric_composition",
+                  "name": "Atmospheric Composition and Structure",
+                  "description": "Layers and composition of Earth's atmosphere",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Earth's atmosphere is a layer of gases surrounding the planet, retained by Earth's gravity. It protects life by absorbing ultraviolet radiation, warming the surface through the greenhouse effect, and reducing temperature extremes between day and night.\n\nComposition:\n- Nitrogen (N₂): 78%\n- Oxygen (O₂): 21%\n- Argon (Ar): 0.9%\n- Carbon dioxide (CO₂): 0.04% (increasing due to human activities)\n- Water vapor (H₂O): Variable (0-4%)\n- Trace gases: Neon, helium, methane, etc.\n\nStructure (from surface upward):\n1. Troposphere: Weather occurs here; temperature decreases with altitude\n2. Stratosphere: Contains the ozone layer; temperature increases with altitude\n3. Mesosphere: Temperature decreases with altitude; coldest layer\n4. Thermosphere: Temperature increases with altitude due to absorption of solar radiation\n5. Exosphere: Outermost layer; merges with space",
+                      "metadata": null
+                    },
+                    {
+                      "type": "IMAGE",
+                      "content": "assets/images/syllabus/atmospheric_layers.jpg",
+                      "metadata": {
+                        "caption": "Layers of Earth's atmosphere",
+                        "attribution": "NASA"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Earth's Atmosphere: Composition, Climate & Weather",
+                      "url": "https://www.space.com/17683-earth-atmosphere.html",
+                      "notes": "Comprehensive overview of atmospheric properties"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "indian_geography",
+          "name": "Indian Geography",
+          "description": "Study of physical, social and economic geography of India",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "physiography",
+              "name": "Physiography of India",
+              "description": "Major physical features and regions of India",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "himalayan_mountains",
+                  "name": "The Himalayan Mountains",
+                  "description": "Formation, structure, and importance of the Himalayan range",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Himalayas are the world's highest mountain range, forming the northern boundary of the Indian subcontinent. They stretch approximately 2,500 km from west to east, separating the plains of the Indian subcontinent from the Tibetan Plateau.\n\nFormation: The Himalayas were formed due to the collision of the Indian and Eurasian tectonic plates about 50 million years ago. This collision is still active, causing the Himalayas to rise by about 5mm per year.\n\nPhysiographic Divisions:\n1. Trans-Himalayas (Tibetan Himalayas)\n2. Greater Himalayas (Himadri) - The highest range with peaks like Mt. Everest\n3. Lesser Himalayas (Himachal) - Middle range with elevations of 3,700-4,500m\n4. Outer Himalayas (Shiwaliks) - The southernmost and lowest range\n\nImportance:\n- Climate influence: Acts as a barrier to cold Arctic winds\n- Source of major rivers: Indus, Ganges, Brahmaputra\n- Rich biodiversity and endemic species\n- Cultural and religious significance\n- Tourism and recreation",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: What are the three main parallel ranges of the Himalayas from north to south?|A: Greater Himalayas (Himadri), Lesser Himalayas (Himachal), and Outer Himalayas (Shiwaliks)",
+                      "metadata": {
+                        "difficulty": "easy"
+                      }
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

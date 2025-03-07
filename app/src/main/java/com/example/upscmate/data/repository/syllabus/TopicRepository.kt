@@ -16,6 +16,7 @@ interface TopicRepository {
     suspend fun insertTopicsSafely(topics: List<TopicEntity>)
     suspend fun updateTopic(topic: TopicEntity)
     suspend fun deleteTopic(topic: TopicEntity)
+    suspend fun deleteAllTopics()  // Add this method
 
     // Status and Progress
     suspend fun updateTopicStatus(topicId: Long, status: TopicStatus)
@@ -62,4 +63,7 @@ interface TopicRepository {
     fun getSubtopicsByTopic(topicId: Long): Flow<List<TopicEntity>>
     fun getChildrenForParent(parentId: Long): Flow<List<TopicEntity>>
     suspend fun getChildCountForParent(parentId: Long): Int
+
+    // New method to ensure subjects exist in the main table
+    suspend fun ensureSubjectsInMainTable()
 }
