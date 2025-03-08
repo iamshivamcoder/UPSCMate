@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,12 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Close
@@ -44,13 +41,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,6 +60,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.ui.components.syllabus.OverallProgressCard
 import com.example.upscmate.ui.components.syllabus.ProgressCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
@@ -83,11 +81,6 @@ fun SyllabusScreen(
         android.util.Log.d("SyllabusDebug", "SyllabusScreen launched - Initializing syllabus")
         viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
     }
-
-    // Progress tracking states
-    val prelimsProgress = remember { mutableFloatStateOf(0.45f) }
-    val mainsProgress = remember { mutableFloatStateOf(0.30f) }
-    val optionalProgress = remember { mutableFloatStateOf(0.25f) }
 
     // Add a way to manually reinitialize the syllabus
     var showReinitializeDialog by remember { mutableStateOf(false) }
@@ -130,6 +123,46 @@ fun SyllabusScreen(
             - Message: ${uiState.message}
         """.trimIndent())
     }
+
+    // Calculate actual progress values from the loaded topics
+    val progressData = remember(uiState.topics) {
+        // Group topics by subject types
+        val prelimsTopics = uiState.topics.filter { it.topic.subjectId in 1L..10L }
+        val mainsTopics = uiState.topics.filter { it.topic.subjectId in 11L..20L }
+        val optionalTopics = uiState.topics.filter { it.topic.subjectId in 21L..30L }
+        
+        // Calculate progress for each type
+        val prelimsProgress = if (prelimsTopics.isNotEmpty()) {
+            prelimsTopics.map { it.prelimsProgress }.average().toFloat()
+        } else 0f
+        
+        val mainsProgress = if (mainsTopics.isNotEmpty()) {
+            mainsTopics.map { it.mainsProgress }.average().toFloat()
+        } else 0f
+        
+        val optionalProgress = if (optionalTopics.isNotEmpty()) {
+            optionalTopics.map { (it.prelimsProgress + it.mainsProgress) / 2 }.average().toFloat()
+        } else 0f
+        
+        // Count completed topics (progress > 0.9 means completed)
+        val completedTopics = uiState.topics.count { 
+            when (it.topic.subjectId) {
+                in 1L..10L -> it.prelimsProgress > 0.9f
+                in 11L..20L -> it.mainsProgress > 0.9f
+                else -> (it.prelimsProgress + it.mainsProgress) / 2 > 0.9f
+            }
+        }
+        
+        Triple(
+            prelimsProgress,
+            mainsProgress,
+            optionalProgress
+        ) to Pair(completedTopics, uiState.topics.size)
+    }
+    
+    val (progressRates, topicCounts) = progressData
+    val (prelimsProgress, mainsProgress, optionalProgress) = progressRates
+    val (completedTopics, totalTopics) = topicCounts
 
     Scaffold(
         topBar = {
@@ -202,11 +235,27 @@ fun SyllabusScreen(
                     )
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Syllabus Status",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Syllabus Status",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                           
+                            TextButton(
+                                onClick = { showReinitializeDialog = true },
+                                colors = ButtonDefaults.textButtonColors(
+                                    contentColor = ThemeConfig.AppColors.study
+                                )
+                            ) {
+                                Text("Reset Syllabus", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                       
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("Topics loaded: ${uiState.topics.size}")
                         Text("Subject IDs: ${uiState.topics.map { it.topic.subjectId }.distinct().sorted().joinToString()}")
@@ -227,92 +276,14 @@ fun SyllabusScreen(
 
             // Overall Progress Section
             item {
-                com.example.upscmate.ui.components.syllabus.OverallProgressCard(
-                    prelimsProgress = prelimsProgress.value,
-                    mainsProgress = mainsProgress.value,
-                    optionalProgress = optionalProgress.value
+                OverallProgressCard(
+                    prelimsProgress = prelimsProgress,
+                    mainsProgress = mainsProgress,
+                    optionalProgress = optionalProgress,
+                    completedTopics = completedTopics,
+                    totalTopics = totalTopics,
+                    onViewDetailsClick = { navController.navigate("syllabus_progress") }
                 )
-            }
-
-            // Progress Breakdown Section
-            item {
-                ElevatedCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { navController.navigate("syllabus_progress") },
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                    ) {
-                        Text(
-                            text = "Progress Breakdown",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        
-                        Spacer(modifier = Modifier.height(16.dp))
-                        
-                        ProgressBreakdownItem(
-                            label = "Prelims",
-                            progress = prelimsProgress.value,
-                            color = ThemeConfig.AppColors.study
-                        )
-                        
-                        Spacer(modifier = Modifier.height(8.dp))
-                        
-                        ProgressBreakdownItem(
-                            label = "Mains",
-                            progress = mainsProgress.value,
-                            color = ThemeConfig.AppColors.practice
-                        )
-                        
-                        Spacer(modifier = Modifier.height(8.dp))
-                        
-                        ProgressBreakdownItem(
-                            label = "Optional",
-                            progress = optionalProgress.value,
-                            color = ThemeConfig.AppColors.focus
-                        )
-                        
-                        Spacer(modifier = Modifier.height(8.dp))
-                        
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(
-                                onClick = { showReinitializeDialog = true },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                            ) {
-                                Text("Reinitialize Syllabus", style = MaterialTheme.typography.labelMedium)
-                            }
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "View Details",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = ThemeConfig.AppColors.study
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = "View Details",
-                                tint = ThemeConfig.AppColors.study,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
             }
 
             // Preliminary Section
@@ -323,7 +294,7 @@ fun SyllabusScreen(
                     color = ThemeConfig.AppColors.study,
                     isExpanded = isPreliminaryExpanded,
                     onToggle = { isPreliminaryExpanded = !isPreliminaryExpanded },
-                    progress = prelimsProgress.value
+                    progress = prelimsProgress
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 8.dp),
@@ -385,7 +356,7 @@ fun SyllabusScreen(
                     color = ThemeConfig.AppColors.practice,
                     isExpanded = isMainsExpanded,
                     onToggle = { isMainsExpanded = !isMainsExpanded },
-                    progress = mainsProgress.value
+                    progress = mainsProgress
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 8.dp),
@@ -444,7 +415,7 @@ fun SyllabusScreen(
                     color = ThemeConfig.AppColors.focus,
                     isExpanded = isOptionalExpanded,
                     onToggle = { isOptionalExpanded = !isOptionalExpanded },
-                    progress = optionalProgress.value
+                    progress = optionalProgress
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 8.dp),

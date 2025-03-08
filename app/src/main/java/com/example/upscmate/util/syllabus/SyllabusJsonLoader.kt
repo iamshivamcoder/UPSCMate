@@ -15,41 +15,50 @@ import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.abs
 
 /**
 * Utility object for standardized ID generation across the app
 */
 object SyllabusIDUtil {
-   /**
-    * Generates a standardized chapter ID based on the subject ID
-    * @param subjectId The subject ID
-    * @param chapterIndex The index of the chapter (1-based)
-    * @return A unique chapter ID
-    */
-   fun generateChapterId(subjectId: Long, chapterIndex: Int): Long {
-       return subjectId * 1000 + chapterIndex
-   }
-   
-   /**
-    * Generates a standardized topic ID based on the chapter ID
-    * @param chapterId The chapter ID
-    * @param topicIndex The index of the topic (1-based)
-    * @return A unique topic ID
-    */
-   fun generateTopicId(chapterId: Long, topicIndex: Int): Long {
-       return chapterId * 100 + topicIndex
-   }
-   
-   /**
-    * Generates a standardized subtopic ID based on the topic ID
-    * @param topicId The topic ID
-    * @param subtopicIndex The index of the subtopic (1-based)
-    * @return A unique subtopic ID
-    */
-   fun generateSubtopicId(topicId: Long, subtopicIndex: Int): Long {
-       return topicId * 10 + subtopicIndex
-   }
+  /**
+   * Generates a standardized chapter ID based on the subject ID
+   * @param subjectId The subject ID
+   * @param chapterIndex The index of the chapter (1-based)
+   * @return A unique chapter ID
+   */
+  fun generateChapterId(subjectId: Long, chapterIndex: Int): Long {
+      return subjectId * 1000 + chapterIndex
+  }
+  
+  /**
+   * Generates a standardized topic ID based on the chapter ID
+   * @param chapterId The chapter ID
+   * @param topicIndex The index of the topic (1-based)
+   * @return A unique topic ID
+   */
+  fun generateTopicId(chapterId: Long, topicIndex: Int): Long {
+      return chapterId * 100 + topicIndex
+  }
+  
+  /**
+   * Generates a standardized subtopic ID based on the topic ID
+   * @param topicId The topic ID
+   * @param subtopicIndex The index of the subtopic (1-based)
+   * @return A unique subtopic ID
+   */
+  fun generateSubtopicId(topicId: Long, subtopicIndex: Int): Long {
+      return topicId * 10 + subtopicIndex
+  }
+  
+  /**
+   * Generates a standardized sub-subject ID based on subject ID
+   * @param subjectId The subject ID
+   * @param subSubjectIndex The index of the sub-subject (1-based)
+   * @return A unique sub-subject ID
+   */
+  fun generateSubSubjectId(subjectId: Long, subSubjectIndex: Int): Long {
+      return subjectId * 100 + subSubjectIndex
+  }
 }
 
 /**
@@ -145,13 +154,20 @@ class SyllabusJsonLoader @Inject constructor(
                         }
                     }
                     
+                    // Calculate total topics - handle both direct chapters and subSubjects
+                    val totalTopics = if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
+                        subjectData.subSubjects.sumOf { it.chapters.sumOf { chapter -> chapter.topics.size } }
+                    } else {
+                        subjectData.chapters?.sumOf { it.topics.size } ?: 0
+                    }
+                    
                     val subject = SubjectEntity(
                         subjectId = subjectId,
                         name = subjectData.name,
                         description = subjectData.description,
                         type = SubjectType.valueOf(subjectData.type),
                         iconUrl = subjectData.iconUrl,
-                        totalTopics = subjectData.chapters.sumOf { it.topics.size },
+                        totalTopics = totalTopics,
                         completedTopics = 0,
                         orderIndex = subjectData.orderIndex ?: 0,
                         paperCode = subjectData.paperCode,
@@ -163,53 +179,124 @@ class SyllabusJsonLoader @Inject constructor(
                     android.util.Log.d("SyllabusJsonLoader", "Created subject entity: $subjectId - ${subject.name}")
                     subjects.add(subject)
                     
-                    // Process chapters (level 1 topics)
-                    subjectData.chapters.forEachIndexed { chapterIndex, chapterData ->
-                        val chapterId = SyllabusIDUtil.generateChapterId(subjectId, chapterIndex + 1)
-                        val chapter = TopicEntity(
-                            id = chapterId,
-                            subjectId = subjectId,
-                            name = chapterData.name,
-                            description = chapterData.description,
-                            importance = chapterData.importance ?: 3,
-                            status = TopicStatus.NOT_STARTED,
-                            level = 1, // Chapter level
-                            parentId = null // Top level
-                        )
-                        topics.add(chapter)
+                    if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
+                        // Process subSubjects structure
+                        android.util.Log.d("SyllabusJsonLoader", "Processing ${subjectData.subSubjects.size} subSubjects for ${subject.name}")
                         
-                        // Process topics (level 2)
-                        chapterData.topics.forEachIndexed { topicIndex, topicData ->
-                            val topicId = SyllabusIDUtil.generateTopicId(chapterId, topicIndex + 1)
-                            val topic = TopicEntity(
-                                id = topicId,
-                                subjectId = subjectId,
-                                name = topicData.name,
-                                description = topicData.description,
-                                importance = topicData.importance ?: 3,
-                                status = TopicStatus.NOT_STARTED,
-                                level = 2, // Topic level
-                                parentId = chapterId
-                            )
-                            topics.add(topic)
+                        // First, create topic entities for each subSubject (level 1)
+                        subjectData.subSubjects.forEachIndexed { subSubjectIndex, subSubjectData ->
+                            val subSubjectId = SyllabusIDUtil.generateSubSubjectId(subjectId, subSubjectIndex + 1)
                             
-                            // Process subtopics (level 3)
-                            topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
-                                val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
-                                val subtopic = TopicEntity(
-                                    id = subtopicId,
-                                    subjectId = subjectId,
-                                    name = subtopicData.name,
-                                    description = subtopicData.description,
-                                    importance = 3, // Default importance
-                                    status = TopicStatus.NOT_STARTED,
-                                    level = 3, // Subtopic level
-                                    parentId = topicId
-                                )
-                                topics.add(subtopic)
+                            val subSubjectTopic = TopicEntity(
+                                id = subSubjectId,
+                                subjectId = subjectId,
+                                name = subSubjectData.name,
+                                description = subSubjectData.description,
+                                importance = subSubjectData.importance ?: 3,
+                                status = TopicStatus.NOT_STARTED,
+                                level = 1, // SubSubject level (previously chapter level)
+                                parentId = null // Top level
+                            )
+                            topics.add(subSubjectTopic)
+                            
+                            // Process chapters within each subSubject (level 2)
+                            subSubjectData.chapters.forEachIndexed { chapterIndex, chapterData ->
+                                val chapterId = SyllabusIDUtil.generateChapterId(subSubjectId, chapterIndex + 1)
                                 
-                                // Note: Content and resources would be stored in separate tables
-                                // that we'll implement later
+                                val chapter = TopicEntity(
+                                    id = chapterId,
+                                    subjectId = subjectId,
+                                    name = chapterData.name,
+                                    description = chapterData.description,
+                                    importance = chapterData.importance ?: 3,
+                                    status = TopicStatus.NOT_STARTED,
+                                    level = 2, // Chapter level (previously topic level)
+                                    parentId = subSubjectId // Parent is the subSubject
+                                )
+                                topics.add(chapter)
+                                
+                                // Process topics within each chapter (level 3)
+                                chapterData.topics.forEachIndexed { topicIndex, topicData ->
+                                    val topicId = SyllabusIDUtil.generateTopicId(chapterId, topicIndex + 1)
+                                    
+                                    val topic = TopicEntity(
+                                        id = topicId,
+                                        subjectId = subjectId,
+                                        name = topicData.name,
+                                        description = topicData.description,
+                                        importance = topicData.importance ?: 3,
+                                        status = TopicStatus.NOT_STARTED,
+                                        level = 3, // Topic level (previously subtopic level)
+                                        parentId = chapterId // Parent is the chapter
+                                    )
+                                    topics.add(topic)
+                                    
+                                    // Process subtopics within each topic (level 4)
+                                    topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
+                                        val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
+                                        
+                                        val subtopic = TopicEntity(
+                                            id = subtopicId,
+                                            subjectId = subjectId,
+                                            name = subtopicData.name,
+                                            description = subtopicData.description,
+                                            importance = 3, // Default importance
+                                            status = TopicStatus.NOT_STARTED,
+                                            level = 4, // Subtopic level (previously content level)
+                                            parentId = topicId // Parent is the topic
+                                        )
+                                        topics.add(subtopic)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // Handle traditional chapter structure (backward compatibility)
+                        // Process chapters (level 1 topics)
+                        subjectData.chapters?.forEachIndexed { chapterIndex, chapterData ->
+                            val chapterId = SyllabusIDUtil.generateChapterId(subjectId, chapterIndex + 1)
+                            val chapter = TopicEntity(
+                                id = chapterId,
+                                subjectId = subjectId,
+                                name = chapterData.name,
+                                description = chapterData.description,
+                                importance = chapterData.importance ?: 3,
+                                status = TopicStatus.NOT_STARTED,
+                                level = 1, // Chapter level
+                                parentId = null // Top level
+                            )
+                            topics.add(chapter)
+                            
+                            // Process topics (level 2)
+                            chapterData.topics.forEachIndexed { topicIndex, topicData ->
+                                val topicId = SyllabusIDUtil.generateTopicId(chapterId, topicIndex + 1)
+                                val topic = TopicEntity(
+                                    id = topicId,
+                                    subjectId = subjectId,
+                                    name = topicData.name,
+                                    description = topicData.description,
+                                    importance = topicData.importance ?: 3,
+                                    status = TopicStatus.NOT_STARTED,
+                                    level = 2, // Topic level
+                                    parentId = chapterId
+                                )
+                                topics.add(topic)
+                                
+                                // Process subtopics (level 3)
+                                topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
+                                    val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
+                                    val subtopic = TopicEntity(
+                                        id = subtopicId,
+                                        subjectId = subjectId,
+                                        name = subtopicData.name,
+                                        description = subtopicData.description,
+                                        importance = 3, // Default importance
+                                        status = TopicStatus.NOT_STARTED,
+                                        level = 3, // Subtopic level
+                                        parentId = topicId
+                                    )
+                                    topics.add(subtopic)
+                                }
                             }
                         }
                     }

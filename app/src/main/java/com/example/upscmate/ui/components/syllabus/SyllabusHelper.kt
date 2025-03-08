@@ -40,6 +40,27 @@ object SyllabusHelper {
         get() = this.overallProgress
     
     /**
+     * Creates a TopicData object from a TopicWithProgress and its subtopics
+     * Centralizes the logic for creating TopicData to avoid duplication
+     */
+    private fun createTopicData(
+        topicWithProgress: TopicWithProgress,
+        subtopicNames: List<String> = emptyList()
+    ): TopicData {
+        return TopicData(
+            title = topicWithProgress.topic.name,
+            subtopics = if (subtopicNames.isNotEmpty()) {
+                subtopicNames
+            } else if (topicWithProgress.topic.description?.isNotEmpty() == true) {
+                listOf(topicWithProgress.topic.description)
+            } else {
+                listOf("No details available")
+            },
+            topicId = topicWithProgress.topic.id
+        )
+    }
+    
+    /**
      * Updates a topic's progress by name, with proper error handling and logging
      */
     fun updateTopicProgress(
@@ -62,6 +83,7 @@ object SyllabusHelper {
     /**
     * Build hierarchical sections from the flat list of topics.
     * This is the standardized implementation used across all subject screens.
+    * This version handles both standard hierarchy and the new subSubjects hierarchy.
     * 
     * @param topics List of topics with their progress information
     * @param subjectId The ID of the subject
@@ -74,7 +96,14 @@ object SyllabusHelper {
         // Log the topics we're working with
         Log.d("SyllabusHelper", "Building sections from ${topics.size} topics for subject $subjectId")
         val allTopicIds = topics.map { it.topic.id }
+
+        // Special handling for History subject (ID 1)
+        if (subjectId == 1L) {
+            Log.d("SyllabusHelper", "Using special handling for History subject")
+            return buildHistorySections(topics, subjectId)
+        }
         
+        // Standard processing for other subjects
         // Chapter IDs are typically X001, X002, X003 (subjectId * 1000 + index)
         val basePrefix = subjectId * 1000
         val chapterIds = allTopicIds.filter { 
@@ -111,7 +140,10 @@ object SyllabusHelper {
                             // Get potential subtopics
                             val subtopicsForTopic = topics.filter { subtopic ->
                                 val subtopicId = subtopic.topic.id
-                                subtopicId != topicId && subtopicId.toString().startsWith(topicId.toString().substring(0, 3))
+                                val expectedPattern = (subtopicId > SyllabusIDUtil.generateSubtopicId(topicId, 0) && 
+                                                     subtopicId < SyllabusIDUtil.generateSubtopicId(topicId, 10) && 
+                                                     subtopic.topic.id != topicId)
+                                expectedPattern
                             }.sortedBy { it.topic.id }
                             .map { it.topic.name }
                             
@@ -151,15 +183,7 @@ object SyllabusHelper {
                 SectionData(
                     title = firstTopic.topic.name,
                     topics = groupTopics.drop(1).map { topicWithProgress ->
-                        TopicData(
-                            title = topicWithProgress.topic.name,
-                            subtopics = if (topicWithProgress.topic.description?.isNotEmpty() == true) {
-                                listOf(topicWithProgress.topic.description)
-                            } else {
-                                listOf("No subtopics available")
-                            },
-                            topicId = topicWithProgress.topic.id
-                        )
+                        createTopicData(topicWithProgress)
                     }
                 )
             }.filterNotNull()
@@ -184,6 +208,7 @@ object SyllabusHelper {
                 title = chapterTopic.topic.name,
                 topics = topicsForChapter.map { topicWithProgress ->
                     val topicId = topicWithProgress.topic.id
+                    val chapterId = chapterId
                     
                     // Find subtopics using SyllabusIDUtil for consistent ID generation
                     val subtopicsForTopic = topics.filter { subtopic ->
@@ -197,19 +222,241 @@ object SyllabusHelper {
                     
                     TopicData(
                         title = topicWithProgress.topic.name,
-                        subtopics = if (subtopicsForTopic.isEmpty()) {
-                            if (topicWithProgress.topic.description?.isNotEmpty() == true) {
-                                listOf(topicWithProgress.topic.description)
-                            } else {
-                                listOf("No subtopics available")
-                            }
-                        } else {
-                            subtopicsForTopic
-                        },
+                        subtopics = subtopicsForTopic,
                         topicId = topicWithProgress.topic.id
                     )
                 }
             )
         }
+    }
+
+    /**
+    * Special handling for History subject
+    * This method recognizes the subSubjects structure in the History subject
+    */
+    private fun buildHistorySections(
+        topics: List<TopicWithProgress>,
+        subjectId: Long
+    ): List<SectionData> {
+        Log.d("SyllabusHelper", "Building special sections for History subject")
+
+        // Find all top-level subSubject topics (level 1)
+        val subSubjectTopics = topics.filter { 
+            it.topic.id % 100 == 0L && 
+            it.topic.id >= subjectId * 100 && 
+            it.topic.id < (subjectId + 1) * 100
+        }.sortedBy { it.topic.id }
+        
+        Log.d("SyllabusHelper", "Found ${subSubjectTopics.size} subSubject topics: ${subSubjectTopics.map { it.topic.name }}")
+        
+        // If no subSubject topics found, fallback to standard chapter structure
+        if (subSubjectTopics.isEmpty()) {
+            Log.d("SyllabusHelper", "No subSubject topics found, falling back to standard chapter structure")
+            
+            // Check if we have topics based on historical periods - this is specific to History subject
+            val periods = sortTopicsByHistoricalPeriod(topics)
+            if (periods.isNotEmpty()) {
+                Log.d("SyllabusHelper", "Organized topics by ${periods.size} historical periods")
+                return periods
+            }
+            
+            // Find chapters directly (level 1 topics)
+            val chapterIds = topics.filter { 
+                it.topic.id >= subjectId * 1000 && 
+                it.topic.id < (subjectId + 1) * 1000 && 
+                it.topic.id % 1000 == 0L
+            }.map { it.topic.id }.sorted()
+            
+            if (chapterIds.isEmpty()) {
+                Log.d("SyllabusHelper", "No standard chapters found either, using alternative approach")
+                
+                // Try alternative pattern for chapter IDs
+                val alternativeChapterIds = topics.filter {
+                    it.topic.id >= subjectId * 100 && 
+                    it.topic.id < (subjectId + 1) * 1000 && 
+                    it.topic.id % 100 == 1L
+                }.map { it.topic.id }.sorted()
+                
+                if (alternativeChapterIds.isEmpty()) {
+                    Log.d("SyllabusHelper", "No chapters found with any pattern, grouping by topic name")
+                    
+                    // Group by topic name patterns as last resort
+                    val groups = topics.groupBy { topic ->
+                        when {
+                            topic.topic.name.contains("Ancient", ignoreCase = true) -> "Ancient History"
+                            topic.topic.name.contains("Medieval", ignoreCase = true) -> "Medieval History"
+                            topic.topic.name.contains("Modern", ignoreCase = true) -> "Modern History"
+                            topic.topic.name.contains("World", ignoreCase = true) -> "World History"
+                            topic.topic.name.contains("Art", ignoreCase = true) -> "Art & Culture"
+                            else -> "General History"
+                        }
+                    }
+                    
+                    return groups.map { (groupName, groupTopics) ->
+                        SectionData(
+                            title = groupName,
+                            topics = groupTopics.map { topicWithProgress ->
+                                createTopicData(topicWithProgress)
+                            }
+                        )
+                    }
+                }
+                
+                // Use alternative chapter IDs
+                return alternativeChapterIds.mapNotNull { chapterId ->
+                    val chapterTopic = topics.find { it.topic.id == chapterId } ?: return@mapNotNull null
+                    
+                    SectionData(
+                        title = chapterTopic.topic.name,
+                        topics = topics.filter {
+                            it.topic.id != chapterId && it.topic.id.toString().startsWith(chapterId.toString().substring(0, 3))
+                        }.sortedBy { it.topic.id }.map { topicWithProgress ->
+                            createTopicData(topicWithProgress)
+                        }
+                    )
+                }
+            }
+            
+            // Use standard chapter IDs
+            return chapterIds.mapNotNull { chapterId ->
+                val chapterTopic = topics.find { it.topic.id == chapterId } ?: return@mapNotNull null
+                
+                SectionData(
+                    title = chapterTopic.topic.name,
+                    topics = topics.filter {
+                        it.topic.id > chapterId && it.topic.id < chapterId + 100 && it.topic.id != chapterId
+                    }.sortedBy { it.topic.id }.map { topicWithProgress ->
+                        createTopicData(topicWithProgress)
+                    }
+                )
+            }
+        }
+
+        // For each subSubject, create a section
+        return subSubjectTopics.map { subSubjectTopic ->
+            val subSubjectId = subSubjectTopic.topic.id
+            
+            // Find all chapters (level 2) for this subSubject
+            val chaptersForSubSubject = topics.filter { topic ->
+                val id = topic.topic.id
+                id > subSubjectId && 
+                id < subSubjectId + 1000 &&
+                topic.topic.id != subSubjectId &&
+                // This ensures we only get direct children (chapters)
+                id % 1000 == 0L
+            }.sortedBy { it.topic.id }
+            
+            Log.d("SyllabusHelper", "Found ${chaptersForSubSubject.size} chapters for ${subSubjectTopic.topic.name}")
+
+            // Create section data for this subSubject
+            SectionData(
+                title = subSubjectTopic.topic.name,
+                topics = chaptersForSubSubject.map { chapterTopic ->
+                    val chapterId = chapterTopic.topic.id
+                    
+                    // Find all topics (level 3) for this chapter
+                    val topicsForChapter = topics.filter { topic ->
+                        val id = topic.topic.id
+                        id > chapterId && 
+                        id < chapterId + 100 &&
+                        topic.topic.id != chapterId
+                    }.sortedBy { it.topic.id }
+                    
+                    // Map topics to TopicData objects using createTopicData function where applicable
+                    topicsForChapter.map { topicWithProgress ->
+                        val topicId = topicWithProgress.topic.id
+                        val subtopicsForTopic = topics.filter { subtopic ->
+                            val subtopicId = subtopic.topic.id
+                            val expectedPattern = (subtopicId > SyllabusIDUtil.generateSubtopicId(topicId, 0) && 
+                                                 subtopicId < SyllabusIDUtil.generateSubtopicId(topicId, 10) && 
+                                                 subtopic.topic.id != topicId)
+                            expectedPattern
+                        }.sortedBy { it.topic.id }
+                        .map { it.topic.name }
+                        
+                        createTopicData(
+                            topicWithProgress,
+                            subtopicsForTopic
+                        )
+                    }.let { topicDatas ->
+                        if (topicDatas.isEmpty()) {
+                            TopicData(
+                                title = chapterTopic.topic.name,
+                                subtopics = emptyList(),
+                                topicId = chapterId
+                            )
+                        } else {
+                            topicDatas[0]
+                        }
+                    }
+                }
+            )
+        }
+    }
+    
+    /**
+    * Helper method to organize history topics by historical periods
+    * This is specific to History subject and handles topics without proper hierarchical IDs
+    */
+    private fun sortTopicsByHistoricalPeriod(topics: List<TopicWithProgress>): List<SectionData> {
+        // Define historical periods with their keywords for matching
+        val periods = listOf(
+            "Ancient History" to listOf("ancient", "indus", "vedic", "maurya", "gupta", "harappa", "bronze age", "iron age", "chalcolithic"),
+            "Medieval History" to listOf("medieval", "sultanate", "delhi", "mughal", "vijayanagara", "maratha", "chola", "pallava"),
+            "Modern History" to listOf("modern", "british", "colonial", "freedom", "struggle", "independence", "nationalist", "1857"),
+            "World History" to listOf("world", "war", "revolution", "industrial", "europe", "america", "asia"),
+            "Art & Culture" to listOf("art", "culture", "architecture", "painting", "sculpture", "music", "dance", "heritage")
+        )
+        
+        // Sections we'll build
+        val sections = mutableListOf<SectionData>()
+        
+        // Keep track of topics we've assigned to sections
+        val assignedTopicIds = mutableSetOf<Long>()
+        
+        // For each period, find matching topics
+        for ((periodName, keywords) in periods) {
+            // Filter topics containing any of the period's keywords
+            val topicsForPeriod = topics.filter { topic ->
+                if (topic.topic.id in assignedTopicIds) return@filter false
+                
+                val name = topic.topic.name.lowercase()
+                val description = topic.topic.description?.lowercase() ?: ""
+                
+                keywords.any { keyword ->
+                    name.contains(keyword) || description.contains(keyword)
+                }
+            }
+            
+            if (topicsForPeriod.isNotEmpty()) {
+                // Add these topics to the assigned set
+                assignedTopicIds.addAll(topicsForPeriod.map { it.topic.id })
+                
+                // Create a section for this period
+                sections.add(
+                    SectionData(
+                        title = periodName,
+                        topics = topicsForPeriod.map { topicWithProgress ->
+                            createTopicData(topicWithProgress)
+                        }
+                    )
+                )
+            }
+        }
+        
+        // Check for unassigned topics
+        val unassignedTopics = topics.filter { it.topic.id !in assignedTopicIds }
+        if (unassignedTopics.isNotEmpty()) {
+            sections.add(
+                SectionData(
+                    title = "Other Topics",
+                    topics = unassignedTopics.map { topicWithProgress ->
+                        createTopicData(topicWithProgress)
+                    }
+                )
+            )
+        }
+        
+        return sections
     }
 }

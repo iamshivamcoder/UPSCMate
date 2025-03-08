@@ -34,6 +34,16 @@ data class SubjectData(
     val duration: Int? = null,
     val iconUrl: String? = null,
     val orderIndex: Int? = null,
+    val chapters: List<ChapterData>? = emptyList(),
+    val subSubjects: List<SubSubjectData>? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class SubSubjectData(
+    val id: String,
+    val name: String,
+    val description: String?,
+    val importance: Int? = null,
     val chapters: List<ChapterData> = emptyList()
 )
 
