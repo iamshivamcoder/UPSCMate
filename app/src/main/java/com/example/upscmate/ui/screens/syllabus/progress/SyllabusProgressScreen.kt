@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.screens.syllabus
+package com.example.upscmate.ui.screens.syllabus.progress
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn

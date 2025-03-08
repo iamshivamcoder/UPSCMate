@@ -18,6 +18,41 @@ import javax.inject.Singleton
 import kotlin.math.abs
 
 /**
+* Utility object for standardized ID generation across the app
+*/
+object SyllabusIDUtil {
+   /**
+    * Generates a standardized chapter ID based on the subject ID
+    * @param subjectId The subject ID
+    * @param chapterIndex The index of the chapter (1-based)
+    * @return A unique chapter ID
+    */
+   fun generateChapterId(subjectId: Long, chapterIndex: Int): Long {
+       return subjectId * 1000 + chapterIndex
+   }
+   
+   /**
+    * Generates a standardized topic ID based on the chapter ID
+    * @param chapterId The chapter ID
+    * @param topicIndex The index of the topic (1-based)
+    * @return A unique topic ID
+    */
+   fun generateTopicId(chapterId: Long, topicIndex: Int): Long {
+       return chapterId * 100 + topicIndex
+   }
+   
+   /**
+    * Generates a standardized subtopic ID based on the topic ID
+    * @param topicId The topic ID
+    * @param subtopicIndex The index of the subtopic (1-based)
+    * @return A unique subtopic ID
+    */
+   fun generateSubtopicId(topicId: Long, subtopicIndex: Int): Long {
+       return topicId * 10 + subtopicIndex
+   }
+}
+
+/**
  * Class for managing syllabus data loading and parsing from JSON files
  */
 @Singleton
@@ -101,17 +136,11 @@ class SyllabusJsonLoader @Inject constructor(
                         "psychology_1" -> 21L
                         "psychology_2" -> 22L
                         else -> {
-                            // Use abs() to ensure positive ID and ensure preliminary IDs are in range 1-10
-                            if (subjectData.type.equals("PRELIMINARY", ignoreCase = true)) {
-                                (abs(subjectData.id.hashCode() % 10) + 1).toLong()
-                            }
-                            // Mains IDs in range 11-20
-                            else if (subjectData.type.equals("MAINS", ignoreCase = true)) {
-                                (abs(subjectData.id.hashCode() % 10) + 11).toLong()
-                            }
-                            // Optional IDs in range 21-30
-                            else {
-                                (abs(subjectData.id.hashCode() % 10) + 21).toLong()
+                            // Standardized approach: Use type-based ranges
+                            when {
+                                subjectData.type.equals("PRELIMINARY", ignoreCase = true) -> 9L // Use remaining ID in 1-10 range
+                                subjectData.type.equals("MAINS", ignoreCase = true) -> 16L // Use remaining ID in 11-20 range
+                                else -> 23L // Use remaining ID in 21-30 range
                             }
                         }
                     }
@@ -136,7 +165,7 @@ class SyllabusJsonLoader @Inject constructor(
                     
                     // Process chapters (level 1 topics)
                     subjectData.chapters.forEachIndexed { chapterIndex, chapterData ->
-                        val chapterId = (subjectId * 1000) + (chapterIndex + 1)
+                        val chapterId = SyllabusIDUtil.generateChapterId(subjectId, chapterIndex + 1)
                         val chapter = TopicEntity(
                             id = chapterId,
                             subjectId = subjectId,
@@ -151,7 +180,7 @@ class SyllabusJsonLoader @Inject constructor(
                         
                         // Process topics (level 2)
                         chapterData.topics.forEachIndexed { topicIndex, topicData ->
-                            val topicId = (chapterId * 100) + (topicIndex + 1)
+                            val topicId = SyllabusIDUtil.generateTopicId(chapterId, topicIndex + 1)
                             val topic = TopicEntity(
                                 id = topicId,
                                 subjectId = subjectId,
@@ -166,7 +195,7 @@ class SyllabusJsonLoader @Inject constructor(
                             
                             // Process subtopics (level 3)
                             topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
-                                val subtopicId = (topicId * 10) + (subtopicIndex + 1)
+                                val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
                                 val subtopic = TopicEntity(
                                     id = subtopicId,
                                     subjectId = subjectId,

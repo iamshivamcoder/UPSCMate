@@ -1,0 +1,226 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T09:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    },
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "environment",
+      "name": "Environment and Ecology",
+      "description": "Environmental studies, ecology, biodiversity and climate change",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P1-ENV",
+      "examType": "GS",
+      "totalMarks": 100,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 5,
+      "chapters": [
+        {
+          "id": "ecology_basics",
+          "name": "Basics of Ecology",
+          "description": "Fundamental concepts of ecology and ecosystems",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "ecosystems",
+              "name": "Ecosystems",
+              "description": "Structure, components, and functioning of ecosystems",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ecosystem_structure",
+                  "name": "Ecosystem Structure and Function",
+                  "description": "Components and dynamics of ecosystems",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "An ecosystem consists of all the organisms living in a community as well as all the abiotic factors with which they interact. The structural components of an ecosystem include:\n\n1. Biotic components: Producers (plants), Consumers (herbivores, carnivores, omnivores), and Decomposers\n2. Abiotic components: Climate, soil, water, air, nutrients\n\nFunctional aspects include energy flow, nutrient cycling, ecosystem development, and various regulations that control ecosystem processes.\n\nEcosystems can be natural (forests, grasslands, deserts) or artificial (agricultural land, urban areas).",
+                      "metadata": null
+                    },
+                    {
+                      "type": "DIAGRAM",
+                      "content": "assets/images/syllabus/ecosystem_structure.jpg",
+                      "metadata": {
+                        "caption": "Structure and components of an ecosystem",
+                        "attribution": "Environmental Science"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Understanding Ecosystem Dynamics",
+                      "url": "https://www.example.com/ecosystem-dynamics",
+                      "notes": "Important for conceptual clarity"
+                    }
+                  ]
+                },
+                {
+                  "id": "food_chains",
+                  "name": "Food Chains and Webs",
+                  "description": "Energy flow through trophic levels in ecosystems",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Food chains represent the linear sequence of organisms through which energy flows in an ecosystem. They begin with producers (plants) that convert solar energy into chemical energy, which is then passed on to consumers and finally to decomposers.\n\nTrophic levels in a food chain include:\n1. Producers: Autotrophs that make their own food (plants, algae)\n2. Primary Consumers: Herbivores that eat plants\n3. Secondary Consumers: Carnivores that eat herbivores\n4. Tertiary Consumers: Carnivores that eat other carnivores\n5. Decomposers: Organisms that break down dead organic matter\n\nFood webs are more complex and realistic models that show the interconnected and overlapping food chains within an ecosystem.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: What ecological principle explains why food chains typically have only 4-5 trophic levels?|A: The 10% law of energy transfer, where only about 10% of energy is transferred from one trophic level to the next.",
+                      "metadata": {
+                        "difficulty": "medium"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "VIDEO",
+                      "title": "Food Chains and Energy Flow in Ecosystems",
+                      "url": "https://www.example.com/videos/food-chains",
+                      "notes": "Visual explanation of energy transfer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "biodiversity",
+              "name": "Biodiversity",
+              "description": "Levels, patterns, importance and conservation of biodiversity",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "biodiversity_levels",
+                  "name": "Levels of Biodiversity",
+                  "description": "Genetic, species and ecosystem diversity",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Biodiversity exists at three main levels:\n\n1. Genetic Diversity: Variation in genetic makeup among individuals of the same species. Example: Different varieties of rice or wheat.\n\n2. Species Diversity: Variety of species within a region. It includes species richness (number of different species) and species evenness (relative abundance of species).\n\n3. Ecosystem Diversity: Variety of ecosystems in a given area. Examples include forests, grasslands, wetlands, deserts, and coral reefs.\n\nEach level of biodiversity is important for maintaining the health and resilience of biological systems.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "QUIZ",
+                      "content": "{\"question\":\"Which of the following is NOT a level of biodiversity?\",\"options\":[\"Genetic diversity\",\"Population diversity\",\"Species diversity\",\"Ecosystem diversity\"],\"correctAnswer\":1,\"explanation\":\"The three main levels of biodiversity are genetic diversity, species diversity, and ecosystem diversity. Population diversity is not recognized as a distinct level of biodiversity.\"}",
+                      "metadata": {
+                        "difficulty": "easy",
+                        "topics": ["biodiversity", "ecology_basics"]
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "BOOK",
+                      "title": "Biodiversity: Principles and Conservation",
+                      "url": "https://www.example.com/books/biodiversity",
+                      "notes": "Chapters 3-5 cover biodiversity levels in detail"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "climate_change",
+          "name": "Climate Change",
+          "description": "Global climate change causes, impacts and mitigation",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "global_warming",
+              "name": "Global Warming",
+              "description": "Causes, effects and responses to global warming",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "greenhouse_effect",
+                  "name": "Greenhouse Effect",
+                  "description": "Natural and enhanced greenhouse effect",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The greenhouse effect is a natural process that warms the Earth's surface. When the Sun's energy reaches the Earth's atmosphere, some of it is reflected back to space and the rest is absorbed and re-radiated by greenhouse gases.\n\nGreenhouse gases include water vapor, carbon dioxide, methane, nitrous oxide, and ozone. These gases act like a blanket, trapping heat in the atmosphere and warming the Earth.\n\nThe natural greenhouse effect is essential for life on Earth. Without it, the Earth's average temperature would be about -18°C instead of the current average of 15°C.\n\nThe enhanced greenhouse effect refers to the intensification of this natural process due to increased emissions of greenhouse gases from human activities, primarily the burning of fossil fuels, deforestation, and industrial processes.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "DIAGRAM",
+                      "content": "assets/images/syllabus/greenhouse_effect.jpg",
+                      "metadata": {
+                        "caption": "The greenhouse effect process",
+                        "attribution": "Climate Science"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Understanding the Greenhouse Effect",
+                      "url": "https://www.example.com/greenhouse-effect",
+                      "notes": "Clear explanation with diagrams"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pollution",
+          "name": "Environmental Pollution",
+          "description": "Types, sources, impacts and control of pollution",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "air_pollution",
+              "name": "Air Pollution",
+              "description": "Causes, effects and control of air pollution",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "air_pollutants",
+                  "name": "Major Air Pollutants",
+                  "description": "Common air pollutants and their sources",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Major air pollutants include:\n\n1. Particulate Matter (PM2.5 and PM10): Tiny particles or droplets in the air that can harm the heart and lungs. Sources include construction, road dust, vehicles, and industrial emissions.\n\n2. Sulfur Dioxide (SO2): Produced mainly from burning fossil fuels containing sulfur, especially in power plants and industrial processes.\n\n3. Nitrogen Oxides (NOx): Emitted primarily from vehicle exhaust, power plants, and industrial processes. They contribute to smog and acid rain.\n\n4. Carbon Monoxide (CO): A colorless, odorless gas produced by incomplete combustion of fossil fuels, primarily from vehicle exhaust.\n\n5. Ozone (O3): Ground-level ozone is formed when pollutants emitted by cars, power plants, and other sources react chemically in sunlight.\n\n6. Lead and Heavy Metals: Emitted from industrial processes, waste incineration, and historically from leaded gasoline.\n\n7. Volatile Organic Compounds (VOCs): Emitted from paints, solvents, cleaning supplies, and vehicle exhaust.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: Which air pollutant is formed by the reaction of NOx and VOCs in sunlight?|A: Ground-level ozone (O3)",
+                      "metadata": {
+                        "difficulty": "medium"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "NOTES",
+                      "title": "Air Pollutants: Sources and Effects",
+                      "url": "https://www.example.com/notes/air-pollutants",
+                      "notes": "Tabular format listing all major pollutants"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

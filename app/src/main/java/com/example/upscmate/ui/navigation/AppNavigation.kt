@@ -36,25 +36,14 @@ import com.example.upscmate.ui.screens.study.recall.ActiveRecallScreen
 import com.example.upscmate.ui.screens.study.resources.ResourceBankScreen
 import com.example.upscmate.ui.screens.study.resources.ResourceDetailScreen
 import com.example.upscmate.ui.screens.study.revision.RevisionTrackerScreen
-import com.example.upscmate.ui.screens.syllabus.SubjectDetailScreen
-import com.example.upscmate.ui.screens.syllabus.SyllabusProgressScreen
 import com.example.upscmate.ui.screens.syllabus.SyllabusScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsEssayScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIIIScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIIScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIScreen
-import com.example.upscmate.ui.screens.syllabus.mains.MainsGSIVScreen
-import com.example.upscmate.ui.screens.syllabus.optional.OptionalPaperIIScreen
-import com.example.upscmate.ui.screens.syllabus.optional.OptionalPaperIScreen
-import com.example.upscmate.ui.screens.syllabus.preliminary.CSATScreen
-import com.example.upscmate.ui.screens.syllabus.preliminary.CurrentAffairsScreen
-import com.example.upscmate.ui.screens.syllabus.preliminary.EconomyScreen
-import com.example.upscmate.ui.screens.syllabus.preliminary.EnvironmentScreen
-import com.example.upscmate.ui.screens.syllabus.preliminary.GeographyScreen
-import com.example.upscmate.ui.screens.syllabus.preliminary.HistoryScreen
-import com.example.upscmate.ui.screens.syllabus.preliminary.PolityScreen
+import com.example.upscmate.ui.screens.syllabus.mains.MainsScreen
+import com.example.upscmate.ui.screens.syllabus.mains.MainsSubjectScreen
+import com.example.upscmate.ui.screens.syllabus.optional.OptionalScreen
+import com.example.upscmate.ui.screens.syllabus.optional.OptionalSubjectScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
-import com.example.upscmate.ui.screens.syllabus.preliminary.ScienceTechScreen
+import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminarySubjectScreen
+import com.example.upscmate.ui.screens.syllabus.progress.SyllabusProgressScreen
 import com.example.upscmate.ui.screens.test.ContentRendererTestScreen
 
 @Composable
@@ -63,7 +52,7 @@ fun AppNavigation(
     modifier: Modifier = Modifier
 ) {
     val navigationManager = rememberNavigationManager(navController)
-    
+
     NavHost(
         navController = navController,
         startDestination = Screen.Study.route,
@@ -99,7 +88,7 @@ private fun NavGraphBuilder.studyScreens(
     composable(Screen.Notes.route) {
         NotesScreen(navController = navController)
     }
-    
+
     // Resource Bank with deep linking support
     composable(
         route = "${Screen.ResourceBank.route}?category={category}&subject={subject}&type={type}",
@@ -128,7 +117,7 @@ private fun NavGraphBuilder.studyScreens(
             type = entry.arguments?.getString("type")
         )
     }
-    
+
     // Resource Detail Screen
     composable(
         route = "resource_detail/{resourceId}",
@@ -142,7 +131,7 @@ private fun NavGraphBuilder.studyScreens(
             navController = navController
         )
     }
-    
+
     // Other study screens
     composable(Screen.ActiveRecall.route) {
         ActiveRecallScreen(navController = navController)
@@ -162,11 +151,11 @@ private fun NavGraphBuilder.studyScreens(
     composable(Screen.Summarizer.route) {
         SummarizerScreen(navController = navController)
     }
-    composable(Screen.OptionalPaperII.route) { 
-        OptionalPaperIIScreen(navController = navController)
+    composable(Screen.OptionalPaperII.route) {
+        OptionalSubjectScreen(navController = navController, subjectId = 22L) 
     }
     composable(Screen.CSAT.route) {
-        CSATScreen(navController = navController)
+        PreliminarySubjectScreen(subjectId = 8L, navController = navController) // CSAT
     }
 }
 
@@ -234,7 +223,7 @@ private fun NavGraphBuilder.profileScreens(
     composable(Screen.MyPreferences.route) {
         MyPreferencesScreen(navController = navController)
     }
-    
+
     // Test screen for content renderer
     composable(Screen.ContentRendererTest.route) {
         ContentRendererTestScreen(
@@ -250,7 +239,7 @@ private fun NavGraphBuilder.syllabusScreens(
     composable("syllabus_progress") {
         SyllabusProgressScreen(navController = navController)
     }
-    
+
     // Subject detail screen with topic progress
     composable(
         route = "subject_detail/{subjectId}",
@@ -261,56 +250,89 @@ private fun NavGraphBuilder.syllabusScreens(
             }
         )
     ) { entry ->
-        SubjectDetailScreen(
-            subjectId = entry.arguments?.getLong("subjectId") ?: 1L,
-            navController = navController,
-            contentRendererFactory = ContentRendererFactory()
-        )
+        // Determine the subject type based on ID range and use the appropriate screen
+        val subjectId = entry.arguments?.getLong("subjectId") ?: 1L
+
+        when {
+            // Preliminary subjects have IDs 1-10
+            subjectId in 1L..10L -> {
+                PreliminarySubjectScreen(
+                    subjectId = subjectId,
+                    navController = navController,
+                )
+            }
+            // Mains subjects have IDs 11-20
+            subjectId in 11L..20L -> {
+                MainsSubjectScreen(
+                    subjectId = subjectId,
+                    navController = navController
+                )
+            }
+            // Optional subjects have IDs 21-30
+            else -> {
+                OptionalSubjectScreen(
+                    subjectId = subjectId,
+                    navController = navController
+                )
+            }
+        }
     }
 
     // Preliminary screens
     composable(Screen.Preliminary.route) {
         PreliminaryScreen(navController = navController)
     }
-    
+
     Screen.preliminarySubjects.forEach { screen ->
         composable(screen.route) {
-            when (screen) {
-                Screen.History -> HistoryScreen(navController = navController)
-                Screen.Geography -> GeographyScreen(navController = navController)
-                Screen.Economy -> EconomyScreen(navController = navController)
-                Screen.Polity -> PolityScreen(navController = navController)
-                Screen.ScienceTech -> ScienceTechScreen(navController = navController)
-                Screen.Environment -> EnvironmentScreen(navController = navController)
-                Screen.CurrentAffairs -> CurrentAffairsScreen(navController = navController)
-                Screen.CSAT -> CSATScreen(navController = navController)
-                else -> {}
+            // Use subject ID based on screen
+            val subjectId = when (screen) {
+                Screen.History -> 1L
+                Screen.Geography -> 2L
+                Screen.Economy -> 4L
+                Screen.Polity -> 3L
+                Screen.ScienceTech -> 6L
+                Screen.Environment -> 5L
+                Screen.CurrentAffairs -> 7L
+                Screen.CSAT -> 8L
+                else -> 1L
             }
+            PreliminarySubjectScreen(subjectId = subjectId, navController = navController)
         }
     }
-    
+
     // Mains screens
+    composable(Screen.Mains.route) {
+        MainsScreen(navController = navController)
+    }
     Screen.mainsPapers.forEach { screen ->
         composable(screen.route) {
-            when (screen) {
-                Screen.MainsGSI -> MainsGSIScreen(navController = navController)
-                Screen.MainsGSII -> MainsGSIIScreen(navController = navController)
-                Screen.MainsGSIII -> MainsGSIIIScreen(navController = navController)
-                Screen.MainsGSIV -> MainsGSIVScreen(navController = navController)
-                Screen.MainsEssay -> MainsEssayScreen(navController = navController)
-                else -> {}
+            // Use subject ID based on screen
+            val subjectId = when (screen) {
+                Screen.MainsGSI -> 11L
+                Screen.MainsGSII -> 12L
+                Screen.MainsGSIII -> 13L
+                Screen.MainsGSIV -> 14L
+                Screen.MainsEssay -> 15L
+                else -> 11L
             }
+            MainsSubjectScreen(subjectId = subjectId, navController = navController)
         }
     }
-    
+
     // Optional papers
+    composable(Screen.Optional.route) {
+        OptionalScreen(navController = navController)
+    }
     Screen.optionalPapers.forEach { screen ->
         composable(screen.route) {
-            when (screen) {
-                Screen.OptionalPaperI -> OptionalPaperIScreen(navController = navController)
-                Screen.OptionalPaperII -> OptionalPaperIIScreen(navController = navController)
-                else -> {}
+            // Use subject ID based on screen
+            val subjectId = when (screen) {
+                Screen.OptionalPaperI -> 21L
+                Screen.OptionalPaperII -> 22L
+                else -> 21L
             }
+            OptionalSubjectScreen(subjectId = subjectId, navController = navController)
         }
     }
 }

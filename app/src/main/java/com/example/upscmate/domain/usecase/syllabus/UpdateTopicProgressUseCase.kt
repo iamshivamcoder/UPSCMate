@@ -25,6 +25,10 @@ class UpdateTopicProgressUseCase @Inject constructor(
     private val topicRepository: TopicRepository
 ) {
     suspend operator fun invoke(params: UpdateTopicProgressParams) {
+        // Log the progress update
+        android.util.Log.d("UpdateTopicProgress", 
+            "Updating topic ${params.topicId} progress: ${params.progress} for prep type: ${params.preparationType}")
+        
         when (params.preparationType) {
             PreparationType.PRELIMS -> {
                 topicRepository.updatePrelimsProgress(
@@ -39,7 +43,16 @@ class UpdateTopicProgressUseCase @Inject constructor(
                 )
             }
             PreparationType.BOTH -> {
-                topicRepository.updateBothProgress(
+                // Log warning about BOTH usage
+                android.util.Log.w("UpdateTopicProgress", 
+                    "Using PreparationType.BOTH is discouraged. Consider using a specific type instead.")
+                    
+                // Update both prelims and mains progress separately instead of using BOTH
+                topicRepository.updatePrelimsProgress(
+                    topicId = params.topicId,
+                    progress = params.progress
+                )
+                topicRepository.updateMainsProgress(
                     topicId = params.topicId,
                     progress = params.progress
                 )

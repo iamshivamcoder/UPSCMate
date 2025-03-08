@@ -63,8 +63,8 @@ fun GenericSubjectScreen(
         val preparationType = when(subjectId) {
             in 1L..10L -> PreparationType.PRELIMS
             in 11L..20L -> PreparationType.MAINS
-            in 21L..30L -> PreparationType.BOTH  // Use BOTH for optional papers
-            else -> PreparationType.BOTH
+            in 21L..30L -> PreparationType.MAINS  // Use MAINS for optional papers for consistency
+            else -> PreparationType.PRELIMS       // Default to PRELIMS instead of BOTH
         }
         viewModel.onEvent(SyllabusEvent.SelectPreparationType(preparationType))
     }

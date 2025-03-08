@@ -47,37 +47,9 @@
                       "type": "TEXT",
                       "content": "The Indus Valley Civilization (IVC) was a Bronze Age civilization in the northwestern regions of South Asia, lasting from 3300 BCE to 1300 BCE. It was one of three early civilizations of the ancient world, along with Egypt and Mesopotamia.\n\nThe civilization's major urban centers include Harappa, Mohenjo-daro, Dholavira, Ganeriwala, and Rakhigarhi. At its peak, the IVC may have had a population of over five million people.\n\nKey features include urban planning, sophisticated drainage systems, standardized weights, and seals with undeciphered script.",
                       "metadata": null
-                    },
-                    {
-                      "type": "IMAGE",
-                      "content": "assets/images/syllabus/indus_valley_map.jpg",
-                      "metadata": {
-                        "caption": "Map showing major sites of Indus Valley Civilization",
-                        "attribution": "Archaeological Survey of India"
-                      }
-                    },
-                    {
-                      "type": "FLASHCARD",
-                      "content": "Q: What are the two most important cities of Indus Valley Civilization?|A: Harappa and Mohenjo-daro",
-                      "metadata": {
-                        "difficulty": "easy"
-                      }
                     }
                   ],
-                  "resources": [
-                    {
-                      "type": "ARTICLE",
-                      "title": "Recent Discoveries in Indus Valley Civilization",
-                      "url": "https://www.asi.nic.in/indus-valley-discoveries",
-                      "notes": "Important for recent updates in archaeological findings"
-                    },
-                    {
-                      "type": "VIDEO",
-                      "title": "Indus Valley Civilization: An Overview",
-                      "url": "https://www.example.com/videos/indus-valley",
-                      "notes": null
-                    }
-                  ]
+                  "resources": []
                 },
                 {
                   "id": "social_economic",
@@ -86,26 +58,24 @@
                   "content": [
                     {
                       "type": "TEXT",
-                      "content": "The Indus Valley society was highly organized with a clear social hierarchy. Evidence suggests the presence of different social classes, although the exact nature of political organization remains debated.\n\nThe economy was primarily based on agriculture, but trade and crafts were extensively developed. They maintained extensive trade networks extending as far as Mesopotamia and Central Asia.\n\nOccupations included farming, pottery, metallurgy, bead-making, and seal-making. They produced sophisticated pottery, bronze tools, and jewelry.",
+                      "content": "The Indus Valley society was highly organized with a clear social hierarchy. Evidence suggests the presence of different social classes, although the exact nature of political organization remains debated.\n\nThe economy was primarily based on agriculture, but trade and crafts were extensively developed.",
                       "metadata": null
-                    },
-                    {
-                      "type": "DIAGRAM",
-                      "content": "assets/images/syllabus/indus_trade_routes.jpg",
-                      "metadata": {
-                        "caption": "Trade routes of Indus Valley Civilization",
-                        "attribution": "Based on archaeological evidence"
-                      }
                     }
                   ],
-                  "resources": [
+                  "resources": []
+                },
+                {
+                  "id": "art_architecture",
+                  "name": "Art and Architecture",
+                  "description": "Artistic achievements and architectural features of the civilization",
+                  "content": [
                     {
-                      "type": "BOOK",
-                      "title": "Economy and Society in the Indus Valley",
-                      "url": "https://www.example.com/books/indus-economy",
-                      "notes": "Pages 45-78 are most relevant"
+                      "type": "TEXT",
+                      "content": "The Indus Valley Civilization produced remarkable art and architecture, including well-planned cities with grid layouts, advanced drainage systems, and standardized brick sizes.",
+                      "metadata": null
                     }
-                  ]
+                  ],
+                  "resources": []
                 }
               ]
             },
@@ -122,26 +92,79 @@
                   "content": [
                     {
                       "type": "TEXT",
-                      "content": "The Early Vedic Period (1500-1000 BCE) is characterized by the composition of the Rig Veda, the oldest of the four Vedas. During this time, Aryan tribes migrated into northwestern India and established small kingdoms.\n\nThe society was primarily pastoral, with cattle wealth being highly valued. Social divisions were less rigid, and women enjoyed relatively higher status compared to later periods.\n\nThe religious practices centered around nature worship, with Indra, Varuna, Agni, and Surya as important deities.",
+                      "content": "The Early Vedic Period (1500-1000 BCE) is characterized by the composition of the Rig Veda, the oldest of the four Vedas.",
                       "metadata": null
-                    },
-                    {
-                      "type": "QUIZ",
-                      "content": "{\"question\":\"Which is the oldest Veda?\",\"options\":[\"Rig Veda\",\"Sama Veda\",\"Yajur Veda\",\"Atharva Veda\"],\"correctAnswer\":0,\"explanation\":\"The Rig Veda is considered the oldest of the four Vedas, composed approximately between 1500-1200 BCE.\"}",
-                      "metadata": {
-                        "difficulty": "medium",
-                        "topics": ["vedas", "ancient_literature"]
-                      }
                     }
                   ],
-                  "resources": [
+                  "resources": []
+                },
+                {
+                  "id": "later_vedic",
+                  "name": "Later Vedic Period",
+                  "description": "1000 BCE to 600 BCE, including the other three Vedas",
+                  "content": [
                     {
-                      "type": "NOTES",
-                      "title": "Comparative Analysis of Early and Later Vedic Society",
-                      "url": "https://www.example.com/notes/vedic-society-comparison",
-                      "notes": "Contains tables comparing key social and political features"
+                      "type": "TEXT",
+                      "content": "The Later Vedic Period saw the composition of the Sama, Yajur, and Atharva Vedas, as well as the development of complex social structures and political systems.",
+                      "metadata": null
                     }
-                  ]
+                  ],
+                  "resources": []
+                }
+              ]
+            },
+            {
+              "id": "mahajanapadas",
+              "name": "Mahajanapadas",
+              "description": "The sixteen great kingdoms or oligarchic republics of ancient India",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "major_kingdoms",
+                  "name": "Major Kingdoms",
+                  "description": "Important kingdoms like Magadha, Kosala, and Avanti",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Among the sixteen Mahajanapadas, Magadha, Kosala, and Avanti emerged as particularly powerful kingdoms.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            },
+            {
+              "id": "mauryan_empire",
+              "name": "Mauryan Empire",
+              "description": "First pan-Indian empire founded by Chandragupta Maurya",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "chandragupta_maurya",
+                  "name": "Chandragupta Maurya",
+                  "description": "Founder of the Mauryan Empire and his administration",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Chandragupta Maurya founded the Mauryan Empire around 322 BCE with the help of Chanakya, also known as Kautilya.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "ashoka",
+                  "name": "Ashoka the Great",
+                  "description": "Mauryan emperor known for his conversion to Buddhism and policy of Dhamma",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Ashoka, the grandson of Chandragupta Maurya, is considered one of India's greatest emperors. After the Kalinga War, he embraced Buddhism and adopted the policy of Dhamma.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
                 }
               ]
             }
@@ -152,7 +175,233 @@
           "name": "Medieval Indian History",
           "description": "History of India from 8th century CE to 18th century CE",
           "importance": 3,
-          "topics": []
+          "topics": [
+            {
+              "id": "delhi_sultanate",
+              "name": "Delhi Sultanate",
+              "description": "Series of five dynasties that ruled northern India from 1206 to 1526",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "slave_dynasty",
+                  "name": "Slave Dynasty (Mamluk Dynasty)",
+                  "description": "First dynasty of the Delhi Sultanate (1206-1290)",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Slave Dynasty, also known as the Mamluk Dynasty, was founded by Qutb-ud-din Aibak, a former slave who became the first Sultan of Delhi in 1206.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "khilji_dynasty",
+                  "name": "Khilji Dynasty",
+                  "description": "Second dynasty of the Delhi Sultanate (1290-1320)",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Khilji Dynasty was founded by Jalal-ud-din Khilji in 1290. His nephew, Alauddin Khilji, is known for his military campaigns and administrative reforms.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            },
+            {
+              "id": "mughal_empire",
+              "name": "Mughal Empire",
+              "description": "Empire that ruled most of the Indian subcontinent from 1526 to 1857",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "babur",
+                  "name": "Babur: The Founder",
+                  "description": "Founder of the Mughal Empire and his early conquests",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Babur, a descendant of Timur and Genghis Khan, founded the Mughal Empire after defeating Ibrahim Lodi at the First Battle of Panipat in 1526.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "akbar",
+                  "name": "Akbar the Great",
+                  "description": "Third Mughal emperor known for his religious tolerance and administrative reforms",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Akbar, who ruled from 1556 to 1605, is known for his policy of religious tolerance, abolition of the jizya tax, and establishment of Din-i-Ilahi.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "shah_jahan",
+                  "name": "Shah Jahan",
+                  "description": "Fifth Mughal emperor known for his architectural achievements",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Shah Jahan, who ruled from 1628 to 1658, is best known for commissioning the Taj Mahal in memory of his wife Mumtaz Mahal.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            },
+            {
+              "id": "vijayanagara_empire",
+              "name": "Vijayanagara Empire",
+              "description": "Empire based in South India that existed from 1336 to 1646",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "krishnadevaraya",
+                  "name": "Krishnadevaraya",
+                  "description": "The most famous ruler of the Vijayanagara Empire",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Krishnadevaraya, who ruled from 1509 to 1529, is considered the greatest ruler of the Vijayanagara Empire. He was a patron of art and literature and expanded the empire's boundaries.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "modern_history",
+          "name": "Modern Indian History",
+          "description": "History of India from 18th century CE to independence",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "british_conquest",
+              "name": "British Conquest of India",
+              "description": "The gradual colonization of India by the British East India Company",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "battle_of_plassey",
+                  "name": "Battle of Plassey (1757)",
+                  "description": "Beginning of British political influence in India",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Battle of Plassey in 1757 marked the beginning of British political influence in India, where the East India Company, led by Robert Clive, defeated the Nawab of Bengal, Siraj-ud-Daulah.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "battle_of_buxar",
+                  "name": "Battle of Buxar (1764)",
+                  "description": "Consolidated British power in northern India",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Battle of Buxar in 1764 was fought between the British East India Company, led by Hector Munro, and the combined forces of the Mughal Emperor Shah Alam II, Nawab of Bengal Mir Qasim, and Nawab of Awadh Shuja-ud-Daulah.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            },
+            {
+              "id": "revolt_of_1857",
+              "name": "Revolt of 1857",
+              "description": "First large-scale rebellion against British rule in India",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "causes",
+                  "name": "Causes of the Revolt",
+                  "description": "Political, economic, social, and military causes of the 1857 Revolt",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Revolt of 1857 had multiple causes, including political annexations (Doctrine of Lapse), economic exploitation, social and religious interference, and military grievances like the introduction of the Enfield rifle with cartridges allegedly greased with animal fat.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "leaders",
+                  "name": "Leaders of the Revolt",
+                  "description": "Key figures who led the uprising against British rule",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The major leaders of the Revolt included Bahadur Shah Zafar (the nominal leader), Nana Sahib, Tantia Tope, Rani Lakshmibai of Jhansi, Kunwar Singh, and Begum Hazrat Mahal.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            },
+            {
+              "id": "freedom_struggle",
+              "name": "Indian Freedom Struggle",
+              "description": "Movement for Indian independence from British rule",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "moderate_phase",
+                  "name": "Moderate Phase (1885-1905)",
+                  "description": "Early years of the Indian National Congress dominated by moderate leaders",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Moderate Phase of the Indian Freedom Struggle was characterized by constitutional methods, petitions, and prayers for reform. Leaders like Dadabhai Naoroji, Gopal Krishna Gokhale, and Surendranath Banerjee advocated for greater Indian representation in administration.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "extremist_phase",
+                  "name": "Extremist Phase (1905-1919)",
+                  "description": "Period marked by more radical methods after the partition of Bengal",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Extremist Phase emerged after the Partition of Bengal in 1905. Leaders like Bal Gangadhar Tilak, Bipin Chandra Pal, and Lala Lajpat Rai advocated for more aggressive methods like swadeshi, boycott, and national education.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "gandhian_era",
+                  "name": "Gandhian Era (1919-1947)",
+                  "description": "Period dominated by Mahatma Gandhi's methods of non-violent resistance",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Gandhian Era began with Mahatma Gandhi's return from South Africa and was characterized by non-violent resistance (satyagraha). Major movements included the Non-Cooperation Movement (1920-22), Civil Disobedience Movement (1930-34), and Quit India Movement (1942).",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            }
+          ]
         }
       ]
     }

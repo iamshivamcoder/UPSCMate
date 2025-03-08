@@ -499,17 +499,38 @@ class SubjectRepositoryImpl @Inject constructor(
 
     override suspend fun loadSyllabusFromJson(fileName: String): Int {
         try {
+            // First check if we already have subjects in the database
+            val hasExistingSubjects = try {
+                val preliminaryCount = preliminarySubjectDao.getAllPreliminarySubjects().first().size
+                val mainsCount = mainsSubjectDao.getAllMainsSubjects().first().size
+                val optionalCount = optionalSubjectDao.getAllOptionalSubjects().first().size
+                
+                preliminaryCount > 0 || mainsCount > 0 || optionalCount > 0
+            } catch (e: Exception) {
+                android.util.Log.e("SubjectRepository", "Error checking for existing subjects: ${e.message}")
+                false
+            }
+            
+            // Skip loading from JSON if we already have data
+            if (hasExistingSubjects) {
+                android.util.Log.d("SubjectRepository", "Database already contains subjects, skipping JSON load")
+                return 0
+            }
+            
+            android.util.Log.d("SubjectRepository", "Loading syllabus data from JSON: $fileName")
+            
             // Load the syllabus data from JSON
             val syllabusData = syllabusJsonLoader.get().loadSyllabusData(fileName) ?: return 0
             
             // Convert to database entities
             val (subjects, topics) = syllabusJsonLoader.get().convertToEntities(syllabusData)
             
-            // Store subjects in database
+            // Store subjects in database - guarantee unique IDs
             var insertedCount = 0
             subjects.forEach { subject ->
                 try {
-                    // Check if subject already exists to avoid duplicates
+                    // Ensure consistent ID generation for subjects
+                    // Verify ID doesn't already exist
                     var subjectExists = false
                     when(subject.type) {
                         SubjectType.PRELIMINARY -> {
