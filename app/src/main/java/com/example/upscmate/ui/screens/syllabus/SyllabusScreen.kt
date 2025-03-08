@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -228,7 +227,7 @@ fun SyllabusScreen(
 
             // Overall Progress Section
             item {
-                OverallProgressCard(
+                com.example.upscmate.ui.components.syllabus.OverallProgressCard(
                     prelimsProgress = prelimsProgress.value,
                     mainsProgress = mainsProgress.value,
                     optionalProgress = optionalProgress.value
@@ -495,63 +494,6 @@ fun SyllabusScreen(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun OverallProgressCard(
-    prelimsProgress: Float,
-    mainsProgress: Float,
-    optionalProgress: Float,
-    modifier: Modifier = Modifier
-) {
-    val overallProgress = (prelimsProgress + mainsProgress + optionalProgress) / 3
-
-    ElevatedCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp)),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "Overall Progress",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = ThemeConfig.AppColors.study
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            Box(
-                modifier = Modifier
-                    .size(120.dp)
-                    .clip(CircleShape)
-                    .padding(8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    progress = { overallProgress },
-                    modifier = Modifier.fillMaxSize(),
-                    color = ThemeConfig.AppColors.study,
-                    strokeWidth = 8.dp,
-                    trackColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f),
-                )
-                Text(
-                    text = "${(overallProgress * 100).toInt()}%",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = ThemeConfig.AppColors.study
-                )
             }
         }
     }

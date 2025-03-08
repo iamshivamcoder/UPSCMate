@@ -135,7 +135,7 @@ fun OptionalSubjectScreen(
                                 topics = section.topics.map { topicData ->
                                     topicData.title to topicData.subtopics
                                 },
-                                initiallyExpanded = true,
+                                initiallyExpanded = false, // Set to collapsed by default
                                 viewModel = viewModel,
                                 onSubtopicClick = { topic, subtopic ->
                                     Log.d("OptionalSubjectScreen", "Selected: $topic - $subtopic")

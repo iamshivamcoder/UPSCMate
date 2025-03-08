@@ -17,7 +17,7 @@
     {
       "id": "history",
       "name": "History",
-      "description": "Indian History from Ancient to Modern times",
+      "description": "Indian History from Ancient to Modern times, including Art and Culture",
       "type": "PRELIMINARY",
       "paperCode": "GS-P1-HIS",
       "examType": "GS",
@@ -394,6 +394,116 @@
                     {
                       "type": "TEXT",
                       "content": "The Gandhian Era began with Mahatma Gandhi's return from South Africa and was characterized by non-violent resistance (satyagraha). Major movements included the Non-Cooperation Movement (1920-22), Civil Disobedience Movement (1930-34), and Quit India Movement (1942).",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "art_culture",
+          "name": "Art & Culture",
+          "description": "Indian art, architecture, and cultural heritage through the ages",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "ancient_art",
+              "name": "Ancient Indian Art",
+              "description": "Art forms from prehistoric times to Gupta period",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "cave_paintings",
+                  "name": "Cave Paintings",
+                  "description": "Prehistoric and early historical cave paintings including Bhimbetka",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The rock shelters of Bhimbetka contain prehistoric cave paintings dating back to about 10,000 BCE. These paintings depict scenes of human life alongside animals and hunting scenes, providing insights into early human settlements and activities in the Indian subcontinent.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "mauryan_art",
+                  "name": "Mauryan Art",
+                  "description": "Art and architecture during the Mauryan period",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Mauryan art represents the earliest surviving stone art in India. Notable examples include the Ashoka pillars, which feature highly polished stone surfaces and animal capitals. The most famous capital is the Lion Capital of Sarnath, which has been adopted as India's national emblem.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            },
+            {
+              "id": "temple_architecture",
+              "name": "Temple Architecture",
+              "description": "Evolution of Hindu temple architecture through different periods",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "nagara_style",
+                  "name": "Nagara Style",
+                  "description": "North Indian temple architectural style",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Nagara style is characterized by a beehive-shaped tower (shikhara) and a square base. Famous examples include the Khajuraho Group of Monuments (Madhya Pradesh), Sun Temple at Konark (Odisha), and the temples at Bhubaneswar.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "dravida_style",
+                  "name": "Dravida Style",
+                  "description": "South Indian temple architectural style",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Dravida style features pyramid-shaped towers with multiple tiers and elaborate gateway towers (gopurams). Notable examples include the Brihadeeswara Temple at Thanjavur, Meenakshi Temple at Madurai, and the temples of Mahabalipuram.",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            },
+            {
+              "id": "performing_arts",
+              "name": "Performing Arts",
+              "description": "Traditional Indian music, dance, and theater forms",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "classical_dance",
+                  "name": "Classical Dance Forms",
+                  "description": "Eight classical dance forms of India",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "India has eight classical dance forms recognized by the Sangeet Natak Akademi: Bharatanatyam (Tamil Nadu), Kathakali (Kerala), Kathak (North India), Mohiniyattam (Kerala), Kuchipudi (Andhra Pradesh), Odissi (Odisha), Sattriya (Assam), and Manipuri (Manipur).",
+                      "metadata": null
+                    }
+                  ],
+                  "resources": []
+                },
+                {
+                  "id": "classical_music",
+                  "name": "Classical Music Traditions",
+                  "description": "Hindustani and Carnatic music systems",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Indian classical music is divided into two major traditions: Hindustani classical music (North Indian) and Carnatic music (South Indian). Both systems are based on ragas and talas but differ in their structure, instruments, and performance styles.",
                       "metadata": null
                     }
                   ],

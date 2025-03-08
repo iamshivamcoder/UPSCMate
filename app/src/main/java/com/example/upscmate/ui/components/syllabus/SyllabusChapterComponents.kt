@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.domain.model.syllabus.Topic
 import com.example.upscmate.ui.theme.BackwardCompatColors
-import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import kotlinx.coroutines.launch
 
@@ -56,7 +55,8 @@ fun ChapterSection(
     viewModel: SyllabusViewModel? = null,
     onSubtopicClick: ((String, String) -> Unit)? = null
 ) {
-    var isExpanded by remember { mutableStateOf(initiallyExpanded) }
+    // Start with all sections collapsed
+    var isExpanded by remember { mutableStateOf(false) }
     var selectedSubtopic by remember { mutableStateOf<String?>(null) }
     var selectedTopicId by remember { mutableStateOf<Long?>(null) }
     val coroutineScope = rememberCoroutineScope()
@@ -106,14 +106,14 @@ fun ChapterSection(
                 Text(
                     text = chapterName,
                     style = MaterialTheme.typography.headlineMedium,
-                    color = ThemeConfig.AppColors.study,
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
                 
                 Icon(
                     imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                     contentDescription = if (isExpanded) "Collapse" else "Expand",
-                    tint = ThemeConfig.AppColors.study,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = 8.dp)
                 )
             }
@@ -179,6 +179,9 @@ fun ChapterSection(
                                 vm.updateTopicProgressByName(mainTopic, progress)
                                 // Log the update for debugging
                                 android.util.Log.d("SyllabusTracking", "Updating topic ID $realTopicId with progress $progress")
+                               
+                                // Refresh topics to ensure UI is updated with the latest progress
+                               vm.onEvent(com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent.RefreshTopics)
                             } catch (e: Exception) {
                                 android.util.Log.e("SyllabusTracking", "Error updating topic: ${e.message}")
                             }
@@ -205,7 +208,8 @@ private fun TopicGroup(
     onSubtopicClick: (String, Long) -> Unit,
     viewModel: SyllabusViewModel? = null
 ) {
-    var isExpanded by remember { mutableStateOf(true) }
+    // Start with topics collapsed by default
+    var isExpanded by remember { mutableStateOf(false) }
     
     val topicProgressMap = viewModel?.topicProgressMap?.collectAsState()?.value ?: emptyMap()
     var topic by remember { mutableStateOf<Topic?>(null) }
@@ -301,6 +305,8 @@ private fun SubtopicItem(
         else -> BackwardCompatColors.not_started
     }
 
+    val progressText = remember(progress) { "${(progress * 100).toInt()}%" }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -326,8 +332,10 @@ private fun SubtopicItem(
             )
             
             Text(
-                text = "${(progress * 100).toInt()}%",
-                style = MaterialTheme.typography.bodyLarge,
+                text = progressText,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontWeight = FontWeight.Bold
+                ),
                 color = progressColor,
                 modifier = Modifier.padding(2.dp)
             )
@@ -339,7 +347,9 @@ private fun SubtopicItem(
             text = subtopicName,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(vertical = 4.dp)
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 4.dp)
         )
     }
 }

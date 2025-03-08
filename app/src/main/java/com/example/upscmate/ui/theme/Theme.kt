@@ -46,6 +46,13 @@ object ThemeConfig {
     private val modern_light_blue = Color(0xFF03A9F4)
     private val modern_light_green = Color(0xFF8BC34A)
 
+    object StatusColors {
+        val success = Color(0xFF4CAF50)
+        val error = Color(0xFFF44336)
+        val warning = Color(0xFFFF9800)
+        val info = Color(0xFF2196F3)
+    }
+
     // Dark Mode Colors
     private val dark_indigo = Color(0xFF7986CB)      // Lighter & more visible
     private val dark_coral = Color(0xFFFF8A80)       // Softer but visible

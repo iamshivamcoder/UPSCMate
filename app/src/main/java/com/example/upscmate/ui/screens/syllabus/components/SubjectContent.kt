@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.ui.model.TopicGroupItem
 import com.example.upscmate.ui.screens.syllabus.data.Subtopic
-import com.example.upscmate.ui.theme.ThemeConfig
 
 @Composable
 fun SubjectContent(
@@ -150,7 +149,7 @@ private fun TopicItem(
                     Text(
                         text = topic.title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = ThemeConfig.AppColors.study
+                        color = MaterialTheme.colorScheme.primary
                     )
                     LinearProgressIndicator(
                         progress = { topic.progress },
@@ -168,7 +167,7 @@ private fun TopicItem(
                 ) {
                     Text(
                         text = "${(topic.progress * 100).toInt()}%",
-                        color = ThemeConfig.AppColors.study
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -216,7 +215,7 @@ private fun TopicItem(
                                 modifier = Modifier
                                     .size(4.dp)
                                     .background(
-                                        color = ThemeConfig.AppColors.study,
+                                        color = MaterialTheme.colorScheme.primary,
                                         shape = MaterialTheme.shapes.small
                                     )
                             )
@@ -255,7 +254,7 @@ private fun TopicItem(
                                     modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         containerColor = if (selectedProgress == value) 
-                                            ThemeConfig.AppColors.study.copy(alpha = 0.2f)
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                                         else
                                             MaterialTheme.colorScheme.surface
                                     )
@@ -313,7 +312,7 @@ private fun ProgressOption(
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f)
+            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
         )
     ) {
         Text(text)
@@ -330,7 +329,7 @@ private fun KeyPointsList(keyPoints: List<String>) {
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Medium
             ),
-            color = ThemeConfig.AppColors.study
+            color = MaterialTheme.colorScheme.primary
         )
         keyPoints.forEach { point ->
             Row(
@@ -341,7 +340,7 @@ private fun KeyPointsList(keyPoints: List<String>) {
                     modifier = Modifier
                         .size(4.dp)
                         .background(
-                            color = ThemeConfig.AppColors.study,
+                            color = MaterialTheme.colorScheme.primary,
                             shape = MaterialTheme.shapes.small
                         )
                 )
@@ -365,7 +364,7 @@ private fun SubtopicContent(subtopic: Subtopic) {
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Medium
             ),
-            color = ThemeConfig.AppColors.study
+            color = MaterialTheme.colorScheme.primary
         )
 
         // Content
@@ -384,7 +383,7 @@ private fun SubtopicContent(subtopic: Subtopic) {
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontWeight = FontWeight.Medium
                 ),
-                color = ThemeConfig.AppColors.study
+                color = MaterialTheme.colorScheme.primary
             )
             subtopic.concepts.forEach { concept ->
                 Text(
@@ -402,7 +401,7 @@ private fun SubtopicContent(subtopic: Subtopic) {
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontWeight = FontWeight.Medium
                 ),
-                color = ThemeConfig.AppColors.study
+                color = MaterialTheme.colorScheme.primary
             )
             subtopic.examples.forEach { example ->
                 Text(

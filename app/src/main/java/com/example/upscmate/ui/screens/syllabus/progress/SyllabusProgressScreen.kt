@@ -1,17 +1,41 @@
 package com.example.upscmate.ui.screens.syllabus.progress
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.runtime.*
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.syllabus.*
-import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.components.syllabus.KeyMetricsCard
+import com.example.upscmate.ui.components.syllabus.PieChart
+import com.example.upscmate.ui.components.syllabus.RecommendationsCard
+import com.example.upscmate.ui.components.syllabus.SubjectProgressCard
+import com.example.upscmate.ui.components.syllabus.WeeklyStudyCard
+import com.example.upscmate.ui.viewmodel.progress.ProgressViewModel
 
 data class StudyData(
     val weeklyStudyHours: Int,
@@ -24,53 +48,31 @@ data class StudyData(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SyllabusProgressScreen(navController: NavController) {
-    // Subject progress data
-    val subjectProgress = remember {
-        mapOf(
-            "Prelims GS" to 0.65f,
-            "Prelims CSAT" to 0.25f,
-            "GS Paper I" to 0.45f,
-            "GS Paper II" to 0.35f,
-            "GS Paper III" to 0.28f,
-            "GS Paper IV" to 0.15f,
-            "Essay" to 0.40f,
-            "Optional Paper I" to 0.30f,
-            "Optional Paper II" to 0.20f
-        )
-    }
+fun SyllabusProgressScreen(
+    navController: NavController,
+    viewModel: ProgressViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
     
-    // Categories for pie chart
-    val categories = remember {
-        listOf(
-            "History" to 0.70f,
-            "Geography" to 0.60f,
-            "Polity" to 0.50f,
-            "Economy" to 0.45f,
-            "Environment" to 0.30f,
-            "Science & Tech" to 0.25f
-        )
-    }
-
-    val categoryColors = remember {
-        listOf(
-            ThemeConfig.AppColors.study,
-            ThemeConfig.AppColors.practice,
-            ThemeConfig.AppColors.revision,
-            ThemeConfig.AppColors.focus,
-            ThemeConfig.AppColors.memory,
-            ThemeConfig.AppColors.reading
-        )
-    }
-
-    val studyData = remember {
-        StudyData(
-            weeklyStudyHours = 42,
-            totalTopicsCovered = 156,
-            totalTopics = 450,
-            streakDays = 15,
-            weeklyHours = listOf(6, 8, 7, 9, 5, 4, 3),
+    // Create study data from the view model state
+    val studyData = when {
+        uiState.isLoading -> StudyData(
+            weeklyStudyHours = 0,
+            totalTopicsCovered = 0,
+            totalTopics = 0,
+            streakDays = 0,
+            weeklyHours = listOf(0, 0, 0, 0, 0, 0, 0),
             weekDays = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        )
+        else -> StudyData(
+            weeklyStudyHours = uiState.weeklyStudyHours,
+            totalTopicsCovered = uiState.completedTopics,
+            totalTopics = uiState.totalTopics,
+            streakDays = uiState.currentStreak,
+            weeklyHours = uiState.weeklyHours,
+            weekDays = uiState.weekDays.ifEmpty {
+                listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+            }
         )
     }
 
@@ -86,6 +88,14 @@ fun SyllabusProgressScreen(navController: NavController) {
                         )
                     }
                 },
+                actions = {
+                   IconButton(onClick = { viewModel.refreshData() }) {
+                       Icon(
+                           imageVector = Icons.Default.Refresh,
+                           contentDescription = "Refresh data"
+                       )
+                   }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = colorScheme.surface,
                     titleContentColor = colorScheme.onSurface
@@ -98,11 +108,43 @@ fun SyllabusProgressScreen(navController: NavController) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item { KeyMetricsCard(studyData.weeklyStudyHours, studyData.totalTopicsCovered, studyData.totalTopics, studyData.streakDays) }
-                item { PieChart(categories, categoryColors) }
-                item { WeeklyStudyCard(studyData.weeklyHours, studyData.weekDays, studyData.weeklyStudyHours) }
-                item { SubjectProgressCard(subjectProgress) }
-                item { RecommendationsCard(subjectProgress) }
+                // Show loading indicator if data is still loading
+                if (uiState.isLoading) {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                } else {
+                    // Show error if any
+                    uiState.error?.let { error ->
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = colorScheme.errorContainer
+                                )
+                            ) {
+                                Text(
+                                    text = error,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
+                        }
+                    }
+                    
+                    // Display metrics and charts with real data
+                    item { KeyMetricsCard(studyData.weeklyStudyHours, studyData.totalTopicsCovered, studyData.totalTopics, studyData.streakDays) }
+                    item { PieChart(uiState.categoryProgress, uiState.categoryColors) }
+                    item { WeeklyStudyCard(studyData.weeklyHours, studyData.weekDays, studyData.weeklyStudyHours) }
+                    item { SubjectProgressCard(uiState.subjectProgress) }
+                    item { RecommendationsCard(uiState.subjectProgress) }
+                }
             }
         }
     }

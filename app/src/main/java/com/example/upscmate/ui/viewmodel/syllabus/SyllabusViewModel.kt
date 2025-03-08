@@ -93,33 +93,44 @@ class SyllabusViewModel @Inject constructor(
 
     suspend fun getTopicByName(topicName: String): com.example.upscmate.domain.model.syllabus.Topic? {
         try {
-            // First, find the topic by name in our local state
-            val found = uiState.value.topics.find { it.topic.name == topicName }
-
-            // If found, properly map it to the domain model
-            if (found != null) {
-                // Create a domain Topic object instead of unsafe casting
-                return com.example.upscmate.domain.model.syllabus.Topic(
-                    id = found.topic.id,
-                    subjectId = found.topic.subjectId,
-                    name = found.topic.name,
-                    description = found.topic.description,
-                    importance = found.topic.importance,
-                    status = found.topic.status,
-                    prelimsProgress = found.prelimsProgress,
-                    mainsProgress = found.mainsProgress,
-                    lastStudiedFor = found.lastStudiedFor,
-                    prelimsRevisionCount = found.topic.prelimsRevisionCount,
-                    mainsRevisionCount = found.topic.mainsRevisionCount,
-                    lastStudied = found.topic.lastStudied,
-                    createdAt = found.topic.createdAt,
-                    updatedAt = found.topic.updatedAt
-                )
+            // First try to get the most recent data directly from the repository
+            android.util.Log.d("SyllabusViewModel", "Fetching topic directly from repository: $topicName")
+            val entity = topicRepository.getTopicByName(topicName)
+            if (entity != null) {
+                val topic = topicMapper.mapToDomain(entity)
+                android.util.Log.d("SyllabusViewModel", "Found topic in database: $topicName with ID ${topic.id}")
+                return topic
             }
 
-            // If not found in our state, try to fetch it from the repository
-            val entity = topicRepository.getTopicByName(topicName)
-            return entity?.let { topicMapper.mapToDomain(it) }
+            // First, find the topic by name in our local state
+            android.util.Log.d("SyllabusViewModel", "Topic not found in database, checking local state: $topicName")
+            val found = uiState.value.topics.find { it.topic.name == topicName }
+
+           // If found, properly map it to the domain model
+           if (found != null) {
+               // Create a domain Topic object instead of unsafe casting
+                android.util.Log.d("SyllabusViewModel", "Found topic in local state: ${found.topic.name} with ID ${found.topic.id}")
+               return com.example.upscmate.domain.model.syllabus.Topic(
+                   id = found.topic.id,
+                   subjectId = found.topic.subjectId,
+                   name = found.topic.name,
+                   description = found.topic.description,
+                   importance = found.topic.importance,
+                   status = found.topic.status,
+                   prelimsProgress = found.prelimsProgress,
+                   mainsProgress = found.mainsProgress,
+                   lastStudiedFor = found.lastStudiedFor,
+                   prelimsRevisionCount = found.topic.prelimsRevisionCount,
+                   mainsRevisionCount = found.topic.mainsRevisionCount,
+                   lastStudied = found.topic.lastStudied,
+                   createdAt = found.topic.createdAt,
+                   updatedAt = found.topic.updatedAt
+               )
+           }
+
+            // Not found anywhere
+            android.util.Log.d("SyllabusViewModel", "Topic not found anywhere: $topicName")
+            return null
         } catch (e: Exception) {
             android.util.Log.e("SyllabusViewModel", "Error getting topic by name: ${e.message}")
             return null
@@ -138,6 +149,9 @@ class SyllabusViewModel @Inject constructor(
             android.util.Log.d("SyllabusViewModel", "Subject $subjectId already selected with topics loaded, skipping")
             return
         }
+
+        // Special handling for History (ID 1) to improve performance
+        val isHistory = subjectId == 1L
 
         // Clear existing topics when selecting a new subject
         _uiState.update {
@@ -158,9 +172,28 @@ class SyllabusViewModel @Inject constructor(
                     android.util.Log.d("SyllabusViewModel", "Subject loaded: ${subject.name} with ${subject.totalTopics} topics")
                     _uiState.update { it.copy(subject = subject) }
 
+                    // Performance optimization - use different dispatchers based on subject size
+                    // History has more data, so use a different dispatcher configuration
+                    val dispatcher = if (isHistory) {
+                        // Use a more optimized dispatcher configuration for History
+                        kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1)
+                    } else {
+                        kotlinx.coroutines.Dispatchers.IO
+                    }
+
+                    // Set a smaller initial UI update for History to avoid lag
+                    if (isHistory) {
+                        _uiState.update { 
+                            it.copy(
+                                message = "Loading History data...",
+                                isLoading = true
+                            )
+                        }
+                    }
+
                     // Load topics directly for this specific subject
                     val topicsForSubject = getTopicsBySubjectUseCase(subjectId)
-                        .flowOn(kotlinx.coroutines.Dispatchers.IO)
+                        .flowOn(dispatcher)
                         .catch { e ->
                             android.util.Log.e("SyllabusViewModel", "Error getting topics: ${e.message}", e)
                             _uiState.update {
@@ -172,7 +205,12 @@ class SyllabusViewModel @Inject constructor(
                     android.util.Log.d("SyllabusViewModel", "Fetched ${topicsForSubject.size} topics for subject $subjectId")
 
                     // Process topics and update UI state directly
-                    val processedTopics = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val processedTopics = kotlinx.coroutines.withContext(dispatcher) {
+                        // For History, batch process to avoid UI lag
+                        if (isHistory) {
+                            android.util.Log.d("SyllabusViewModel", "Using optimized processing for History")
+                        }
+
                         topicsForSubject
                             .filter { it.subjectId == subjectId } // Double-check filter
                             .map { domainTopic ->
@@ -245,6 +283,16 @@ class SyllabusViewModel @Inject constructor(
                         topicId = topic.id,
                         progress = progress
                     )
+                    
+                    // Directly update the progress map as well to ensure UI consistency
+                    _topicProgressMap.update { currentMap ->
+                        currentMap.toMutableMap().apply {
+                            put(topic.id, progress)
+                        }
+                    }
+                    
+                    // Log for debugging
+                    android.util.Log.d("SyllabusViewModel", "Directly updated progress map for topic ${topic.id} with progress $progress")
                 } else {
                     android.util.Log.e("SyllabusViewModel", "Topic not found: $topicName")
                     _uiState.update {

@@ -130,11 +130,9 @@ fun PreliminarySubjectScreen(
                                 topics = section.topics.map { topicData ->
                                     topicData.title to topicData.subtopics
                                 },
-                                initiallyExpanded = true,
+                                initiallyExpanded = false,
                                 viewModel = viewModel,
-                                onSubtopicClick = { topic, subtopic ->
-                                    Log.d("PreliminarySubjectScreen", "Selected: $topic - $subtopic")
-                                }
+                                onSubtopicClick = null
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                         }

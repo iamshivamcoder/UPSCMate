@@ -1,7 +1,6 @@
 package com.example.upscmate.ui.viewmodel.progress
 
-import android.os.Build
-import androidx.annotation.RequiresApi
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
@@ -10,15 +9,19 @@ import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.database.entity.study.DailyProgressEntity
-import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneOffset
+import java.util.Calendar
 import javax.inject.Inject
 
 /**
@@ -44,8 +47,18 @@ class ProgressViewModel @Inject constructor(
         val completedTopics: Int = 0,
         // Category-wise progress
         val subjectProgress: Map<String, Float> = emptyMap(),
+        // Category-wise colors
+        val categoryColors: List<androidx.compose.ui.graphics.Color> = emptyList(),
+        // Category data for pie chart
+        val categoryProgress: List<Pair<String, Float>> = emptyList(),
         // Study patterns by day
-        val weeklyStudyPattern: Map<String, Int> = emptyMap()
+        val weeklyStudyPattern: Map<String, Int> = emptyMap(),
+        val weeklyHours: List<Int> = emptyList(),
+        val weekDays: List<String> = emptyList(),
+        // Error state
+        val error: String? = null,
+        // Flag for refresh status
+        val refreshing: Boolean = false
     )
 
     private val _uiState = MutableStateFlow(ProgressUiState())
@@ -60,15 +73,48 @@ class ProgressViewModel @Inject constructor(
         }
     }
 
+    // Function to refresh data when requested by the user
+    fun refreshData() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(refreshing = true, error = null) }
+            try {
+                loadAllProgressData()
+                _uiState.update { it.copy(refreshing = false) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(
+                    refreshing = false,
+                    error = "Error refreshing data: ${e.message}" 
+                )}
+            }
+        }
+    }
+
     private suspend fun loadAllProgressData() {
-        // 1. Combine data from multiple sources
-        combine(
-            getWeeklyStudyTime(),
-            getCurrentStreak(),
-            getTopicsProgress(),
-            getCategoryWiseProgress(),
-            getWeeklyStudyPattern()
-        ) { weeklyStudyHours, currentStreak, topicsProgress, categoryProgress, weeklyPattern ->
+        try {
+            // 1. Get all data separately to avoid API level issues with combine
+            val weeklyStudyHours = getWeeklyStudyTime().first()
+            val currentStreak = getCurrentStreak().first()
+            val topicsProgress = getTopicsProgress().first()
+            val subjectProgress = getCategoryWiseProgress().first()
+            val weeklyPattern = getWeeklyStudyPattern().first()
+            val categoryData = getPrelimsCategoryData().first()
+                
+            // Process weekly study pattern data into the format needed by the UI
+            val sortedDays = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+            val weeklyHours = sortedDays.map { day -> weeklyPattern[day] ?: 0 }
+            val weekDays = sortedDays.map { it.take(3) } // "Mon", "Tue", etc.
+
+            // Assign colors to categories based on subject matter
+            // Using fixed color values since ThemeConfig.AppColors needs a Composable context
+            val categoryColors = listOf(
+                Color(0xFF795548), // History - brown
+                Color(0xFF009688), // Geography - teal 
+                Color(0xFF3F51B5), // Polity - indigo
+                Color(0xFFFF9800), // Economy - orange
+                Color(0xFF4CAF50), // Environment - green
+                Color(0xFF9C27B0)  // Science & Tech - purple
+            )
+
             // 2. Update the UI state with all progress metrics
             _uiState.update { currentState ->
                 currentState.copy(
@@ -77,36 +123,44 @@ class ProgressViewModel @Inject constructor(
                     currentStreak = currentStreak,
                     totalTopics = topicsProgress.first,
                     completedTopics = topicsProgress.second,
-                    subjectProgress = categoryProgress,
-                    weeklyStudyPattern = weeklyPattern
+                    subjectProgress = subjectProgress,
+                    categoryProgress = categoryData,
+                    categoryColors = categoryColors,
+                    weeklyStudyPattern = weeklyPattern,
+                    weeklyHours = weeklyHours,
+                    weekDays = weekDays,
+                    error = null
                 )
             }
-        }.collect {}
+        } catch (e: Exception) {
+            _uiState.update { 
+                it.copy(
+                    isLoading = false, 
+                    error = "Error loading progress data: ${e.message}"
+                ) 
+            }
+        }
     }
 
     // Get total study hours this week
-    @RequiresApi(Build.VERSION_CODES.O)
     private fun getWeeklyStudyTime(): Flow<Int> {
-        // Calculate the start of the current week (Sunday)
-        val startOfWeek = LocalDate.now().minusDays(LocalDate.now().dayOfWeek.value.toLong())
-            .atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
-        val currentTime = LocalDate.now().atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+        // Calculate time range for this week (last 7 days)
+        val currentTimeMillis = System.currentTimeMillis()
+        val oneWeekAgo = currentTimeMillis - 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
 
-        // Get study sessions between the start of the week and now
-        return studySessionDao.getSessionsBetweenDates(startOfWeek, currentTime).map { sessions ->
+        // Get study sessions between one week ago and now
+        return studySessionDao.getSessionsBetweenDates(oneWeekAgo, currentTimeMillis).map { sessions ->
             // Total hours = total minutes / 60
             (sessions.sumOf { it.duration } / 60).toInt()
         }
     }
 
     // Get current streak of consecutive days with study sessions
-    @RequiresApi(Build.VERSION_CODES.O)
     private fun getCurrentStreak(): Flow<Int> {
-        val currentDate = LocalDate.now()
-        val endDate = currentDate.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
-        val startDate = currentDate.minusDays(30).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+        val currentTimeMillis = System.currentTimeMillis()
+        val thirtyDaysAgo = currentTimeMillis - 30 * 24 * 60 * 60 * 1000 // 30 days in milliseconds
         
-        return studyProgressDao.getStreakCount(userId, startDate, endDate)
+        return studyProgressDao.getStreakCount(userId, thirtyDaysAgo, currentTimeMillis)
     }
 
     // Get total and completed topics count
@@ -150,12 +204,23 @@ class ProgressViewModel @Inject constructor(
         ) { prelimsSubjects, mainsSubjects, optionalSubjects ->
             val progressMap = mutableMapOf<String, Float>()
 
-            // Add preliminary subjects progress
+            // Add preliminary subjects progress with standardized names
             prelimsSubjects.forEach { subject ->
                 val progress = if (subject.totalTopics > 0) {
                     subject.completedTopics.toFloat() / subject.totalTopics
                 } else 0f
-                progressMap[subject.name] = progress
+                val name = when (subject.name) {
+                    "History" -> "Prelims History"
+                    "Geography" -> "Prelims Geography" 
+                    "Polity" -> "Prelims Polity"
+                    "Economy" -> "Prelims Economy"
+                    "Environment" -> "Prelims Environment"
+                    "Science & Technology" -> "Prelims S&T"
+                    "Current Affairs" -> "Prelims Current Affairs"
+                    "CSAT" -> "Prelims CSAT"
+                    else -> "Prelims ${subject.name}"
+                }
+                progressMap[name] = progress
             }
 
             // Add mains subjects progress
@@ -171,25 +236,70 @@ class ProgressViewModel @Inject constructor(
                 val progress = if (subject.totalTopics > 0) {
                     subject.completedTopics.toFloat() / subject.totalTopics
                 } else 0f
-                progressMap[subject.name] = progress
+                // Prefix optional papers to distinguish them
+                val name = if (subject.name.startsWith("Optional")) {
+                    subject.name
+                } else {
+                    "Optional ${subject.name}"
+                }
+                progressMap[name] = progress
             }
 
             progressMap
         }
     }
 
+    // Get category-wise data for pie chart (preliminary subject breakdown)
+    private fun getPrelimsCategoryData(): Flow<List<Pair<String, Float>>> {
+        return preliminarySubjectDao.getAllPreliminarySubjects().map { subjects ->
+            val categories = mutableListOf<Pair<String, Float>>()
+
+            subjects.forEach { subject ->
+                if (subject.name == "History" || 
+                    subject.name == "Geography" || 
+                    subject.name == "Polity" || 
+                    subject.name == "Economy" || 
+                    subject.name == "Environment" || 
+                    subject.name == "Science & Technology") {
+
+                    val progress = if (subject.totalTopics > 0) {
+                        subject.completedTopics.toFloat() / subject.totalTopics
+                    } else 0f
+
+                    categories.add(subject.name to progress)
+                }
+            }
+
+            // If we don't have enough categories, add some default ones
+            val defaultCategories = listOf(
+                "History" to 0.0f,
+                "Geography" to 0.0f,
+                "Polity" to 0.0f,
+                "Economy" to 0.0f,
+                "Environment" to 0.0f,
+                "Science & Technology" to 0.0f
+            )
+
+            if (categories.size < 6) {
+                val existingNames = categories.map { it.first }
+                defaultCategories.forEach { category ->
+                    if (category.first !in existingNames) {
+                        categories.add(category)
+                    }
+                }
+            }
+
+            categories
+        }
+    }
+
     // Get study time pattern for each day of the week
-    @RequiresApi(Build.VERSION_CODES.O)
     private fun getWeeklyStudyPattern(): Flow<Map<String, Int>> {
         val daysOfWeek = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-        val currentDate = LocalDate.now()
+        val currentTimeMillis = System.currentTimeMillis()
+        val oneWeekAgo = currentTimeMillis - 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
         
-        // Get first day of week (previous Sunday)
-        val startDate = currentDate.minusDays(currentDate.dayOfWeek.value.toLong())
-        val startTimestamp = startDate.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
-        val endTimestamp = LocalDate.now().atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
-        
-        return studyProgressDao.getProgressRange(startTimestamp, endTimestamp, userId).map { dailyProgressList ->
+        return studyProgressDao.getProgressRange(oneWeekAgo, currentTimeMillis, userId).map { dailyProgressList ->
             val pattern = mutableMapOf<String, Int>()
             
             // Initialize all days with 0
@@ -197,9 +307,15 @@ class ProgressViewModel @Inject constructor(
             
             // Fill in actual data from daily progress
             dailyProgressList.forEach { progress ->
-                val localDateTime = LocalDateTime.ofEpochSecond(progress.date / 1000, 0, ZoneOffset.UTC)
-                val dayOfWeek = localDateTime.dayOfWeek.name
-                pattern[dayOfWeek] = progress.totalStudyTime / 60  // Convert minutes to hours
+                // Use calendar instead of LocalDateTime for API compatibility
+                val calendar = Calendar.getInstance()
+                calendar.timeInMillis = progress.date
+                
+                // Get day of week as a string (0 = Sunday, 1 = Monday, etc.)
+                val dayIndex = (calendar.get(Calendar.DAY_OF_WEEK) - 2 + 7) % 7 // Convert to 0-6 (Mon-Sun)
+                val dayName = daysOfWeek[dayIndex]
+                
+                pattern[dayName] = progress.totalStudyTime / 60  // Convert minutes to hours
             }
             
             pattern
@@ -211,6 +327,8 @@ class ProgressViewModel @Inject constructor(
         viewModelScope.launch {
             topicDao.updateTopicStatus(topicId, TopicStatus.COMPLETED)
             updateParentSubjectProgress(topicId)
+            // Refresh data after updating progress
+            loadAllProgressData()
         }
     }
 
@@ -242,5 +360,17 @@ class ProgressViewModel @Inject constructor(
             // Log error and handle the exception gracefully
             // In a real app, you might want to log this or show a notification
         }
+    }
+
+    // Function to return study data for display in UI components
+    fun getStudyData() = _uiState.value.run {
+        com.example.upscmate.ui.screens.syllabus.progress.StudyData(
+            weeklyStudyHours = weeklyStudyHours,
+            totalTopicsCovered = completedTopics,
+            totalTopics = totalTopics,
+            streakDays = currentStreak,
+            weeklyHours = weeklyHours,
+            weekDays = weekDays
+        )
     }
 }
