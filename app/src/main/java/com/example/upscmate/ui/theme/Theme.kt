@@ -3,19 +3,27 @@ package com.example.upscmate.ui.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+
+// Import UPSCMateTypography from the Typography.kt file
+// This is already in the same package, so a direct reference works
 
 enum class ThemeType {
     LIGHT, DARK, SYSTEM
@@ -83,20 +91,20 @@ object ThemeConfig {
     private val deep_forest = Color(0xFF1B5E20)
     private val deep_ocean = Color(0xFF0277BD)
     private val deep_wine = Color(0xFFC62828)
-    
+
     // Neutral Colors with Better Dark Mode Support
     private val neutral_slate = Color(0xFF37474F)
     private val neutral_cloud = Color(0xFFF5F5F5)
     private val neutral_smoke = Color(0xFFECEFF1)
     private val neutral_charcoal = Color(0xFF263238)
     private val neutral_mist = Color(0xFFCFD8DC)
-    
+
     // Dark Mode Surface Colors with Elevation Support
     private val dark_surface_0 = neutral_charcoal
     private val dark_surface_1 = Color(0xFF2F3B42)  // Slightly lighter
     private val dark_surface_2 = Color(0xFF37444B)  // More visible elevation
     private val dark_surface_3 = Color(0xFF3F4D54)  // Highest elevation
-    
+
     object Alpha {
         const val disabled = 0.38f
         const val medium = 0.70f
@@ -151,7 +159,7 @@ object ThemeConfig {
             val disabled get() = if (isDarkMode) Color.White.copy(alpha = 0.2f) else neutral_slate.copy(alpha = 0.4f)
             val border get() = if (isDarkMode) Color.White.copy(alpha = 0.12f) else neutral_mist
             val overlay get() = if (isDarkMode) Color.Black.copy(alpha = 0.5f) else neutral_slate.copy(alpha = 0.4f)
-            
+
             val textPrimary get() = getTextColor(isHighEmphasis = true)
             val textSecondary get() = getTextColor(isHighEmphasis = false)
             val contentBackground get() = getSurfaceColor(0)
@@ -169,7 +177,7 @@ object ThemeConfig {
             val environment get() = if (isDarkMode) dark_light_green else modern_light_green
             val culture get() = if (isDarkMode) dark_orange else modern_orange
             val current_affairs get() = if (isDarkMode) dark_blue_grey else modern_blue_grey
-            
+
             // Main app sections
             val study get() = if (isDarkMode) dark_indigo else modern_indigo
             val practice get() = if (isDarkMode) dark_lavender else modern_lavender
@@ -194,9 +202,9 @@ object ThemeConfig {
         val analysis get() = if (isDarkMode) dark_berry else modern_berry
         val planning get() = if (isDarkMode) dark_sky else modern_sky
         val creativity get() = if (isDarkMode) dark_lavender else modern_lavender
-        val energy get() = if (isDarkMode) dark_coral else modern_coral 
+        val energy get() = if (isDarkMode) dark_coral else modern_coral
         val calm get() = if (isDarkMode) dark_sky else modern_sky
-        
+
         // Subject Matter Colors (backward compatibility)
         val history get() = Sections.history
         val geography get() = Sections.geography
@@ -206,7 +214,7 @@ object ThemeConfig {
         val environment get() = Sections.environment
         val culture get() = Sections.culture
         val current_affairs get() = Sections.current_affairs
-        
+
         // Status colors (backward compatibility)
         val important get() = if (isDarkMode) dark_coral else modern_coral
         val warning get() = if (isDarkMode) dark_sunshine else modern_sunshine
@@ -214,7 +222,7 @@ object ThemeConfig {
         val premium get() = if (isDarkMode) dark_berry else modern_berry
         val highlight get() = if (isDarkMode) dark_aqua else modern_aqua
         val success get() = if (isDarkMode) dark_mint else modern_mint
-        
+
         // UI colors (backward compatibility)
         val active get() = UI.active
         val inactive get() = UI.inactive
@@ -226,7 +234,7 @@ object ThemeConfig {
         val contentBackground get() = UI.contentBackground
         val cardBackground get() = UI.cardBackground
         val modalBackground get() = UI.modalBackground
-        
+
         // Status colors (backward compatibility)
         val completed get() = if (isDarkMode) dark_mint else modern_mint
         val in_progress get() = if (isDarkMode) dark_amber else modern_amber
@@ -238,14 +246,14 @@ object ThemeConfig {
         val average get() = if (isDarkMode) dark_amber else modern_amber
         val needs_improvement get() = if (isDarkMode) dark_coral else modern_coral
         val not_started get() = if (isDarkMode) dark_blue_grey else modern_blue_grey
-        
+
         // Skill levels (backward compatibility)
         val beginner get() = if (isDarkMode) dark_mint else modern_mint
         val intermediate get() = if (isDarkMode) dark_sky else modern_sky
         val advanced get() = if (isDarkMode) dark_indigo else modern_indigo
         val expert get() = if (isDarkMode) dark_berry else modern_berry
         val master get() = if (isDarkMode) dark_lavender else modern_lavender
-        
+
         // Difficulty levels (backward compatibility)
         val easy get() = if (isDarkMode) dark_mint else modern_mint
         val medium get() = if (isDarkMode) dark_amber else modern_amber
@@ -414,30 +422,6 @@ object ThemeConfig {
         }
     }
 
-    val AppTypography = Typography(
-        bodyLarge = TextStyle(
-            fontFamily = FontFamily.Default,
-            fontWeight = FontWeight.Normal,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
-            letterSpacing = 0.5.sp
-        ),
-        titleLarge = TextStyle(
-            fontFamily = FontFamily.Default,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            lineHeight = 28.sp,
-            letterSpacing = 0.sp
-        ),
-        labelSmall = TextStyle(
-            fontFamily = FontFamily.Default,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.5.sp
-        )
-    )
-
     @Composable
     fun getColorScheme(): ColorScheme {
         val darkTheme = when (currentTheme) {
@@ -481,17 +465,17 @@ fun UPSCMateTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = ThemeConfig.getColorScheme()
-    
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             val insets = WindowCompat.getInsetsController(window, view)
-            
+
             // Set system bars color
             window.statusBarColor = colorScheme.surface.toArgb()
             window.navigationBarColor = colorScheme.surface.toArgb()
-            
+
             // Set system bar appearance based on theme
             insets.isAppearanceLightStatusBars = !ThemeConfig.isDarkMode
             insets.isAppearanceLightNavigationBars = !ThemeConfig.isDarkMode
@@ -500,7 +484,7 @@ fun UPSCMateTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = ThemeConfig.AppTypography,
+        typography = UPSCMateTypography, // Use UPSCMateTypography directly
         content = content
     )
 }

@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.screens.study.components
+package com.example.upscmate.ui.screens.study
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.upscmate.data.model.firestore.FirestoreStudySession
 import com.example.upscmate.data.repository.firestore.SessionStats
-import com.example.upscmate.ui.screens.study.StudySessionViewModel
 import com.example.upscmate.util.Resource
 
 @Composable

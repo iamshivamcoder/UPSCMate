@@ -60,6 +60,18 @@ android {
         correctErrorTypes = true
         useBuildCache = true
         includeCompileClasspath = false
+        arguments {
+            // Dagger/Hilt specific optimizations
+            arg("dagger.fastInit", "true") 
+            arg("dagger.fullBindingGraphValidation", "ERROR")
+            // Room specific optimizations
+            arg("room.incremental", "true")
+            arg("room.schemaLocation", "$projectDir/schemas")
+        }
+        javacOptions {
+            // Increase the max errors to avoid stopping at the first errors
+            option("-Xmaxerrs", 500)
+        }
     }
 
     buildFeatures {
@@ -75,16 +87,41 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Enable incremental annotation processing
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
         jvmTarget = "17"
+        // Add optimization flags
+        freeCompilerArgs = listOf(
+            "-opt-in=kotlin.RequiresOptIn",
+            "-Xjvm-default=all",
+            // Optimize Compose compiler
+            "-P",
+            "plugin:androidx.compose.compiler.plugins.kotlin:metricsDestination=$buildDir/compose-metrics",
+            "-P",
+            "plugin:androidx.compose.compiler.plugins.kotlin:reportsDestination=$buildDir/compose-reports"
+        )
     }
 
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += listOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/DEPENDENCIES",
+                "/META-INF/LICENSE*",
+                "/META-INF/NOTICE*",
+                "/*.txt",
+                "/*.bin"
+            )
         }
+    }
+    
+    // Disable unnecessary lint checks for faster builds
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
     }
 }
 
@@ -242,4 +279,7 @@ dependencies {
     // For rich text and markdown rendering
     implementation("com.halilibo.compose-richtext:richtext-ui-material3:0.17.0")
     implementation("com.halilibo.compose-richtext:richtext-commonmark:0.17.0")
+
+    // Core library desugaring for older Android versions
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
 }

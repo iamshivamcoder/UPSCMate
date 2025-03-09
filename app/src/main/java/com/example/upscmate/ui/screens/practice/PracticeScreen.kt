@@ -1,32 +1,75 @@
 package com.example.upscmate.ui.screens.practice
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.*
-import com.example.upscmate.ui.components.common.ActionButton
+import com.example.upscmate.ui.components.buttons.FilterChip
+import com.example.upscmate.ui.components.buttons.PrimaryButton
+import com.example.upscmate.ui.components.buttons.SecondaryButton
+import com.example.upscmate.ui.components.buttons.TextIconButton
+import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.SectionHeader
 import com.example.upscmate.ui.components.common.ThemedCard
+import com.example.upscmate.ui.components.feedback.LinearProgressWithLabel
 import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
-import com.example.upscmate.ui.components.practice.SubjectPerformanceCard
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 
@@ -58,6 +101,11 @@ fun PracticeScreen(navController: NavController) {
     val snackbarHostState = remember { SnackbarHostState() }
     @Suppress("UNUSED_VARIABLE")
     var scope = rememberCoroutineScope()
+    
+    // Add filter state for practice categories
+    var selectedCategory by remember { mutableStateOf("All") }
+    val categories = listOf("All", "Daily", "Custom", "Mock", "Previous Year")
+   
     @Suppress("UNUSED_VARIABLE")
     var settings by remember {
         mutableStateOf(
@@ -124,10 +172,47 @@ fun PracticeScreen(navController: NavController) {
 
                 // Quick Actions Header
                 item {
-                    SectionHeader(
-                        title = "Quick Actions",
-                        color = ThemeConfig.AppColors.practice
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionHeader(
+                            title = "Quick Actions",
+                            color = ThemeConfig.AppColors.practice,
+                            modifier = Modifier.weight(1f)
+                        )
+                        
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextIconButton(
+                                text = "Filter",
+                                icon = Icons.Default.FilterList,
+                                onClick = { /* Show filter options */ },
+                                color = ThemeConfig.AppColors.practice,
+                                isOutlined = true,
+                                modifier = Modifier.height(36.dp)
+                            )
+                        }
+                    }
+                }
+                
+                // Category Filter Chips
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        categories.forEach { category ->
+                            FilterChip(
+                                text = category,
+                                selected = selectedCategory == category,
+                                onClick = { selectedCategory = category },
+                                color = ThemeConfig.AppColors.practice
+                            )
+                        }
+                    }
                 }
 
                 // Daily Challenge with Stats
@@ -184,35 +269,33 @@ fun PracticeScreen(navController: NavController) {
 
                 // Subject Performance Header
                 item {
-                    SectionHeader(
+                    var isPerformanceExpanded by remember { mutableStateOf(true) }
+                    
+                    CollapsibleSection(
                         title = "Subject Performance",
-                        color = ThemeConfig.AppColors.practice
-                    )
-                }
-
-                // Subject Performance Grid
-                item {
-                    SubjectPerformanceGrid(
-                        performances = practiceStats.subjectPerformance
-                    )
-                }
-
-                // Learning Methods Header
-                item {
-                    SectionHeader(
-                        title = "Learning Methods",
+                        icon = Icons.Default.Analytics,
                         color = ThemeConfig.AppColors.practice,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
+                        isExpanded = isPerformanceExpanded,
+                        onToggle = { isPerformanceExpanded = !isPerformanceExpanded }
+                    ) {
+                        SubjectPerformanceGrid(
+                            performances = practiceStats.subjectPerformance
+                        )
+                    }
                 }
 
                 // Enhanced Learning Methods Section
                 item {
-                    ThemedCard(
-                        modifier = Modifier.fillMaxWidth()
+                    var isLearningMethodsExpanded by remember { mutableStateOf(true) }
+                    CollapsibleSection(
+                        title = "Learning Methods",
+                        icon = Icons.Default.Psychology,
+                        color = ThemeConfig.AppColors.practice,
+                        isExpanded = isLearningMethodsExpanded,
+                        onToggle = { isLearningMethodsExpanded = !isLearningMethodsExpanded }
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(top = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             EnhancedLearningMethodItem(
@@ -396,14 +479,10 @@ private fun EnhancedActionCard(
                 color = color.copy(alpha = 0.7f)
             )
             
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp)),
-                color = color,
-                trackColor = color.copy(alpha = 0.1f)
+            LinearProgressWithLabel(
+                progress = progress,
+                label = description,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -599,24 +678,18 @@ private fun PracticeSettingsDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = ThemeConfig.AppColors.practice
-                )
-            ) {
-                Text("Save")
-            }
+            PrimaryButton(
+                text = "Save",
+                onClick = onDismiss, 
+                color = ThemeConfig.AppColors.practice
+            )
         },
         dismissButton = {
-            TextButton(
+            SecondaryButton(
+                text = "Cancel",
                 onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = ThemeConfig.AppColors.textSecondary
-                )
-            ) {
-                Text("Cancel")
-            }
+                color = ThemeConfig.AppColors.textSecondary
+            )
         },
         containerColor = ThemeConfig.AppColors.getSurfaceColor(2),
         titleContentColor = ThemeConfig.AppColors.textPrimary,
@@ -644,19 +717,19 @@ private fun DifficultySelectionDialog(
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ActionButton(
+                PrimaryButton(
                     text = "Easy",
                     onClick = { onDifficultySelected("easy") },
                     modifier = Modifier.fillMaxWidth(),
                     color = ThemeConfig.AppColors.beginner
                 )
-                ActionButton(
+                PrimaryButton(
                     text = "Medium",
                     onClick = { onDifficultySelected("medium") },
                     modifier = Modifier.fillMaxWidth(),
                     color = ThemeConfig.AppColors.intermediate
                 )
-                ActionButton(
+                PrimaryButton(
                     text = "Hard",
                     onClick = { onDifficultySelected("hard") },
                     modifier = Modifier.fillMaxWidth(),
@@ -666,14 +739,11 @@ private fun DifficultySelectionDialog(
         },
         confirmButton = { },
         dismissButton = {
-            TextButton(
+            SecondaryButton(
+                text = "Cancel",
                 onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = ThemeConfig.AppColors.textSecondary
-                )
-            ) {
-                Text("Cancel")
-            }
+                color = ThemeConfig.AppColors.textSecondary
+            )
         },
         containerColor = ThemeConfig.AppColors.getSurfaceColor(2),
         titleContentColor = ThemeConfig.AppColors.textPrimary,

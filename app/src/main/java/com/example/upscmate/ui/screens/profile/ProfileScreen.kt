@@ -1,13 +1,37 @@
 package com.example.upscmate.ui.screens.profile
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,13 +39,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.*
+import com.example.upscmate.ui.components.buttons.TextIconButton
+import com.example.upscmate.ui.components.profile.SectionHeader
 import com.example.upscmate.ui.components.profile.StatCard
 import com.example.upscmate.ui.components.profile.StatusBadge
-import com.example.upscmate.ui.components.profile.SectionHeader
 import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.components.buttons.IconButton as CustomIconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,13 +69,12 @@ fun ProfileScreen(navController: NavController) {
                     containerColor = surfaceColor
                 ),
                 actions = {
-                    IconButton(onClick = { navController.navigate(Screen.MyPreferences.route) }) {
-                        Icon(
-                            Icons.Default.Settings,
-                            "Settings",
-                            tint = ThemeConfig.AppColors.focus
-                        )
-                    }
+                    CustomIconButton(
+                        icon = Icons.Default.Settings,
+                        contentDescription = "Settings",
+                        onClick = { navController.navigate(Screen.MyPreferences.route) },
+                        color = ThemeConfig.AppColors.focus
+                    )
                 }
             )
         }
@@ -60,7 +84,7 @@ fun ProfileScreen(navController: NavController) {
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             // Profile Header with Streak
             item {
@@ -104,7 +128,7 @@ fun ProfileScreen(navController: NavController) {
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         SectionHeader(
                             title = "Settings",
@@ -158,7 +182,7 @@ fun ProfileScreen(navController: NavController) {
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         SectionHeader(
                             title = "App Info",
@@ -194,41 +218,14 @@ private fun ProfileOptionButton(
     color: androidx.compose.ui.graphics.Color,
     onClick: () -> Unit
 ) {
-    ThemedCard(
+    TextIconButton(
+        text = text,
+        icon = icon,
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        color = color.copy(alpha = 0.1f)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = color
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = color
-                )
-            }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = color.copy(alpha = 0.7f)
-            )
-        }
-    }
+        color = color,
+        isOutlined = true
+    )
 }
 
 @Composable

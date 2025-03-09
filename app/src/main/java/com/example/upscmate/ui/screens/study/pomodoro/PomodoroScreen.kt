@@ -1,24 +1,65 @@
 package com.example.upscmate.ui.screens.study.pomodoro
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -26,15 +67,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.upscmate.ui.components.cards.StatCard
+import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.theme.ThemeConfig
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
-import android.content.Context
-import android.os.PowerManager
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +88,20 @@ fun PomodoroScreen(
     BackHandler(enabled = timerState.isRunning && !isMinimized) {
         // Minimize instead of dismiss when timer is running
         viewModel.minimizeTimer()
+    }
+
+    // State for completion notification
+    var showCompletionMessage by remember { mutableStateOf(false) }
+    var completionMessage by remember { mutableStateOf<String?>(null) }
+    
+    // Track when sessions complete
+    LaunchedEffect(timerState.pomodorosCompleted) {
+        if (timerState.pomodorosCompleted > 0) {
+            completionMessage = "Great job! Focus session completed."
+            showCompletionMessage = true
+            delay(3000)
+            showCompletionMessage = false
+        }
     }
 
     if (!isMinimized) {
@@ -101,7 +152,7 @@ fun PomodoroScreen(
                         }
                     }
 
-                    EnhancedPomodoroTimer(
+                    EnhancedFocusTimer(
                         isRunning = timerState.isRunning,
                         progress = timerState.progress,
                         remainingTime = viewModel.formatTime(timerState.remainingSeconds),
@@ -119,6 +170,30 @@ fun PomodoroScreen(
                         },
                         onStop = { viewModel.stopTimer() }
                     )
+                    
+                    // Session stats
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 24.dp, bottom = 8.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        StatCard(
+                            value = timerState.pomodorosCompleted.toString(),
+                            label = "Completed",
+                            icon = Icons.Default.CheckCircle,
+                            color = ThemeConfig.AppColors.success,
+                            modifier = Modifier.weight(1f)
+                        )
+                        
+                        StatCard(
+                            value = (timerState.pomodorosCompleted * timerState.selectedDuration).toString(),
+                            label = "Minutes Today",
+                            icon = Icons.Default.Timer,
+                            color = ThemeConfig.AppColors.focus,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
                     // Minimize button when timer is running
                     if (timerState.isRunning) {
@@ -144,91 +219,67 @@ fun PomodoroScreen(
             }
         }
     } else {
-        // Minimized floating timer
-        FloatingTimerControl(
-            remainingTime = viewModel.formatTime(timerState.remainingSeconds),
-            isBreakTime = timerState.isBreakTime,
-            isPaused = timerState.isPaused,
-            onRestore = { viewModel.restoreTimer() },
-            onPauseResume = { viewModel.togglePause() }
-        )
-    }
-}
-
-@Composable
-fun FloatingTimerControl(
-    remainingTime: String,
-    isBreakTime: Boolean,
-    isPaused: Boolean,
-    onRestore: () -> Unit,
-    onPauseResume: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .padding(16.dp)
-            .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(16.dp),
-                spotColor = ThemeConfig.AppColors.focus.copy(alpha = 0.1f)
-            ),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 4.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            IconButton(
-                onClick = onRestore,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    Icons.Default.KeyboardArrowUp,
-                    contentDescription = "Restore timer",
-                    tint = ThemeConfig.AppColors.textSecondary
-                )
+        // Minimized floating timer with notification
+        Column(modifier = Modifier.padding(16.dp)) {
+            // Show completion message if available
+            AnimatedVisibility(visible = showCompletionMessage) {
+                Card(
+                    modifier = Modifier
+                        .padding(bottom = 8.dp)
+                        .clip(RoundedCornerShape(16.dp)),
+                    colors = CardDefaults.cardColors(
+                        containerColor = ThemeConfig.AppColors.success.copy(alpha = 0.1f)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = ThemeConfig.AppColors.success
+                        )
+                        Text(
+                            text = completionMessage ?: "",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ThemeConfig.AppColors.success
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        IconButton(
+                            onClick = { showCompletionMessage = false },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Dismiss",
+                                tint = ThemeConfig.AppColors.success
+                            )
+                        }
+                    }
+                }
             }
-
-            Column {
-                Text(
-                    text = remainingTime,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isBreakTime) 
-                        ThemeConfig.AppColors.success 
-                    else 
-                        ThemeConfig.AppColors.focus,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = if (isBreakTime) "Break Time" else "Focus Time",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ThemeConfig.AppColors.textSecondary
-                )
-            }
-
-            IconButton(
-                onClick = onPauseResume,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    if (isPaused) 
-                        Icons.Default.PlayArrow 
-                    else 
-                        Icons.Default.Pause,
-                    contentDescription = if (isPaused) "Resume" else "Pause",
-                    tint = ThemeConfig.AppColors.textSecondary
-                )
-            }
+            
+            // Enhanced floating timer control
+            FloatingTimerControl(
+                isPaused = timerState.isPaused,
+                sessionType = if (timerState.isBreakTime) "Break" else "Focus",
+                remainingTime = viewModel.formatTime(timerState.remainingSeconds),
+                onToggle = { 
+                    if (timerState.isPaused) {
+                        viewModel.togglePause() 
+                    } else {
+                        viewModel.restoreTimer()
+                    }
+                }
+            )
         }
     }
 }
 
 @Composable
-fun EnhancedPomodoroTimer(
+fun EnhancedFocusTimer(
     isRunning: Boolean,
     progress: Float,
     remainingTime: String,

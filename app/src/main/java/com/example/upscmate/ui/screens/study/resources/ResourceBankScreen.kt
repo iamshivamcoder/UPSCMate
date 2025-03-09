@@ -29,6 +29,9 @@ import com.example.upscmate.ui.components.appbar.AppTopBar
 import com.example.upscmate.ui.components.common.ErrorMessage
 import com.example.upscmate.ui.components.common.IconContainer
 import com.example.upscmate.ui.components.common.LoadingSpinner
+import com.example.upscmate.ui.components.feedback.EmptyStateMessage
+import com.example.upscmate.ui.components.feedback.ErrorMessageCard
+import com.example.upscmate.ui.components.feedback.LoadingSpinner as FeedbackLoadingSpinner
 import com.example.upscmate.ui.model.ResourceType
 import com.example.upscmate.ui.model.UiResource
 import com.example.upscmate.ui.theme.AppAlpha
@@ -95,13 +98,29 @@ fun ResourceBankScreen(
             Box(modifier = Modifier.fillMaxSize()) {
                 when {
                     state.isLoading -> {
-                        LoadingSpinner(message = "Loading Resources...")
+                        FeedbackLoadingSpinner(
+                            message = "Loading resources to help you prepare for the exam...",
+                            modifier = Modifier.padding(16.dp)
+                        )
                     }
                     state.error != null -> {
-                        ErrorMessage(
-                            message = state.error ?: "Unknown error occurred",
-                            onRetry = { viewModel.loadResources() }
+                        ErrorMessageCard(
+                            errorMessage = state.error ?: "Unknown error occurred",
+                            onDismiss = { viewModel.loadResources() }
                         )
+                        
+                        // Add retry button at bottom
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ErrorMessage(
+                                message = "Couldn't load resources. Please try again.",
+                                onRetry = { viewModel.loadResources() }
+                            )
+                        }
                     }
                     state.resources.isEmpty() -> {
                         EmptyResourcesMessage()
@@ -120,37 +139,18 @@ fun ResourceBankScreen(
 
 @Composable
 fun EmptyResourcesMessage() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(AppSpacing.large),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.MenuBook,
-            contentDescription = null,
-            tint = ThemeConfig.AppColors.research.copy(alpha = AppAlpha.medium),
-            modifier = Modifier.size(AppSpacing.xxLarge * 2)
-        )
-        
-        Spacer(modifier = Modifier.height(AppSpacing.medium))
-        
-        Text(
-            text = "No Resources Available",
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(AppSpacing.small))
-        
-        Text(
-            text = "Start adding resources to build your collection",
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    EmptyStateMessage(
+        icon = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                contentDescription = null,
+                tint = ThemeConfig.AppColors.research,
+                modifier = Modifier.size(AppSpacing.xxLarge * 2)
+            )
+        },
+        title = "No Resources Available",
+        message = "Start adding resources to build your collection for effective exam preparation"
+    )
 }
 
 @Composable

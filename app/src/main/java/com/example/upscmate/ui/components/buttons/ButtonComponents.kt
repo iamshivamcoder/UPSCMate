@@ -99,13 +99,14 @@ fun TextIconButton(
     if (isOutlined) {
         OutlinedButton(
             onClick = onClick,
-            modifier = modifier.heightIn(min = 48.dp),
+            modifier = modifier.heightIn(min = 56.dp),
             enabled = enabled,
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = color,
                 disabledContentColor = color.copy(alpha = ThemeConfig.Alpha.disabled)
             ),
-            shape = MaterialTheme.shapes.medium
+            shape = MaterialTheme.shapes.medium,
+            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 16.dp)
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(ThemeConfig.Dimensions.paddingSmall),
@@ -125,13 +126,14 @@ fun TextIconButton(
     } else {
         Button(
             onClick = onClick,
-            modifier = modifier.heightIn(min = 48.dp),
+            modifier = modifier.heightIn(min = 56.dp),
             enabled = enabled,
             colors = ButtonDefaults.buttonColors(
                 containerColor = color,
                 disabledContainerColor = color.copy(alpha = ThemeConfig.Alpha.disabled)
             ),
-            shape = MaterialTheme.shapes.medium
+            shape = MaterialTheme.shapes.medium,
+            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 16.dp)
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(ThemeConfig.Dimensions.paddingSmall),

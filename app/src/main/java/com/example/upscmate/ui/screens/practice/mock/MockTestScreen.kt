@@ -65,6 +65,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.upscmate.domain.model.practice.Question
+import com.example.upscmate.ui.components.feedback.EmptyStateMessage
+import com.example.upscmate.ui.components.feedback.ErrorMessage
+import com.example.upscmate.ui.components.feedback.FlashCardProgress
+import com.example.upscmate.ui.components.feedback.LoadingSpinner
 import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.viewmodel.practice.MockTestResult
 import com.example.upscmate.ui.viewmodel.practice.MockTestUiState
@@ -157,7 +161,7 @@ private fun QuestionCard(
                         text = part,
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontSize = MaterialTheme.typography.bodyLarge.fontSize * textScale,
-                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.4
+                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.2
                         ),
                         modifier = Modifier.padding(bottom = 8.dp),
                         color = Color(0xFF1A237E)
@@ -382,42 +386,48 @@ fun MockTestScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator()
+                    LoadingSpinner(message = "Preparing your mock test...")
                 }
             }
             is MockTestUiState.InProgress -> {
-                // Color Test Box - Will display a fixed lavender color for reference
-                Box(
+                // Calculate time per question (in seconds)
+                val totalTimeInSeconds = (state.mockTest?.duration ?: 120) * 60 // Default 120 minutes
+                val timePerQuestion = totalTimeInSeconds / state.questions.size
+                
+                // Calculate time remaining for current question
+                // Use a timer that updates every second
+                var questionTimeElapsed by remember { mutableStateOf(0L) }
+                LaunchedEffect(state.currentQuestionIndex, state.currentQuestionStartTime) {
+                    // Reset timer when question changes
+                    questionTimeElapsed = 0L
+                    while (true) {
+                        delay(1000)
+                        questionTimeElapsed = (System.currentTimeMillis() - state.currentQuestionStartTime) / 1000
+                    }
+                }
+                val questionTimeRemaining = (timePerQuestion - questionTimeElapsed).coerceAtLeast(0)
+
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(20.dp)
-                        .background(Color(0xFF7C4DFF)) // Hardcoded lavender color
-                        .padding(padding)
-                )
-                
-                // Color Test Box - Will display the BackwardCompatColors.practice
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(20.dp)
-                        .background(BackwardCompatColors.practice)
-                        .padding(padding)
-                )
-                
-                // Debug info about the state
-                println("DEBUG: InProgress state with ${state.questions.size} questions, current index: ${state.currentQuestionIndex}")
-                val currentQuestion = state.questions.getOrNull(state.currentQuestionIndex)
-                println("DEBUG: Current question is ${currentQuestion?.text ?: "null"}")
-                
-                MockTestContent(
-                    state = state,
-                    onAnswerSelected = viewModel::answerQuestion,
-                    onMoveToNext = viewModel::moveToNextQuestion,
-                    onMoveToPrevious = viewModel::moveToPreviousQuestion,
-                    onSubmitTest = viewModel::submitTest,
-                    onToggleShowAnswers = viewModel::toggleShowAnswers,
-                    modifier = Modifier.padding(padding)
-                )
+                        .fillMaxSize()
+                        .padding(8.dp)
+                ) {
+                    // Add progress indicator at the top
+                    FlashCardProgress(
+                        progress = (state.currentQuestionIndex + 1).toFloat() / state.questions.size,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    
+                    MockTestContent(
+                        state = state,
+                        onAnswerSelected = viewModel::answerQuestion,
+                        onMoveToNext = viewModel::moveToNextQuestion,
+                        onMoveToPrevious = viewModel::moveToPreviousQuestion,
+                        onSubmitTest = viewModel::submitTest,
+                        onToggleShowAnswers = viewModel::toggleShowAnswers,
+                        modifier = Modifier.padding(padding)
+                    )
+                }
             }
             is MockTestUiState.Completed -> {
                 MockTestResult(
@@ -433,26 +443,10 @@ fun MockTestScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text(
-                            text = "Error",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Text(
-                            text = state.message,
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center
-                        )
-                        Button(
-                            onClick = { navController.navigateUp() }
-                        ) {
-                            Text("Go Back")
-                        }
-                    }
+                    ErrorMessage(
+                        message = state.message,
+                        onRetry = { viewModel.startTest(difficulty) }
+                    )
                 }
             }
             is MockTestUiState.Initial -> {
@@ -462,7 +456,7 @@ fun MockTestScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Preparing test...")
+                    LoadingSpinner(message = "Initializing mock test...")
                 }
             }
         }
