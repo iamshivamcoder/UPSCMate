@@ -26,8 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.feature.practice.PracticeCard
-import com.example.upscmate.ui.components.feature.practice.PracticeTopBar
+import com.example.upscmate.ui.components.practice.PracticeCard
+import com.example.upscmate.ui.components.practice.PracticeTopBar
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,7 +41,7 @@ fun CustomPracticeScreen(navController: NavController) {
         topBar = {
             PracticeTopBar(
                 title = "Custom Practice",
-                onNavigateUp = { navController.navigateUp() }
+                onBackClick = { navController.navigateUp() }
             )
         }
     ) { padding ->
@@ -170,3 +170,4 @@ fun CustomPracticeScreen(navController: NavController) {
         }
     }
 }
+

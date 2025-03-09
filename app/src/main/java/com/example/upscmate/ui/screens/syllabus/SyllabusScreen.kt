@@ -50,9 +50,9 @@ import androidx.navigation.NavController
 import com.example.upscmate.ui.components.buttons.PrimaryButton
 import com.example.upscmate.ui.components.buttons.SecondaryButton
 import com.example.upscmate.ui.components.common.CollapsibleSection
-import com.example.upscmate.ui.components.feedback.EmptyStateMessage
-import com.example.upscmate.ui.components.feedback.ErrorMessageCard
-import com.example.upscmate.ui.components.feedback.LoadingSpinner
+import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
+import com.example.upscmate.ui.components.common.feedback.ErrorMessageCard
+import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
 import com.example.upscmate.ui.components.syllabus.OverallProgressCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent

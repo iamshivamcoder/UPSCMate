@@ -39,7 +39,6 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,12 +67,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.upscmate.ui.components.cards.StatCard
+import com.example.upscmate.ui.components.common.cards.StatCard
 import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PomodoroScreen(
     viewModel: PomodoroTimerViewModel = viewModel(),

@@ -22,6 +22,7 @@ plugins {
     id("com.google.dagger.hilt.android") version "2.50" apply false
 }
 
+
 allprojects {
     repositories {
         google()
@@ -30,11 +31,6 @@ allprojects {
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
         kotlinOptions {
             jvmTarget = "17"
-            // Add Kotlin compiler optimization flags
-            freeCompilerArgs = listOf(
-                "-opt-in=kotlin.RequiresOptIn",
-                "-Xjvm-default=all"
-            )
         }
     }
     tasks.withType<org.jetbrains.kotlin.gradle.internal.KaptGenerateStubsTask>().configureEach {

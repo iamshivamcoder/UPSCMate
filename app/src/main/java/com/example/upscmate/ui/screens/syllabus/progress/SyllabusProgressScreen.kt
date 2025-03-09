@@ -35,7 +35,7 @@ import com.example.upscmate.ui.components.syllabus.PieChart
 import com.example.upscmate.ui.components.syllabus.RecommendationsCard
 import com.example.upscmate.ui.components.syllabus.SubjectProgressCard
 import com.example.upscmate.ui.components.syllabus.WeeklyStudyCard
-import com.example.upscmate.ui.viewmodel.progress.ProgressViewModel
+import com.example.upscmate.ui.viewmodel.syllabus.ProgressViewModel
 
 data class StudyData(
     val weeklyStudyHours: Int,

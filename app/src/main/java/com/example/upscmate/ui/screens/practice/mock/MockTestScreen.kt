@@ -65,10 +65,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.upscmate.domain.model.practice.Question
-import com.example.upscmate.ui.components.feedback.EmptyStateMessage
-import com.example.upscmate.ui.components.feedback.ErrorMessage
-import com.example.upscmate.ui.components.feedback.FlashCardProgress
-import com.example.upscmate.ui.components.feedback.LoadingSpinner
+import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
+import com.example.upscmate.ui.components.common.feedback.ErrorMessage
+import com.example.upscmate.ui.components.common.feedback.FlashCardProgress
+import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
 import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.viewmodel.practice.MockTestResult
 import com.example.upscmate.ui.viewmodel.practice.MockTestUiState

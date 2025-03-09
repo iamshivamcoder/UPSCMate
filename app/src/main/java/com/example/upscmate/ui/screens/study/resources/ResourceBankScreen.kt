@@ -1,11 +1,9 @@
 package com.example.upscmate.ui.screens.study.resources
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
@@ -16,22 +14,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.appbar.AppTopBar
+import com.example.upscmate.ui.components.AppTopBar
 import com.example.upscmate.ui.components.common.ErrorMessage
 import com.example.upscmate.ui.components.common.IconContainer
-import com.example.upscmate.ui.components.common.LoadingSpinner
-import com.example.upscmate.ui.components.feedback.EmptyStateMessage
-import com.example.upscmate.ui.components.feedback.ErrorMessageCard
-import com.example.upscmate.ui.components.feedback.LoadingSpinner as FeedbackLoadingSpinner
+import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
+import com.example.upscmate.ui.components.common.feedback.ErrorMessageCard
+import com.example.upscmate.ui.components.common.feedback.LoadingSpinner as FeedbackLoadingSpinner
 import com.example.upscmate.ui.model.ResourceType
 import com.example.upscmate.ui.model.UiResource
 import com.example.upscmate.ui.theme.AppAlpha

@@ -39,7 +39,7 @@ import androidx.compose.ui.graphics.StrokeCap
 // Additional icon imports
 import androidx.compose.material.icons.outlined.AutoGraph
 // Import MindMapComponents 
-import com.example.upscmate.ui.components.study.mindmap.MindMapComponents
+import com.example.upscmate.ui.components.study.MindMapComponents
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

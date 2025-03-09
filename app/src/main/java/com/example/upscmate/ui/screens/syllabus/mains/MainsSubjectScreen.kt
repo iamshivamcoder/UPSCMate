@@ -27,17 +27,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.components.common.ErrorState
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.syllabus.ChapterSection
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
 import com.example.upscmate.ui.components.syllabus.SyllabusHelper
 import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
-import com.example.upscmate.ui.screens.syllabus.common.SectionData
-import com.example.upscmate.ui.screens.syllabus.common.TopicData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
-import com.example.upscmate.data.database.entity.syllabus.PreparationType
 
 @Composable
 fun MainsScreen(
@@ -73,7 +71,7 @@ fun MainsScreen(
        topBar = {
            SyllabusTopBar(
                title = "UPSC Mains",
-               navController = navController
+               onBackClicked = { navController.navigateUp() }
            )
        }
    ) { padding ->
@@ -184,8 +182,7 @@ fun MainsSubjectScreen(
         topBar = {
             SyllabusTopBar(
                 title = subjectName,
-                navController = navController,
-                onNavigateBack = { navController.navigateUp() }
+                onBackClicked = { navController.navigateUp() }
             )
         }
     ) { padding ->

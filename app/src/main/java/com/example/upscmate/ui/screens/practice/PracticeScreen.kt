@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,17 +60,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.buttons.FilterChip
 import com.example.upscmate.ui.components.buttons.PrimaryButton
 import com.example.upscmate.ui.components.buttons.SecondaryButton
 import com.example.upscmate.ui.components.buttons.TextIconButton
 import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.SectionHeader
 import com.example.upscmate.ui.components.common.ThemedCard
-import com.example.upscmate.ui.components.feedback.LinearProgressWithLabel
+import com.example.upscmate.ui.components.common.feedback.LinearProgressWithLabel
 import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
+import com.example.upscmate.ui.components.practice.PracticeSearchAndFilterBar
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 data class PracticeSettings(
     val defaultDifficulty: String,
@@ -106,6 +107,12 @@ fun PracticeScreen(navController: NavController) {
     var selectedCategory by remember { mutableStateOf("All") }
     val categories = listOf("All", "Daily", "Custom", "Mock", "Previous Year")
    
+    // Search and filter states
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedFilters by remember { mutableStateOf(setOf<String>()) }
+    var isSearchLoading by remember { mutableStateOf(false) }
+    var searchErrorMessage by remember { mutableStateOf<String?>(null) }
+  
     @Suppress("UNUSED_VARIABLE")
     var settings by remember {
         mutableStateOf(
@@ -170,6 +177,45 @@ fun PracticeScreen(navController: NavController) {
                     PerformanceOverviewCard(stats = practiceStats)
                 }
 
+                // Search and Filter Bar
+                item {
+                    PracticeSearchAndFilterBar(
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { 
+                            searchQuery = it 
+                            // Here you would typically trigger a search in your ViewModel
+                            isSearchLoading = true
+                            scope.launch {
+                                try {
+                                    // Simulate API call or database search
+                                    delay(500)
+                                    searchErrorMessage = null
+                                } catch (e: Exception) {
+                                    searchErrorMessage = "Failed to search: ${e.message}"
+                                } finally {
+                                    isSearchLoading = false
+                                }
+                            }
+                        },
+                        selectedFilters = selectedFilters,
+                        onFilterChange = { filter ->
+                            selectedFilters = if (selectedFilters.contains(filter)) {
+                                selectedFilters - filter
+                            } else {
+                                selectedFilters + filter
+                            }
+                        },
+                        onClearFilters = { selectedFilters = emptySet() },
+                        isLoading = isSearchLoading,
+                        errorMessage = searchErrorMessage,
+                        onRetry = {
+                            searchErrorMessage = null
+                            // Retry search logic here
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 // Quick Actions Header
                 item {
                     Row(
@@ -193,23 +239,6 @@ fun PracticeScreen(navController: NavController) {
                                 color = ThemeConfig.AppColors.practice,
                                 isOutlined = true,
                                 modifier = Modifier.height(36.dp)
-                            )
-                        }
-                    }
-                }
-                
-                // Category Filter Chips
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        categories.forEach { category ->
-                            FilterChip(
-                                text = category,
-                                selected = selectedCategory == category,
-                                onClick = { selectedCategory = category },
-                                color = ThemeConfig.AppColors.practice
                             )
                         }
                     }
@@ -751,60 +780,3 @@ private fun DifficultySelectionDialog(
     )
 }
 
-@Composable
-private fun DifficultyButton(
-    difficulty: String,
-    onSelect: (String) -> Unit
-) {
-    Button(
-        onClick = { onSelect(difficulty) },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(difficulty)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PracticeOption(
-    title: String,
-    description: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit,
-    color: Color = ThemeConfig.AppColors.practice
-) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(32.dp)
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = ThemeConfig.AppColors.textPrimary
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ThemeConfig.AppColors.textSecondary
-                )
-            }
-        }
-    }
-}

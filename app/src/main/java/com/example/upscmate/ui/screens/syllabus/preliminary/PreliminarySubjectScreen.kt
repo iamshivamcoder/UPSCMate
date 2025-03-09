@@ -113,7 +113,7 @@ fun PreliminaryScreen(
         topBar = {
             SyllabusTopBar(
                 title = "Preliminary Exam",
-                navController = navController
+                onBackClicked = { navController.navigateUp() }
             )
         }
     ) { padding ->
@@ -231,8 +231,7 @@ fun PreliminarySubjectScreen(
         topBar = {
             SyllabusTopBar(
                 title = subjectName, // Use the derived subject name
-                navController = navController,
-                onNavigateBack = { navController.navigateUp() }
+                onBackClicked = { navController.navigateUp() }
             )
         }
     ) { padding ->
