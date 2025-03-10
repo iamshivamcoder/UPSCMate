@@ -215,60 +215,26 @@ fun SyllabusScreen(
                 }
             }
 
-            // Show debug info with topics available (useful for debugging)
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                if (uiState.topics.isEmpty() && !uiState.isLoading) {
+                    EmptyStateMessage(
+                        icon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                contentDescription = null,
+                                tint = ThemeConfig.AppColors.study,
+                                modifier = Modifier.size(64.dp)
+                            )
+                        },
+                        title = "No Syllabus Data Found",
+                        message = "Initialize your syllabus to start tracking your UPSC preparation"
                     )
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Syllabus Status",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                           
-                            SecondaryButton(
-                                text = "Reset Syllabus",
-                                onClick = { showReinitializeDialog = true },
-                                color = ThemeConfig.AppColors.study
-                            )
-                        }
-                       
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Topics loaded: ${uiState.topics.size}")
-                        Text("Subject IDs: ${uiState.topics.map { it.topic.subjectId }.distinct().sorted().joinToString()}")
-                        if (uiState.topics.isEmpty() && !uiState.isLoading) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EmptyStateMessage(
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                                        contentDescription = null,
-                                        tint = ThemeConfig.AppColors.study,
-                                        modifier = Modifier.size(64.dp)
-                                    )
-                                },
-                                title = "No Syllabus Data Found",
-                                message = "Initialize your syllabus to start tracking your UPSC preparation"
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            PrimaryButton(
-                                text = "Initialize Syllabus",
-                                onClick = { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) },
-                                color = ThemeConfig.AppColors.study
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    PrimaryButton(
+                        text = "Initialize Syllabus",
+                        onClick = { viewModel.onEvent(SyllabusEvent.InitializeSyllabus) },
+                        color = ThemeConfig.AppColors.study
+                    )
                 }
             }
 

@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -195,15 +196,42 @@ fun SplashScreen(
         // Logo with subtle glow
         Box(
             modifier = Modifier
-                .size(logoSize)
+                .size(logoSize * 0.9f) // Slightly smaller for better proportion
                 .scale(logoScale)
                 .alpha(logoAlpha)
         ) {
+            // Create a professional container for the logo with rounded corners like Apple icons
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(40.dp))  // More rounded corners for Apple-like appearance
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                LOGO_BLUE,
+                                LOGO_BLUE.copy(red = 0.35f, green = 0.45f, blue = 0.8f)
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+                        )
+                    )
+            )
+            
+            // Add subtle shadow/highlight effect for 3D appearance
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.2f),
+                    radius = size.minDimension * 0.35f,
+                    center = Offset(size.width * 0.35f, size.height * 0.35f)
+                )
+            }
+            
             Image(
-                painter = painterResource(id = R.drawable.logo),
+                painter = painterResource(id = R.mipmap.logo_foreground),
                 contentDescription = "UPSC Mate Logo",
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(32.dp)
                     .semantics { contentDescription = "UPSC Mate Logo" },
                 contentScale = ContentScale.Fit
             )

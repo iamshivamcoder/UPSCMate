@@ -32,7 +32,7 @@ import com.example.upscmate.ui.components.syllabus.ChapterSection
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
 import com.example.upscmate.ui.components.syllabus.SyllabusHelper
 import com.example.upscmate.ui.components.syllabus.SyllabusSection
-import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
+import com.example.upscmate.ui.components.syllabus.header.SyllabusTopBar
 import com.example.upscmate.ui.model.SectionData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
@@ -69,7 +69,7 @@ fun OptionalSubjectScreen(
 
     Scaffold(
         topBar = {
-            SyllabusTopBar(
+            com.example.upscmate.ui.components.syllabus.header.SyllabusTopBar(
                 title = subjectName,
                 onBackClicked = { navController.navigateUp() }
             )
@@ -177,7 +177,7 @@ fun OptionalScreen(
 
    Scaffold(
        topBar = {
-           SyllabusTopBar(
+           com.example.upscmate.ui.components.syllabus.header.SyllabusTopBar(
                title = "Optional Subjects",
                onBackClicked = { navController.navigateUp() }
            )

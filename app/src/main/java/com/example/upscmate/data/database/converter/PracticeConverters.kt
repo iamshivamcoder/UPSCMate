@@ -11,7 +11,7 @@ import java.util.Date
 class PracticeConverters {
     private val gson = Gson()
 
-    // String List Converters for ActiveRecallEntity and ReviewSessionEntity
+    // String List Converters for practice-related entities
     @TypeConverter
     fun fromStringList(value: List<String>?): String? =
         value?.let { gson.toJson(it) }

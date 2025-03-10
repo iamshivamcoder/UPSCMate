@@ -185,6 +185,9 @@ private fun NavGraphBuilder.practiceScreens(
     composable(Screen.AddQuestion.route) {
         AddQuestionScreen(navController = navController)
     }
+    composable(Screen.SpacedRepetition.route) {
+        com.example.upscmate.ui.screens.practice.recall.SpacedRepetitionScreen(navController = navController)
+    }
 }
 
 private fun NavGraphBuilder.profileScreens(

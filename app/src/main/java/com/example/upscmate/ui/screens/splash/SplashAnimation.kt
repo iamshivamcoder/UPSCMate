@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -100,7 +102,16 @@ fun SplashAnimation(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFFFFFFFF),   // White start
+                        Color(0xFFF2F4FF)    // Very light blue end
+                    ),
+                    start = Offset(0f, 0f),
+                    end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+                )
+            ),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -127,15 +138,33 @@ fun SplashAnimation(
                 Box(
                     modifier = Modifier
                         .size(120.dp)
-                        .clip(CircleShape)
-                        .background(BackwardCompatColors.study),
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color(0xFF3949AB), // Slightly darker start for depth
+                                    Color(0xFF5C6BC0)  // Lighter end for highlight
+                                )
+                            )
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
+                    // Add subtle inner shadow for 3D effect
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.15f),
+                            radius = size.minDimension * 0.4f,
+                            center = Offset(size.width * 0.3f, size.height * 0.3f)
+                        )
+                    }
+                    
                     Icon(
-                        painter = painterResource(id = R.drawable.logo),
+                        painter = painterResource(id = R.mipmap.logo_foreground),
                         contentDescription = "UPSC Mate Logo",
-                        tint = Color.White,
-                        modifier = Modifier.size(72.dp)
+                        tint = Color.Unspecified,
+                        modifier = Modifier
+                            .size(84.dp)
+                            .padding(8.dp)
                     )
                 }
             }
