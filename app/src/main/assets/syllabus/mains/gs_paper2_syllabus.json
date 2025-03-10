@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "gs_paper2",
+      "name": "General Studies Paper II",
+      "description": "Governance, Constitution, Polity, Social Justice and International Relations",
+      "type": "MAINS",
+      "paperCode": "GS-M2",
+      "examType": "GS",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 2,
+      "chapters": []
+    }
+  ]
+}

@@ -68,9 +68,37 @@ class SyllabusInitializer @Inject constructor(
             val economyCount = subjectRepository.loadSyllabusFromJson("economy_syllabus.json")
             Log.d(TAG, "Loaded $economyCount subjects from economy_syllabus.json")
             
+            val environmentCount = subjectRepository.loadSyllabusFromJson("environment_syllabus.json")
+            Log.d(TAG, "Loaded $environmentCount subjects from environment_syllabus.json")
+            
+            val scienceTechCount = subjectRepository.loadSyllabusFromJson("science_tech_syllabus.json")
+            Log.d(TAG, "Loaded $scienceTechCount subjects from science_tech_syllabus.json")
+            
+            val prelimsGsCount = subjectRepository.loadSyllabusFromJson("prelims_gs_syllabus.json")
+            Log.d(TAG, "Loaded $prelimsGsCount subjects from prelims_gs_syllabus.json")
+            
+            val csatCount = subjectRepository.loadSyllabusFromJson("csat_syllabus.json")
+            Log.d(TAG, "Loaded $csatCount subjects from csat_syllabus.json")
+            
             // Load mains syllabus files
             val gs1Count = subjectRepository.loadSyllabusFromJson("gs_paper1_syllabus.json")
             Log.d(TAG, "Loaded $gs1Count subjects from gs_paper1_syllabus.json")
+            
+            val gs2Count = subjectRepository.loadSyllabusFromJson("gs_paper2_syllabus.json")
+            Log.d(TAG, "Loaded $gs2Count subjects from gs_paper2_syllabus.json")
+            
+            val gs3Count = subjectRepository.loadSyllabusFromJson("gs_paper3_syllabus.json")
+            Log.d(TAG, "Loaded $gs3Count subjects from gs_paper3_syllabus.json")
+            
+            val gs4Count = subjectRepository.loadSyllabusFromJson("gs_paper4_syllabus.json")
+            Log.d(TAG, "Loaded $gs4Count subjects from gs_paper4_syllabus.json")
+            
+            val essayCount = subjectRepository.loadSyllabusFromJson("essay_syllabus.json")
+            Log.d(TAG, "Loaded $essayCount subjects from essay_syllabus.json")
+            
+            // Load optional subject
+            val optionalCount = subjectRepository.loadSyllabusFromJson("optional_subjects_syllabus.json")
+            Log.d(TAG, "Loaded $optionalCount subjects from optional_subjects_syllabus.json")
             
             // Mark as initialized with current version
             syllabusPrefs.edit()
@@ -79,7 +107,11 @@ class SyllabusInitializer @Inject constructor(
                 .apply()
             
             // Log total subjects loaded
-            Log.d(TAG, "Total subjects loaded: ${historyCount + geographyCount + polityCount + economyCount + gs1Count}")
+            val totalLoaded = historyCount + geographyCount + polityCount + economyCount + 
+                         environmentCount + scienceTechCount + gs1Count + gs2Count + 
+                         gs3Count + gs4Count + essayCount + optionalCount + 
+                         prelimsGsCount + csatCount
+            Log.d(TAG, "Total subjects loaded: $totalLoaded")
             
             return@withContext true
         } catch (e: Exception) {
@@ -114,10 +146,47 @@ class SyllabusInitializer @Inject constructor(
             Log.d(TAG, "Updated $economyUpdated entities from economy_syllabus.json")
             totalUpdated += economyUpdated
             
+            val environmentUpdated = subjectRepository.updateSyllabusFromJson("environment_syllabus.json")
+            Log.d(TAG, "Updated $environmentUpdated entities from environment_syllabus.json")
+            totalUpdated += environmentUpdated
+            
+            val scienceTechUpdated = subjectRepository.updateSyllabusFromJson("science_tech_syllabus.json")
+            Log.d(TAG, "Updated $scienceTechUpdated entities from science_tech_syllabus.json")
+            totalUpdated += scienceTechUpdated
+            
+            val prelimsGsUpdated = subjectRepository.updateSyllabusFromJson("prelims_gs_syllabus.json")
+            Log.d(TAG, "Updated $prelimsGsUpdated entities from prelims_gs_syllabus.json")
+            totalUpdated += prelimsGsUpdated
+            
+            val csatUpdated = subjectRepository.updateSyllabusFromJson("csat_syllabus.json")
+            Log.d(TAG, "Updated $csatUpdated entities from csat_syllabus.json")
+            totalUpdated += csatUpdated
+            
             // Update mains syllabus files
             val gs1Updated = subjectRepository.updateSyllabusFromJson("gs_paper1_syllabus.json")
             Log.d(TAG, "Updated $gs1Updated entities from gs_paper1_syllabus.json")
             totalUpdated += gs1Updated
+            
+            val gs2Updated = subjectRepository.updateSyllabusFromJson("gs_paper2_syllabus.json")
+            Log.d(TAG, "Updated $gs2Updated entities from gs_paper2_syllabus.json")
+            totalUpdated += gs2Updated
+            
+            val gs3Updated = subjectRepository.updateSyllabusFromJson("gs_paper3_syllabus.json")
+            Log.d(TAG, "Updated $gs3Updated entities from gs_paper3_syllabus.json")
+            totalUpdated += gs3Updated
+            
+            val gs4Updated = subjectRepository.updateSyllabusFromJson("gs_paper4_syllabus.json")
+            Log.d(TAG, "Updated $gs4Updated entities from gs_paper4_syllabus.json")
+            totalUpdated += gs4Updated
+            
+            val essayUpdated = subjectRepository.updateSyllabusFromJson("essay_syllabus.json")
+            Log.d(TAG, "Updated $essayUpdated entities from essay_syllabus.json")
+            totalUpdated += essayUpdated
+            
+            // Update optional subject
+            val optionalUpdated = subjectRepository.updateSyllabusFromJson("optional_subjects_syllabus.json")
+            Log.d(TAG, "Updated $optionalUpdated entities from optional_subjects_syllabus.json")
+            totalUpdated += optionalUpdated
             
             // Update version even if already initialized
             syllabusPrefs.edit()

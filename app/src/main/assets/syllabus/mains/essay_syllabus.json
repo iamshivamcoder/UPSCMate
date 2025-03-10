@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "essay",
+      "name": "Essay Paper",
+      "description": "Essay writing on various topics",
+      "type": "MAINS",
+      "paperCode": "ESSAY",
+      "examType": "GS",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 5,
+      "chapters": []
+    }
+  ]
+}

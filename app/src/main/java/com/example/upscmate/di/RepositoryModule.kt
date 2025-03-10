@@ -13,6 +13,8 @@ import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.remote.FirebaseQuestionRepository
 import com.example.upscmate.data.repository.MockTestRepositoryImpl
+import com.example.upscmate.data.repository.practice.IPracticeRepository
+import com.example.upscmate.data.repository.practice.IQuestionRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.practice.QuestionRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
@@ -64,7 +66,7 @@ interface RepositoryModule {
         @Singleton
         fun providePracticeRepository(
             questionDao: QuestionDao
-        ): PracticeRepository = PracticeRepository(questionDao)
+        ): IPracticeRepository = PracticeRepository(questionDao)
 
         @Provides
         @Singleton
@@ -104,7 +106,7 @@ interface RepositoryModule {
             questionDao: QuestionDao,
             firebaseQuestionRepository: FirebaseQuestionRepository,
             questionMapper: QuestionMapper
-        ): QuestionRepository = QuestionRepository(questionDao, firebaseQuestionRepository, questionMapper)
+        ): IQuestionRepository = QuestionRepository(questionDao, firebaseQuestionRepository, questionMapper)
 
         @Provides
         @Singleton

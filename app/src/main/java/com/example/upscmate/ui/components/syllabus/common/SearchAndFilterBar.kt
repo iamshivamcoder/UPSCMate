@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.screens.syllabus.components
+package com.example.upscmate.ui.components.syllabus.common
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearOutSlowInEasing

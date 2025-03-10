@@ -1,8 +1,8 @@
 package com.example.upscmate.domain.mapper.practice
 
+import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestQuestionEntity
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity
 import com.example.upscmate.domain.model.mocktest.MockTest
 import com.example.upscmate.domain.model.mocktest.MockTestQuestion
 import javax.inject.Inject

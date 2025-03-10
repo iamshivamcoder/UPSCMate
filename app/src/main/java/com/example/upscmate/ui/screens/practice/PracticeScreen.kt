@@ -74,14 +74,6 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-data class PracticeSettings(
-    val defaultDifficulty: String,
-    val questionsPerSession: Int,
-    val timePerQuestion: Int,
-    val showExplanations: Boolean,
-    val enableSoundEffects: Boolean
-)
-
 data class PracticeStats(
     val dailyStreak: Int = 3,
     val questionsAnswered: Int = 125,
@@ -113,19 +105,6 @@ fun PracticeScreen(navController: NavController) {
     var isSearchLoading by remember { mutableStateOf(false) }
     var searchErrorMessage by remember { mutableStateOf<String?>(null) }
   
-    @Suppress("UNUSED_VARIABLE")
-    var settings by remember {
-        mutableStateOf(
-            PracticeSettings(
-                defaultDifficulty = "Medium",
-                questionsPerSession = 10,
-                timePerQuestion = 2,
-                showExplanations = true,
-                enableSoundEffects = true
-            )
-        )
-    }
-
     // Mock stats - In real app, this would come from ViewModel
     val practiceStats = remember { PracticeStats() }
 
@@ -366,7 +345,7 @@ fun PracticeScreen(navController: NavController) {
         }
 
         if (showDifficultyDialog) {
-            DifficultySelectionDialog(
+            com.example.upscmate.ui.screens.practice.DifficultySelectionDialog(
                 onDifficultySelected = { difficulty ->
                     showDifficultyDialog = false
                     navController.navigate(Screen.MockTest.route + "/$difficulty")
@@ -725,58 +704,3 @@ private fun PracticeSettingsDialog(
         iconContentColor = ThemeConfig.AppColors.practice
     )
 }
-
-@Composable
-private fun DifficultySelectionDialog(
-    onDifficultySelected: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { 
-            Text(
-                "Select Difficulty",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = ThemeConfig.AppColors.focus
-            )
-        },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                PrimaryButton(
-                    text = "Easy",
-                    onClick = { onDifficultySelected("easy") },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = ThemeConfig.AppColors.beginner
-                )
-                PrimaryButton(
-                    text = "Medium",
-                    onClick = { onDifficultySelected("medium") },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = ThemeConfig.AppColors.intermediate
-                )
-                PrimaryButton(
-                    text = "Hard",
-                    onClick = { onDifficultySelected("hard") },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = ThemeConfig.AppColors.advanced
-                )
-            }
-        },
-        confirmButton = { },
-        dismissButton = {
-            SecondaryButton(
-                text = "Cancel",
-                onClick = onDismiss,
-                color = ThemeConfig.AppColors.textSecondary
-            )
-        },
-        containerColor = ThemeConfig.AppColors.getSurfaceColor(2),
-        titleContentColor = ThemeConfig.AppColors.textPrimary,
-        iconContentColor = ThemeConfig.AppColors.focus
-    )
-}
-

@@ -18,6 +18,8 @@ import com.example.upscmate.domain.usecase.syllabus.MarkTopicAsStudiedUseCase
 import com.example.upscmate.domain.usecase.syllabus.UpdateTopicProgressParams
 import com.example.upscmate.domain.usecase.syllabus.UpdateTopicProgressUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.Date
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 
@@ -51,6 +54,14 @@ class SyllabusViewModel @Inject constructor(
 
     private val _topicProgressMap = MutableStateFlow<Map<Long, Float>>(emptyMap())
     val topicProgressMap = _topicProgressMap.asStateFlow()
+
+    // Cache to avoid redundant topic lookups
+    private val topicCache = ConcurrentHashMap<String, Topic>()
+    
+    // Debounce refresh operations
+    private var refreshJob: Job? = null
+    private var lastRefreshTime = 0L
+    private val REFRESH_DEBOUNCE_MS = 500L
 
     // Helper function to create a Topic from a domainTopic with optional topicEntity
     private fun createTopicFromDomain(
@@ -105,7 +116,16 @@ class SyllabusViewModel @Inject constructor(
         "geography_syllabus.json",
         "polity_syllabus.json",
         "economy_syllabus.json",
-        "gs_paper1_syllabus.json"
+        "environment_syllabus.json",
+        "science_tech_syllabus.json",
+        "gs_paper1_syllabus.json",
+        "gs_paper2_syllabus.json",
+        "gs_paper3_syllabus.json",
+        "gs_paper4_syllabus.json",
+        "essay_syllabus.json",
+        "optional_subjects_syllabus.json",
+        "csat_syllabus.json",
+        "prelims_gs_syllabus.json"
     )
 
     init {
@@ -118,7 +138,7 @@ class SyllabusViewModel @Inject constructor(
         when (event) {
             is SyllabusEvent.UpdateProgress -> updateTopicProgress(event.topicId, event.progress)
             is SyllabusEvent.SelectSubject -> setCurrentSubject(event.subjectId)
-            SyllabusEvent.RefreshTopics -> refreshTopics()
+            SyllabusEvent.RefreshTopics -> debouncedRefreshTopics()
             SyllabusEvent.ClearError -> _uiState.update { it.copy(error = null) }
             SyllabusEvent.InitializeSyllabus -> initializeSyllabus()
             is SyllabusEvent.NavigateToSubtopic -> {
@@ -131,93 +151,249 @@ class SyllabusViewModel @Inject constructor(
         }
     }
 
+    // Get topic by name with caching
     suspend fun getTopicByName(topicName: String): com.example.upscmate.domain.model.syllabus.Topic? {
         try {
-            // First try to get the most recent data directly from the repository
-            logDebug("Fetching topic directly from repository: $topicName")
+            // Check cache first to avoid redundant lookups
+            topicCache[topicName]?.let { 
+                logDebug("🔍 Cache hit for topic: $topicName")
+                return toDomainTopic(it)
+            }
+            
+            // Try repository only once per request
             val entity = topicRepository.getTopicByName(topicName)
             if (entity != null) {
                 val topic = topicMapper.mapToDomain(entity)
-                logDebug("Found topic in database: $topicName with ID ${topic.id}")
+                logDebug("📂 Found topic in database: $topicName with ID ${topic.id}")
+                // Cache for future lookups
+                val mappedTopic = createTopicFromDomain(topic)
+                topicCache[topicName] = mappedTopic
                 return topic
             }
 
-            // First, find the topic by name in our local state
-            logDebug("Topic not found in database, checking local state: $topicName")
-            // Try exact match first
-            var found = uiState.value.topics.find { it.topic.name == topicName }
-            // If not found, try case-insensitive match
-            if (found == null) {
-                found = uiState.value.topics.find { 
-                    it.topic.name.equals(topicName, ignoreCase = true) 
-                }
-                // If still not found, try contains match (partial match)
-                if (found == null) {
-                    found = uiState.value.topics.find { 
-                        it.topic.name.contains(topicName, ignoreCase = true) || 
-                        topicName.contains(it.topic.name, ignoreCase = true) 
-                    }
-                    // If still not found but this is a multi-word topic name, try to match key words
-                    if (found == null && topicName.contains(" ")) {
-                        val keywords = topicName.split(" ")
-                            .filter { it.length > 3 } // Only use words longer than 3 chars as keywords
-                            .toSet()
-                        // Find the topic that matches the most keywords
-                        if (keywords.isNotEmpty()) {
-                            // Find topics with at least one keyword match
-                            val keywordMatches = uiState.value.topics.mapNotNull { topic ->
-                                val matchCount = keywords.count { keyword ->
-                                    topic.topic.name.contains(keyword, ignoreCase = true)
-                                }
-                                if (matchCount > 0) {
-                                    Pair(topic, matchCount)
-                                } else {
-                                    null
-                                }
-                            }
-                            
-                            // Find the topic with the most keyword matches
-                            if (keywordMatches.isNotEmpty()) {
-                                val bestMatch = keywordMatches.maxByOrNull { it.second }
-                                found = bestMatch?.first
-                                
-                                if (found != null) {
-                                    logDebug("Found topic by keywords: ${found.topic.name} with ${bestMatch?.second} keyword matches")
-                                }
-                            }
-                        }
-                    }
-                }
+            // Try local state with optimized search
+            val foundInState = findTopicInState(topicName)
+            if (foundInState != null) {
+                logDebug("🧠 Found topic in UI state: $topicName with ID ${foundInState.id}")
+                val domainTopic = toDomainTopic(foundInState)
+                topicCache[topicName] = foundInState
+                return domainTopic
             }
 
-            // If found, properly map it to the domain model
-            if (found != null) {
-                // Create a domain Topic object instead of unsafe casting
-                logDebug("Found topic in local state: ${found.topic.name} with ID ${found.topic.id}")
-                return com.example.upscmate.domain.model.syllabus.Topic(
-                    id = found.topic.id,
-                    subjectId = found.topic.subjectId,
-                    name = found.topic.name,
-                    description = found.topic.description,
-                    importance = found.topic.importance,
-                    status = found.topic.status,
-                    prelimsProgress = found.prelimsProgress,
-                    mainsProgress = found.mainsProgress,
-                    lastStudiedFor = found.lastStudiedFor,
-                    prelimsRevisionCount = found.topic.prelimsRevisionCount,
-                    mainsRevisionCount = found.topic.mainsRevisionCount,
-                    lastStudied = found.topic.lastStudied,
-                    createdAt = found.topic.createdAt,
-                    updatedAt = found.topic.updatedAt
-                )
-            }
-
-            // Not found anywhere
-            logError("Topic not found: $topicName")
+            // Not found
+            logWarning("❓ Topic not found anywhere: $topicName")
             return null
         } catch (e: Exception) {
-            logError("Error getting topic by name: ${e.message}")
+            logError("❌ Error finding topic: ${e.message}", e)
             return null
+        }
+    }
+    
+    // Convert UI topic to domain topic
+    private fun toDomainTopic(topic: Topic): com.example.upscmate.domain.model.syllabus.Topic {
+        return com.example.upscmate.domain.model.syllabus.Topic(
+            id = topic.id,
+            subjectId = topic.subjectId,
+            name = topic.name,
+            description = topic.description,
+            importance = topic.importance,
+            status = topic.status,
+            prelimsProgress = topic.prelimsProgress,
+            mainsProgress = topic.mainsProgress,
+            lastStudiedFor = topic.lastStudiedFor,
+            prelimsRevisionCount = topic.prelimsRevisionCount,
+            mainsRevisionCount = topic.mainsRevisionCount,
+            lastStudied = topic.lastStudied,
+            createdAt = topic.createdAt,
+            updatedAt = topic.updatedAt
+        )
+    }
+    
+    // Find topic in UI state with efficient matching
+    private fun findTopicInState(topicName: String): Topic? {
+        // Quick exact match first
+        _uiState.value.topics.find { it.topic.name == topicName }?.let {
+            return it.topic
+        }
+        
+        // Case-insensitive match
+        _uiState.value.topics.find { 
+            it.topic.name.equals(topicName, ignoreCase = true) 
+        }?.let {
+            return it.topic
+        }
+        
+        // Partial match as fallback
+        _uiState.value.topics.find { 
+            it.topic.name.contains(topicName, ignoreCase = true) || 
+            topicName.contains(it.topic.name, ignoreCase = true) 
+        }?.let {
+            return it.topic
+        }
+        
+        // Keyword matching for multi-word topics
+        if (topicName.contains(" ")) {
+            val keywords = topicName.split(" ")
+                .filter { it.length > 3 }
+                .toSet()
+                
+            if (keywords.isNotEmpty()) {
+                val bestMatch = _uiState.value.topics
+                    .mapNotNull { topic ->
+                        val matchCount = keywords.count { keyword ->
+                            topic.topic.name.contains(keyword, ignoreCase = true)
+                        }
+                        if (matchCount > 0) Pair(topic, matchCount) else null
+                    }
+                    .maxByOrNull { it.second }
+                
+                return bestMatch?.first?.topic
+            }
+        }
+        
+        return null
+    }
+
+    // Optimized topic progress update
+    fun updateTopicProgressByName(topicName: String, progress: Float) {
+        viewModelScope.launch {
+            try {
+                // Find topic but avoid redundant lookups
+                logDebug("🔄 Progress update request for: $topicName to $progress")
+                val topic = getTopicByName(topicName)
+                
+                if (topic != null) {
+                    // Update local state immediately for responsive UI
+                    updateLocalProgress(topic.id, progress)
+                    
+                    // Update database without waiting for completion
+                    val currentType = _uiState.value.selectedType
+                    logDebug("💾 Updating progress in database for topic ${topic.id} ($topicName)")
+                    
+                    val params = UpdateTopicProgressParams(
+                        topicId = topic.id,
+                        preparationType = currentType,
+                        progress = progress
+                    )
+                    
+                    updateTopicProgressUseCase(params)
+                    
+                    // Request debounced refresh
+                    debouncedRefreshTopics()
+                    
+                    // Clear cache for this topic to ensure fresh data next lookup
+                    topicCache.remove(topicName)
+                } else {
+                    logWarning("⚠️ Topic not found for progress update: $topicName")
+                }
+            } catch (e: Exception) {
+                logError("❌ Error updating progress: ${e.message}", e)
+            }
+        }
+    }
+    
+    // Update local progress state immediately
+    private fun updateLocalProgress(topicId: Long, progress: Float) {
+        // Update topic list
+        _uiState.update { state ->
+            val updatedTopics = state.topics.map { topicWithProgress ->
+                if (topicWithProgress.topic.id == topicId) {
+                    when (_uiState.value.selectedType) {
+                        PreparationType.PRELIMS -> topicWithProgress.copy(
+                            prelimsProgress = progress,
+                            topic = topicWithProgress.topic.copy(
+                                prelimsProgress = progress,
+                                updatedAt = Date()
+                            )
+                        )
+                        PreparationType.MAINS -> topicWithProgress.copy(
+                            mainsProgress = progress,
+                            topic = topicWithProgress.topic.copy(
+                                mainsProgress = progress,
+                                updatedAt = Date()
+                            )
+                        )
+                        PreparationType.BOTH -> topicWithProgress.copy(
+                            prelimsProgress = progress,
+                            mainsProgress = progress,
+                            topic = topicWithProgress.topic.copy(
+                                prelimsProgress = progress,
+                                mainsProgress = progress,
+                                updatedAt = Date()
+                            )
+                        )
+                    }
+                } else topicWithProgress
+            }
+            
+            state.copy(topics = updatedTopics)
+        }
+        
+        // Update progress map for quick access
+        _topicProgressMap.update { currentMap ->
+            currentMap.toMutableMap().apply {
+                put(topicId, progress)
+            }
+        }
+        
+        logDebug("🔄 Local state updated for topic $topicId with progress $progress")
+    }
+
+    // Direct progress update from UI (e.g. from progress slider)
+    fun updateTopicProgress(topicId: Long, progress: Float) {
+        viewModelScope.launch {
+            try {
+                val found = _uiState.value.topics.find { it.topic.id == topicId }
+                if (found == null) {
+                    logError("Topic not found with ID: $topicId")
+                    return@launch
+                }
+                
+                val preparationType = _uiState.value.selectedType
+                
+                // Update local state first
+                updateLocalProgress(topicId, progress)
+                
+                // Update database
+                val params = UpdateTopicProgressParams(
+                    topicId = topicId,
+                    preparationType = preparationType,
+                    progress = progress
+                )
+                
+                updateTopicProgressUseCase(params)
+                
+                // Clear cache for this topic
+                topicCache.entries.removeIf { it.value.id == topicId }
+                
+                // Request debounced refresh
+                debouncedRefreshTopics()
+                
+                logDebug("💾 Progress updated to $progress for topic $topicId")
+            } catch (e: Exception) {
+                logError("Error updating topic progress: ${e.message}", e)
+            }
+        }
+    }
+
+    // Debounced refresh to avoid excessive updates
+    private fun debouncedRefreshTopics() {
+        val now = System.currentTimeMillis()
+        
+        // Skip if recent refresh happened
+        if (now - lastRefreshTime < REFRESH_DEBOUNCE_MS) {
+            logDebug("⏱️ Skipping refresh, too recent")
+            return
+        }
+        
+        // Cancel any pending refresh
+        refreshJob?.cancel()
+        
+        // Schedule a new refresh with delay
+        refreshJob = viewModelScope.launch {
+            delay(REFRESH_DEBOUNCE_MS)
+            refreshTopics()
+            lastRefreshTime = System.currentTimeMillis()
         }
     }
 
@@ -310,6 +486,9 @@ class SyllabusViewModel @Inject constructor(
                     }
 
                     logDebug("UI state updated with ${processedTopics.size} topics for subject $subjectId")
+                    
+                    // Clear topic cache when subject changes
+                    topicCache.clear()
                 } else {
                     logError("Subject with ID $subjectId not found")
                     _uiState.update {
@@ -327,103 +506,6 @@ class SyllabusViewModel @Inject constructor(
                         isLoading = false
                     )
                 }
-            }
-        }
-    }
-
-    fun updateTopicProgressByName(topicName: String, progress: Float) {
-        viewModelScope.launch {
-            try {
-                // Find the topic by name
-                val topic = getTopicByName(topicName)
-                if (topic != null) {
-                    // Update the progress using the existing method
-                    updateTopicProgress(
-                        topicId = topic.id,
-                        progress = progress
-                    )
-                    
-                    // Directly update the progress map as well to ensure UI consistency
-                    _topicProgressMap.update { currentMap ->
-                        currentMap.toMutableMap().apply {
-                            put(topic.id, progress)
-                        }
-                    }
-                    
-                    // Log for debugging
-                    logDebug("Directly updated progress map for topic ${topic.id} with progress $progress")
-                } else {
-                    // Topic not found - but don't show an error to the user as it's not critical
-                    // Just log it for debugging purposes
-                    logWarning("Topic not found for progress update: $topicName")
-                    
-                    // Try to find similar topics for diagnostic purposes
-                    val similarTopics = uiState.value.topics
-                        .filter { it.topic.name.contains(topicName.split(" ").first(), ignoreCase = true) }
-                        .take(3)
-                    
-                    if (similarTopics.isNotEmpty()) {
-                        logInfo("Similar topics: ${similarTopics.joinToString(", ") { it.topic.name }}")
-                    }
-                }
-            } catch (e: Exception) {
-                logError("Error updating topic progress: ${e.message}", e)
-                // Don't show errors to the user for progress updates as they're not critical
-            }
-        }
-    }
-
-    // Direct method for updating topic progress from UI
-    fun updateTopicProgress(topicId: Long, progress: Float) {
-        viewModelScope.launch {
-            try {
-                val found = _uiState.value.topics.find { it.topic.id == topicId }
-                if (found == null) {
-                    logError("Topic not found with ID: $topicId")
-                    return@launch
-                }
-                
-                // Get the current preparation type from UI state
-                val currentPrepType = _uiState.value.selectedType
-                
-                updateProgress(
-                    topicId = topicId,
-                    preparationType = currentPrepType,
-                    progress = progress
-                )
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(error = e.message ?: "Error updating topic progress")
-                }
-            }
-        }
-    }
-
-    private fun markTopicAsStudied(topicId: Long) {
-        // Removed
-    }
-
-    private fun markTopicAsCompleted(topicId: Long) {
-        // Removed
-    }
-
-    private fun updateProgress(topicId: Long, preparationType: PreparationType, progress: Float) {
-        viewModelScope.launch {
-            try {
-                val params = UpdateTopicProgressParams(
-                    topicId = topicId,
-                    preparationType = preparationType,
-                    progress = progress
-                )
-                updateTopicProgressUseCase(params)
-                _topicProgressMap.update { currentMap ->
-                    currentMap.toMutableMap().apply {
-                        put(topicId, progress)
-                    }
-                }
-            } catch (e: Exception) {
-                logError("Error updating progress: ${e.message}", e)
-                // Don't update UI state error for progress updates
             }
         }
     }
@@ -474,6 +556,9 @@ class SyllabusViewModel @Inject constructor(
                     }
 
                     logDebug("UI state updated with ${processedTopics.size} topics for subject $subjectId")
+                    
+                    // Clear topic cache after refresh
+                    topicCache.clear()
                 } catch (e: Exception) {
                     logError("Exception in refreshTopics: ${e.message}", e)
                     _uiState.update {

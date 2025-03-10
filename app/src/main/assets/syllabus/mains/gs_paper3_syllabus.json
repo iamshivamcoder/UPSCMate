@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "gs_paper3",
+      "name": "General Studies Paper III",
+      "description": "Technology, Economic Development, Bio-diversity, Security and Disaster Management",
+      "type": "MAINS",
+      "paperCode": "GS-M3",
+      "examType": "GS",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 3,
+      "chapters": []
+    }
+  ]
+}

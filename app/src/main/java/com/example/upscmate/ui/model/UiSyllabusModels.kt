@@ -39,3 +39,20 @@ data class TopicGroupItem(
     val progress: Float = 0f,
     val subtopics: List<String> = emptyList()
 )
+
+/**
+ * Represents a section in the syllabus UI with its topics
+ */
+data class SectionData(
+    val title: String,
+    val topics: List<TopicData>
+)
+
+/**
+ * Represents a topic in the syllabus UI with its subtopics
+ */
+data class TopicData(
+    val title: String,
+    val subtopics: List<String>,
+    val topicId: Long
+)

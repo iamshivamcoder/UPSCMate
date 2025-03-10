@@ -1,301 +1,321 @@
 package com.example.upscmate.ui.screens.profile
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Grade
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.RemoveRedEye
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.ui.components.buttons.SecondaryButton
+import com.example.upscmate.ui.components.common.layout.ListItemWithAction
+import com.example.upscmate.ui.components.common.layout.SectionHeader
+import com.example.upscmate.ui.components.practice.PracticeTopBar
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.ThemeType
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyPreferencesScreen(navController: NavController) {
-    var showThemeDialog by remember { mutableStateOf(false) }
-    
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "My Preferences",
-                        color = ThemeConfig.AppColors.focus,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(
-                            Icons.Default.ArrowBack,
-                            contentDescription = "Back",
-                            tint = ThemeConfig.AppColors.focus
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
-                )
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            item {
-                PreferenceSection(title = "App Preferences") {
-                    // Theme Preference
-                    PreferenceItem(
-                        icon = Icons.Default.DarkMode,
-                        title = "Theme",
-                        subtitle = when (ThemeConfig.currentTheme) {
-                            ThemeType.LIGHT -> "Light Theme"
-                            ThemeType.DARK -> "Dark Theme"
-                            ThemeType.SYSTEM -> "System Default"
-                        },
-                        iconTint = ThemeConfig.AppColors.focus,
-                        textColor = ThemeConfig.AppColors.textPrimary,
-                        subtitleColor = ThemeConfig.AppColors.textSecondary
-                    ) {
-                        IconButton(onClick = { showThemeDialog = true }) {
-                            Icon(
-                                Icons.Default.DarkMode,
-                                contentDescription = "Change Theme",
-                                tint = ThemeConfig.AppColors.focus
-                            )
-                        }
-                    }
+   var showThemeDialog by remember { mutableStateOf(false) }
+   var showLanguageDialog by remember { mutableStateOf(false) }
+   var showExamTargetDialog by remember { mutableStateOf(false) }
+   var showOptionalSubjectDialog by remember { mutableStateOf(false) }
+   
+   var selectedLanguage by remember { mutableStateOf("English") }
+   var examTarget by remember { mutableStateOf("UPSC CSE 2025") }
+   var optionalSubject by remember { mutableStateOf("Not Selected") }
+   
+   Scaffold(
+       topBar = {
+           PracticeTopBar(
+               title = "My Preferences",
+               onBackClick = { navController.navigateUp() },
+               contentColor = ThemeConfig.AppColors.focus
+           )
+       }
+   ) { padding ->
+       LazyColumn(
+           modifier = Modifier
+               .fillMaxSize()
+               .padding(padding),
+           contentPadding = PaddingValues(bottom = 80.dp) // Extra padding for bottom navigation
+       ) {
+           item {
+               SectionHeader(
+                   title = "App Preferences", 
+                   color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                   modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+               )
+               
+               Card(
+                   modifier = Modifier
+                       .fillMaxWidth()
+                       .padding(horizontal = 16.dp),
+                   colors = CardDefaults.cardColors(
+                       containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                   ),
+                   shape = MaterialTheme.shapes.medium
+               ) {
+                   Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                       // Theme Preference
+                       ListItemWithAction(
+                           title = "Theme",
+                           subtitle = when (ThemeConfig.currentTheme) {
+                               ThemeType.LIGHT -> "Light Theme"
+                               ThemeType.DARK -> "Dark Theme"
+                               ThemeType.SYSTEM -> "System Default"
+                           },
+                           leadingIcon = Icons.Outlined.DarkMode,
+                           iconTint = ThemeConfig.AppColors.focus,
+                           onClick = { showThemeDialog = true },
+                           trailingContent = {
+                               Icon(
+                                   imageVector = Icons.Outlined.DarkMode, 
+                                   contentDescription = null,
+                                   tint = ThemeConfig.AppColors.focus
+                               )
+                           }
+                       )
 
-                    // Language Preference
-                    var selectedLanguage by remember { mutableStateOf("English") }
-                    PreferenceItem(
-                        icon = Icons.Default.Language,
-                        title = "Language",
-                        subtitle = selectedLanguage,
-                        iconTint = ThemeConfig.AppColors.creativity,
-                        textColor = ThemeConfig.AppColors.textPrimary,
-                        subtitleColor = ThemeConfig.AppColors.textSecondary
-                    ) {
-                        TextButton(
-                            onClick = { /* Show language picker */ },
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = ThemeConfig.AppColors.creativity
-                            )
-                        ) {
-                            Text("Change")
-                        }
-                    }
+                       // Language Preference
+                       ListItemWithAction(
+                           title = "Language",
+                           subtitle = selectedLanguage,
+                           leadingIcon = Icons.Outlined.Language,
+                           iconTint = ThemeConfig.AppColors.creativity,
+                           onClick = { showLanguageDialog = true },
+                           trailingContent = {
+                               Text(
+                                   text = "Change",
+                                   style = MaterialTheme.typography.bodyMedium,
+                                   color = ThemeConfig.AppColors.creativity
+                               )
+                           }
+                       )
 
-                    // Eye Comfort Mode
-                    PreferenceItem(
-                        icon = Icons.Default.RemoveRedEye,
-                        title = "Eye Comfort",
-                        subtitle = if (ThemeConfig.isEyeComfortMode) "Enabled" else "Disabled",
-                        iconTint = ThemeConfig.AppColors.success,
-                        textColor = ThemeConfig.AppColors.textPrimary,
-                        subtitleColor = ThemeConfig.AppColors.textSecondary
-                    ) {
-                        Switch(
-                            checked = ThemeConfig.isEyeComfortMode,
-                            onCheckedChange = { ThemeConfig.isEyeComfortMode = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = ThemeConfig.AppColors.success,
-                                checkedTrackColor = ThemeConfig.AppColors.success.copy(alpha = 0.5f),
-                                uncheckedThumbColor = ThemeConfig.AppColors.inactive,
-                                uncheckedTrackColor = ThemeConfig.AppColors.inactive.copy(alpha = 0.5f)
-                            )
-                        )
-                    }
-                }
-            }
+                       // Eye Comfort Mode
+                       ListItemWithAction(
+                           title = "Eye Comfort",
+                           subtitle = if (ThemeConfig.isEyeComfortMode) "Enabled" else "Disabled",
+                           leadingIcon = Icons.Outlined.RemoveRedEye,
+                           iconTint = ThemeConfig.AppColors.success,
+                           onClick = { ThemeConfig.isEyeComfortMode = !ThemeConfig.isEyeComfortMode },
+                           trailingContent = {
+                               Switch(
+                                   checked = ThemeConfig.isEyeComfortMode,
+                                   onCheckedChange = { ThemeConfig.isEyeComfortMode = it },
+                                   colors = SwitchDefaults.colors(
+                                       checkedThumbColor = ThemeConfig.AppColors.success,
+                                       checkedTrackColor = ThemeConfig.AppColors.success.copy(alpha = 0.5f),
+                                       uncheckedThumbColor = Color.Gray,
+                                       uncheckedTrackColor = Color.Gray.copy(alpha = 0.3f)
+                                   )
+                               )
+                           }
+                       )
+                   }
+               }
+           }
 
-            item {
-                PreferenceSection(title = "UPSC Preferences") {
-                    // Exam Target
-                    PreferenceItem(
-                        icon = Icons.Default.Assignment,
-                        title = "Exam Target",
-                        subtitle = "UPSC CSE 2025",
-                        iconTint = ThemeConfig.AppColors.analysis,
-                        textColor = ThemeConfig.AppColors.textPrimary,
-                        subtitleColor = ThemeConfig.AppColors.textSecondary
-                    ) {
-                        TextButton(
-                            onClick = { /* Show year picker */ },
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = ThemeConfig.AppColors.analysis
-                            )
-                        ) {
-                            Text("Change")
-                        }
-                    }
+           item {
+               SectionHeader(
+                   title = "UPSC Preferences", 
+                   color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                   modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+               )
+               
+               Card(
+                   modifier = Modifier
+                       .fillMaxWidth()
+                       .padding(horizontal = 16.dp),
+                   colors = CardDefaults.cardColors(
+                       containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                   ),
+                   shape = MaterialTheme.shapes.medium
+               ) {
+                   Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                       // Exam Target
+                       ListItemWithAction(
+                           title = "Exam Target",
+                           subtitle = examTarget,
+                           leadingIcon = Icons.Outlined.Assignment,
+                           iconTint = ThemeConfig.AppColors.analysis,
+                           onClick = { showExamTargetDialog = true },
+                           trailingContent = {
+                               Text(
+                                   text = "Change",
+                                   style = MaterialTheme.typography.bodyMedium,
+                                   color = ThemeConfig.AppColors.analysis
+                               )
+                           }
+                       )
 
-                    // Optional Subject
-                    PreferenceItem(
-                        icon = Icons.Default.School,
-                        title = "Optional Subject",
-                        subtitle = "Not Selected",
-                        iconTint = ThemeConfig.AppColors.study,
-                        textColor = ThemeConfig.AppColors.textPrimary,
-                        subtitleColor = ThemeConfig.AppColors.textSecondary
-                    ) {
-                        TextButton(
-                            onClick = { /* Show subject picker */ },
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = ThemeConfig.AppColors.study
-                            )
-                        ) {
-                            Text("Select")
-                        }
-                    }
+                       // Optional Subject
+                       ListItemWithAction(
+                           title = "Optional Subject",
+                           subtitle = optionalSubject,
+                           leadingIcon = Icons.Outlined.School,
+                           iconTint = ThemeConfig.AppColors.study,
+                           onClick = { showOptionalSubjectDialog = true },
+                           trailingContent = {
+                               Text(
+                                   text = "Select",
+                                   style = MaterialTheme.typography.bodyMedium,
+                                   color = ThemeConfig.AppColors.study
+                               )
+                           }
+                       )
 
-                    // Study Goals
-                    PreferenceItem(
-                        icon = Icons.Default.Grade,
-                        title = "Study Goals",
-                        subtitle = "Daily study targets and reminders",
-                        iconTint = ThemeConfig.AppColors.important,
-                        textColor = ThemeConfig.AppColors.textPrimary,
-                        subtitleColor = ThemeConfig.AppColors.textSecondary
-                    ) {
-                        IconButton(onClick = { /* Open goals settings */ }) {
-                            Icon(
-                                Icons.Default.ChevronRight,
-                                contentDescription = "Open",
-                                tint = ThemeConfig.AppColors.important
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-    
-    if (showThemeDialog) {
-        AlertDialog(
-            onDismissRequest = { showThemeDialog = false },
-            title = { 
-                Text(
-                    "Choose Theme",
-                    color = ThemeConfig.AppColors.focus,
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeOption(
-                        title = "Light Theme",
-                        selected = ThemeConfig.currentTheme == ThemeType.LIGHT,
-                        onClick = {
-                            ThemeConfig.currentTheme = ThemeType.LIGHT
-                            showThemeDialog = false
-                        }
-                    )
-                    ThemeOption(
-                        title = "Dark Theme",
-                        selected = ThemeConfig.currentTheme == ThemeType.DARK,
-                        onClick = {
-                            ThemeConfig.currentTheme = ThemeType.DARK
-                            showThemeDialog = false
-                        }
-                    )
-                    ThemeOption(
-                        title = "System Default",
-                        selected = ThemeConfig.currentTheme == ThemeType.SYSTEM,
-                        onClick = {
-                            ThemeConfig.currentTheme = ThemeType.SYSTEM
-                            showThemeDialog = false
-                        }
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { showThemeDialog = false },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = ThemeConfig.AppColors.focus
-                    )
-                ) {
-                    Text("Cancel")
-                }
-            },
-            containerColor = ThemeConfig.AppColors.getSurfaceColor(2),
-            titleContentColor = ThemeConfig.AppColors.focus,
-            textContentColor = ThemeConfig.AppColors.textPrimary
-        )
-    }
+                       // Study Goals
+                       ListItemWithAction(
+                           title = "Study Goals",
+                           subtitle = "Daily study targets and reminders",
+                           leadingIcon = Icons.Outlined.Grade,
+                           iconTint = ThemeConfig.AppColors.important,
+                           onClick = { /* Navigate to study goals screen */ },
+                           trailingContent = {
+                               Icon(
+                                   Icons.Default.ChevronRight,
+                                   contentDescription = "Open",
+                                   tint = ThemeConfig.AppColors.important
+                               )
+                           }
+                       )
+                   }
+               }
+           }
+       }
+   }
+   
+   // Theme Dialog
+   if (showThemeDialog) {
+       ThemeSelectionDialog(
+           onDismiss = { showThemeDialog = false },
+           currentTheme = ThemeConfig.currentTheme,
+           onThemeSelected = { 
+               ThemeConfig.currentTheme = it
+               showThemeDialog = false
+           }
+       )
+   }
+   
+   // Language Dialog
+   if (showLanguageDialog) {
+       LanguageSelectionDialog(
+           onDismiss = { showLanguageDialog = false },
+           currentLanguage = selectedLanguage,
+           onLanguageSelected = { 
+               selectedLanguage = it
+               showLanguageDialog = false
+           }
+       )
+   }
+   
+   // Exam Target Dialog
+   if (showExamTargetDialog) {
+       ExamTargetSelectionDialog(
+           onDismiss = { showExamTargetDialog = false },
+           currentTarget = examTarget,
+           onTargetSelected = { 
+               examTarget = it
+               showExamTargetDialog = false
+           }
+       )
+   }
+   
+   // Optional Subject Dialog
+   if (showOptionalSubjectDialog) {
+       OptionalSubjectSelectionDialog(
+           onDismiss = { showOptionalSubjectDialog = false },
+           currentSubject = optionalSubject,
+           onSubjectSelected = { 
+               optionalSubject = it
+               showOptionalSubjectDialog = false
+           }
+       )
+   }
 }
 
 @Composable
-private fun PreferenceSection(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
+private fun ThemeSelectionDialog(
+    onDismiss: () -> Unit,
+    currentTheme: ThemeType,
+    onThemeSelected: (ThemeType) -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { 
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 16.dp),
+                "Choose Theme",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = ThemeConfig.AppColors.focus
             )
-            content()
-        }
-    }
-}
-
-@Composable
-private fun PreferenceItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    subtitle: String,
-    iconTint: androidx.compose.ui.graphics.Color,
-    textColor: androidx.compose.ui.graphics.Color,
-    subtitleColor: androidx.compose.ui.graphics.Color,
-    action: @Composable () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = textColor
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ThemeOption(
+                    title = "Light Theme",
+                    selected = currentTheme == ThemeType.LIGHT,
+                    onClick = { onThemeSelected(ThemeType.LIGHT) }
+                )
+                ThemeOption(
+                    title = "Dark Theme",
+                    selected = currentTheme == ThemeType.DARK,
+                    onClick = { onThemeSelected(ThemeType.DARK) }
+                )
+                ThemeOption(
+                    title = "System Default",
+                    selected = currentTheme == ThemeType.SYSTEM,
+                    onClick = { onThemeSelected(ThemeType.SYSTEM) }
+                )
+            }
+        },
+        confirmButton = {
+            SecondaryButton(
+                text = "Cancel",
+                onClick = onDismiss,
+                color = ThemeConfig.AppColors.focus
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = subtitleColor
-            )
-        }
-        action()
-    }
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.large
+    )
 }
 
 @Composable
@@ -308,20 +328,279 @@ private fun ThemeOption(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         RadioButton(
             selected = selected,
             onClick = onClick,
             colors = RadioButtonDefaults.colors(
                 selectedColor = ThemeConfig.AppColors.focus,
-                unselectedColor = ThemeConfig.AppColors.inactive
+                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
         )
+        
         Text(
-            title,
-            color = ThemeConfig.AppColors.textPrimary
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun LanguageSelectionDialog(
+    onDismiss: () -> Unit,
+    currentLanguage: String,
+    onLanguageSelected: (String) -> Unit
+) {
+    val languages = listOf("English", "Hindi", "Tamil", "Telugu", "Bengali", "Marathi")
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { 
+            Text(
+                "Select Language",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = ThemeConfig.AppColors.creativity
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                languages.forEach { language ->
+                    LanguageOption(
+                        title = language,
+                        selected = currentLanguage == language,
+                        onClick = { onLanguageSelected(language) }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            SecondaryButton(
+                text = "Cancel",
+                onClick = onDismiss,
+                color = ThemeConfig.AppColors.creativity
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.large
+    )
+}
+
+@Composable
+private fun LanguageOption(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = ThemeConfig.AppColors.creativity,
+                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            )
+        )
+        
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun ExamTargetSelectionDialog(
+    onDismiss: () -> Unit,
+    currentTarget: String,
+    onTargetSelected: (String) -> Unit
+) {
+    val examTargets = listOf(
+        "UPSC CSE 2024", 
+        "UPSC CSE 2025", 
+        "UPSC CSE 2026", 
+        "UPSC ESE 2024", 
+        "UPSC ESE 2025"
+    )
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { 
+            Text(
+                "Select Exam Target",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = ThemeConfig.AppColors.analysis
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                examTargets.forEach { target ->
+                    ExamTargetOption(
+                        title = target,
+                        selected = currentTarget == target,
+                        onClick = { onTargetSelected(target) }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            SecondaryButton(
+                text = "Cancel",
+                onClick = onDismiss,
+                color = ThemeConfig.AppColors.analysis
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.large
+    )
+}
+
+@Composable
+private fun ExamTargetOption(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = ThemeConfig.AppColors.analysis,
+                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            )
+        )
+        
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun OptionalSubjectSelectionDialog(
+    onDismiss: () -> Unit,
+    currentSubject: String,
+    onSubjectSelected: (String) -> Unit
+) {
+    val optionalSubjects = listOf(
+        "Not Selected",
+        "Agriculture",
+        "Animal Husbandry & Veterinary Science",
+        "Anthropology",
+        "Botany",
+        "Chemistry",
+        "Civil Engineering",
+        "Commerce & Accountancy",
+        "Economics",
+        "Electrical Engineering",
+        "Geography",
+        "Geology",
+        "History",
+        "Law",
+        "Management",
+        "Mathematics",
+        "Mechanical Engineering",
+        "Medical Science",
+        "Philosophy",
+        "Physics",
+        "Political Science & IR",
+        "Psychology",
+        "Public Administration",
+        "Sociology",
+        "Statistics",
+        "Zoology"
+    )
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { 
+            Text(
+                "Select Optional Subject",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = ThemeConfig.AppColors.study
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 350.dp)
+            ) {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(optionalSubjects.size) { index ->
+                        val subject = optionalSubjects[index]
+                        OptionalSubjectOption(
+                            title = subject,
+                            selected = currentSubject == subject,
+                            onClick = { onSubjectSelected(subject) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            SecondaryButton(
+                text = "Cancel",
+                onClick = onDismiss,
+                color = ThemeConfig.AppColors.study
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.large
+    )
+}
+
+@Composable
+private fun OptionalSubjectOption(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = ThemeConfig.AppColors.study,
+                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            )
+        )
+        
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

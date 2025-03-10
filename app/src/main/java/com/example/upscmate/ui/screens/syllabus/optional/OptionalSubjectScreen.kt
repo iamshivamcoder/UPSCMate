@@ -1,4 +1,3 @@
-// ... existing code ...
 package com.example.upscmate.ui.screens.syllabus.optional
 
 import android.util.Log
@@ -34,7 +33,7 @@ import com.example.upscmate.ui.components.syllabus.SyllabusCard
 import com.example.upscmate.ui.components.syllabus.SyllabusHelper
 import com.example.upscmate.ui.components.syllabus.SyllabusSection
 import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
-import com.example.upscmate.ui.screens.syllabus.common.SectionData
+import com.example.upscmate.ui.model.SectionData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 

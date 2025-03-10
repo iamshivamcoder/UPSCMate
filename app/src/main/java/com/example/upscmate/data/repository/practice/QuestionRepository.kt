@@ -13,13 +13,18 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.upscmate.util.Resource
+
+interface IQuestionRepository {
+   suspend fun searchQuestions(query: String, filters: Set<String>): Resource<List<Question>>
+}
 
 @Singleton
 class QuestionRepository @Inject constructor(
     private val questionDao: QuestionDao,
     private val firebaseQuestionRepository: FirebaseQuestionRepository,
     private val questionMapper: QuestionMapper
-) {
+) : IQuestionRepository {
     // Local operations with Room
     fun getRandomQuestionsByTopic(topicId: Long, limit: Int): Flow<List<Question>> {
         return questionDao.getRandomQuestionsByTopic(topicId, limit)
@@ -163,6 +168,32 @@ class QuestionRepository @Inject constructor(
             }
         }
     }
+
+    override suspend fun searchQuestions(query: String, filters: Set<String>): Resource<List<Question>> {
+        return try {
+            // Implement search functionality using the DAO method
+            val results = if (query.isNotEmpty()) {
+               val questionWithOptions = questionDao.searchQuestions("%$query%")
+               questionMapper.mapToDomainList(questionWithOptions)
+           } else {
+               emptyList()
+           }
+           
+           // Apply filters if any
+           val filteredResults = if (filters.isNotEmpty()) {
+               results.filter { question ->
+                   filters.contains(question.topic) || 
+                   filters.contains("difficulty_${question.difficulty}")
+               }
+           } else {
+               results
+           }
+           
+           Resource.Success(filteredResults)
+       } catch (e: Exception) {
+           Resource.Error("Failed to search questions: ${e.message}")
+       }
+   }
 }
 
 sealed class SyncResult {

@@ -2,12 +2,13 @@ package com.example.upscmate.ui.components.syllabus
 
 import android.util.Log
 import com.example.upscmate.domain.model.syllabus.Topic
-import com.example.upscmate.ui.screens.syllabus.common.SectionData
-import com.example.upscmate.ui.screens.syllabus.common.TopicData
+import com.example.upscmate.ui.model.SectionData
+import com.example.upscmate.ui.model.TopicData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
 import com.example.upscmate.util.syllabus.SyllabusIDUtil
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -71,11 +72,34 @@ object SyllabusHelper {
     ) {
         scope.launch {
             try {
-                android.util.Log.d("SyllabusHelper", "Updating topic progress for '$topicName' to $progress")
+                android.util.Log.d("SyllabusHelper", "🔄 Request: Updating topic progress for '$topicName' to $progress")
+                
+                // First, get current progress for comparison
+                val topicBefore = viewModel.getTopicByName(topicName)
+                val beforePrelims = topicBefore?.prelimsProgress ?: 0f
+                val beforeMains = topicBefore?.mainsProgress ?: 0f
+                android.util.Log.d("SyllabusHelper", "📊 Before update - Topic: $topicName, ID: ${topicBefore?.id}, " +
+                                  "Prelims: $beforePrelims, Mains: $beforeMains")
+                
+                // Update progress
                 viewModel.updateTopicProgressByName(topicName, progress)
-                android.util.Log.d("SyllabusHelper", "Update for '$topicName' completed")
+                android.util.Log.d("SyllabusHelper", "✅ SyllabusHelper: Update method call completed")
+                
+                // Verify progress was updated correctly
+                delay(1000) // Wait for database operations to complete
+                val topicAfter = viewModel.getTopicByName(topicName)
+                val afterPrelims = topicAfter?.prelimsProgress ?: 0f
+                val afterMains = topicAfter?.mainsProgress ?: 0f
+                
+                if (afterPrelims == progress || afterMains == progress) {
+                    android.util.Log.d("SyllabusHelper", "✅ Verification success - Topic: $topicName, " +
+                                      "Prelims: $afterPrelims, Mains: $afterMains")
+                } else {
+                    android.util.Log.e("SyllabusHelper", "❌ Verification failed - Topic: $topicName, " +
+                                      "Expected: $progress, Actual: Prelims=$afterPrelims, Mains=$afterMains")
+                }
             } catch (e: Exception) {
-                android.util.Log.e("SyllabusHelper", "Error updating topic: $topicName", e)
+                android.util.Log.e("SyllabusHelper", "❌ Error updating topic: $topicName", e)
             }
         }
     }

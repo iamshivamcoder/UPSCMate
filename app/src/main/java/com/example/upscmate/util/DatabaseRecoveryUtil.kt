@@ -2,16 +2,12 @@ package com.example.upscmate.util
 
 import android.content.Context
 import android.util.Log
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestQuestionEntity
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import android.database.sqlite.SQLiteDatabase
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
-import com.google.gson.reflect.TypeToken
 import java.io.FileOutputStream
 import java.util.Date
 

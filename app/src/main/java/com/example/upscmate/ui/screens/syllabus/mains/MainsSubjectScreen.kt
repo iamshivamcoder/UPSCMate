@@ -34,6 +34,7 @@ import com.example.upscmate.ui.components.syllabus.ChapterSection
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
 import com.example.upscmate.ui.components.syllabus.SyllabusHelper
 import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
+import com.example.upscmate.ui.model.SectionData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 
@@ -214,7 +215,7 @@ fun MainsSubjectScreen(
                     }
                 } else {
                     // Build hierarchical sections using the common helper
-                    val sections = SyllabusHelper.buildHierarchicalSections(uiState.topics, subjectId)
+                    val sections: List<SectionData> = SyllabusHelper.buildHierarchicalSections(uiState.topics, subjectId)
                     
                     LazyColumn(
                         modifier = Modifier

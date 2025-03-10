@@ -15,11 +15,29 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.upscmate.domain.model.practice.PracticeSettings
+import com.example.upscmate.domain.model.practice.PracticeStats
+import com.example.upscmate.domain.model.practice.Practice
+import com.example.upscmate.domain.model.practice.PracticeMode
+import com.example.upscmate.domain.model.practice.Question
+import com.example.upscmate.domain.model.practice.QuestionDifficulty
+import com.example.upscmate.domain.model.practice.SubjectPerformance
+import com.example.upscmate.util.Resource
+
+interface IPracticeRepository {
+   suspend fun getPracticeStats(): Resource<PracticeStats>
+   suspend fun getSubjectPerformances(): Resource<List<SubjectPerformance>>
+   suspend fun updateSettings(settings: PracticeSettings): Resource<PracticeSettings>
+   suspend fun startDailyPractice(): Resource<Practice>
+   suspend fun startCustomPractice(questionsPerSession: Int, difficulty: QuestionDifficulty): Resource<Practice>
+   suspend fun startMockTest(difficulty: QuestionDifficulty): Resource<Practice>
+   suspend fun searchQuestions(query: String, filters: Set<String>): Resource<List<com.example.upscmate.domain.model.practice.Question>>
+}
 
 @Singleton
 class PracticeRepository @Inject constructor(
-    private val questionDao: QuestionDao
-) {
+   private val questionDao: QuestionDao
+) : IPracticeRepository {
     fun getRandomQuestions(topicId: Long, count: Int): Flow<Result<List<QuestionWithOptions>>> =
         questionDao.getRandomQuestionsByTopic(topicId, count)
             .map<List<QuestionWithOptions>, Result<List<QuestionWithOptions>>> { Result.Success(it) }
@@ -150,5 +168,58 @@ class PracticeRepository @Inject constructor(
         } catch (e: Exception) {
             Result.Error(e)
         }
+    }
+
+    override suspend fun getPracticeStats(): Resource<PracticeStats> {
+        // TODO: implement getPracticeStats
+        return Resource.Success(PracticeStats())
+    }
+
+    override suspend fun getSubjectPerformances(): Resource<List<SubjectPerformance>> {
+        // TODO: implement getSubjectPerformances
+        return Resource.Success(emptyList())
+    }
+
+    override suspend fun updateSettings(settings: PracticeSettings): Resource<PracticeSettings> {
+        // TODO: implement updateSettings
+        return Resource.Success(settings)
+    }
+
+    override suspend fun startDailyPractice(): Resource<Practice> {
+        // TODO: implement startDailyPractice
+        return Resource.Success(
+            Practice(
+                mode = PracticeMode.DAILY,
+                difficulty = QuestionDifficulty.MEDIUM,
+                questions = emptyList()
+            )
+        )
+    }
+
+    override suspend fun startCustomPractice(questionsPerSession: Int, difficulty: QuestionDifficulty): Resource<Practice> {
+        // TODO: implement startCustomPractice
+        return Resource.Success(
+            Practice(
+                mode = PracticeMode.CUSTOM,
+                difficulty = difficulty,
+                questions = emptyList()
+            )
+        )
+    }
+
+    override suspend fun startMockTest(difficulty: QuestionDifficulty): Resource<Practice> {
+        // TODO: implement startMockTest
+        return Resource.Success(
+            Practice(
+                mode = PracticeMode.MOCK,
+                difficulty = difficulty,
+                questions = emptyList()
+            )
+        )
+    }
+
+    override suspend fun searchQuestions(query: String, filters: Set<String>): Resource<List<com.example.upscmate.domain.model.practice.Question>> {
+        // TODO: implement searchQuestions
+        return Resource.Success(emptyList())
     }
 }

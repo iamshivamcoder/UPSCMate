@@ -92,4 +92,12 @@ interface QuestionDao {
         ORDER BY timestamp DESC
     """)
     fun getAttemptsForQuestion(questionId: Long): Flow<List<AttemptEntity>>
+
+    @Transaction
+    @Query("""
+       SELECT * FROM questions 
+       WHERE questionText LIKE :searchQuery
+       ORDER BY questionId
+   """)
+   suspend fun searchQuestions(searchQuery: String): List<QuestionWithOptions>
 }
