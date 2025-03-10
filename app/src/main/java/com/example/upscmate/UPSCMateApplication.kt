@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -80,12 +81,14 @@ class UPSCMateApplication : Application() {
                    sampleDataLoader.addMoreUPSCQuestions()
                    Log.d(TAG, "Loaded easy difficulty sample questions")
                    
-                   // Initialize syllabus from JSON files
-                   val syllabusInitialized = syllabusInitializer.initializeSyllabusIfNeeded()
+                   // Initialize syllabus from JSON files - force reinitialization in debug builds
+                   val syllabusInitialized = syllabusInitializer.initializeSyllabusIfNeeded(
+                       forceReload = BuildConfig.DEBUG
+                   )
                    if (syllabusInitialized) {
-                       Log.d(TAG, "Successfully initialized syllabus from JSON")
+                       Timber.d("Successfully initialized syllabus from JSON")
                    } else {
-                       Log.d(TAG, "Syllabus was already initialized")
+                       Timber.d("Syllabus was already initialized")
                    }
                }
                success = true

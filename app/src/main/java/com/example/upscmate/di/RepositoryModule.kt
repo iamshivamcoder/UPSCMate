@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.ProfileDao
+import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
@@ -18,6 +19,7 @@ import com.example.upscmate.data.repository.practice.IQuestionRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.practice.QuestionRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
+import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.data.repository.study.FlashcardRepository
 import com.example.upscmate.data.repository.study.FlashcardRepositoryImpl
 import com.example.upscmate.data.repository.study.StudyRepository
@@ -95,6 +97,13 @@ interface RepositoryModule {
         fun provideProfileRepository(
             profileDao: ProfileDao
         ): ProfileRepository = ProfileRepository(profileDao)
+
+        @Provides
+        @Singleton
+        fun provideUserPreferencesRepository(
+            userPreferencesDao: UserPreferencesDao,
+            @Named("appPrefs") sharedPreferences: SharedPreferences
+        ): UserPreferencesRepository = UserPreferencesRepository(userPreferencesDao, sharedPreferences)
 
         @Provides
         @Singleton

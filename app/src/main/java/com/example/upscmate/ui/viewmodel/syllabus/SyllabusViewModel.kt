@@ -112,20 +112,20 @@ class SyllabusViewModel @Inject constructor(
     )
 
     private val fileNames = listOf(
-        "history_syllabus.json",
-        "geography_syllabus.json",
-        "polity_syllabus.json",
-        "economy_syllabus.json",
-        "environment_syllabus.json",
-        "science_tech_syllabus.json",
-        "gs_paper1_syllabus.json",
-        "gs_paper2_syllabus.json",
-        "gs_paper3_syllabus.json",
-        "gs_paper4_syllabus.json",
-        "essay_syllabus.json",
-        "optional_subjects_syllabus.json",
-        "csat_syllabus.json",
-        "prelims_gs_syllabus.json"
+        "preliminary/history_syllabus.json",
+        "preliminary/geography_syllabus.json",
+        "preliminary/polity_syllabus.json",
+        "preliminary/economy_syllabus.json",
+        "preliminary/environment_syllabus.json",
+        "preliminary/science_tech_syllabus.json",
+        "mains/gs_paper1_syllabus.json",
+        "mains/gs_paper2_syllabus.json",
+        "mains/gs_paper3_syllabus.json",
+        "mains/gs_paper4_syllabus.json",
+        "mains/essay_syllabus.json",
+        "optionals/optional_subjects_syllabus.json",
+        "preliminary/csat_syllabus.json",
+        "preliminary/prelims_gs_syllabus.json"
     )
 
     init {
@@ -376,6 +376,29 @@ class SyllabusViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Helper function to forcefully clear all syllabus data and reinitialize
+     * This is useful when the syllabus is corrupted or not loading correctly
+     */
+    fun forceClearAndReload() {
+        _uiState.update { it.copy(isLoading = true, error = null, message = "Clearing syllabus data...") }
+        viewModelScope.launch {
+            try {
+                // First delete all topics
+                topicRepository.deleteAllTopics()
+                
+                // Next reload from JSON files
+                hasInitializedSyllabus = false
+                initializeSyllabus()
+                
+                _uiState.update { it.copy(message = "Syllabus reloaded successfully") }
+            } catch (e: Exception) {
+                logError("❌ Error clearing and reloading syllabus: ${e.message}")
+                _uiState.update { it.copy(error = "Failed to reload syllabus: ${e.message}", isLoading = false) }
+            }
+        }
+    }
+
     // Debounced refresh to avoid excessive updates
     private fun debouncedRefreshTopics() {
         val now = System.currentTimeMillis()
@@ -580,35 +603,30 @@ class SyllabusViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val startTime = System.currentTimeMillis()
-                _uiState.update { it.copy(isLoading = true, error = null, message = null) }
+                _uiState.update { it.copy(isLoading = true, error = null, message = "Initializing syllabus...") }
                 
-                // Avoid duplicate initialization within the same session
-                if (hasInitializedSyllabus) {
-                    logDebug("Syllabus already initialized in this session, skipping")
-                    _uiState.update { it.copy(isLoading = false, message = "Syllabus already loaded") }
-                    return@launch
-                }
-
-                // Check for existing subjects first - only load from JSON if database is empty
                 val existingSubjects = subjectRepository.getAllSubjects().first()
                 
                 if (existingSubjects.isNotEmpty()) {
                     logDebug("✅ Found ${existingSubjects.size} existing subjects in database")
                     
-                    // Load topics for existing subjects without touching JSON
                     loadTopicsForExistingSubjects(existingSubjects)
-                    hasInitializedSyllabus = true
                     
-                    val endTime = System.currentTimeMillis()
-                    logDebug("⚡ Used existing database data in ${endTime - startTime}ms")
-                    return@launch
+                    if (_uiState.value.topics.isNotEmpty()) {
+                        hasInitializedSyllabus = true
+                        val endTime = System.currentTimeMillis()
+                        _uiState.update { it.copy(message = "Syllabus loaded successfully with ${_uiState.value.topics.size} topics") }
+                        logDebug("⚡ Used existing database data in ${endTime - startTime}ms with ${_uiState.value.topics.size} topics")
+                        return@launch
+                    } else {
+                        logDebug("⚠️ No topics were loaded despite finding subjects in database. Will try local JSON files.")
+                    }
                 }
                 
-                // Database is empty, load from JSON files
-                logDebug("📚 Database is empty, loading from JSON files")
+                logDebug("📚 Loading from local JSON files")
                 var totalLoaded = 0
-                
-                // Try to load from each JSON file
+
+                // Reverting back to the original approach of loading files one by one
                 for (fileName in fileNames) {
                     try {
                         logDebug("📖 Loading $fileName")
@@ -619,12 +637,11 @@ class SyllabusViewModel @Inject constructor(
                         logError("❌ Error loading $fileName: ${e.message}")
                     }
                 }
-
-                // Check if JSON loading was successful
+                logDebug("✅ Loaded $totalLoaded subjects from JSON files")
+                
                 val loadedSubjects = subjectRepository.getAllSubjects().first()
                 
                 if (loadedSubjects.isEmpty()) {
-                    // Last resort: use the basic fallback method if JSON failed completely
                     logDebug("⚠️ JSON loading failed, using basic fallback method")
                     val populated = subjectRepository.populateUPSCSyllabus()
                     logDebug("📊 Populated $populated basic subjects")
@@ -639,10 +656,20 @@ class SyllabusViewModel @Inject constructor(
                     loadTopicsForExistingSubjects(loadedSubjects)
                 }
                 
-                hasInitializedSyllabus = true
-                val endTime = System.currentTimeMillis()
-                _uiState.update { it.copy(message = "Syllabus loaded successfully") }
-                logDebug("⚡ Initialization completed in ${endTime - startTime}ms")
+                if (_uiState.value.topics.isNotEmpty()) {
+                    hasInitializedSyllabus = true
+                    val endTime = System.currentTimeMillis()
+                    _uiState.update { it.copy(message = "Syllabus loaded successfully with ${_uiState.value.topics.size} topics") }
+                    logDebug("⚡ Initialization completed in ${endTime - startTime}ms with ${_uiState.value.topics.size} topics")
+                } else {
+                    _uiState.update { 
+                        it.copy(
+                            error = "Failed to load any topics. Please check your connection and try again.",
+                            isLoading = false
+                        )
+                    }
+                    logError("❌ Failed to load any topics after all initialization attempts")
+                }
 
             } catch (e: Exception) {
                 logError("❌ Error initializing syllabus: ${e.message}")
@@ -711,27 +738,22 @@ class SyllabusViewModel @Inject constructor(
 
     // Logging helper functions to ensure consistent logging
     private fun logDebug(message: String) {
-        android.util.Log.d(TAG, message)
         Timber.tag(TAG).d(message)
     }
     
     private fun logError(message: String, error: Throwable? = null) {
         if (error != null) {
-            android.util.Log.e(TAG, message, error)
             Timber.tag(TAG).e(error, message)
         } else {
-            android.util.Log.e(TAG, message)
             Timber.tag(TAG).e(message)
         }
     }
     
     private fun logInfo(message: String) {
-        android.util.Log.i(TAG, message)
         Timber.tag(TAG).i(message)
     }
     
     private fun logWarning(message: String) {
-        android.util.Log.w(TAG, message)
         Timber.tag(TAG).w(message)
     }
 

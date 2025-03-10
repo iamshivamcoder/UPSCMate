@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.google.devtools.ksp")
     id("org.jetbrains.kotlin.kapt")
     id("org.jetbrains.kotlin.plugin.parcelize")
     id("com.google.dagger.hilt.android")
@@ -99,6 +100,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("androidx.activity:activity-compose:1.8.2")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+    
+    // Remove core-splashscreen dependency as we're using a custom Compose implementation
+    // implementation("androidx.core:core-splashscreen:1.0.1")
 
     // Room
     implementation("androidx.room:room-runtime:$roomVersion")
@@ -113,10 +117,6 @@ dependencies {
 
     // Compose
     implementation(platform("androidx.compose:compose-bom:2024.02.00"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
     // Navigation
@@ -152,9 +152,6 @@ dependencies {
     // JUnit for unit testing
     // testImplementation("junit:junit:4.13.2")
 
-    // AndroidX Test (JUnit Runner)
-    androidTestImplementation("androidx.test.ext:junit:1.1.5")
-
     // Espresso for UI Testing
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
     
@@ -182,8 +179,7 @@ dependencies {
     implementation ("io.ktor:ktor-client-android:2.3.7")
     implementation ("com.google.code.gson:gson:2.10.1")
 
-    androidTestImplementation("androidx.test:core:1.5.0")
-    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
+
 
     androidTestImplementation("androidx.room:room-testing:2.6.1")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
@@ -199,10 +195,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    implementation("androidx.navigation:navigation-compose:2.7.6")
 
-    implementation("com.google.dagger:hilt-android:2.50")
-    kapt("com.google.dagger:hilt-android-compiler:2.50")
     implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
     kapt("androidx.hilt:hilt-compiler:1.1.0")
 
@@ -215,10 +208,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
 
-    debugImplementation("androidx.compose.ui:ui-tooling")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     // Network dependencies
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
@@ -230,14 +220,14 @@ dependencies {
     // Moshi for JSON parsing
     implementation("com.squareup.moshi:moshi:1.15.0")
     implementation("com.squareup.moshi:moshi-kotlin:1.15.0")
-    kapt("com.squareup.moshi:moshi-kotlin-codegen:1.15.0")
+    ksp("com.squareup.moshi:moshi-kotlin-codegen:1.15.0")
    
     // Timber for logging
     implementation("com.jakewharton.timber:timber:5.0.1")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+
 
     // For rich text and markdown rendering
     implementation("com.halilibo.compose-richtext:richtext-ui-material3:0.17.0")

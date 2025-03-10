@@ -6,6 +6,7 @@ import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -28,77 +29,69 @@ class SyllabusInitializer @Inject constructor(
     }
 
     /**
-     * Initialize the syllabus data from JSON files if needed
-     * @return true if initialization was performed, false if it was skipped (already initialized)
+     * Initialize or update the syllabus data from JSON files
+     * @param forceReload If true, forces reinitialization regardless of current state
+     * @param isUpdate If true, updates existing data instead of reloading
+     * @return true if initialization/update was performed, false if it was skipped
      */
-    suspend fun initializeSyllabusIfNeeded(): Boolean = withContext(Dispatchers.IO) {
-        // These variables are used to track whether the syllabus has already been initialized and what version it is.
-        // They are currently commented out because we are forcing reinitialization every time for testing purposes.
-        // val initialized = syllabusPrefs.getBoolean(KEY_SYLLABUS_INITIALIZED, false)
-        // val version = syllabusPrefs.getString(KEY_SYLLABUS_VERSION, null)
-        // if (initialized && version == CURRENT_VERSION) {
-        //    Log.d(TAG, "Syllabus already initialized with version $version")
-        //    return@withContext false
-        // }
+    suspend fun initializeSyllabusIfNeeded(
+        forceReload: Boolean = true,
+        isUpdate: Boolean = false
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!forceReload) {
+            val initialized = syllabusPrefs.getBoolean(KEY_SYLLABUS_INITIALIZED, false)
+            val version = syllabusPrefs.getString(KEY_SYLLABUS_VERSION, null)
+            if (initialized && version == CURRENT_VERSION) {
+                Timber.d("Syllabus already initialized with version $version")
+                return@withContext false
+            }
+        }
 
-        // Force reinitialization every time for testing
         try {
-            // Clear previous initialization flag
-            syllabusPrefs.edit()
-                .putBoolean(KEY_SYLLABUS_INITIALIZED, false)
-                .apply()
+            // Clear previous initialization flag if needed
+            if (!isUpdate) {
+                syllabusPrefs.edit()
+                    .putBoolean(KEY_SYLLABUS_INITIALIZED, false)
+                    .apply()
+                
+                Timber.d("Initializing syllabus data from JSON...")
+                
+                // Ensure all subject references exist before loading topics
+                topicRepository.ensureSubjectsInMainTable()
+            } else {
+                Timber.d("Updating syllabus data from JSON...")
+            }
             
-            Log.d(TAG, "Initializing syllabus data from JSON...")
+            // List of all syllabus files to process
+            val syllabusFiles = listOf(
+                "history_syllabus.json",
+                "geography_syllabus.json",
+                "polity_syllabus.json",
+                "economy_syllabus.json",
+                "environment_syllabus.json",
+                "science_tech_syllabus.json",
+                "prelims_gs_syllabus.json",
+                "csat_syllabus.json",
+                "gs_paper1_syllabus.json",
+                "gs_paper2_syllabus.json",
+                "gs_paper3_syllabus.json",
+                "gs_paper4_syllabus.json",
+                "essay_syllabus.json",
+                "optional_subjects_syllabus.json"
+            )
             
-            // Ensure all subject references exist before loading topics
-            Log.d(TAG, "Ensuring all subject references exist in the main subjects table")
-            topicRepository.ensureSubjectsInMainTable()
-
-            // Load history syllabus
-            val historyCount = subjectRepository.loadSyllabusFromJson("history_syllabus.json")
-            Log.d(TAG, "Loaded $historyCount subjects from history_syllabus.json")
+            var totalLoaded = 0
             
-            // Load additional preliminary syllabus files
-            val geographyCount = subjectRepository.loadSyllabusFromJson("geography_syllabus.json")
-            Log.d(TAG, "Loaded $geographyCount subjects from geography_syllabus.json")
-            
-            val polityCount = subjectRepository.loadSyllabusFromJson("polity_syllabus.json")
-            Log.d(TAG, "Loaded $polityCount subjects from polity_syllabus.json")
-            
-            val economyCount = subjectRepository.loadSyllabusFromJson("economy_syllabus.json")
-            Log.d(TAG, "Loaded $economyCount subjects from economy_syllabus.json")
-            
-            val environmentCount = subjectRepository.loadSyllabusFromJson("environment_syllabus.json")
-            Log.d(TAG, "Loaded $environmentCount subjects from environment_syllabus.json")
-            
-            val scienceTechCount = subjectRepository.loadSyllabusFromJson("science_tech_syllabus.json")
-            Log.d(TAG, "Loaded $scienceTechCount subjects from science_tech_syllabus.json")
-            
-            val prelimsGsCount = subjectRepository.loadSyllabusFromJson("prelims_gs_syllabus.json")
-            Log.d(TAG, "Loaded $prelimsGsCount subjects from prelims_gs_syllabus.json")
-            
-            val csatCount = subjectRepository.loadSyllabusFromJson("csat_syllabus.json")
-            Log.d(TAG, "Loaded $csatCount subjects from csat_syllabus.json")
-            
-            // Load mains syllabus files
-            val gs1Count = subjectRepository.loadSyllabusFromJson("gs_paper1_syllabus.json")
-            Log.d(TAG, "Loaded $gs1Count subjects from gs_paper1_syllabus.json")
-            
-            val gs2Count = subjectRepository.loadSyllabusFromJson("gs_paper2_syllabus.json")
-            Log.d(TAG, "Loaded $gs2Count subjects from gs_paper2_syllabus.json")
-            
-            val gs3Count = subjectRepository.loadSyllabusFromJson("gs_paper3_syllabus.json")
-            Log.d(TAG, "Loaded $gs3Count subjects from gs_paper3_syllabus.json")
-            
-            val gs4Count = subjectRepository.loadSyllabusFromJson("gs_paper4_syllabus.json")
-            Log.d(TAG, "Loaded $gs4Count subjects from gs_paper4_syllabus.json")
-            
-            val essayCount = subjectRepository.loadSyllabusFromJson("essay_syllabus.json")
-            Log.d(TAG, "Loaded $essayCount subjects from essay_syllabus.json")
-            
-            // Load optional subject
-            val optionalCount = subjectRepository.loadSyllabusFromJson("optional_subjects_syllabus.json")
-            Log.d(TAG, "Loaded $optionalCount subjects from optional_subjects_syllabus.json")
+            // Process each file
+            syllabusFiles.forEach { fileName ->
+                val count = if (isUpdate) {
+                    subjectRepository.updateSyllabusFromJson(fileName)
+                } else {
+                    subjectRepository.loadSyllabusFromJson(fileName)
+                }
+                Timber.d("${if (isUpdate) "Updated" else "Loaded"} $count subjects from $fileName")
+                totalLoaded += count
+            }
             
             // Mark as initialized with current version
             syllabusPrefs.edit()
@@ -106,16 +99,10 @@ class SyllabusInitializer @Inject constructor(
                 .putString(KEY_SYLLABUS_VERSION, CURRENT_VERSION)
                 .apply()
             
-            // Log total subjects loaded
-            val totalLoaded = historyCount + geographyCount + polityCount + economyCount + 
-                         environmentCount + scienceTechCount + gs1Count + gs2Count + 
-                         gs3Count + gs4Count + essayCount + optionalCount + 
-                         prelimsGsCount + csatCount
-            Log.d(TAG, "Total subjects loaded: $totalLoaded")
-            
+            Timber.d("Total subjects ${if (isUpdate) "updated" else "loaded"}: $totalLoaded")
             return@withContext true
         } catch (e: Exception) {
-            Log.e(TAG, "Error initializing syllabus data", e)
+            Timber.e(e, "Error ${if (isUpdate) "updating" else "initializing"} syllabus data")
             throw e
         }
     }

@@ -9,17 +9,24 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.example.upscmate.data.model.firestore.FirestoreUser
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.ui.MainScreen
 import com.example.upscmate.ui.screens.ContentRendererTestActivity
+import com.example.upscmate.ui.screens.SplashScreen
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import com.example.upscmate.util.Resource
 import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -36,19 +43,43 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        try {
-            // Check if Firebase is initialized
-            val isInitialized = FirebaseApp.getApps(this).isNotEmpty()
-            Log.d(TAG, "Firebase Initialized: $isInitialized")
-            
-            // Initialize test user silently
-            createTestUser()
-            
-            // For testing: Launch content renderer test activity after 2 seconds
-            if (BuildConfig.DEBUG) {
-                Log.d(TAG, "Debug build detected, setting up test activity launcher")
-                lifecycleScope.launch {
-                    kotlinx.coroutines.delay(2000) // Wait 2 seconds to let the app initialize
+        setContent {
+            UPSCMateTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    var showSplash by remember { mutableStateOf(true) }
+                    
+                    if (showSplash) {
+                        SplashScreen(onSplashFinished = {
+                            showSplash = false
+                            initializeApp()
+                        })
+                    } else {
+                        MainScreen()
+                    }
+                }
+            }
+        }
+    }
+    
+    private fun initializeApp() {
+        lifecycleScope.launch {
+            try {
+                // Check if Firebase is initialized
+                val isInitialized = FirebaseApp.getApps(this@MainActivity).isNotEmpty()
+                Log.d(TAG, "Firebase Initialized: $isInitialized")
+                
+                // Initialize test user silently and wait for it to complete
+                createTestUser()
+                
+                // Minimum splash screen display time for better user experience
+                delay(1000)
+                
+                // For testing: Launch content renderer test activity after initialization
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "Debug build detected, setting up test activity launcher")
                     try {
                         val intent = Intent(this@MainActivity, ContentRendererTestActivity::class.java)
                         startActivity(intent)
@@ -57,19 +88,8 @@ class MainActivity : ComponentActivity() {
                         Log.e(TAG, "Failed to launch test activity", e)
                     }
                 }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Firebase initialization failed", e)
-        }
-        
-        setContent {
-            UPSCMateTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    MainScreen()
-                }
+            } catch (e: Exception) {
+                Log.e(TAG, "App initialization failed", e)
             }
         }
     }

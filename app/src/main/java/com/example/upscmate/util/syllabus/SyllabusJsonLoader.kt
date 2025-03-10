@@ -67,6 +67,7 @@ object SyllabusIDUtil {
 @Singleton
 class SyllabusJsonLoader @Inject constructor(
     private val context: Context,
+    private val assetManager: SyllabusAssetManager,
     private val moshi: Moshi = Moshi.Builder()
         .add(KotlinJsonAdapterFactory())
         .build()
@@ -80,34 +81,42 @@ class SyllabusJsonLoader @Inject constructor(
     suspend fun loadSyllabusData(fileName: String): SyllabusData? {
         return withContext(Dispatchers.IO) {
             try {
-                android.util.Log.d("SyllabusJsonLoader", "Loading syllabus data from $fileName")
-                // Remove the syllabus/ prefix from fileName since it's already in the path
+                // Find the correct path to the file, searching in subdirectories if needed
+                val filePath = assetManager.findSyllabusFile(fileName)
+                
+                if (filePath == null) {
+                    Timber.e("File not found: $fileName")
+                    return@withContext null
+                }
+                
+                Timber.d("Loading syllabus data from syllabus/$filePath")
                 val actualFileName = if (fileName.startsWith("syllabus/")) {
                     fileName.substring("syllabus/".length)
                 } else {
-                    fileName
+                    fileName // Keep subdirectory structure like "preliminary/history_syllabus.json"
                 }
                 
                 val jsonString = context.assets.open("syllabus/$actualFileName").bufferedReader().use { it.readText() }
                 val adapter: JsonAdapter<SyllabusData> = moshi.adapter(SyllabusData::class.java)
                
-                android.util.Log.d("SyllabusJsonLoader", "Parsing JSON data from $actualFileName, length: ${jsonString.length}")
+                Timber.d("Parsing JSON data from $actualFileName, length: ${jsonString.length}")
                
                 val data = adapter.fromJson(jsonString)
-                android.util.Log.d("SyllabusJsonLoader", "Successfully parsed syllabus data: ${data?.subjects?.size ?: 0} subjects")
-                data
+                if (data != null) {
+                    Timber.d("Successfully parsed syllabus data from $actualFileName: ${data.subjects?.size ?: 0} subjects")
+                } else {
+                    Timber.e("Failed to parse syllabus data from $actualFileName - data is null")
+                }
+                return@withContext data
             } catch (e: IOException) {
-                android.util.Log.e("SyllabusJsonLoader", "Error loading syllabus data from $fileName", e)
-                Timber.e(e, "Error loading syllabus data from $fileName")
-                null
+                Timber.e(e, "IO Error loading syllabus data from $fileName")
+                return@withContext null
             } catch (e: JsonDataException) {
-                android.util.Log.e("SyllabusJsonLoader", "Error parsing syllabus data from $fileName: ${e.message}", e)
-                Timber.e(e, "Error parsing syllabus data from $fileName")
-                null
+                Timber.e(e, "JSON parsing error in syllabus data from $fileName")
+                return@withContext null
             } catch (e: Exception) {
-                android.util.Log.e("SyllabusJsonLoader", "Error parsing syllabus data from $fileName: ${e.message}", e)
                 Timber.e(e, "Error parsing syllabus data from $fileName")
-                null
+                return@withContext null
             }
         }
     }
@@ -176,12 +185,12 @@ class SyllabusJsonLoader @Inject constructor(
                         duration = subjectData.duration
                     )
                     
-                    android.util.Log.d("SyllabusJsonLoader", "Created subject entity: $subjectId - ${subject.name}")
+                    Timber.d("Created subject entity: $subjectId - ${subject.name}")
                     subjects.add(subject)
                     
                     if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
                         // Process subSubjects structure
-                        android.util.Log.d("SyllabusJsonLoader", "Processing ${subjectData.subSubjects.size} subSubjects for ${subject.name}")
+                        Timber.d("Processing ${subjectData.subSubjects.size} subSubjects for ${subject.name}")
                         
                         // First, create topic entities for each subSubject (level 1)
                         subjectData.subSubjects.forEachIndexed { subSubjectIndex, subSubjectData ->
@@ -301,29 +310,12 @@ class SyllabusJsonLoader @Inject constructor(
                         }
                     }
                 } catch (e: Exception) {
-                    android.util.Log.e("SyllabusJsonLoader", "Error processing subject ${subjectData.id}: ${e.message}", e)
+                    Timber.e(e, "Error processing subject ${subjectData.id}: ${e.message}")
                 }
             }
             
-            android.util.Log.d("SyllabusJsonLoader", "Converted to entities: ${subjects.size} subjects, ${topics.size} topics")
+            Timber.d("Converted to entities: ${subjects.size} subjects, ${topics.size} topics")
             Pair(subjects, topics)
         }
-    }
-    
-    /**
-     * Load and store all syllabus data
-     * @return Number of subjects loaded
-     */
-    suspend fun loadAllSyllabusFiles(): Int {
-        // Here we'll call loadSyllabusData for each subject file
-        // For now, we're just implementing history
-        var totalSubjectsLoaded = 0
-        
-        loadSyllabusData("history_syllabus.json")?.let { _ ->
-            // We would use our repository to store the data here
-            totalSubjectsLoaded++
-        }
-        
-        return totalSubjectsLoaded
     }
 }

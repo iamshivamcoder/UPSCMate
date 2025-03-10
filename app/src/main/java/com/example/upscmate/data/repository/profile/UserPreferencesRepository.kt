@@ -1,0 +1,198 @@
+package com.example.upscmate.data.repository.profile
+
+import android.content.SharedPreferences
+import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
+import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
+import com.example.upscmate.ui.theme.ThemeType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Named
+import javax.inject.Singleton
+
+@Singleton
+class UserPreferencesRepository @Inject constructor(
+    private val userPreferencesDao: UserPreferencesDao,
+    @Named("appPrefs") private val sharedPreferences: SharedPreferences
+) {
+    companion object {
+        // Categories
+        const val CATEGORY_APP = "app"
+        const val CATEGORY_STUDY = "study"
+        const val CATEGORY_UI = "ui"
+        
+        // Keys
+        const val KEY_THEME = "theme"
+        const val KEY_LANGUAGE = "language" 
+        const val KEY_EYE_COMFORT = "eye_comfort"
+        const val KEY_EXAM_TARGET = "exam_target"
+        const val KEY_OPTIONAL_SUBJECT = "optional_subject"
+        
+        // Default values
+        const val DEFAULT_USER_ID = "current_user"
+        const val DEFAULT_THEME = "system"
+        const val DEFAULT_LANGUAGE = "English"
+        const val DEFAULT_EYE_COMFORT = "false"
+        const val DEFAULT_EXAM_TARGET = "UPSC CSE 2025"
+        const val DEFAULT_OPTIONAL_SUBJECT = "Not Selected"
+    }
+    
+    // SharedPreferences for fast access to frequently used settings
+    private fun saveToPrefs(key: String, value: String) {
+        sharedPreferences.edit().putString(key, value).apply()
+    }
+    
+    private fun getFromPrefs(key: String, defaultValue: String): String {
+        return sharedPreferences.getString(key, defaultValue) ?: defaultValue
+    }
+    
+    // Database operations for persistent storage
+    suspend fun setPreference(
+        userId: String = DEFAULT_USER_ID,
+        category: String,
+        key: String,
+        value: String
+    ) = withContext(Dispatchers.IO) {
+        userPreferencesDao.setPreference(userId, category, key, value)
+        
+        // Also cache in SharedPreferences for faster access
+        val prefKey = "${category}_${key}"
+        saveToPrefs(prefKey, value)
+    }
+    
+    suspend fun getPreference(
+        userId: String = DEFAULT_USER_ID,
+        category: String,
+        key: String,
+        defaultValue: String
+    ): String = withContext(Dispatchers.IO) {
+        // Try to get from SharedPreferences first (faster)
+        val prefKey = "${category}_${key}"
+        val fromPrefs = getFromPrefs(prefKey, "")
+        
+        if (fromPrefs.isNotEmpty()) {
+            return@withContext fromPrefs
+        }
+        
+        // If not in SharedPreferences, get from database
+        val preference = userPreferencesDao.getPreference(userId, category, key)
+        val result = preference?.value ?: defaultValue
+        
+        // Cache the result in SharedPreferences
+        saveToPrefs(prefKey, result)
+        
+        result
+    }
+    
+    fun getUserPreferences(userId: String = DEFAULT_USER_ID): Flow<List<UserPreferencesEntity>> {
+        return userPreferencesDao.getUserPreferences(userId)
+    }
+    
+    fun getPreferencesByCategory(
+        userId: String = DEFAULT_USER_ID,
+        category: String
+    ): Flow<Map<String, String>> {
+        return userPreferencesDao.getPreferencesByCategory(userId, category)
+            .map { preferences ->
+                preferences.associate { it.key to it.value }
+            }
+    }
+    
+    // Specific preference getters and setters
+    
+    suspend fun getThemePreference(): ThemeType {
+        val themeString = getPreference(
+            category = CATEGORY_UI,
+            key = KEY_THEME,
+            defaultValue = DEFAULT_THEME
+        )
+        
+        return when (themeString.lowercase()) {
+            "light" -> ThemeType.LIGHT
+            "dark" -> ThemeType.DARK
+            else -> ThemeType.SYSTEM
+        }
+    }
+    
+    suspend fun setThemePreference(theme: ThemeType) {
+        val themeString = when (theme) {
+            ThemeType.LIGHT -> "light"
+            ThemeType.DARK -> "dark"
+            ThemeType.SYSTEM -> "system"
+        }
+        
+        setPreference(
+            category = CATEGORY_UI,
+            key = KEY_THEME,
+            value = themeString
+        )
+    }
+    
+    suspend fun getEyeComfortMode(): Boolean {
+        val value = getPreference(
+            category = CATEGORY_UI,
+            key = KEY_EYE_COMFORT,
+            defaultValue = DEFAULT_EYE_COMFORT
+        )
+        
+        return value.toBoolean()
+    }
+    
+    suspend fun setEyeComfortMode(enabled: Boolean) {
+        setPreference(
+            category = CATEGORY_UI,
+            key = KEY_EYE_COMFORT,
+            value = enabled.toString()
+        )
+    }
+    
+    suspend fun getLanguage(): String {
+        return getPreference(
+            category = CATEGORY_APP,
+            key = KEY_LANGUAGE,
+            defaultValue = DEFAULT_LANGUAGE
+        )
+    }
+    
+    suspend fun setLanguage(language: String) {
+        setPreference(
+            category = CATEGORY_APP,
+            key = KEY_LANGUAGE,
+            value = language
+        )
+    }
+    
+    suspend fun getExamTarget(): String {
+        return getPreference(
+            category = CATEGORY_STUDY,
+            key = KEY_EXAM_TARGET,
+            defaultValue = DEFAULT_EXAM_TARGET
+        )
+    }
+    
+    suspend fun setExamTarget(target: String) {
+        setPreference(
+            category = CATEGORY_STUDY,
+            key = KEY_EXAM_TARGET,
+            value = target
+        )
+    }
+    
+    suspend fun getOptionalSubject(): String {
+        return getPreference(
+            category = CATEGORY_STUDY,
+            key = KEY_OPTIONAL_SUBJECT,
+            defaultValue = DEFAULT_OPTIONAL_SUBJECT
+        )
+    }
+    
+    suspend fun setOptionalSubject(subject: String) {
+        setPreference(
+            category = CATEGORY_STUDY,
+            key = KEY_OPTIONAL_SUBJECT,
+            value = subject
+        )
+    }
+}

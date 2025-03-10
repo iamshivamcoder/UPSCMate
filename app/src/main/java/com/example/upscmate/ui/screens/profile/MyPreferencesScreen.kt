@@ -31,6 +31,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.buttons.SecondaryButton
 import com.example.upscmate.ui.components.common.layout.ListItemWithAction
@@ -47,228 +50,243 @@ import com.example.upscmate.ui.components.common.layout.SectionHeader
 import com.example.upscmate.ui.components.practice.PracticeTopBar
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.ThemeType
+import com.example.upscmate.ui.viewmodel.profile.PreferencesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyPreferencesScreen(navController: NavController) {
-   var showThemeDialog by remember { mutableStateOf(false) }
-   var showLanguageDialog by remember { mutableStateOf(false) }
-   var showExamTargetDialog by remember { mutableStateOf(false) }
-   var showOptionalSubjectDialog by remember { mutableStateOf(false) }
-   
-   var selectedLanguage by remember { mutableStateOf("English") }
-   var examTarget by remember { mutableStateOf("UPSC CSE 2025") }
-   var optionalSubject by remember { mutableStateOf("Not Selected") }
-   
-   Scaffold(
-       topBar = {
-           PracticeTopBar(
-               title = "My Preferences",
-               onBackClick = { navController.navigateUp() },
-               contentColor = ThemeConfig.AppColors.focus
-           )
-       }
-   ) { padding ->
-       LazyColumn(
-           modifier = Modifier
-               .fillMaxSize()
-               .padding(padding),
-           contentPadding = PaddingValues(bottom = 80.dp) // Extra padding for bottom navigation
-       ) {
-           item {
-               SectionHeader(
-                   title = "App Preferences", 
-                   color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                   modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-               )
-               
-               Card(
-                   modifier = Modifier
-                       .fillMaxWidth()
-                       .padding(horizontal = 16.dp),
-                   colors = CardDefaults.cardColors(
-                       containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                   ),
-                   shape = MaterialTheme.shapes.medium
-               ) {
-                   Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                       // Theme Preference
-                       ListItemWithAction(
-                           title = "Theme",
-                           subtitle = when (ThemeConfig.currentTheme) {
-                               ThemeType.LIGHT -> "Light Theme"
-                               ThemeType.DARK -> "Dark Theme"
-                               ThemeType.SYSTEM -> "System Default"
-                           },
-                           leadingIcon = Icons.Outlined.DarkMode,
-                           iconTint = ThemeConfig.AppColors.focus,
-                           onClick = { showThemeDialog = true },
-                           trailingContent = {
-                               Icon(
-                                   imageVector = Icons.Outlined.DarkMode, 
-                                   contentDescription = null,
-                                   tint = ThemeConfig.AppColors.focus
-                               )
-                           }
-                       )
+fun MyPreferencesScreen(
+    navController: NavController,
+    viewModel: PreferencesViewModel = hiltViewModel()
+) {
+    // UI state
+    var showThemeDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showExamTargetDialog by remember { mutableStateOf(false) }
+    var showOptionalSubjectDialog by remember { mutableStateOf(false) }
 
-                       // Language Preference
-                       ListItemWithAction(
-                           title = "Language",
-                           subtitle = selectedLanguage,
-                           leadingIcon = Icons.Outlined.Language,
-                           iconTint = ThemeConfig.AppColors.creativity,
-                           onClick = { showLanguageDialog = true },
-                           trailingContent = {
-                               Text(
-                                   text = "Change",
-                                   style = MaterialTheme.typography.bodyMedium,
-                                   color = ThemeConfig.AppColors.creativity
-                               )
-                           }
-                       )
+    // Get current preferences from ViewModel
+    val uiState by viewModel.uiState.collectAsState()
 
-                       // Eye Comfort Mode
-                       ListItemWithAction(
-                           title = "Eye Comfort",
-                           subtitle = if (ThemeConfig.isEyeComfortMode) "Enabled" else "Disabled",
-                           leadingIcon = Icons.Outlined.RemoveRedEye,
-                           iconTint = ThemeConfig.AppColors.success,
-                           onClick = { ThemeConfig.isEyeComfortMode = !ThemeConfig.isEyeComfortMode },
-                           trailingContent = {
-                               Switch(
-                                   checked = ThemeConfig.isEyeComfortMode,
-                                   onCheckedChange = { ThemeConfig.isEyeComfortMode = it },
-                                   colors = SwitchDefaults.colors(
-                                       checkedThumbColor = ThemeConfig.AppColors.success,
-                                       checkedTrackColor = ThemeConfig.AppColors.success.copy(alpha = 0.5f),
-                                       uncheckedThumbColor = Color.Gray,
-                                       uncheckedTrackColor = Color.Gray.copy(alpha = 0.3f)
-                                   )
-                               )
-                           }
-                       )
-                   }
-               }
-           }
+    // Display error if present
+    uiState.error?.let { error ->
+        LaunchedEffect(error) {
+            // Show error message
+            // You could add a Snackbar or AlertDialog here
 
-           item {
-               SectionHeader(
-                   title = "UPSC Preferences", 
-                   color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                   modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-               )
-               
-               Card(
-                   modifier = Modifier
-                       .fillMaxWidth()
-                       .padding(horizontal = 16.dp),
-                   colors = CardDefaults.cardColors(
-                       containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                   ),
-                   shape = MaterialTheme.shapes.medium
-               ) {
-                   Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                       // Exam Target
-                       ListItemWithAction(
-                           title = "Exam Target",
-                           subtitle = examTarget,
-                           leadingIcon = Icons.Outlined.Assignment,
-                           iconTint = ThemeConfig.AppColors.analysis,
-                           onClick = { showExamTargetDialog = true },
-                           trailingContent = {
-                               Text(
-                                   text = "Change",
-                                   style = MaterialTheme.typography.bodyMedium,
-                                   color = ThemeConfig.AppColors.analysis
-                               )
-                           }
-                       )
+            // Clear error after showing
+            viewModel.clearError()
+        }
+    }
 
-                       // Optional Subject
-                       ListItemWithAction(
-                           title = "Optional Subject",
-                           subtitle = optionalSubject,
-                           leadingIcon = Icons.Outlined.School,
-                           iconTint = ThemeConfig.AppColors.study,
-                           onClick = { showOptionalSubjectDialog = true },
-                           trailingContent = {
-                               Text(
-                                   text = "Select",
-                                   style = MaterialTheme.typography.bodyMedium,
-                                   color = ThemeConfig.AppColors.study
-                               )
-                           }
-                       )
+    Scaffold(
+        topBar = {
+            PracticeTopBar(
+                title = "My Preferences",
+                onBackClick = { navController.navigateUp() },
+                contentColor = ThemeConfig.AppColors.focus
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(bottom = 80.dp) // Extra padding for bottom navigation
+        ) {
+            item {
+                SectionHeader(
+                    title = "App Preferences", 
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
 
-                       // Study Goals
-                       ListItemWithAction(
-                           title = "Study Goals",
-                           subtitle = "Daily study targets and reminders",
-                           leadingIcon = Icons.Outlined.Grade,
-                           iconTint = ThemeConfig.AppColors.important,
-                           onClick = { /* Navigate to study goals screen */ },
-                           trailingContent = {
-                               Icon(
-                                   Icons.Default.ChevronRight,
-                                   contentDescription = "Open",
-                                   tint = ThemeConfig.AppColors.important
-                               )
-                           }
-                       )
-                   }
-               }
-           }
-       }
-   }
-   
-   // Theme Dialog
-   if (showThemeDialog) {
-       ThemeSelectionDialog(
-           onDismiss = { showThemeDialog = false },
-           currentTheme = ThemeConfig.currentTheme,
-           onThemeSelected = { 
-               ThemeConfig.currentTheme = it
-               showThemeDialog = false
-           }
-       )
-   }
-   
-   // Language Dialog
-   if (showLanguageDialog) {
-       LanguageSelectionDialog(
-           onDismiss = { showLanguageDialog = false },
-           currentLanguage = selectedLanguage,
-           onLanguageSelected = { 
-               selectedLanguage = it
-               showLanguageDialog = false
-           }
-       )
-   }
-   
-   // Exam Target Dialog
-   if (showExamTargetDialog) {
-       ExamTargetSelectionDialog(
-           onDismiss = { showExamTargetDialog = false },
-           currentTarget = examTarget,
-           onTargetSelected = { 
-               examTarget = it
-               showExamTargetDialog = false
-           }
-       )
-   }
-   
-   // Optional Subject Dialog
-   if (showOptionalSubjectDialog) {
-       OptionalSubjectSelectionDialog(
-           onDismiss = { showOptionalSubjectDialog = false },
-           currentSubject = optionalSubject,
-           onSubjectSelected = { 
-               optionalSubject = it
-               showOptionalSubjectDialog = false
-           }
-       )
-   }
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    ),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                        // Theme Preference
+                        ListItemWithAction(
+                            title = "Theme",
+                            subtitle = when (uiState.theme) {
+                                ThemeType.LIGHT -> "Light Theme"
+                                ThemeType.DARK -> "Dark Theme"
+                                ThemeType.SYSTEM -> "System Default"
+                            },
+                            leadingIcon = Icons.Outlined.DarkMode,
+                            iconTint = ThemeConfig.AppColors.focus,
+                            onClick = { showThemeDialog = true },
+                            trailingContent = {
+                                Icon(
+                                    imageVector = Icons.Outlined.DarkMode, 
+                                    contentDescription = null,
+                                    tint = ThemeConfig.AppColors.focus
+                                )
+                            }
+                        )
+
+                        // Language Preference
+                        ListItemWithAction(
+                            title = "Language",
+                            subtitle = uiState.language,
+                            leadingIcon = Icons.Outlined.Language,
+                            iconTint = ThemeConfig.AppColors.creativity,
+                            onClick = { showLanguageDialog = true },
+                            trailingContent = {
+                                Text(
+                                    text = "Change",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ThemeConfig.AppColors.creativity
+                                )
+                            }
+                        )
+
+                        // Eye Comfort Mode
+                        ListItemWithAction(
+                            title = "Eye Comfort",
+                            subtitle = if (uiState.isEyeComfortMode) "Enabled" else "Disabled",
+                            leadingIcon = Icons.Outlined.RemoveRedEye,
+                            iconTint = ThemeConfig.AppColors.success,
+                            onClick = { viewModel.setEyeComfortMode(!uiState.isEyeComfortMode) },
+                            trailingContent = {
+                                Switch(
+                                    checked = uiState.isEyeComfortMode,
+                                    onCheckedChange = { viewModel.setEyeComfortMode(it) },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = ThemeConfig.AppColors.success,
+                                        checkedTrackColor = ThemeConfig.AppColors.success.copy(alpha = 0.5f),
+                                        uncheckedThumbColor = Color.Gray,
+                                        uncheckedTrackColor = Color.Gray.copy(alpha = 0.3f)
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
+            item {
+                SectionHeader(
+                    title = "UPSC Preferences", 
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    ),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                        // Exam Target
+                        ListItemWithAction(
+                            title = "Exam Target",
+                            subtitle = uiState.examTarget,
+                            leadingIcon = Icons.Outlined.Assignment,
+                            iconTint = ThemeConfig.AppColors.analysis,
+                            onClick = { showExamTargetDialog = true },
+                            trailingContent = {
+                                Text(
+                                    text = "Change",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ThemeConfig.AppColors.analysis
+                                )
+                            }
+                        )
+
+                        // Optional Subject
+                        ListItemWithAction(
+                            title = "Optional Subject",
+                            subtitle = uiState.optionalSubject,
+                            leadingIcon = Icons.Outlined.School,
+                            iconTint = ThemeConfig.AppColors.study,
+                            onClick = { showOptionalSubjectDialog = true },
+                            trailingContent = {
+                                Text(
+                                    text = "Select",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ThemeConfig.AppColors.study
+                                )
+                            }
+                        )
+
+                        // Study Goals
+                        ListItemWithAction(
+                            title = "Study Goals",
+                            subtitle = "Daily study targets and reminders",
+                            leadingIcon = Icons.Outlined.Grade,
+                            iconTint = ThemeConfig.AppColors.important,
+                            onClick = { /* Navigate to study goals screen */ },
+                            trailingContent = {
+                                Icon(
+                                    Icons.Default.ChevronRight,
+                                    contentDescription = "Open",
+                                    tint = ThemeConfig.AppColors.important
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Theme Dialog
+    if (showThemeDialog) {
+        ThemeSelectionDialog(
+            onDismiss = { showThemeDialog = false },
+            currentTheme = uiState.theme,
+            onThemeSelected = { 
+                viewModel.setTheme(it)
+                showThemeDialog = false
+            }
+        )
+    }
+
+    // Language Dialog
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(
+            onDismiss = { showLanguageDialog = false },
+            currentLanguage = uiState.language,
+            onLanguageSelected = { 
+                viewModel.setLanguage(it)
+                showLanguageDialog = false
+            }
+        )
+    }
+
+    // Exam Target Dialog
+    if (showExamTargetDialog) {
+        ExamTargetSelectionDialog(
+            onDismiss = { showExamTargetDialog = false },
+            currentTarget = uiState.examTarget,
+            onTargetSelected = { 
+                viewModel.setExamTarget(it)
+                showExamTargetDialog = false
+            }
+        )
+    }
+
+    // Optional Subject Dialog
+    if (showOptionalSubjectDialog) {
+        OptionalSubjectSelectionDialog(
+            onDismiss = { showOptionalSubjectDialog = false },
+            currentSubject = uiState.optionalSubject,
+            onSubjectSelected = { 
+                viewModel.setOptionalSubject(it)
+                showOptionalSubjectDialog = false
+            }
+        )
+    }
 }
 
 @Composable

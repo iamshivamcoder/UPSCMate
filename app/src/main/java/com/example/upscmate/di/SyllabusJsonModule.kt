@@ -1,8 +1,9 @@
 package com.example.upscmate.di
 
 import android.content.Context
-import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import com.example.upscmate.ui.components.content.ContentRendererFactory
+import com.example.upscmate.util.syllabus.SyllabusAssetManager
+import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import dagger.Module
@@ -35,9 +36,14 @@ object SyllabusJsonModule {
     @Singleton
     fun provideSyllabusJsonLoader(
         @ApplicationContext context: Context,
+        syllabusAssetManager: SyllabusAssetManager,
         moshi: Moshi
     ): SyllabusJsonLoader {
-        return SyllabusJsonLoader(context, moshi)
+        return SyllabusJsonLoader(
+            context = context,
+            assetManager = syllabusAssetManager,
+            moshi = moshi
+        )
     }
     
     /**
@@ -59,5 +65,11 @@ object SyllabusJsonModule {
     @Singleton
     fun provideContentRendererFactory(): ContentRendererFactory {
         return ContentRendererFactory()
+    }
+    
+    @Provides
+    @Singleton
+    fun provideSyllabusAssetManager(@ApplicationContext context: Context): SyllabusAssetManager {
+        return SyllabusAssetManager(context)
     }
 }
