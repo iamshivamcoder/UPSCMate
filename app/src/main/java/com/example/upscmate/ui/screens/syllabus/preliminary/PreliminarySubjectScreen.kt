@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.ui.components.common.ErrorState
+import com.example.upscmate.ui.components.common.feedback.FullScreenError as ErrorState
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.syllabus.ChapterSection
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
@@ -67,7 +67,6 @@ private fun rememberSubjectByIdOrName(topics: List<TopicWithProgress>, subjectId
 @Composable
 fun PreliminaryScreen(
     navController: NavController,
-    modifier: Modifier = Modifier,
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
     // Collect state from the ViewModel
@@ -179,7 +178,6 @@ fun PreliminaryScreen(
 fun PreliminarySubjectScreen(
     subjectId: Long,
     navController: NavController,
-    modifier: Modifier = Modifier,
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()

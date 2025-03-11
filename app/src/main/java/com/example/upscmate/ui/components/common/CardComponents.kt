@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.common.cards
+package com.example.upscmate.ui.components.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +25,22 @@ import com.example.upscmate.ui.theme.ThemeConfig
 fun ThemedCard(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.surface,
+    content: @Composable (ColumnScope.() -> Unit)
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = color.copy(alpha = 0.1f)
+        )
+    ) {
+        content
+    }
+}
+
+@Composable
+fun ThemedColumnCard(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surface,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
@@ -35,10 +51,31 @@ fun ThemedCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            content()
-        }
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun ClickableThemedCard(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surface,
+    onClick: () -> Unit,
+    content: @Composable (ColumnScope.() -> Unit)
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = color.copy(alpha = 0.1f)
+        ),
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content
+        )
     }
 }
 
@@ -50,7 +87,7 @@ fun IconTitleCard(
     color: Color = ThemeConfig.AppColors.practice,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    ThemedCard(
+    ThemedColumnCard(
         modifier = modifier,
         color = color
     ) {
@@ -83,12 +120,10 @@ fun FeatureCard(
     modifier: Modifier = Modifier,
     color: Color = ThemeConfig.AppColors.practice
 ) {
-    Card(
-        onClick = onClick,
+    ClickableThemedCard(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = color.copy(alpha = 0.1f)
-        )
+        color = color,
+        onClick = onClick
     ) {
         Row(
             modifier = Modifier
@@ -127,11 +162,9 @@ fun StatCard(
     modifier: Modifier = Modifier,
     color: Color = ThemeConfig.AppColors.practice
 ) {
-    Card(
+    ThemedColumnCard(
         modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = color.copy(alpha = 0.1f)
-        )
+        color = color
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

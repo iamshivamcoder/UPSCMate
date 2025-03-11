@@ -1,25 +1,25 @@
-package com.example.upscmate.ui.components.buttons
+package com.example.upscmate.ui.components
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.runtime.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.example.upscmate.ui.components.common.icon.MediumIcon
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.components.common.core.MediumIcon
-import androidx.compose.animation.core.*
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.border
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.ui.text.font.FontWeight
 
 @Composable
 fun PrimaryButton(
@@ -162,84 +162,33 @@ fun TextIconButton(
 }
 
 @Composable
-fun FilterChip(
+fun ActionButton(
     text: String,
-    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    color: Color = ThemeConfig.AppColors.practice
+    icon: ImageVector? = null,
+    color: Color = ThemeConfig.AppColors.focus,
+    enabled: Boolean = true
 ) {
-    // Animation for selected state
-    val animatedElevation by animateFloatAsState(
-        targetValue = if (selected) 4f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "elevation"
-    )
-    
-    // Animation for color intensity
-    val backgroundColor = if (selected) {
-        color.copy(alpha = 0.2f)
-    } else {
-        color.copy(alpha = 0.05f)
-    }
-    
-    val textColor = if (selected) {
-        color
-    } else {
-        color.copy(alpha = 0.7f)
-    }
-    
-    // Animation for scale when clicked
-    val scale by animateFloatAsState(
-        targetValue = if (selected) 1.05f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "scale"
-    )
-
-    androidx.compose.material3.FilterChip(
-        selected = selected,
+    Button(
         onClick = onClick,
-        label = { 
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(containerColor = color),
+        enabled = enabled
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
                 )
-            ) 
-        },
-        modifier = modifier.border(
-            width = if (selected) 1.dp else 0.dp,
-            color = if (selected) color else Color.Transparent,
-            shape = MaterialTheme.shapes.small
-        ),
-        enabled = enabled,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = backgroundColor,
-            labelColor = textColor,
-            selectedContainerColor = backgroundColor,
-            selectedLabelColor = textColor
-        ),
-        elevation = FilterChipDefaults.filterChipElevation(
-            elevation = animatedElevation.dp
-        ),
-        leadingIcon = if (selected) {
-            {
-                AnimatedVisibility(
-                    visible = selected,
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    Icon(
-                        imageVector = androidx.compose.material.icons.Icons.Default.Check,
-                        contentDescription = null,
-                        tint = color
-                    )
-                }
+                Spacer(modifier = Modifier.width(8.dp))
             }
-        } else null
-    )
+            Text(text = text)
+        }
+    }
 }

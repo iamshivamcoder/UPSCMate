@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.dp
 import com.example.upscmate.ui.theme.ThemeConfig
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import com.example.upscmate.ui.components.common.ActionButton
+import com.example.upscmate.ui.components.ActionButton
 
 data class PracticeSettings(
     val defaultDifficulty: String = "Medium",

@@ -102,19 +102,30 @@ class TopicRepositoryImpl @Inject constructor(
         progress: Float
     ): Boolean {
         return try {
-            when (preparationType) {
+            // Try to update progress
+            val result = when (preparationType) {
                 PreparationType.PRELIMS -> topicDao.updatePrelimsProgress(topicId, progress)
                 PreparationType.MAINS -> topicDao.updateMainsProgress(topicId, progress)
                 PreparationType.BOTH -> topicDao.updateBothProgress(topicId, progress)
             }
-            
-            // Update status based on progress
-            if (progress >= 1.0f) {
-                updateTopicStatus(topicId, TopicStatus.COMPLETED)
-            } else if (progress > 0f) {
-                updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
+           
+            if (result) {
+                // Update status based on progress
+                if (progress >= 1.0f) {
+                    updateTopicStatus(topicId, TopicStatus.COMPLETED)
+                } else if (progress > 0f) {
+                    updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
+                }
+               
+                // Log success
+                topicDao.getTopicById(topicId)?.let {
+                    Timber.d("Progress update successful - Topic: ${it.name}, Type: $preparationType, Progress: $progress")
+                }
+                true
+            } else {
+                Timber.e("Failed to update progress in database")
+                false
             }
-            true
         } catch (e: Exception) {
             Timber.e("Error updating topic progress: ${e.message}")
             false
@@ -160,69 +171,87 @@ class TopicRepositoryImpl @Inject constructor(
         return updateBothProgress(topicId, progress)
     }
 
+    // Helper method to update prelims progress
     override suspend fun updatePrelimsProgress(
         topicId: Long,
         progress: Float,
         timestamp: Long
     ): Boolean {
-        try {
-            topicDao.updatePrelimsProgress(topicId, progress, timestamp)
-            val updatedTopic = topicDao.getTopicById(topicId) ?: return false
-            val success = updatedTopic.prelimsProgress == progress
+        return try {
+            val result = topicDao.updatePrelimsProgress(topicId, progress, timestamp)
            
-            if (success) {
-                Timber.d("Progress update successful - Topic: ${updatedTopic.name}, New Progress: ${updatedTopic.prelimsProgress}")
+            if (result) {
+                // Update status based on progress
+                if (progress >= 1.0f) {
+                    updateTopicStatus(topicId, TopicStatus.COMPLETED)
+                } else if (progress > 0f) {
+                    updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
+                }
+               
+                result
             } else {
-                Timber.e("Progress verification failed - Expected: $progress, Actual: ${updatedTopic.prelimsProgress}, Topic: ${updatedTopic.name}")
+                Timber.e("Failed to update progress in database")
+                false
             }
-            return success
         } catch (e: Exception) {
             Timber.e("Error updating prelims progress: ${e.message}")
-            throw e
+            false
         }
     }
 
+    // Helper method to update mains progress
     override suspend fun updateMainsProgress(
         topicId: Long,
         progress: Float,
         timestamp: Long
     ): Boolean {
-        try {
-            topicDao.updateMainsProgress(topicId, progress, timestamp)
-            val updatedTopic = topicDao.getTopicById(topicId) ?: return false
-            val success = updatedTopic.mainsProgress == progress
-            
-            if (success) {
-                Timber.d("Progress update successful - Topic: ${updatedTopic.name}, New Progress: ${updatedTopic.mainsProgress}")
+        return try {
+            val result = topicDao.updateMainsProgress(topicId, progress, timestamp)
+           
+            if (result) {
+                // Update status based on progress
+                if (progress >= 1.0f) {
+                    updateTopicStatus(topicId, TopicStatus.COMPLETED)
+                } else if (progress > 0f) {
+                    updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
+                }
+               
+                result
             } else {
-                Timber.e("Progress verification failed - Expected: $progress, Actual: ${updatedTopic.mainsProgress}, Topic: ${updatedTopic.name}")
+                Timber.e("Failed to update progress in database")
+                false
             }
-            return success
         } catch (e: Exception) {
             Timber.e("Error updating mains progress: ${e.message}")
-            throw e
+            false
         }
     }
 
+    // Helper method to update both progress
     override suspend fun updateBothProgress(
         topicId: Long,
         progress: Float,
         timestamp: Long
     ): Boolean {
-        try {
-            topicDao.updateBothProgress(topicId, progress, timestamp)
-            val updatedTopic = topicDao.getTopicById(topicId) ?: return false
-            val success = updatedTopic.prelimsProgress == progress && updatedTopic.mainsProgress == progress
-            
-            if (success) {
-                Timber.d("Progress update successful - Topic: ${updatedTopic.name}, New Progress: Prelims=${updatedTopic.prelimsProgress}, Mains=${updatedTopic.mainsProgress}")
+        return try {
+            val result = topicDao.updateBothProgress(topicId, progress, timestamp)
+           
+            if (result) {
+                // Update status based on progress
+                if (progress >= 1.0f) {
+                    updateTopicStatus(topicId, TopicStatus.COMPLETED)
+                } else if (progress > 0f) {
+                    updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
+                }
+               
+                result
             } else {
-                Timber.e("Progress verification failed - Expected: $progress, Actual: Prelims=${updatedTopic.prelimsProgress}, Mains=${updatedTopic.mainsProgress}, Topic: ${updatedTopic.name}")
+                Timber.e("Failed to update progress in database")
+                false
             }
-            return success
         } catch (e: Exception) {
             Timber.e("Error updating both progress: ${e.message}")
-            throw e
+            false
         }
     }
 

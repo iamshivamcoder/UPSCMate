@@ -21,14 +21,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        kapt {
-            arguments {
-                arg("room.schemaLocation", "$projectDir/schemas")
-                arg("room.incremental", "true")
-                arg("room.expandProjection", "true")
-            }
-        }
-
         // Skip tests during development builds
         testOptions {
             unitTests.isIncludeAndroidResources = true
@@ -38,6 +30,12 @@ android {
             execution = "ANDROIDX_TEST_ORCHESTRATOR"
             animationsDisabled = true
         }
+    }
+
+    ksp {
+        arg("room.schemaLocation", "$projectDir/schemas")
+        arg("room.incremental", "true")
+        arg("room.expandProjection", "true")
     }
 
     buildTypes {
@@ -61,6 +59,15 @@ android {
         correctErrorTypes = true
         useBuildCache = true
         includeCompileClasspath = false
+        arguments {
+            arg("dagger.fastInit", "true")
+            arg("dagger.hilt.android.internal.disableAndroidSuperclassValidation", "true")
+        }
+    }
+
+    hilt {
+        enableAggregatingTask = true
+        enableTransformForLocalTests = true
     }
 
     buildFeatures {
@@ -107,7 +114,7 @@ dependencies {
     // Room
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
-    kapt("androidx.room:room-compiler:$roomVersion")
+    ksp("androidx.room:room-compiler:$roomVersion")  
     androidTestImplementation("androidx.room:room-testing:$roomVersion")
     testImplementation("androidx.room:room-testing:$roomVersion")
 
@@ -120,6 +127,7 @@ dependencies {
     // Compose
     implementation(platform("androidx.compose:compose-bom:2024.02.00"))
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.compose.material:material")  // Added for pull-refresh
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.foundation:foundation")

@@ -136,6 +136,8 @@ class SyllabusJsonLoader @Inject constructor(
                     requireNotNull(subjectData.name) { "Subject name is required" }
                     requireNotNull(subjectData.type) { "Subject type is required" }
                     
+                    Timber.d("Loading subject: ${subjectData.name} (${subjectData.id}) of type ${subjectData.type}")
+                    
                     // Assign fixed IDs based on subject type
                     val subjectId = when (subjectData.id.lowercase()) {
                         "history" -> 1L
@@ -191,6 +193,7 @@ class SyllabusJsonLoader @Inject constructor(
                     if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
                         // Process subSubjects structure
                         Timber.d("Processing ${subjectData.subSubjects.size} subSubjects for ${subject.name}")
+                        Timber.d("SubSubject names: ${subjectData.subSubjects.map { it.name }}")
                         
                         // First, create topic entities for each subSubject (level 1)
                         subjectData.subSubjects.forEachIndexed { subSubjectIndex, subSubjectData ->
@@ -203,7 +206,7 @@ class SyllabusJsonLoader @Inject constructor(
                                 description = subSubjectData.description,
                                 importance = subSubjectData.importance ?: 3,
                                 status = TopicStatus.NOT_STARTED,
-                                level = 1, // SubSubject level (previously chapter level)
+                                level = 1, // SubSubject level
                                 parentId = null // Top level
                             )
                             topics.add(subSubjectTopic)
@@ -219,7 +222,7 @@ class SyllabusJsonLoader @Inject constructor(
                                     description = chapterData.description,
                                     importance = chapterData.importance ?: 3,
                                     status = TopicStatus.NOT_STARTED,
-                                    level = 2, // Chapter level (previously topic level)
+                                    level = 2, // Chapter level
                                     parentId = subSubjectId // Parent is the subSubject
                                 )
                                 topics.add(chapter)
@@ -235,11 +238,12 @@ class SyllabusJsonLoader @Inject constructor(
                                         description = topicData.description,
                                         importance = topicData.importance ?: 3,
                                         status = TopicStatus.NOT_STARTED,
-                                        level = 3, // Topic level (previously subtopic level)
+                                        level = 3, // Topic level
                                         parentId = chapterId // Parent is the chapter
                                     )
                                     topics.add(topic)
-                                    
+                                    Timber.v("Added topic: ${topic.name} (ID: ${topic.id}) under chapter $chapterId")
+                                    Timber.v("Topic ${topic.name} (ID: ${topic.id}) has parent: ${topic.parentId}")
                                     // Process subtopics within each topic (level 4)
                                     topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
                                         val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
@@ -251,7 +255,7 @@ class SyllabusJsonLoader @Inject constructor(
                                             description = subtopicData.description,
                                             importance = 3, // Default importance
                                             status = TopicStatus.NOT_STARTED,
-                                            level = 4, // Subtopic level (previously content level)
+                                            level = 4, // Subtopic level
                                             parentId = topicId // Parent is the topic
                                         )
                                         topics.add(subtopic)
@@ -290,7 +294,8 @@ class SyllabusJsonLoader @Inject constructor(
                                     parentId = chapterId
                                 )
                                 topics.add(topic)
-                                
+                                Timber.v("Added topic: ${topic.name} (ID: ${topic.id}) under chapter $chapterId")
+                                Timber.v("Topic ${topic.name} (ID: ${topic.id}) has parent: ${topic.parentId}")
                                 // Process subtopics (level 3)
                                 topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
                                     val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)

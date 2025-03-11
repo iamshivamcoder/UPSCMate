@@ -21,7 +21,10 @@ data class Topic(
     val mainsRevisionCount: Int,
     val lastStudied: Date?,
     val createdAt: Date,
-    val updatedAt: Date
+    val updatedAt: Date,
+    // Added hierarchy fields
+    val parentId: Long? = null,
+    val level: Int = 1
 ) {
     val overallProgress: Float
         get() = (prelimsProgress + mainsProgress) / 2

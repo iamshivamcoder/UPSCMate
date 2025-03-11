@@ -21,14 +21,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.common.ErrorMessage
-import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.Accessibility
+import com.example.upscmate.ui.components.common.LoadingIndicator
+import com.example.upscmate.ui.components.common.feedback.ErrorMessage
 import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.launch
 
@@ -233,32 +232,4 @@ fun ScreenTopBar(
             titleContentColor = ThemeConfig.AppColors.study
         )
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TestScreen(
-    title: String,
-    navController: NavController,
-    actions: @Composable (RowScope.() -> Unit)
-) {
-    // Template screen for testing purposes
-    Scaffold(
-        topBar = {
-            ScreenTopBar(
-                title = title,
-                navController = navController,
-                actions = actions
-            )
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("Test Screen: $title")
-        }
-    }
 }

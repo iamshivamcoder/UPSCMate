@@ -35,7 +35,9 @@ class TopicMapper @Inject constructor() {
            mainsRevisionCount = entity.mainsRevisionCount,
            lastStudied = entity.lastStudied?.let { Date(it) },
            createdAt = Date(entity.createdAt),
-           updatedAt = Date(entity.updatedAt)
+           updatedAt = Date(entity.updatedAt),
+           parentId = entity.parentId,
+           level = entity.level
        )
    }
 
@@ -54,7 +56,9 @@ class TopicMapper @Inject constructor() {
            mainsRevisionCount = domain.mainsRevisionCount,
            lastStudied = domain.lastStudied?.time,
            createdAt = domain.createdAt.time,
-           updatedAt = domain.updatedAt.time
+           updatedAt = domain.updatedAt.time,
+           parentId = domain.parentId,
+           level = domain.level
        )
    }
 }

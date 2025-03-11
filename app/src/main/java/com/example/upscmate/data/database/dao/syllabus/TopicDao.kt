@@ -76,60 +76,77 @@ interface TopicDao {
     suspend fun incrementRevisionCount(topicId: Long)
 
     @Query("UPDATE topics SET prelims_progress = :progress WHERE id = :topicId")
-    suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float)
+    suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float): Int
 
     @Query("UPDATE topics SET mains_progress = :progress WHERE id = :topicId")
-    suspend fun updateTopicMainsProgressOnly(topicId: Long, progress: Float)
+    suspend fun updateTopicMainsProgressOnly(topicId: Long, progress: Float): Int
 
     @Query("UPDATE topics SET prelims_progress = :progress, mains_progress = :progress WHERE id = :topicId")
-    suspend fun updateTopicBothProgress(topicId: Long, progress: Float)
+    suspend fun updateTopicBothProgress(topicId: Long, progress: Float): Int
 
     @Transaction
-    @Query("""
-        UPDATE topics 
-        SET prelims_progress = :progress,
-            last_studied_for = 'PRELIMS',
-            prelims_revision_count = prelims_revision_count + 1,
-            last_studied = :timestamp
-        WHERE id = :topicId
-    """)
     suspend fun updatePrelimsProgress(
         topicId: Long, 
         progress: Float,
         timestamp: Long = System.currentTimeMillis()
-    )
+    ): Boolean {
+        val updateResult = updateTopicPrelimsProgress(topicId, progress)
+        if (updateResult > 0) {
+           updateLastStudied(topicId, timestamp)
+           incrementRevisionCount(topicId)
+           val updatedTopic = getTopicById(topicId) ?: return false
+           return updatedTopic.prelimsProgress == progress
+       }
+       return false
+    }
 
     @Transaction
-    @Query("""
-        UPDATE topics 
-        SET mains_progress = :progress,
-            last_studied_for = 'MAINS',
-            mains_revision_count = mains_revision_count + 1,
-            last_studied = :timestamp
-        WHERE id = :topicId
-    """)
     suspend fun updateMainsProgress(
         topicId: Long, 
         progress: Float,
         timestamp: Long = System.currentTimeMillis()
-    )
+    ): Boolean {
+        updateTopicMainsProgressOnly(topicId, progress)
+        updateLastStudied(topicId)
+        incrementRevisionCount(topicId)
+        val updatedTopic = getTopicById(topicId) ?: return false
+        return updatedTopic.mainsProgress == progress
+    }
 
     @Transaction
-    @Query("""
-        UPDATE topics 
-        SET prelims_progress = :progress,
-            mains_progress = :progress,
-            last_studied_for = 'BOTH',
-            prelims_revision_count = prelims_revision_count + 1,
-            mains_revision_count = mains_revision_count + 1,
-            last_studied = :timestamp
-        WHERE id = :topicId
-    """)
     suspend fun updateBothProgress(
         topicId: Long, 
         progress: Float,
         timestamp: Long = System.currentTimeMillis()
-    )
+    ): Boolean {
+        updateTopicBothProgress(topicId, progress)
+        updateLastStudied(topicId)
+        incrementRevisionCount(topicId)
+        val updatedTopic = getTopicById(topicId) ?: return false
+        return updatedTopic.prelimsProgress == progress && updatedTopic.mainsProgress == progress
+    }
+
+    @Transaction
+    suspend fun updateTopicProgress(
+        topicId: Long, 
+        progress: Float,
+        timestamp: Long = System.currentTimeMillis()
+    ): Boolean {
+        val updateResult = updateTopicPrelimsProgress(topicId, progress)
+        if (updateResult > 0) {
+            updateLastStudied(topicId, timestamp)
+            incrementRevisionCount(topicId)
+            // Update subject topic count if needed
+            getTopicById(topicId)?.let { topic ->
+                if (progress >= 1.0f) {
+                    updateCompletedTopicsCount(topic.subjectId)
+                }
+            }
+            val updatedTopic = getTopicById(topicId) ?: return false
+            return updatedTopic.prelimsProgress == progress
+        }
+        return false
+    }
 
     @Query("""
         SELECT * FROM topics 

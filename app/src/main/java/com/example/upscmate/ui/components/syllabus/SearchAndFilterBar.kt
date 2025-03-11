@@ -391,36 +391,3 @@ private fun EnhancedFilterChip(
        }
    }
 }
-
-@Composable
-private fun SelectedFilters(
-   filters: Set<String>,
-   onRemoveFilter: (String) -> Unit
-) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(vertical = 8.dp)
-    ) {
-        items(filters.toList()) { filter ->
-            InputChip(
-                selected = true,
-                onClick = { onRemoveFilter(filter) },
-                label = { Text(filter) },
-                trailingIcon = {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = "Remove $filter filter",
-                        modifier = Modifier.size(16.dp)
-                    )
-                },
-                colors = InputChipDefaults.inputChipColors(
-                    selectedContainerColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f),
-                    selectedLabelColor = ThemeConfig.AppColors.study,
-                    selectedTrailingIconColor = ThemeConfig.AppColors.study
-                )
-            )
-        }
-    }
-}
-
-// Removed FlowRow composable as it's no longer needed

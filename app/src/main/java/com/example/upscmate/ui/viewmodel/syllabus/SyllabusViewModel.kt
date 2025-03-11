@@ -33,7 +33,7 @@ import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
-
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SyllabusViewModel @Inject constructor(
     private val getTopicsByPreparationTypeUseCase: GetTopicsByPreparationTypeUseCase,
@@ -346,38 +346,56 @@ class SyllabusViewModel @Inject constructor(
     fun updateTopicProgress(topicId: Long, progress: Float) {
         viewModelScope.launch {
             try {
+                // First check if topic exists
                 val found = _uiState.value.topics.find { it.topic.id == topicId }
                 if (found == null) {
                     logError("Topic not found with ID: $topicId")
                     return@launch
                 }
-                
+               
                 val preparationType = _uiState.value.selectedType
-                
-                // Update local state first
-                updateLocalProgress(topicId, progress)
-                
-                // Update database
+               
+                // Update database first
                 val params = UpdateTopicProgressParams(
-                    topicId = topicId,
-                    preparationType = preparationType,
-                    progress = progress
-                )
-                
-                updateTopicProgressUseCase(params)
-                
-                // Clear cache for this topic
-                topicCache.entries.removeIf { it.value.id == topicId }
-                
-                // Request debounced refresh
-                debouncedRefreshTopics()
-                
-                logDebug("💾 Progress updated to $progress for topic $topicId")
-            } catch (e: Exception) {
-                logError("Error updating topic progress: ${e.message}", e)
-            }
-        }
-    }
+                   topicId = topicId,
+                   preparationType = preparationType,
+                   progress = progress
+               )
+               
+               val success = updateTopicProgressUseCase(params)
+               
+               if (success) {
+                   // Only update local state and progress map if database update succeeded
+                   updateLocalProgress(topicId, progress)
+                   
+                   // Clear topic from cache
+                   topicCache.entries.removeIf { it.value.id == topicId }
+                   
+                   // Force immediate refresh
+                   refreshTopics()
+                   
+                   // Update progress map
+                   _topicProgressMap.update { map ->
+                       map.toMutableMap().apply {
+                           put(topicId, progress)
+                       }
+                   }
+                   
+                   logDebug("💾 Progress updated to $progress for topic $topicId")
+               } else {
+                   logError("Failed to update progress in database")
+                   _uiState.update { 
+                       it.copy(error = "Failed to update progress. Please try again.") 
+                   }
+               }
+           } catch (e: Exception) {
+               logError("Error updating topic progress: ${e.message}", e)
+               _uiState.update { 
+                   it.copy(error = "Failed to update progress: ${e.message}") 
+               }
+           }
+       }
+   }
 
     /**
      * Helper function to forcefully clear all syllabus data and reinitialize
@@ -450,13 +468,17 @@ class SyllabusViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                // First load the subject entity
+                // First load the subject entity and update total topics
                 logDebug("Loading subject with ID: $subjectId")
                 val subject = subjectRepository.getSubjectById(subjectId)
+                val topicCount = topicRepository.getTopicsBySubjectSync(subjectId).size
 
                 if (subject != null) {
-                    logDebug("Subject loaded: ${subject.name} with ${subject.totalTopics} topics")
-                    _uiState.update { it.copy(subject = subject) }
+                    // Update subject with correct topic count
+                    val updatedSubject = subject.copy(totalTopics = topicCount)
+                    subjectRepository.updateSubject(updatedSubject)
+                    logDebug("Subject loaded: ${subject.name} with $topicCount topics")
+                    _uiState.update { it.copy(subject = updatedSubject) }
 
                     // Performance optimization - use different dispatchers based on subject size
                     // History has more data, so use a different dispatcher configuration
@@ -691,20 +713,31 @@ class SyllabusViewModel @Inject constructor(
      */
     private suspend fun loadTopicsForExistingSubjects(subjects: List<SubjectEntity>) {
         var allTopics = mutableListOf<TopicWithProgress>()
+        var hasErrors = false
         
         for (subject in subjects) {
             logDebug("Loading subject with ID: ${subject.subjectId}")
             val subjectEntity = subjectRepository.getSubjectById(subject.subjectId)
 
             if (subjectEntity != null) {
-                logDebug("Subject loaded: ${subjectEntity.name} with ${subjectEntity.totalTopics} topics")
-                
                 try {
                     // Load topics for this specific subject
+                    val topicCount = topicRepository.getTopicsBySubjectSync(subject.subjectId).size
+                    
+                    // Update subject with correct topic count if needed
+                    if (subjectEntity.totalTopics != topicCount) {
+                        val updatedSubject = subjectEntity.copy(totalTopics = topicCount)
+                        subjectRepository.updateSubject(updatedSubject)
+                        logDebug("Updated topic count for ${updatedSubject.name}: $topicCount")
+                    }
+                    
+                    logDebug("Subject loaded: ${subjectEntity.name} with $topicCount topics")
+                    
                     val topicsForSubject = getTopicsBySubjectUseCase(subject.subjectId)
                         .flowOn(kotlinx.coroutines.Dispatchers.IO)
                         .catch { e ->
                             logError("Error getting topics: ${e.message}", e)
+                            hasErrors = true
                         }
                         .first()
 
@@ -722,17 +755,20 @@ class SyllabusViewModel @Inject constructor(
                     allTopics.addAll(processedTopics)
                 } catch (e: Exception) {
                     logError("Error processing subject ${subject.subjectId}: ${e.message}")
+                    hasErrors = true
                 }
             } else {
                 logError("Subject with ID ${subject.subjectId} not found")
+                hasErrors = true
             }
         }
         
         _uiState.update {
             it.copy(
                 topics = allTopics,
-                message = "Syllabus loaded successfully",
-                isLoading = false
+                message = if (hasErrors) "Some data may be incomplete" else "Syllabus loaded successfully",
+                isLoading = false,
+                error = if (hasErrors) "Some subjects failed to load completely" else null
             )
         }
         

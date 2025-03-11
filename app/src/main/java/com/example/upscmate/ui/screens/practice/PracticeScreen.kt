@@ -60,12 +60,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.buttons.PrimaryButton
-import com.example.upscmate.ui.components.buttons.SecondaryButton
-import com.example.upscmate.ui.components.buttons.TextIconButton
+import com.example.upscmate.ui.components.PrimaryButton
+import com.example.upscmate.ui.components.SecondaryButton
+import com.example.upscmate.ui.components.TextIconButton
 import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.SectionHeader
-import com.example.upscmate.ui.components.common.ThemedCard
 import com.example.upscmate.ui.components.common.feedback.LinearProgressWithLabel
 import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
 import com.example.upscmate.ui.components.practice.PracticeSearchAndFilterBar
@@ -608,14 +607,17 @@ private fun EnhancedLearningMethodItem(
     color: Color,
     onClick: () -> Unit
 ) {
-    ThemedCard(
-        modifier = Modifier.fillMaxWidth(),
-        color = color.copy(alpha = 0.1f)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = color.copy(alpha = 0.1f)
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

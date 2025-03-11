@@ -60,10 +60,12 @@ fun StudyTimerDisplay(
             Spacer(modifier = Modifier.height(AppSpacing.small))
             
             LinearProgressIndicator(
-                progress = progress,
-                modifier = Modifier.fillMaxWidth(),
+                progress = { progress },
+                modifier = Modifier
+                       .fillMaxWidth()
+                       .height(8.dp),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
         }
     }
@@ -216,10 +218,12 @@ fun StudyResourceCard(
                 Spacer(modifier = Modifier.height(AppSpacing.small))
                 
                 LinearProgressIndicator(
-                    progress = progress,
-                    modifier = Modifier.fillMaxWidth(),
+                    progress = { progress },
+                    modifier = Modifier
+                       .fillMaxWidth()
+                       .height(8.dp),
                     color = color,
-                    trackColor = color.copy(alpha = 0.2f)
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
                 
                 Text(

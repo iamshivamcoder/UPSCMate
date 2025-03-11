@@ -44,7 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.buttons.SecondaryButton
+import com.example.upscmate.ui.components.SecondaryButton
 import com.example.upscmate.ui.components.common.layout.ListItemWithAction
 import com.example.upscmate.ui.components.common.layout.SectionHeader
 import com.example.upscmate.ui.components.practice.PracticeTopBar

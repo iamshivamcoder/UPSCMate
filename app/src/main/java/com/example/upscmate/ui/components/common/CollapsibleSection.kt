@@ -23,12 +23,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,8 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -283,176 +278,4 @@ fun SimpleCollapsibleSection(
         modifier = modifier,
         content = content
     )
-}
-
-/**
-* A wrapper composable that manages the state of multiple collapsible sections,
-* ensuring only one can be expanded at a time (accordion behavior).
-*/
-@Composable
-fun CollapsibleSectionGroup(
-   modifier: Modifier = Modifier,
-   rememberStateKey: String = "collapsible_section_group",
-   content: @Composable (
-       isExpanded: (Int) -> Boolean,
-       onToggle: (Int) -> Unit
-   ) -> Unit
-) {
-   val expandedSectionIndex = rememberSaveable(key = rememberStateKey) { mutableStateOf(-1) }
-   
-   Box(modifier = modifier) {
-       content(
-           isExpanded = { index -> expandedSectionIndex.value == index },
-           onToggle = { index ->
-               expandedSectionIndex.value = if (expandedSectionIndex.value == index) -1 else index
-           }
-       )
-   }
-}
-
-/**
-* A stateful wrapper for CollapsibleSection that remembers its expanded state
-*/
-@Composable
-fun StatefulCollapsibleSection(
-   title: String,
-   icon: ImageVector,
-   color: Color,
-   initiallyExpanded: Boolean = false,
-   rememberStateKey: String? = null,
-   progress: Float? = null,
-   modifier: Modifier = Modifier,
-   content: @Composable () -> Unit
-) {
-   val stateKey = rememberStateKey ?: "collapsible_section_$title"
-   val isExpanded = rememberSaveable(key = stateKey) { mutableStateOf(initiallyExpanded) }
-   
-   CollapsibleSection(
-       title = title,
-       icon = icon,
-       color = color,
-       isExpanded = isExpanded.value,
-       onToggle = { isExpanded.value = !isExpanded.value },
-       progress = progress,
-       modifier = modifier,
-       content = content
-   )
-}
-
-/**
-* Example usage of CollapsibleSectionGroup with multiple sections that automatically
-* collapses previous sections when a new one is expanded.
-*/
-@Composable
-fun CollapsibleSectionExample() {
-   Column(
-       modifier = Modifier
-           .fillMaxWidth()
-           .padding(16.dp),
-       verticalArrangement = Arrangement.spacedBy(16.dp)
-   ) {
-       // Using the group functionality to ensure only one section is expanded at a time
-       CollapsibleSectionGroup { isExpanded, onToggle ->
-           // First section
-           StatefulCollapsibleSection(
-               title = "Subject Performance",
-               icon = Icons.Rounded.Analytics,
-               color = MaterialTheme.colorScheme.primary,
-               rememberStateKey = "subject_performance_section",
-               progress = 0.65f,
-               modifier = Modifier.fillMaxWidth()
-           ) {
-               // Using staggered animation for content items
-               Column(
-                   modifier = Modifier.fillMaxWidth(),
-                   verticalArrangement = Arrangement.spacedBy(12.dp)
-               ) {
-                   repeat(3) { index ->
-                       StaggeredItem(
-                           visible = true,
-                           index = index,
-                           modifier = Modifier.fillMaxWidth()
-                       ) {
-                           Row(
-                               modifier = Modifier
-                                   .fillMaxWidth()
-                                   .padding(vertical = 8.dp),
-                               horizontalArrangement = Arrangement.SpaceBetween
-                           ) {
-                               Text(
-                                   text = "Subject ${index + 1}",
-                                   style = MaterialTheme.typography.bodyLarge,
-                                   color = MaterialTheme.colorScheme.onSurface
-                               )
-                               Text(
-                                   text = "${(65 + index * 10)}%",
-                                   style = MaterialTheme.typography.bodyLarge.copy(
-                                       fontWeight = FontWeight.SemiBold
-                                   ),
-                                   color = MaterialTheme.colorScheme.primary
-                               )
-                           }
-                       }
-                   }
-               }
-           }
-           
-           Spacer(modifier = Modifier.height(8.dp))
-           
-           // Second section
-           StatefulCollapsibleSection(
-               title = "Learning Methods",
-               icon = Icons.Rounded.School,
-               color = MaterialTheme.colorScheme.secondary,
-               rememberStateKey = "learning_methods_section",
-               progress = 0.42f,
-               modifier = Modifier.fillMaxWidth()
-           ) {
-               // Using staggered animation for content items
-               Column(
-                   modifier = Modifier.fillMaxWidth(),
-                   verticalArrangement = Arrangement.spacedBy(12.dp)
-               ) {
-                   val methods = listOf(
-                       "Active Recall Practice",
-                       "Spaced Repetition",
-                       "Mind Mapping"
-                   )
-                   
-                   methods.forEachIndexed { index, method ->
-                       StaggeredItem(
-                           visible = true,
-                           index = index,
-                           modifier = Modifier.fillMaxWidth()
-                       ) {
-                           Row(
-                               modifier = Modifier
-                                   .fillMaxWidth()
-                                   .padding(vertical = 8.dp),
-                               horizontalArrangement = Arrangement.SpaceBetween,
-                               verticalAlignment = Alignment.CenterVertically
-                           ) {
-                               Text(
-                                   text = method,
-                                   style = MaterialTheme.typography.bodyLarge,
-                                   color = MaterialTheme.colorScheme.onSurface
-                               )
-                               
-                               // Different progress for each method
-                               LinearProgressIndicator(
-                                   progress = { 0.3f + (index * 0.2f) },
-                                   modifier = Modifier
-                                       .width(100.dp)
-                                       .height(4.dp)
-                                       .clip(RoundedCornerShape(2.dp)),
-                                   color = MaterialTheme.colorScheme.secondary,
-                                   trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)
-                               )
-                           }
-                       }
-                   }
-               }
-           }
-       }
-   }
 }

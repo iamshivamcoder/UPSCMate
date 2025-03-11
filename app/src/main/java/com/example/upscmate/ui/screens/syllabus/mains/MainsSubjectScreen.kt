@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.ui.components.common.ErrorState
+import com.example.upscmate.ui.components.common.feedback.FullScreenError as ErrorState
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.syllabus.ChapterSection
 import com.example.upscmate.ui.components.syllabus.SyllabusCard

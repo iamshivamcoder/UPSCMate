@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.common.inputs
+package com.example.upscmate.ui.components
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
@@ -12,10 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.example.upscmate.ui.theme.AppShape
 import com.example.upscmate.ui.theme.AppSpacing
-import com.example.upscmate.ui.theme.ThemeConfig
 
 /**
  * Consolidated input components for the UPSCMate app

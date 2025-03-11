@@ -60,10 +60,8 @@ class UPSCMateApplication : Application() {
 
    private fun initializeFirebase() {
        try {
-           if (FirebaseApp.getApps(this).isEmpty()) {
-               Firebase.initialize(this)
-               Timber.d("Firebase initialized successfully")
-           }
+           Firebase.initialize(this)
+           Timber.d("Firebase initialized successfully")
        } catch (e: Exception) {
            Timber.e(e, "Failed to initialize Firebase")
            // Continue app initialization - Firebase is not critical for core functionality

@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.ui.components.common.ErrorState
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.syllabus.ChapterSection
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
@@ -36,6 +35,7 @@ import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
 import com.example.upscmate.ui.model.SectionData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
+import com.example.upscmate.ui.components.common.feedback.FullScreenError as ErrorState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,7 +47,7 @@ fun OptionalSubjectScreen(
     val uiState by viewModel.uiState.collectAsState()
     
     // Set the current subject and preparation type when the screen is displayed
-    LaunchedEffect(subjectId) {
+    LaunchedEffect(Unit) {
         // Set preparation type to MAINS for optional papers (more appropriate than BOTH)
         viewModel.onEvent(com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent.SelectPreparationType(
             com.example.upscmate.data.database.entity.syllabus.PreparationType.MAINS

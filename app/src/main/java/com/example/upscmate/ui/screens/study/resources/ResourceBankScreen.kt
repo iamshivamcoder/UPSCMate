@@ -1,17 +1,43 @@
 package com.example.upscmate.ui.screens.study.resources
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Note
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,21 +48,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.AppTopBar
-import com.example.upscmate.ui.components.common.ErrorMessage
-import com.example.upscmate.ui.components.common.IconContainer
 import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
-import com.example.upscmate.ui.components.common.feedback.ErrorMessageCard
-import com.example.upscmate.ui.components.common.feedback.LoadingSpinner as FeedbackLoadingSpinner
+import com.example.upscmate.ui.components.common.feedback.ErrorMessage
+import com.example.upscmate.ui.components.common.icon.IconContainer
 import com.example.upscmate.ui.model.ResourceType
 import com.example.upscmate.ui.model.UiResource
+import com.example.upscmate.ui.screens.syllabus.ErrorMessageCard
 import com.example.upscmate.ui.theme.AppAlpha
 import com.example.upscmate.ui.theme.AppShape
 import com.example.upscmate.ui.theme.AppSpacing
 import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.google.accompanist.swiperefresh.SwipeRefresh
-import com.google.accompanist.swiperefresh.rememberSwipeRefreshState
+import com.example.upscmate.ui.components.common.feedback.LoadingSpinner as FeedbackLoadingSpinner
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResourceBankScreen(
     navController: NavController,
@@ -46,12 +71,10 @@ fun ResourceBankScreen(
     subject: String? = null,
     type: String? = null
 ) {
-    // Set the NavController for navigation
     LaunchedEffect(navController) {
         viewModel.setNavController(navController)
     }
     
-    // Handle filter parameters if provided
     LaunchedEffect(category, subject, type) {
         if (category != null || subject != null || type != null) {
             viewModel.applyFilters(category, subject, type)
@@ -61,7 +84,6 @@ fun ResourceBankScreen(
     val state by viewModel.state.collectAsState()
     
     Column(modifier = modifier.fillMaxSize()) {
-        // Top App Bar
         AppTopBar(
             title = "Resource Bank",
             onBackClick = { navController.navigateUp() },
@@ -84,48 +106,40 @@ fun ResourceBankScreen(
             }
         )
         
-        // Main content with SwipeRefresh
-        SwipeRefresh(
-            state = rememberSwipeRefreshState(state.isLoading),
-            onRefresh = { viewModel.loadResources() },
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                when {
-                    state.isLoading -> {
-                        FeedbackLoadingSpinner(
-                            message = "Loading resources to help you prepare for the exam...",
-                            modifier = Modifier.padding(16.dp)
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                state.isLoading -> {
+                    FeedbackLoadingSpinner(
+                        message = "Loading resources to help you prepare for the exam...",
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+                state.error != null -> {
+                    ErrorMessageCard(
+                        errorMessage = state.error ?: "Unknown error occurred",
+                        onDismiss = { viewModel.loadResources() }
+                    )
+                    
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ErrorMessage(
+                            message = "Couldn't load resources. Please try again.",
+                            onRetry = { viewModel.loadResources() }
                         )
                     }
-                    state.error != null -> {
-                        ErrorMessageCard(
-                            errorMessage = state.error ?: "Unknown error occurred",
-                            onDismiss = { viewModel.loadResources() }
-                        )
-                        
-                        // Add retry button at bottom
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ErrorMessage(
-                                message = "Couldn't load resources. Please try again.",
-                                onRetry = { viewModel.loadResources() }
-                            )
-                        }
-                    }
-                    state.resources.isEmpty() -> {
-                        EmptyResourcesMessage()
-                    }
-                    else -> {
-                        ResourceListView(
-                            resources = state.resources,
-                            onResourceClick = { viewModel.onResourceClicked(it) }
-                        )
-                    }
+                }
+                state.resources.isEmpty() -> {
+                    EmptyResourcesMessage()
+                }
+                else -> {
+                    ResourceListView(
+                        resources = state.resources,
+                        onResourceClick = { viewModel.onResourceClicked(it) }
+                    )
                 }
             }
         }
@@ -276,7 +290,6 @@ data class ResourceTypeInfo(
     val color: Color
 )
 
-// Cache resource type info to avoid recalculations
 private val resourceTypeInfoCache = mutableMapOf<ResourceType, ResourceTypeInfo>()
 
 fun getResourceTypeInfo(type: ResourceType): ResourceTypeInfo {
@@ -303,7 +316,7 @@ fun getResourceTypeInfo(type: ResourceType): ResourceTypeInfo {
                 color = BackwardCompatColors.notes
             )
             ResourceType.PRACTICE_SET -> ResourceTypeInfo(
-                icon = Icons.Default.Assignment,
+                icon = Icons.AutoMirrored.Filled.Assignment,
                 color = BackwardCompatColors.quiz
             )
             ResourceType.ARTICLE -> ResourceTypeInfo(

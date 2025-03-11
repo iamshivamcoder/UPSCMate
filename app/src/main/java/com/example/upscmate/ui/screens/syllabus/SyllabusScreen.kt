@@ -1,4 +1,3 @@
-
 package com.example.upscmate.ui.screens.syllabus
 
 import androidx.compose.foundation.BorderStroke
@@ -18,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.School
@@ -47,17 +45,168 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.buttons.PrimaryButton
-import com.example.upscmate.ui.components.buttons.SecondaryButton
+import com.example.upscmate.ui.components.PrimaryButton
+import com.example.upscmate.ui.components.SecondaryButton
 import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
-import com.example.upscmate.ui.components.common.feedback.ErrorMessageCard
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
 import com.example.upscmate.ui.components.syllabus.OverallProgressCard
+import com.example.upscmate.ui.components.syllabus.TopicHierarchyList
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
-import com.example.upscmate.ui.components.buttons.IconButton as CustomIconButton
+import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
+import com.example.upscmate.ui.components.IconButton as CustomIconButton
+
+// Add this new composable function to display hierarchical topics
+@Composable
+private fun TopicHierarchyCard(
+    level: Int,
+    topic: TopicWithProgress,
+    subjectColor: Color,
+    onClick: () -> Unit,
+    onProgressUpdate: ((Float) -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+   val indentation = 16.dp * (level - 1)
+   
+   Card(
+       modifier = modifier
+           .fillMaxWidth()
+           .padding(start = indentation, bottom = 8.dp),
+       colors = CardDefaults.cardColors(
+           containerColor = subjectColor.copy(alpha = 0.08f * (1f / level)) // Lighter for deeper levels
+       ),
+       border = BorderStroke(1.dp, subjectColor.copy(alpha = 0.3f)),
+       shape = RoundedCornerShape(12.dp)
+   ) {
+       Column(modifier = Modifier.padding(12.dp)) {
+           Row(
+               modifier = Modifier.fillMaxWidth(),
+               horizontalArrangement = Arrangement.SpaceBetween,
+               verticalAlignment = Alignment.CenterVertically
+           ) {
+               Text(
+                   text = topic.topic.name,
+                   style = when(level) {
+                       1 -> MaterialTheme.typography.titleMedium
+                       2 -> MaterialTheme.typography.titleSmall
+                       else -> MaterialTheme.typography.bodyMedium
+                   }.copy(fontWeight = FontWeight.Medium),
+                   color = subjectColor
+               )
+               
+               Box(
+                   modifier = Modifier
+                       .background(
+                           color = subjectColor.copy(alpha = 0.2f),
+                           shape = RoundedCornerShape(50)
+                       )
+                       .padding(horizontal = 8.dp, vertical = 4.dp)
+               ) {
+                   val progress = topic.prelimsProgress // Or mainsProgress based on context
+                   Text(
+                       text = "${(progress * 100).toInt()}%",
+                       style = MaterialTheme.typography.bodySmall,
+                       color = subjectColor
+                   )
+               }
+           }
+           
+           if (topic.topic.description?.isNotBlank() == true) {
+               Text(
+                   text = topic.topic.description,
+                   style = MaterialTheme.typography.bodySmall,
+                   color = MaterialTheme.colorScheme.onSurfaceVariant,
+                   modifier = Modifier.padding(top = 4.dp)
+               )
+           }
+           
+           LinearProgressIndicator(
+               progress = { topic.prelimsProgress }, // Or mainsProgress based on context
+               modifier = Modifier
+                   .fillMaxWidth()
+                   .padding(top = 8.dp)
+                   .height(4.dp)
+                   .clip(RoundedCornerShape(2.dp)),
+               color = subjectColor,
+               trackColor = subjectColor.copy(alpha = 0.1f)
+           )
+       }
+   }
+}
+
+// Update the subject display to show hierarchy
+@Composable
+private fun displayTopicHierarchy(
+    topics: List<TopicWithProgress>,
+    subjectColor: Color,
+    onTopicClick: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+   // Group topics by their level and parent
+   val topLevelTopics = topics.filter { it.topic.level == 1 }
+   val topicsById = topics.associateBy { it.topic.id }
+   
+   Column(modifier = modifier) {
+       topLevelTopics.forEach { topLevel ->
+           TopicHierarchyCard(
+               level = 1,
+               topic = topLevel,
+               subjectColor = subjectColor,
+               onClick = { onTopicClick(topLevel.topic.id) }
+           )
+           
+           // Find and display children recursively
+           val childTopics = topics.filter { it.topic.parentId == topLevel.topic.id }
+           childTopics.forEach { child ->
+               TopicHierarchyCard(
+                   level = 2,
+                   topic = child,
+                   subjectColor = subjectColor,
+                   onClick = { onTopicClick(child.topic.id) }
+               )
+               
+               // Third level (subtopics)
+               val subtopics = topics.filter { it.topic.parentId == child.topic.id }
+               subtopics.forEach { subtopic ->
+                   TopicHierarchyCard(
+                       level = 3,
+                       topic = subtopic,
+                       subjectColor = subjectColor,
+                       onClick = { onTopicClick(subtopic.topic.id) }
+                   )
+               }
+           }
+       }
+   }
+}
+
+@Composable
+fun TopicHierarchyList(
+    topics: List<TopicWithProgress>,
+    subjectColor: Color,
+    onTopicClick: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = subjectColor.copy(alpha = 0.08f)
+        ),
+        border = BorderStroke(2.dp, subjectColor.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        displayTopicHierarchy(
+            topics = topics,
+            subjectColor = subjectColor,
+            onTopicClick = onTopicClick,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -310,111 +459,12 @@ fun SyllabusScreen(
                                     }
                                     val subjectColor = subjectColors[subjectName] ?: ThemeConfig.AppColors.study
                                     Column {
-                                        Card(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 16.dp),
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = subjectColor.copy(alpha = 0.08f)
-                                            ),
-                                            border = BorderStroke(2.dp, subjectColor.copy(alpha = 0.3f)),
-                                            shape = RoundedCornerShape(12.dp)
-                                        ) {
-                                            Column(modifier = Modifier.padding(16.dp)) {
-                                                Text(
-                                                    text = subjectName,
-                                                    style = MaterialTheme.typography.titleMedium.copy(
-                                                        fontWeight = FontWeight.Bold
-                                                    ),
-                                                    color = subjectColor,
-                                                    modifier = Modifier.padding(bottom = 8.dp)
-                                                )
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(10.dp)  // Slightly thicker progress bar
-                                                        .clip(RoundedCornerShape(5.dp))
-                                                        .background(subjectColor.copy(alpha = 0.15f))
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth(topicWithProgress.prelimsProgress)
-                                                            .height(10.dp)
-                                                            .background(subjectColor)
-                                                    )
-                                                }
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(top = 12.dp),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Text(
-                                                        text = "${(topicWithProgress.prelimsProgress * 100).toInt()}% Complete",
-                                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                                            fontWeight = FontWeight.Medium
-                                                        ),
-                                                        color = subjectColor
-                                                    )
-                                                    val status = when {
-                                                        topicWithProgress.prelimsProgress >= 1.0f -> "Completed"
-                                                        topicWithProgress.prelimsProgress > 0f -> "In Progress"
-                                                        else -> "Not Started"
-                                                    }
-                                                    val statusColor = when {
-                                                        topicWithProgress.prelimsProgress >= 1.0f -> ThemeConfig.AppColors.success
-                                                        topicWithProgress.prelimsProgress > 0f -> ThemeConfig.AppColors.study
-                                                        else -> ThemeConfig.AppColors.textSecondary
-                                                    }
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .background(
-                                                                color = statusColor.copy(alpha = 0.2f),
-                                                                shape = RoundedCornerShape(50)
-                                                            )
-                                                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = status,
-                                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                                fontWeight = FontWeight.Medium
-                                                            ),
-                                                            color = statusColor
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        Card(
-                                            onClick = { navController.navigate("subject_detail/$subjectId") },
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = subjectColor.copy(alpha = 0.1f)
-                                            ),
-                                            border = BorderStroke(1.dp, subjectColor.copy(alpha = 0.2f)),
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = 12.dp, horizontal = 16.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = "View Details",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = subjectColor
-                                                )
-                                                Icon(
-                                                    imageVector = Icons.Default.ArrowForward,
-                                                    contentDescription = "View Details",
-                                                    tint = subjectColor
-                                                )
-                                            }
-                                        }
+                                        TopicHierarchyList(
+                                            topics = topics,
+                                            subjectColor = subjectColor,
+                                            onTopicClick = { navController.navigate("topic_detail/$it") },
+                                            modifier = Modifier.padding(top = 8.dp)
+                                        )
                                     }
                                 }
                             }
@@ -455,111 +505,12 @@ fun SyllabusScreen(
                                 }
                                 val subjectColor = subjectColors[subjectName] ?: ThemeConfig.AppColors.study
                                 Column {
-                                    Card(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(bottom = 16.dp),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = subjectColor.copy(alpha = 0.08f)
-                                        ),
-                                        border = BorderStroke(2.dp, subjectColor.copy(alpha = 0.3f)),
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Column(modifier = Modifier.padding(16.dp)) {
-                                            Text(
-                                                text = subjectName,
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontWeight = FontWeight.Bold
-                                                ),
-                                                color = subjectColor,
-                                                modifier = Modifier.padding(bottom = 8.dp)
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(10.dp)  
-                                                    .clip(RoundedCornerShape(5.dp))
-                                                    .background(subjectColor.copy(alpha = 0.15f))
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth(topicWithProgress.mainsProgress)
-                                                        .height(10.dp)
-                                                        .background(subjectColor)
-                                                )
-                                            }
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(top = 12.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = "${(topicWithProgress.mainsProgress * 100).toInt()}% Complete",
-                                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                                        fontWeight = FontWeight.Medium
-                                                    ),
-                                                    color = subjectColor
-                                                )
-                                                val status = when {
-                                                    topicWithProgress.mainsProgress >= 1.0f -> "Completed"
-                                                    topicWithProgress.mainsProgress > 0f -> "In Progress"
-                                                    else -> "Not Started"
-                                                }
-                                                val statusColor = when {
-                                                    topicWithProgress.mainsProgress >= 1.0f -> ThemeConfig.AppColors.success
-                                                    topicWithProgress.mainsProgress > 0f -> ThemeConfig.AppColors.practice
-                                                    else -> ThemeConfig.AppColors.textSecondary
-                                                }
-                                                Box(
-                                                    modifier = Modifier
-                                                        .background(
-                                                            color = statusColor.copy(alpha = 0.2f),
-                                                            shape = RoundedCornerShape(50)
-                                                        )
-                                                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                                                ) {
-                                                    Text(
-                                                        text = status,
-                                                        style = MaterialTheme.typography.bodySmall.copy(
-                                                            fontWeight = FontWeight.Medium
-                                                        ),
-                                                        color = statusColor
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                    Card(
-                                        onClick = { navController.navigate("subject_detail/$subjectId") },
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = subjectColor.copy(alpha = 0.1f)
-                                        ),
-                                        border = BorderStroke(1.dp, subjectColor.copy(alpha = 0.2f)),
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 12.dp, horizontal = 16.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = "View Details",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = subjectColor
-                                            )
-                                            Icon(
-                                                imageVector = Icons.Default.ArrowForward,
-                                                contentDescription = "View Details",
-                                                tint = subjectColor
-                                            )
-                                        }
-                                    }
+                                    TopicHierarchyList(
+                                        topics = topics,
+                                        subjectColor = subjectColor,
+                                        onTopicClick = { navController.navigate("topic_detail/$it") },
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
                                 }
                             }
                         }
@@ -622,111 +573,12 @@ fun SyllabusScreen(
                                    
                                    val subjectColor = subjectColors[subjectName] ?: ThemeConfig.AppColors.focus
                                    Column {
-                                       Card(
-                                           modifier = Modifier
-                                               .fillMaxWidth()
-                                               .padding(bottom = 16.dp),
-                                           colors = CardDefaults.cardColors(
-                                               containerColor = subjectColor.copy(alpha = 0.08f)
-                                           ),
-                                           border = BorderStroke(2.dp, subjectColor.copy(alpha = 0.3f)),
-                                           shape = RoundedCornerShape(12.dp)
-                                       ) {
-                                           Column(modifier = Modifier.padding(16.dp)) {
-                                               Text(
-                                                   text = subjectName,
-                                                   style = MaterialTheme.typography.titleMedium.copy(
-                                                       fontWeight = FontWeight.Bold
-                                                   ),
-                                                   color = subjectColor,
-                                                   modifier = Modifier.padding(bottom = 8.dp)
-                                               )
-                                               Box(
-                                                   modifier = Modifier
-                                                       .fillMaxWidth()
-                                                       .height(10.dp)  
-                                                       .clip(RoundedCornerShape(5.dp))
-                                                       .background(subjectColor.copy(alpha = 0.15f))
-                                               ) {
-                                                   Box(
-                                                       modifier = Modifier
-                                                           .fillMaxWidth((topicWithProgress.prelimsProgress + topicWithProgress.mainsProgress) / 2f)
-                                                           .height(10.dp)
-                                                           .background(subjectColor)
-                                                   )
-                                               }
-                                               Row(
-                                                   modifier = Modifier
-                                                       .fillMaxWidth()
-                                                       .padding(top = 12.dp),
-                                                   horizontalArrangement = Arrangement.SpaceBetween,
-                                                   verticalAlignment = Alignment.CenterVertically
-                                               ) {
-                                                   Text(
-                                                       text = "${(((topicWithProgress.prelimsProgress + topicWithProgress.mainsProgress) / 2f) * 100).toInt()}% Complete",
-                                                       style = MaterialTheme.typography.bodyMedium.copy(
-                                                           fontWeight = FontWeight.Medium
-                                                       ),
-                                                       color = subjectColor
-                                                   )
-                                                   val status = when {
-                                                       (topicWithProgress.prelimsProgress + topicWithProgress.mainsProgress) / 2f >= 1.0f -> "Completed"
-                                                       (topicWithProgress.prelimsProgress + topicWithProgress.mainsProgress) / 2f > 0f -> "In Progress"
-                                                       else -> "Not Started"
-                                                   }
-                                                   val statusColor = when {
-                                                       (topicWithProgress.prelimsProgress + topicWithProgress.mainsProgress) / 2f >= 1.0f -> ThemeConfig.AppColors.success
-                                                       (topicWithProgress.prelimsProgress + topicWithProgress.mainsProgress) / 2f > 0f -> ThemeConfig.AppColors.focus
-                                                       else -> ThemeConfig.AppColors.textSecondary
-                                                   }
-                                                   Box(
-                                                       modifier = Modifier
-                                                           .background(
-                                                               color = statusColor.copy(alpha = 0.2f),
-                                                               shape = RoundedCornerShape(50)
-                                                           )
-                                                           .padding(horizontal = 10.dp, vertical = 6.dp)
-                                                   ) {
-                                                       Text(
-                                                           text = status,
-                                                           style = MaterialTheme.typography.bodySmall.copy(
-                                                               fontWeight = FontWeight.Medium
-                                                           ),
-                                                           color = statusColor
-                                                       )
-                                                   }
-                                               }
-                                           }
-                                       }
-                                       Card(
-                                           onClick = { navController.navigate("subject_detail/$subjectId") },
-                                           colors = CardDefaults.cardColors(
-                                               containerColor = subjectColor.copy(alpha = 0.1f)
-                                           ),
-                                           border = BorderStroke(1.dp, subjectColor.copy(alpha = 0.2f)),
-                                           shape = RoundedCornerShape(12.dp),
-                                           modifier = Modifier
-                                               .fillMaxWidth()
-                                       ) {
-                                           Row(
-                                               modifier = Modifier
-                                                   .fillMaxWidth()
-                                                   .padding(vertical = 12.dp, horizontal = 16.dp),
-                                               horizontalArrangement = Arrangement.SpaceBetween,
-                                               verticalAlignment = Alignment.CenterVertically
-                                           ) {
-                                               Text(
-                                                   text = "View Details",
-                                                   style = MaterialTheme.typography.labelLarge,
-                                                   color = subjectColor
-                                               )
-                                               Icon(
-                                                   imageVector = Icons.Default.ArrowForward,
-                                                   contentDescription = "View Details",
-                                                   tint = subjectColor
-                                               )
-                                           }
-                                       }
+                                       TopicHierarchyList(
+                                           topics = topics,
+                                           subjectColor = subjectColor,
+                                           onTopicClick = { navController.navigate("topic_detail/$it") },
+                                           modifier = Modifier.padding(top = 8.dp)
+                                       )
                                    }
                                }
                            }

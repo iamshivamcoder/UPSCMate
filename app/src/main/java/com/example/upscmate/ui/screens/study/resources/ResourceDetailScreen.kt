@@ -45,8 +45,8 @@ import androidx.navigation.NavController
 import com.example.upscmate.ui.components.AppTopBar
 import com.example.upscmate.ui.components.common.feedback.ErrorMessage
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
-import com.example.upscmate.ui.components.common.inputs.AppChip
-import com.example.upscmate.ui.components.common.core.IconContainer
+import com.example.upscmate.ui.components.AppChip
+import com.example.upscmate.ui.components.common.icon.IconContainer
 import com.example.upscmate.ui.components.common.layout.FlowRow
 import com.example.upscmate.ui.model.UiResourceDetail
 import com.example.upscmate.ui.theme.AppShape
@@ -197,7 +197,7 @@ private fun ResourceHeaderSection(resource: UiResourceDetail) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            IconContainer(
+            com.example.upscmate.ui.components.common.icon.IconContainer(
                 icon = typeInfo.icon,
                 backgroundColor = typeInfo.color,
                 contentDescription = "Resource Type: ${resource.type.name}"

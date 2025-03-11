@@ -36,17 +36,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.buttons.TextIconButton
+import com.example.upscmate.ui.components.TextIconButton
 import com.example.upscmate.ui.components.profile.SectionHeader
 import com.example.upscmate.ui.components.profile.StatCard
 import com.example.upscmate.ui.components.profile.StatusBadge
 import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.components.buttons.IconButton as CustomIconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -209,6 +209,11 @@ fun ProfileScreen(navController: NavController) {
             }
         }
     }
+}
+
+@Composable
+fun CustomIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, color: androidx.compose.ui.graphics.Color) {
+
 }
 
 @Composable

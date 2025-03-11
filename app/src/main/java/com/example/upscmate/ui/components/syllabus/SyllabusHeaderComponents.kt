@@ -16,27 +16,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.ui.components.common.text.SectionTitle
 import com.example.upscmate.ui.theme.ThemeConfig
 
 /**
  * Header and title components for syllabus screens
  */
-
-@Composable
-fun SectionTitle(
-   text: String,
-   modifier: Modifier = Modifier,
-   color: Color = MaterialTheme.colorScheme.primary
-) {
-   Text(
-       text = text,
-       style = MaterialTheme.typography.titleLarge.copy(
-           fontWeight = FontWeight.Bold
-       ),
-       color = color,
-       modifier = modifier.padding(bottom = 8.dp)
-   )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,12 +32,8 @@ fun SyllabusTopBar(
 ) {
   TopAppBar(
       title = { 
-          Text(
-              title, 
-              maxLines = 1, 
-              style = MaterialTheme.typography.titleLarge.copy(
-                  fontWeight = FontWeight.Bold
-              ),
+          SectionTitle(
+              text = title, 
               color = ThemeConfig.AppColors.study
           ) 
       },

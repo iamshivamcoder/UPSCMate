@@ -8,13 +8,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.upscmate.ui.components.common.ErrorMessage
 import com.example.upscmate.ui.components.common.LoadingIndicator
+import com.example.upscmate.ui.components.common.feedback.ErrorMessage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
-import org.xml.sax.ErrorHandler
 
 sealed interface UiState<out T> {
     object Loading : UiState<Nothing>

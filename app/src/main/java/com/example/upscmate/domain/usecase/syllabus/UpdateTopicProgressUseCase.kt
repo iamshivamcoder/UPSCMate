@@ -24,44 +24,51 @@ data class UpdateTopicProgressParams(
 class UpdateTopicProgressUseCase @Inject constructor(
     private val topicRepository: TopicRepository
 ) {
-    suspend operator fun invoke(params: UpdateTopicProgressParams) {
+    suspend operator fun invoke(params: UpdateTopicProgressParams): Boolean {
         // Log the progress update
         android.util.Log.d("UpdateTopicProgress", 
             "Updating topic ${params.topicId} progress: ${params.progress} for prep type: ${params.preparationType}")
         
-        val result = when (params.preparationType) {
-            PreparationType.PRELIMS -> {
-                topicRepository.updatePrelimsProgress(
-                    topicId = params.topicId,
-                    progress = params.progress
-                )
+        return try {
+            val result = when (params.preparationType) {
+                PreparationType.PRELIMS -> {
+                    topicRepository.updatePrelimsProgress(
+                        topicId = params.topicId,
+                        progress = params.progress
+                    )
+                }
+                PreparationType.MAINS -> {
+                    topicRepository.updateMainsProgress(
+                        topicId = params.topicId,
+                        progress = params.progress
+                    )
+                }
+                PreparationType.BOTH -> {
+                    // Log warning about BOTH usage
+                    android.util.Log.w("UpdateTopicProgress", 
+                        "Using PreparationType.BOTH is discouraged. Consider using a specific type instead.")
+                        
+                    // Update both prelims and mains progress separately instead of using BOTH
+                    val prelimsResult = topicRepository.updatePrelimsProgress(
+                        topicId = params.topicId,
+                        progress = params.progress
+                    )
+                    val mainsResult = topicRepository.updateMainsProgress(
+                        topicId = params.topicId,
+                        progress = params.progress
+                    )
+                    prelimsResult && mainsResult
+                }
             }
-            PreparationType.MAINS -> {
-                topicRepository.updateMainsProgress(
-                    topicId = params.topicId,
-                    progress = params.progress
-                )
+            
+            if (!result) {
+                android.util.Log.e("UpdateTopicProgress", "Failed to update topic progress")
             }
-            PreparationType.BOTH -> {
-                // Log warning about BOTH usage
-                android.util.Log.w("UpdateTopicProgress", 
-                    "Using PreparationType.BOTH is discouraged. Consider using a specific type instead.")
-                    
-                // Update both prelims and mains progress separately instead of using BOTH
-                val prelimsResult = topicRepository.updatePrelimsProgress(
-                    topicId = params.topicId,
-                    progress = params.progress
-                )
-                val mainsResult = topicRepository.updateMainsProgress(
-                    topicId = params.topicId,
-                    progress = params.progress
-                )
-                prelimsResult && mainsResult
-            }
-        }
-        
-        if (!result) {
-            throw Exception("Failed to update topic progress")
+            
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("UpdateTopicProgress", "Error updating topic progress: ${e.message}")
+            false
         }
     }
 }
