@@ -1,6 +1,7 @@
 package com.example.upscmate.ui.theme.config
 
 import android.content.Context
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -8,12 +9,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.preferences.ThemePreferencesStore
+import com.example.upscmate.ui.theme.color.ColorPalette
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.example.upscmate.ui.theme.color.ColorPalette
+import javax.inject.Inject
 
 enum class ThemeType {
     LIGHT, DARK, SYSTEM
@@ -42,36 +45,65 @@ data class ThemeConfig(
 /**
  * ViewModel managing theme configuration state
  */
-class ThemeManager : ViewModel() {
-    companion object {
-        @Volatile private var instance: ThemeManager? = null
-
-        fun getInstance(context: Context): ThemeManager {
-            return instance ?: synchronized(this) {
-                instance ?: ThemeManager().also { 
-                    instance = it
-                    it.initialize(context)
-                }
-            }
-        }
-    }
+@HiltViewModel
+class ThemeManager @Inject constructor(
+    private val themePrefs: ThemePreferencesStore,
+    private val context: Context
+) : ViewModel() {
 
     private val _themeConfig = MutableStateFlow(ThemeConfig())
     val themeConfig: StateFlow<ThemeConfig> = _themeConfig.asStateFlow()
 
-    private var _isDarkTheme = MutableStateFlow(false)
+    private val _isDarkTheme = MutableStateFlow(false)
     val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
 
     private val _currentTheme = MutableStateFlow(ThemeType.SYSTEM)
     val currentTheme: StateFlow<ThemeType> = _currentTheme.asStateFlow()
-    
-    private lateinit var themePrefs: ThemePreferencesStore
+
+    init {
+        initializeThemePreferences()
+    }
+
+    private fun initializeThemePreferences() {
+        viewModelScope.launch {
+            themePrefs.themeType.collect { type ->
+                _themeConfig.update { it.copy(themeType = type) }
+                _currentTheme.value = type
+                updateDarkThemeState(type)
+            }
+        }
+
+        viewModelScope.launch {
+            themePrefs.themeMode.collect { mode ->
+                _themeConfig.update { it.copy(themeMode = mode) }
+            }
+        }
+
+        viewModelScope.launch {
+            themePrefs.eyeComfortLevel.collect { level ->
+                _themeConfig.update { it.copy(eyeComfortLevel = level) }
+            }
+        }
+
+        viewModelScope.launch {
+            themePrefs.isDynamicColorEnabled.collect { enabled ->
+                _themeConfig.update { it.copy(isDynamicColorEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            themePrefs.isAmoledOptimized.collect { enabled ->
+                _themeConfig.update { it.copy(isAmoledOptimized = enabled) }
+            }
+        }
+    }
 
     fun updateThemeType(type: ThemeType) {
         viewModelScope.launch {
             themePrefs.updateThemeType(type)
             _themeConfig.update { it.copy(themeType = type) }
             _currentTheme.value = type
+            updateDarkThemeState(type)
         }
     }
 
@@ -105,38 +137,15 @@ class ThemeManager : ViewModel() {
         }
     }
 
-    private fun initialize(context: Context) {
-        if (!::themePrefs.isInitialized) {
-            themePrefs = ThemePreferencesStore(context)
-
-            viewModelScope.launch {
-                themePrefs.themeType.collect { type ->
-                    _themeConfig.update { it.copy(themeType = type) }
-                }
-            }
-
-            viewModelScope.launch {
-                themePrefs.themeMode.collect { mode ->
-                    _themeConfig.update { it.copy(themeMode = mode) }
-                }
-            }
-
-            viewModelScope.launch {
-                themePrefs.eyeComfortLevel.collect { level ->
-                    _themeConfig.update { it.copy(eyeComfortLevel = level) }
-                }
-            }
-
-            viewModelScope.launch {
-                themePrefs.isDynamicColorEnabled.collect { enabled ->
-                    _themeConfig.update { it.copy(isDynamicColorEnabled = enabled) }
-                }
-            }
-
-            viewModelScope.launch {
-                themePrefs.isAmoledOptimized.collect { enabled ->
-                    _themeConfig.update { it.copy(isAmoledOptimized = enabled) }
-                }
+    private fun updateDarkThemeState(themeType: ThemeType) {
+        _isDarkTheme.value = when (themeType) {
+            ThemeType.DARK -> true
+            ThemeType.LIGHT -> false
+            ThemeType.SYSTEM -> {
+                // Use context to determine system dark mode
+                context.resources.configuration.uiMode and 
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK == 
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
             }
         }
     }

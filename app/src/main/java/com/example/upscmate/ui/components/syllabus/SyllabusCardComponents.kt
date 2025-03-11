@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.syllabus.cards
+package com.example.upscmate.ui.components.syllabus
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -114,7 +114,7 @@ fun ChapterProgressItem(
            Row(
                verticalAlignment = Alignment.CenterVertically
            ) {
-               com.example.upscmate.ui.components.syllabus.progress.SimpleProgressBar(
+               SimpleProgressBar(
                    progress = progress,
                    progressColor = MaterialTheme.colorScheme.primary,
                    modifier = Modifier

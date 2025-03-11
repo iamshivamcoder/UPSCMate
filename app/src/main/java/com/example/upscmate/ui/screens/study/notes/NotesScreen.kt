@@ -12,9 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.syllabus.header.SyllabusTopBar
+import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
 import com.example.upscmate.ui.theme.BackwardCompatColors
-import com.example.upscmate.ui.theme.ThemeConfig
 
 @Composable
 fun NotesScreen(

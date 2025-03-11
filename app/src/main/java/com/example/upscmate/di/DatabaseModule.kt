@@ -42,27 +42,7 @@ object DatabaseModule {
         AppDatabase::class.java,
         AppDatabase.DATABASE_NAME
     )
-    .addMigrations(
-        DatabaseMigrations.MIGRATION_2_3,
-        DatabaseMigrations.MIGRATION_3_4,
-        DatabaseMigrations.MIGRATION_4_5,
-        DatabaseMigrations.MIGRATION_5_6,
-        DatabaseMigrations.MIGRATION_6_7,
-        DatabaseMigrations.MIGRATION_7_8,
-        DatabaseMigrations.MIGRATION_8_9,
-        DatabaseMigrations.MIGRATION_9_10,
-        DatabaseMigrations.MIGRATION_10_11,
-        DatabaseMigrations.MIGRATION_11_12,
-        DatabaseMigrations.MIGRATION_12_13,
-        AppDatabase.MIGRATION_13_14,
-        AppDatabase.MIGRATION_14_15,
-        AppDatabase.MIGRATION_15_16,
-        AppDatabase.MIGRATION_16_17,
-        AppDatabase.MIGRATION_17_18,
-        AppDatabase.MIGRATION_18_19,
-        AppDatabase.MIGRATION_19_20  // Added missing migration
-    )
-    .fallbackToDestructiveMigration()
+    .fallbackToDestructiveMigration() // Always rebuild database on schema changes
     .build()
 
     // Study Module DAOs

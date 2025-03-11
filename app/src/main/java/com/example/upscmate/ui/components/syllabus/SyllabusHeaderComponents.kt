@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.syllabus.header
+package com.example.upscmate.ui.components.syllabus
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons

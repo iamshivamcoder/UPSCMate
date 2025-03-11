@@ -2,6 +2,8 @@ package com.example.upscmate.di
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.upscmate.data.preferences.ThemePreferencesStore
+import com.example.upscmate.ui.theme.config.ThemeManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -16,6 +18,14 @@ private const val DATA_INIT_PREFERENCES_NAME = "data_init_preferences"
 @Module
 @InstallIn(SingletonComponent::class)
 object PreferencesModule {
+
+    @Provides
+    fun provideThemeManager(
+        themePrefsStore: ThemePreferencesStore,
+        @ApplicationContext context: Context
+    ): ThemeManager {
+        return ThemeManager(themePrefsStore, context)
+    }
 
     @Provides
     @Singleton

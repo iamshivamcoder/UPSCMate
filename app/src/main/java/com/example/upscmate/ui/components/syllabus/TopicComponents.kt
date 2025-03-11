@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.syllabus.common
+package com.example.upscmate.ui.components.syllabus
 
 import android.util.Log
 import androidx.compose.foundation.layout.Column

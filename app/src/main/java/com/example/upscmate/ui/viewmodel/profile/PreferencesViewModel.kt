@@ -1,14 +1,12 @@
 package com.example.upscmate.ui.viewmodel.profile
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
-import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.theme.config.EyeComfortLevel
 import com.example.upscmate.ui.theme.config.ThemeManager
 import com.example.upscmate.ui.theme.config.ThemeType
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,7 +27,7 @@ data class PreferencesUiState(
 @HiltViewModel
 class PreferencesViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
-    @ApplicationContext private val context: Context
+    private val themeManager: ThemeManager
 ) : ViewModel() {
     
     private val _uiState = MutableStateFlow(PreferencesUiState(isLoading = true))
@@ -64,7 +62,7 @@ class PreferencesViewModel @Inject constructor(
                 }
                 
                 // Update ThemeManager
-                ThemeManager.getInstance(context).updateThemeType(theme)
+                themeManager.updateThemeType(theme)
                 
             } catch (e: Exception) {
                 _uiState.update { 
@@ -85,7 +83,7 @@ class PreferencesViewModel @Inject constructor(
                 preferencesRepository.setThemePreference(theme)
                 
                 // Update ThemeManager
-                ThemeManager.getInstance(context).updateThemeType(theme)
+                themeManager.updateThemeType(theme)
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = "Failed to save theme: ${e.message}") }
             }
@@ -99,8 +97,10 @@ class PreferencesViewModel @Inject constructor(
                 _uiState.update { it.copy(isEyeComfortMode = enabled) }
                 preferencesRepository.setEyeComfortMode(enabled)
                 
-                // Also update the ThemeConfig singleton for immediate UI updates
-                ThemeConfig.isEyeComfortMode = enabled
+                // Update the ThemeManager for immediate UI updates
+                themeManager.updateEyeComfortLevel(
+                    if (enabled) EyeComfortLevel.MEDIUM else EyeComfortLevel.OFF
+                )
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = "Failed to save eye comfort mode: ${e.message}") }
             }

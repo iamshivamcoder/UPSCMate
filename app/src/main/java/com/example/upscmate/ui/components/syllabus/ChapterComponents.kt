@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.syllabus.chapter
+package com.example.upscmate.ui.components.syllabus
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -37,8 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.domain.model.syllabus.Topic
-import com.example.upscmate.ui.components.syllabus.SubtopicProgressItem
-import com.example.upscmate.ui.components.syllabus.TopicProgressTracker
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
@@ -269,3 +267,29 @@ fun TopicGroup(
         }
     }
 }
+
+@Composable
+fun SubtopicProgressItem(
+    subtopicName: String,
+    progress: Float,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = subtopicName,
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Text(
+            text = "${(progress * 100).toInt()}%",
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
+

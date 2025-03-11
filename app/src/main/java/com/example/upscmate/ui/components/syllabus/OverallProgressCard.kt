@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.syllabus.common
+package com.example.upscmate.ui.components.syllabus
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke

@@ -53,7 +53,7 @@ import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
 import com.example.upscmate.ui.components.common.feedback.ErrorMessageCard
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
-import com.example.upscmate.ui.components.syllabus.common.OverallProgressCard
+import com.example.upscmate.ui.components.syllabus.OverallProgressCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
