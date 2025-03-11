@@ -26,6 +26,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.launch
 import javax.inject.Singleton
 
@@ -43,7 +44,31 @@ object DatabaseModule {
         AppDatabase.DATABASE_NAME
     )
     .fallbackToDestructiveMigration() // Always rebuild database on schema changes
+    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)  // Enable WAL mode for better performance
+    .enableMultiInstanceInvalidation()  // Add multi-instance support
+    .setQueryExecutor(Dispatchers.IO.asExecutor())
     .build()
+
+    // Grouped DAOs for better organization and performance
+    data class SyllabusDAOs(
+        val subjectDao: SubjectDao,
+        val topicDao: TopicDao,
+        val preliminaryDao: PreliminarySubjectDao,
+        val mainsDao: MainsSubjectDao,
+        val optionalDao: OptionalSubjectDao,
+        val mainsSectionDao: MainsSectionDao
+    )
+
+    @Provides
+    @Singleton
+    fun provideSyllabusDAOs(db: AppDatabase) = SyllabusDAOs(
+        subjectDao = db.subjectDao(),
+        topicDao = db.topicDao(),
+        preliminaryDao = db.preliminarySubjectDao(),
+        mainsDao = db.mainsSubjectDao(),
+        optionalDao = db.optionalSubjectDao(),
+        mainsSectionDao = db.mainsSectionDao()
+    )
 
     // Study Module DAOs
     @Provides
@@ -92,11 +117,6 @@ object DatabaseModule {
     @Singleton
     fun provideOptionalSubjectDao(database: AppDatabase): OptionalSubjectDao =
         database.optionalSubjectDao()
-
-    @Provides
-    @Singleton
-    fun provideMainsSectionDao(database: AppDatabase): MainsSectionDao =
-        database.mainsSectionDao()
 
     // Profile Module DAOs
     @Provides

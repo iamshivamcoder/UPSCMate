@@ -39,8 +39,16 @@ interface TopicDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTopic(topic: TopicEntity): Long
 
+    @Transaction
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTopics(topics: List<TopicEntity>): List<Long>
+
     @Update
     suspend fun updateTopic(topic: TopicEntity)
+
+    @Transaction
+    @Update
+    suspend fun updateTopics(topics: List<TopicEntity>)
 
     @Delete
     suspend fun deleteTopic(topic: TopicEntity)
@@ -51,6 +59,19 @@ interface TopicDao {
     @Query("UPDATE topics SET last_studied = :timestamp WHERE id = :topicId")
     suspend fun updateLastStudied(topicId: Long, timestamp: Long = System.currentTimeMillis())
 
+    @Transaction
+    @Query("""
+       UPDATE topics 
+       SET status = :status,
+       last_studied = :timestamp
+       WHERE id IN (:topicIds)
+   """)
+    suspend fun updateTopicsStatus(
+        topicIds: List<Long>,
+        status: TopicStatus,
+        timestamp: Long = System.currentTimeMillis()
+    )
+
     @Query("UPDATE topics SET revision_count = revision_count + 1 WHERE id = :topicId")
     suspend fun incrementRevisionCount(topicId: Long)
 
@@ -58,11 +79,12 @@ interface TopicDao {
     suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float)
 
     @Query("UPDATE topics SET mains_progress = :progress WHERE id = :topicId")
-    suspend fun updateTopicMainsProgress(topicId: Long, progress: Float)
+    suspend fun updateTopicMainsProgressOnly(topicId: Long, progress: Float)
 
     @Query("UPDATE topics SET prelims_progress = :progress, mains_progress = :progress WHERE id = :topicId")
     suspend fun updateTopicBothProgress(topicId: Long, progress: Float)
 
+    @Transaction
     @Query("""
         UPDATE topics 
         SET prelims_progress = :progress,
@@ -77,6 +99,7 @@ interface TopicDao {
         timestamp: Long = System.currentTimeMillis()
     )
 
+    @Transaction
     @Query("""
         UPDATE topics 
         SET mains_progress = :progress,
@@ -91,6 +114,7 @@ interface TopicDao {
         timestamp: Long = System.currentTimeMillis()
     )
 
+    @Transaction
     @Query("""
         UPDATE topics 
         SET prelims_progress = :progress,

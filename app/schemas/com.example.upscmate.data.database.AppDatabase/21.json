@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 21,
-    "identityHash": "421aa86b9767abe828a7efd1a8f6cb31",
+    "identityHash": "16ceef24787a01faa15287ebed1e56f5",
     "entities": [
       {
         "tableName": "study_sessions",
@@ -1671,7 +1671,7 @@
       },
       {
         "tableName": "topics",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `subjectId` INTEGER NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `importance` INTEGER NOT NULL, `status` TEXT NOT NULL DEFAULT 'NOT_STARTED', `last_studied` INTEGER, `revision_count` INTEGER NOT NULL, `prelims_progress` REAL NOT NULL, `mains_progress` REAL NOT NULL, `last_studied_for` TEXT, `prelims_revision_count` INTEGER NOT NULL, `mains_revision_count` INTEGER NOT NULL, `next_revision_due` INTEGER, `difficulty_level` INTEGER NOT NULL, `confidence_level` INTEGER NOT NULL, `avg_study_time` INTEGER NOT NULL, `is_flagged` INTEGER NOT NULL, `last_test_score` REAL, `parent_id` INTEGER, `level` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`subjectId`) REFERENCES `subjects`(`subjectId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `subjectId` INTEGER NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `importance` INTEGER NOT NULL, `status` TEXT NOT NULL DEFAULT 'NOT_STARTED', `last_studied` INTEGER, `revision_count` INTEGER NOT NULL, `prelims_progress` REAL NOT NULL, `mains_progress` REAL NOT NULL, `last_studied_for` TEXT, `prelims_revision_count` INTEGER NOT NULL, `mains_revision_count` INTEGER NOT NULL, `next_revision_due` INTEGER, `difficulty_level` INTEGER NOT NULL, `confidence_level` INTEGER NOT NULL, `avg_study_time` INTEGER NOT NULL, `is_flagged` INTEGER NOT NULL, `last_test_score` REAL, `parent_id` INTEGER, `level` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`subjectId`) REFERENCES `subjects`(`subjectId`) ON UPDATE CASCADE ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -1821,39 +1821,79 @@
         },
         "indices": [
           {
-            "name": "index_topics_subjectId",
-            "unique": false,
-            "columnNames": [
-              "subjectId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_subjectId` ON `${TABLE_NAME}` (`subjectId`)"
-          },
-          {
-            "name": "index_topics_name",
-            "unique": false,
-            "columnNames": [
-              "name"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_name` ON `${TABLE_NAME}` (`name`)"
-          },
-          {
-            "name": "index_topics_subjectId_status",
+            "name": "index_topics_subjectId_status_last_studied",
             "unique": false,
             "columnNames": [
               "subjectId",
+              "status",
+              "last_studied"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_subjectId_status_last_studied` ON `${TABLE_NAME}` (`subjectId`, `status`, `last_studied`)"
+          },
+          {
+            "name": "index_topics_parent_id_level_subjectId",
+            "unique": false,
+            "columnNames": [
+              "parent_id",
+              "level",
+              "subjectId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_parent_id_level_subjectId` ON `${TABLE_NAME}` (`parent_id`, `level`, `subjectId`)"
+          },
+          {
+            "name": "index_topics_name_subjectId",
+            "unique": true,
+            "columnNames": [
+              "name",
+              "subjectId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_topics_name_subjectId` ON `${TABLE_NAME}` (`name`, `subjectId`)"
+          },
+          {
+            "name": "index_topics_status",
+            "unique": false,
+            "columnNames": [
               "status"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_subjectId_status` ON `${TABLE_NAME}` (`subjectId`, `status`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_topics_last_studied",
+            "unique": false,
+            "columnNames": [
+              "last_studied"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_last_studied` ON `${TABLE_NAME}` (`last_studied`)"
+          },
+          {
+            "name": "index_topics_prelims_progress",
+            "unique": false,
+            "columnNames": [
+              "prelims_progress"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_prelims_progress` ON `${TABLE_NAME}` (`prelims_progress`)"
+          },
+          {
+            "name": "index_topics_mains_progress",
+            "unique": false,
+            "columnNames": [
+              "mains_progress"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_mains_progress` ON `${TABLE_NAME}` (`mains_progress`)"
           }
         ],
         "foreignKeys": [
           {
             "table": "subjects",
             "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
+            "onUpdate": "CASCADE",
             "columns": [
               "subjectId"
             ],
@@ -2590,7 +2630,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '421aa86b9767abe828a7efd1a8f6cb31')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '16ceef24787a01faa15287ebed1e56f5')"
     ]
   }
 }

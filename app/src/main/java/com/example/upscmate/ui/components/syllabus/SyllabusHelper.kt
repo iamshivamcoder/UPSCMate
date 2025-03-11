@@ -1,6 +1,5 @@
 package com.example.upscmate.ui.components.syllabus
 
-import android.util.Log
 import com.example.upscmate.domain.model.syllabus.Topic
 import com.example.upscmate.ui.model.SectionData
 import com.example.upscmate.ui.model.TopicData
@@ -10,6 +9,7 @@ import com.example.upscmate.util.syllabus.SyllabusIDUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Helper class for working with the SyllabusViewModel and topics
@@ -72,34 +72,44 @@ object SyllabusHelper {
     ) {
         scope.launch {
             try {
-                android.util.Log.d("SyllabusHelper", "🔄 Request: Updating topic progress for '$topicName' to $progress")
+                Timber.d("🔄 Request: Updating topic progress for '$topicName' to $progress")
                 
                 // First, get current progress for comparison
                 val topicBefore = viewModel.getTopicByName(topicName)
                 val beforePrelims = topicBefore?.prelimsProgress ?: 0f
                 val beforeMains = topicBefore?.mainsProgress ?: 0f
-                android.util.Log.d("SyllabusHelper", "📊 Before update - Topic: $topicName, ID: ${topicBefore?.id}, " +
-                                  "Prelims: $beforePrelims, Mains: $beforeMains")
+                Timber.d("📊 Before update - Topic: $topicName, ID: ${topicBefore?.id}, " +
+                          "Prelims: $beforePrelims, Mains: $beforeMains")
                 
                 // Update progress
                 viewModel.updateTopicProgressByName(topicName, progress)
-                android.util.Log.d("SyllabusHelper", "✅ SyllabusHelper: Update method call completed")
+                Timber.d("✅ Progress update initiated")
                 
-                // Verify progress was updated correctly
-                delay(1000) // Wait for database operations to complete
+                // Verify progress was updated correctly (with longer delay)
+                delay(2000) // Increased delay for database operations
                 val topicAfter = viewModel.getTopicByName(topicName)
                 val afterPrelims = topicAfter?.prelimsProgress ?: 0f
                 val afterMains = topicAfter?.mainsProgress ?: 0f
                 
                 if (afterPrelims == progress || afterMains == progress) {
-                    android.util.Log.d("SyllabusHelper", "✅ Verification success - Topic: $topicName, " +
-                                      "Prelims: $afterPrelims, Mains: $afterMains")
+                    Timber.d("✅ Verification success - Topic: $topicName, " +
+                             "New Progress - Prelims: $afterPrelims, Mains: $afterMains")
                 } else {
-                    android.util.Log.e("SyllabusHelper", "❌ Verification failed - Topic: $topicName, " +
-                                      "Expected: $progress, Actual: Prelims=$afterPrelims, Mains=$afterMains")
+                    Timber.e("❌ Verification failed - Topic: $topicName, " +
+                              "Expected: $progress, Actual - Prelims: $afterPrelims, Mains: $afterMains. " +
+                              "Will retry update...")
+                    
+                    // Retry once after a longer delay
+                    delay(3000)
+                    val retryTopicAfter = viewModel.getTopicByName(topicName)
+                    if (retryTopicAfter?.prelimsProgress == progress || retryTopicAfter?.mainsProgress == progress) {
+                        Timber.d("✅ Retry verification success - Topic: $topicName")
+                    } else {
+                        Timber.e("❌ Retry verification also failed - Topic: $topicName")
+                    }
                 }
             } catch (e: Exception) {
-                android.util.Log.e("SyllabusHelper", "❌ Error updating topic: $topicName", e)
+                Timber.e("❌ Error updating topic: $topicName", e)
             }
         }
     }
@@ -118,12 +128,12 @@ object SyllabusHelper {
         subjectId: Long
     ): List<SectionData> {
         // Log the topics we're working with
-        Log.d("SyllabusHelper", "Building sections from ${topics.size} topics for subject $subjectId")
+        Timber.d("Building sections from ${topics.size} topics for subject $subjectId")
         val allTopicIds = topics.map { it.topic.id }
 
         // Special handling for History subject (ID 1)
         if (subjectId == 1L) {
-            Log.d("SyllabusHelper", "Using special handling for History subject")
+            Timber.d("Using special handling for History subject")
             return buildHistorySections(topics, subjectId)
         }
         
@@ -136,7 +146,7 @@ object SyllabusHelper {
         
         if (chapterIds.isEmpty()) {
             // Fallback if no chapters found with the expected pattern
-            Log.d("SyllabusHelper", "No chapter IDs found with expected pattern")
+            Timber.d("No chapter IDs found with expected pattern")
             
             // Try alternative pattern: X001, X002, X003 (subjectId * 100 + index)
             val alternativeChapterIds = allTopicIds.filter { 
@@ -144,7 +154,7 @@ object SyllabusHelper {
             }.sorted()
             
             if (alternativeChapterIds.isNotEmpty()) {
-                Log.d("SyllabusHelper", "Using alternative chapter IDs: $alternativeChapterIds")
+                Timber.d("Using alternative chapter IDs: $alternativeChapterIds")
                 return alternativeChapterIds.mapNotNull { chapterId ->
                     // Find the chapter topic
                     val chapterTopic = topics.find { it.topic.id == chapterId }
@@ -190,7 +200,7 @@ object SyllabusHelper {
             }
             
             // If still no chapters found, group by ID patterns
-            Log.d("SyllabusHelper", "No standard patterns found, using ID grouping")
+            Timber.d("No standard patterns found, using ID grouping")
             
             // Group by first digit of ID
             val idGroups = topics
@@ -262,7 +272,7 @@ object SyllabusHelper {
         topics: List<TopicWithProgress>,
         subjectId: Long
     ): List<SectionData> {
-        Log.d("SyllabusHelper", "Building special sections for History subject")
+        Timber.d("Building special sections for History subject")
 
         // Find all top-level subSubject topics (level 1)
         val subSubjectTopics = topics.filter { 
@@ -271,16 +281,16 @@ object SyllabusHelper {
             it.topic.id < (subjectId + 1) * 100
         }.sortedBy { it.topic.id }
         
-        Log.d("SyllabusHelper", "Found ${subSubjectTopics.size} subSubject topics: ${subSubjectTopics.map { it.topic.name }}")
+        Timber.d("Found ${subSubjectTopics.size} subSubject topics: ${subSubjectTopics.map { it.topic.name }}")
         
         // If no subSubject topics found, fallback to standard chapter structure
         if (subSubjectTopics.isEmpty()) {
-            Log.d("SyllabusHelper", "No subSubject topics found, falling back to standard chapter structure")
+            Timber.d("No subSubject topics found, falling back to standard chapter structure")
             
             // Check if we have topics based on historical periods - this is specific to History subject
             val periods = sortTopicsByHistoricalPeriod(topics)
             if (periods.isNotEmpty()) {
-                Log.d("SyllabusHelper", "Organized topics by ${periods.size} historical periods")
+                Timber.d("Organized topics by ${periods.size} historical periods")
                 return periods
             }
             
@@ -292,7 +302,7 @@ object SyllabusHelper {
             }.map { it.topic.id }.sorted()
             
             if (chapterIds.isEmpty()) {
-                Log.d("SyllabusHelper", "No standard chapters found either, using alternative approach")
+                Timber.d("No standard chapters found either, using alternative approach")
                 
                 // Try alternative pattern for chapter IDs
                 val alternativeChapterIds = topics.filter {
@@ -302,7 +312,7 @@ object SyllabusHelper {
                 }.map { it.topic.id }.sorted()
                 
                 if (alternativeChapterIds.isEmpty()) {
-                    Log.d("SyllabusHelper", "No chapters found with any pattern, grouping by topic name")
+                    Timber.d("No chapters found with any pattern, grouping by topic name")
                     
                     // Group by topic name patterns as last resort
                     val groups = topics.groupBy { topic ->
@@ -370,7 +380,7 @@ object SyllabusHelper {
                 id % 1000 == 0L
             }.sortedBy { it.topic.id }
             
-            Log.d("SyllabusHelper", "Found ${chaptersForSubSubject.size} chapters for ${subSubjectTopic.topic.name}")
+            Timber.d("Found ${chaptersForSubSubject.size} chapters for ${subSubjectTopic.topic.name}")
 
             // Create section data for this subSubject
             SectionData(

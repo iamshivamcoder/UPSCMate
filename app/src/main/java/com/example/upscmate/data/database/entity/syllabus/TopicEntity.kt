@@ -19,13 +19,18 @@ enum class PreparationType {
             entity = SubjectEntity::class,
             parentColumns = ["subjectId"],
             childColumns = ["subjectId"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.CASCADE,
+            onUpdate = ForeignKey.CASCADE  // Add onUpdate strategy
         )
     ],
     indices = [
-        Index("subjectId"),
-        Index("name"),
-        Index(value = ["subjectId", "status"])
+        Index(value = ["subjectId", "status", "last_studied"]),
+        Index(value = ["parent_id", "level", "subjectId"]),
+        Index(value = ["name", "subjectId"], unique = true),
+        Index("status"),
+        Index("last_studied"),
+        Index("prelims_progress"),
+        Index("mains_progress")
     ]
 )
 data class TopicEntity(

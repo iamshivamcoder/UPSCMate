@@ -29,7 +29,7 @@ class UpdateTopicProgressUseCase @Inject constructor(
         android.util.Log.d("UpdateTopicProgress", 
             "Updating topic ${params.topicId} progress: ${params.progress} for prep type: ${params.preparationType}")
         
-        when (params.preparationType) {
+        val result = when (params.preparationType) {
             PreparationType.PRELIMS -> {
                 topicRepository.updatePrelimsProgress(
                     topicId = params.topicId,
@@ -48,15 +48,20 @@ class UpdateTopicProgressUseCase @Inject constructor(
                     "Using PreparationType.BOTH is discouraged. Consider using a specific type instead.")
                     
                 // Update both prelims and mains progress separately instead of using BOTH
-                topicRepository.updatePrelimsProgress(
+                val prelimsResult = topicRepository.updatePrelimsProgress(
                     topicId = params.topicId,
                     progress = params.progress
                 )
-                topicRepository.updateMainsProgress(
+                val mainsResult = topicRepository.updateMainsProgress(
                     topicId = params.topicId,
                     progress = params.progress
                 )
+                prelimsResult && mainsResult
             }
+        }
+        
+        if (!result) {
+            throw Exception("Failed to update topic progress")
         }
     }
 }

@@ -5,8 +5,6 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.upscmate.data.database.converter.BasicConverters
 import com.example.upscmate.data.database.converter.PracticeConverters
 import com.example.upscmate.data.database.converter.StudyConverters
@@ -89,8 +87,8 @@ import kotlinx.coroutines.withContext
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 1, // Reset version to 1
-    exportSchema = false // Disable schema export since we're not tracking migrations
+    version = 21, // Reset version to 21
+    exportSchema = true // Enable schema export
 )
 @TypeConverters(
     BasicConverters::class,

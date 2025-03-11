@@ -1,8 +1,5 @@
 package com.example.upscmate.data.repository.syllabus
 
-import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
-import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
-import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
@@ -13,16 +10,14 @@ import com.example.upscmate.data.model.syllabus.SubjectType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onStart
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class TopicRepositoryImpl @Inject constructor(
     private val topicDao: TopicDao,
-    private val subjectDao: SubjectDao,
-    private val preliminarySubjectDao: PreliminarySubjectDao,
-    private val mainsSubjectDao: MainsSubjectDao,
-    private val optionalSubjectDao: OptionalSubjectDao
+    private val subjectDao: SubjectDao
 ) : TopicRepository {
 
     // Basic CRUD Operations
@@ -31,23 +26,23 @@ class TopicRepositoryImpl @Inject constructor(
 
     override suspend fun insertTopic(topic: TopicEntity): Long {
         return try {
-            android.util.Log.d("TopicRepository", "Inserting topic: ${topic.name} for subject ${topic.subjectId}")
+            Timber.d("Inserting topic: ${topic.name} for subject ${topic.subjectId}")
             
             // First check if the subject exists in the main table
             val subjectExists = subjectDao.getSubjectById(topic.subjectId) != null
             
             // If subject doesn't exist, try to synchronize all subjects
             if (!subjectExists) {
-                android.util.Log.d("TopicRepository", "Subject ${topic.subjectId} not found in main table, synchronizing...")
+                Timber.d("Subject ${topic.subjectId} not found in main table, synchronizing...")
                 ensureSubjectsInMainTable()
             }
             
             // Now try to insert the topic
             val id = topicDao.insertTopic(topic)
-            android.util.Log.d("TopicRepository", "Successfully inserted topic with ID: $id")
+            Timber.d("Successfully inserted topic with ID: $id")
             id
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error inserting topic: ${e.message}")
+            Timber.e("Error inserting topic: ${e.message}")
             throw e
         }
     }
@@ -56,7 +51,7 @@ class TopicRepositoryImpl @Inject constructor(
         try {
             topicDao.updateTopic(topic)
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error updating topic: ${e.message}")
+            Timber.e("Error updating topic: ${e.message}")
             throw e
         }
     }
@@ -65,16 +60,16 @@ class TopicRepositoryImpl @Inject constructor(
         try {
             topicDao.deleteTopic(topic)
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error deleting topic: ${e.message}")
+            Timber.e("Error deleting topic: ${e.message}")
             throw e
         }
     }
 
     override fun getTopicsBySubject(subjectId: Long): Flow<List<TopicEntity>> =
         topicDao.getTopicsBySubject(subjectId)
-            .onStart { android.util.Log.d("TopicRepository", "Loading topics for subject: $subjectId") }
+            .onStart { Timber.d("Loading topics for subject: $subjectId") }
             .catch { e -> 
-                android.util.Log.e("TopicRepository", "Error loading topics: ${e.message}")
+                Timber.e("Error loading topics: ${e.message}")
                 throw e
             }
 
@@ -95,7 +90,7 @@ class TopicRepositoryImpl @Inject constructor(
                     topicDao.insertTopic(topic)
                 }
             } catch (e: Exception) {
-                android.util.Log.e("TopicRepository", "Error creating topic ${topic.name}: ${e.message}")
+                Timber.e("Error creating topic ${topic.name}: ${e.message}")
             }
         }
     }
@@ -121,7 +116,7 @@ class TopicRepositoryImpl @Inject constructor(
             }
             true
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error updating topic progress: ${e.message}")
+            Timber.e("Error updating topic progress: ${e.message}")
             false
         }
     }
@@ -130,7 +125,7 @@ class TopicRepositoryImpl @Inject constructor(
         try {
             topicDao.updateTopicStatus(topicId, status)
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error updating topic status: ${e.message}")
+            Timber.e("Error updating topic status: ${e.message}")
             throw e
         }
     }
@@ -139,7 +134,7 @@ class TopicRepositoryImpl @Inject constructor(
         try {
             topicDao.markTopicAsStudied(topicId)
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error marking topic as studied: ${e.message}")
+            Timber.e("Error marking topic as studied: ${e.message}")
             throw e
         }
     }
@@ -148,48 +143,88 @@ class TopicRepositoryImpl @Inject constructor(
         try {
             topicDao.markTopicAsCompleted(topicId)
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error marking topic as completed: ${e.message}")
+            Timber.e("Error marking topic as completed: ${e.message}")
             throw e
         }
     }
 
-    override suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float) =
-        topicDao.updatePrelimsProgress(topicId, progress)
+    override suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float): Boolean {
+        return updatePrelimsProgress(topicId, progress)
+    }
 
-    override suspend fun updateTopicMainsProgress(topicId: Long, progress: Float) =
-        topicDao.updateMainsProgress(topicId, progress)
+    override suspend fun updateTopicMainsProgress(topicId: Long, progress: Float): Boolean {
+        return updateMainsProgress(topicId, progress)
+    }
 
-    override suspend fun updateTopicBothProgress(topicId: Long, progress: Float) {
-        try {
-            topicDao.updateTopicBothProgress(topicId, progress)
-            when {
-                progress >= 1.0f -> updateTopicStatus(topicId, TopicStatus.COMPLETED)
-                progress > 0f -> updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
-                else -> {}
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error updating both progress: ${e.message}")
-            throw e
-        }
+    override suspend fun updateTopicBothProgress(topicId: Long, progress: Float): Boolean {
+        return updateBothProgress(topicId, progress)
     }
 
     override suspend fun updatePrelimsProgress(
         topicId: Long,
         progress: Float,
         timestamp: Long
-    ) = topicDao.updatePrelimsProgress(topicId, progress, timestamp)
+    ): Boolean {
+        try {
+            topicDao.updatePrelimsProgress(topicId, progress, timestamp)
+            val updatedTopic = topicDao.getTopicById(topicId) ?: return false
+            val success = updatedTopic.prelimsProgress == progress
+           
+            if (success) {
+                Timber.d("Progress update successful - Topic: ${updatedTopic.name}, New Progress: ${updatedTopic.prelimsProgress}")
+            } else {
+                Timber.e("Progress verification failed - Expected: $progress, Actual: ${updatedTopic.prelimsProgress}, Topic: ${updatedTopic.name}")
+            }
+            return success
+        } catch (e: Exception) {
+            Timber.e("Error updating prelims progress: ${e.message}")
+            throw e
+        }
+    }
 
     override suspend fun updateMainsProgress(
         topicId: Long,
         progress: Float,
         timestamp: Long
-    ) = topicDao.updateMainsProgress(topicId, progress, timestamp)
+    ): Boolean {
+        try {
+            topicDao.updateMainsProgress(topicId, progress, timestamp)
+            val updatedTopic = topicDao.getTopicById(topicId) ?: return false
+            val success = updatedTopic.mainsProgress == progress
+            
+            if (success) {
+                Timber.d("Progress update successful - Topic: ${updatedTopic.name}, New Progress: ${updatedTopic.mainsProgress}")
+            } else {
+                Timber.e("Progress verification failed - Expected: $progress, Actual: ${updatedTopic.mainsProgress}, Topic: ${updatedTopic.name}")
+            }
+            return success
+        } catch (e: Exception) {
+            Timber.e("Error updating mains progress: ${e.message}")
+            throw e
+        }
+    }
 
     override suspend fun updateBothProgress(
         topicId: Long,
         progress: Float,
         timestamp: Long
-    ) = topicDao.updateBothProgress(topicId, progress, timestamp)
+    ): Boolean {
+        try {
+            topicDao.updateBothProgress(topicId, progress, timestamp)
+            val updatedTopic = topicDao.getTopicById(topicId) ?: return false
+            val success = updatedTopic.prelimsProgress == progress && updatedTopic.mainsProgress == progress
+            
+            if (success) {
+                Timber.d("Progress update successful - Topic: ${updatedTopic.name}, New Progress: Prelims=${updatedTopic.prelimsProgress}, Mains=${updatedTopic.mainsProgress}")
+            } else {
+                Timber.e("Progress verification failed - Expected: $progress, Actual: Prelims=${updatedTopic.prelimsProgress}, Mains=${updatedTopic.mainsProgress}, Topic: ${updatedTopic.name}")
+            }
+            return success
+        } catch (e: Exception) {
+            Timber.e("Error updating both progress: ${e.message}")
+            throw e
+        }
+    }
 
     override suspend fun updateTopicProgressByName(
         topicName: String,
@@ -204,7 +239,7 @@ class TopicRepositoryImpl @Inject constructor(
             }
             topic?.let { updateTopicProgress(it.id, PreparationType.BOTH, progress) } ?: false
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error updating topic progress by name: ${e.message}")
+            Timber.e("Error updating topic progress by name: ${e.message}")
             false
         }
     }
@@ -252,11 +287,11 @@ class TopicRepositoryImpl @Inject constructor(
     
     override suspend fun deleteAllTopics() {
         try {
-            android.util.Log.d("TopicRepository", "Deleting all topics")
+            Timber.d("Deleting all topics")
             topicDao.deleteAllTopics()
-            android.util.Log.d("TopicRepository", "Successfully deleted all topics")
+            Timber.d("Successfully deleted all topics")
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error deleting all topics: ${e.message}")
+            Timber.e("Error deleting all topics: ${e.message}")
             throw e
         }
     }
@@ -266,7 +301,7 @@ class TopicRepositoryImpl @Inject constructor(
      * This fixes foreign key constraint issues when inserting topics
      */
     override suspend fun ensureSubjectsInMainTable() {
-        android.util.Log.d("TopicRepository", "Ensuring all subjects exist in the main subjects table")
+        Timber.d("Ensuring all subjects exist in the main subjects table")
         
         try {
             // Define subject IDs and names for each type
@@ -311,7 +346,7 @@ class TopicRepositoryImpl @Inject constructor(
                         examType = "GS"
                     )
                     val id = subjectDao.insertSubject(subject)
-                    android.util.Log.d("TopicRepository", "Added mains subject to main table: $name with ID $id")
+                    Timber.d("Added mains subject to main table: $name with ID $id")
                 }
             }
             
@@ -331,7 +366,7 @@ class TopicRepositoryImpl @Inject constructor(
                         paperCode = "PSY-${subjectId - 20}"
                     )
                     val id = subjectDao.insertSubject(subject)
-                    android.util.Log.d("TopicRepository", "Added optional subject to main table: $name with ID $id")
+                    Timber.d("Added optional subject to main table: $name with ID $id")
                 }
             }
             
@@ -352,13 +387,13 @@ class TopicRepositoryImpl @Inject constructor(
                         examType = "GS"
                     )
                     val id = subjectDao.insertSubject(subject)
-                    android.util.Log.d("TopicRepository", "Added preliminary subject to main table: $name with ID $id")
+                    Timber.d("Added preliminary subject to main table: $name with ID $id")
                 }
             }
             
-            android.util.Log.d("TopicRepository", "Successfully synced all subjects to the main table")
+            Timber.d("Successfully synced all subjects to the main table")
         } catch (e: Exception) {
-            android.util.Log.e("TopicRepository", "Error ensuring subjects in main table: ${e.message}")
+            Timber.e("Error ensuring subjects in main table: ${e.message}")
         }
     }
 }

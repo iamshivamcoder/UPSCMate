@@ -1,8 +1,5 @@
 package com.example.upscmate.di
 
-import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
-import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
-import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.repository.syllabus.TopicRepository
@@ -34,18 +31,11 @@ object SyllabusModule {
     @Singleton
     fun provideTopicRepository(
         topicDao: TopicDao,
-        subjectDao: SubjectDao,
-        preliminarySubjectDao: PreliminarySubjectDao,
-        mainsSubjectDao: MainsSubjectDao,
-        optionalSubjectDao: OptionalSubjectDao
-    ): TopicRepository =
-        TopicRepositoryImpl(
-            topicDao, 
-            subjectDao, 
-            preliminarySubjectDao, 
-            mainsSubjectDao, 
-            optionalSubjectDao
-        )
+        subjectDao: SubjectDao
+    ): TopicRepository = TopicRepositoryImpl(
+       topicDao = topicDao,
+       subjectDao = subjectDao
+    )
 
     @Provides
     @Singleton

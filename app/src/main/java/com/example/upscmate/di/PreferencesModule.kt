@@ -36,7 +36,12 @@ object PreferencesModule {
         return context.getSharedPreferences(
             APP_PREFERENCES_NAME,
             Context.MODE_PRIVATE
-        )
+        ).apply {
+           edit()
+               .putInt("cache_size", 2 * 1024 * 1024) // 2MB cache
+               .putBoolean("enable_memory_cache", true)
+               .apply()
+       }
     }
 
     @Provides
@@ -48,6 +53,10 @@ object PreferencesModule {
         return context.getSharedPreferences(
             DATA_INIT_PREFERENCES_NAME,
             Context.MODE_PRIVATE
-        )
+        ).apply {
+           edit()
+               .putInt("cache_size", 1024 * 1024) // 1MB cache for init data
+               .apply()
+       }
     }
 }

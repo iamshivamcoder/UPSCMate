@@ -298,6 +298,9 @@ class SyllabusViewModel @Inject constructor(
         _uiState.update { state ->
             val updatedTopics = state.topics.map { topicWithProgress ->
                 if (topicWithProgress.topic.id == topicId) {
+                    // Clear the topic from cache before updating state
+                    topicCache.entries.removeIf { it.value.id == topicId }
+                    
                     when (_uiState.value.selectedType) {
                         PreparationType.PRELIMS -> topicWithProgress.copy(
                             prelimsProgress = progress,

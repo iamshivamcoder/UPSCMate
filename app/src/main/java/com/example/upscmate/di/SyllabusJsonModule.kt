@@ -1,6 +1,7 @@
 package com.example.upscmate.di
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.example.upscmate.ui.components.content.ContentRendererFactory
 import com.example.upscmate.util.syllabus.SyllabusAssetManager
 import com.example.upscmate.util.syllabus.SyllabusJsonLoader
@@ -12,6 +13,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import timber.log.Timber
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -34,7 +36,7 @@ object SyllabusJsonModule {
      */
     @Provides
     @Singleton
-    fun provideSyllabusJsonLoader(
+    fun provideSyllabusLoader(
         @ApplicationContext context: Context,
         syllabusAssetManager: SyllabusAssetManager,
         moshi: Moshi
@@ -43,7 +45,14 @@ object SyllabusJsonModule {
             context = context,
             assetManager = syllabusAssetManager,
             moshi = moshi
-        )
+        ).also {
+            // Set cache preferences
+            context.getSharedPreferences("syllabus_preferences", Context.MODE_PRIVATE)
+                .edit()
+                .putInt("cache_size", 5 * 1024 * 1024)
+                .putBoolean("enable_compression", true)
+                .apply()
+        }
     }
     
     /**

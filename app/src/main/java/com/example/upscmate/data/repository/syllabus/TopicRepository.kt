@@ -1,7 +1,7 @@
 package com.example.upscmate.data.repository.syllabus
 
-import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
+import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import kotlinx.coroutines.flow.Flow
 
@@ -24,12 +24,12 @@ interface TopicRepository {
     suspend fun incrementRevisionCount(topicId: Long)
     
     // Progress tracking methods
-    suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float)
-    suspend fun updateTopicMainsProgress(topicId: Long, progress: Float)
-    suspend fun updateTopicBothProgress(topicId: Long, progress: Float)
-    suspend fun updatePrelimsProgress(topicId: Long, progress: Float, timestamp: Long = System.currentTimeMillis())
-    suspend fun updateMainsProgress(topicId: Long, progress: Float, timestamp: Long = System.currentTimeMillis())
-    suspend fun updateBothProgress(topicId: Long, progress: Float, timestamp: Long = System.currentTimeMillis())
+    suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float): Boolean
+    suspend fun updateTopicMainsProgress(topicId: Long, progress: Float): Boolean
+    suspend fun updateTopicBothProgress(topicId: Long, progress: Float): Boolean
+    suspend fun updatePrelimsProgress(topicId: Long, progress: Float, timestamp: Long = System.currentTimeMillis()): Boolean
+    suspend fun updateMainsProgress(topicId: Long, progress: Float, timestamp: Long = System.currentTimeMillis()): Boolean
+    suspend fun updateBothProgress(topicId: Long, progress: Float, timestamp: Long = System.currentTimeMillis()): Boolean
 
     // Comprehensive progress updates
     suspend fun updateTopicProgress(
