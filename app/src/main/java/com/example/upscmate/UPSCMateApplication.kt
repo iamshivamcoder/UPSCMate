@@ -1,13 +1,16 @@
 package com.example.upscmate
 
 import android.app.Application
-import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import com.example.upscmate.data.util.UPSCSampleDataLoader
 import com.example.upscmate.util.syllabus.SyllabusInitializer
 import com.google.firebase.FirebaseApp
+import com.google.firebase.ktx.Firebase
+import com.google.firebase.ktx.initialize
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,97 +25,138 @@ class UPSCMateApplication : Application() {
    companion object {
        private const val TAG = "UPSCMateApplication"
        private const val KEY_DATA_INITIALIZED = "data_initialized"
+       private const val MAX_INIT_RETRIES = 3
    }
-   
+  
    @Inject
    lateinit var sampleDataLoader: UPSCSampleDataLoader
-   
+  
    @Inject
    lateinit var syllabusInitializer: SyllabusInitializer
-   
+  
    @Inject
    @Named("dataInitPrefs")
    lateinit var dataInitPrefs: SharedPreferences
-   
-   private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-   
+
+   private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+       Log.e(TAG, "Coroutine exception: ${throwable.message}", throwable)
+       handleInitializationFailure(throwable)
+   }
+  
+   private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
+  
    override fun onCreate() {
        super.onCreate()
-       Log.d("Database", "UPSCMateApplication created - database migration should run")
+       setupLogging()
        initializeFirebase()
-       
-       // Initialize sample data if not already done
-       applicationScope.launch {
-           try {
-               initializeSampleData()
-           } catch (e: Exception) {
-               Log.e(TAG, "Failed to initialize application data", e)
-               // Handle initialization failure
-               handleInitializationFailure()
-           }
+       initializeApplicationData()
+   }
+
+   private fun setupLogging() {
+       if (BuildConfig.DEBUG) {
+           Timber.plant(Timber.DebugTree())
        }
    }
 
    private fun initializeFirebase() {
        try {
-           // Initialize Firebase
-           FirebaseApp.initializeApp(this)
-           Log.d(TAG, "Firebase initialized successfully")
+           if (FirebaseApp.getApps(this).isEmpty()) {
+               Firebase.initialize(this)
+               Timber.d("Firebase initialized successfully")
+           }
        } catch (e: Exception) {
-           Log.e(TAG, "Failed to initialize Firebase", e)
-           // Log stack trace for debugging
-           e.printStackTrace()
+           Timber.e(e, "Failed to initialize Firebase")
+           // Continue app initialization - Firebase is not critical for core functionality
        }
        // Add any other app-wide initialization here if needed
    }
-   
-   private suspend fun initializeSampleData() {
-       val isDataInitialized = dataInitPrefs.getBoolean(KEY_DATA_INITIALIZED, false)
-       
-       if (!isDataInitialized) {
-           var success = false
-           try {
-               withContext(Dispatchers.IO) {
-                   // Load sample UPSC questions
-                   sampleDataLoader.loadSampleUPSCQuestions()
-                   Log.d(TAG, "Loaded medium difficulty sample questions")
-                   
-                   // Load more sample questions (easy difficulty)
-                   sampleDataLoader.addMoreUPSCQuestions()
-                   Log.d(TAG, "Loaded easy difficulty sample questions")
-                   
-                   // Initialize syllabus from JSON files - force reinitialization in debug builds
-                   val syllabusInitialized = syllabusInitializer.initializeSyllabusIfNeeded(
-                       forceReload = BuildConfig.DEBUG
-                   )
-                   if (syllabusInitialized) {
-                       Timber.d("Successfully initialized syllabus from JSON")
+  
+   private fun initializeApplicationData() {
+       applicationScope.launch {
+           var retryCount = 0
+           var initialized = false
+           
+           while (!initialized && retryCount < MAX_INIT_RETRIES) {
+               try {
+                   initializeSampleData()
+                   initialized = true
+               } catch (e: Exception) {
+                   retryCount++
+                   Timber.e(e, "Initialization attempt $retryCount failed")
+                   if (retryCount >= MAX_INIT_RETRIES) {
+                       handleInitializationFailure(e)
                    } else {
-                       Timber.d("Syllabus was already initialized")
+                       // Add exponential backoff delay between retries
+                       val delayMs = (1000L * (1 shl retryCount))
+                       withContext(Dispatchers.IO) { Thread.sleep(delayMs) }
                    }
-               }
-               success = true
-           } catch (e: Exception) {
-               Log.e(TAG, "Error initializing sample data", e)
-               throw e // Rethrow to trigger error handling
-           } finally {
-               // Only mark as initialized if successful
-               if (success) {
-                   dataInitPrefs.edit()
-                       .putBoolean(KEY_DATA_INITIALIZED, true)
-                       .apply()
                }
            }
        }
    }
+  
+   private suspend fun initializeSampleData() {
+       if (dataInitPrefs.getBoolean(KEY_DATA_INITIALIZED, false)) {
+           Timber.d("Sample data already initialized")
+           return
+       }
 
-   private fun handleInitializationFailure() {
-       // Clear any partial initialization
+       withContext(Dispatchers.IO) {
+           try {
+               // Load sample UPSC questions with progress tracking
+               sampleDataLoader.loadSampleUPSCQuestions()
+               Timber.d("Loaded medium difficulty sample questions")
+               
+               sampleDataLoader.addMoreUPSCQuestions()
+               Timber.d("Loaded easy difficulty sample questions")
+               
+               // Initialize syllabus data
+               val syllabusInitialized = syllabusInitializer.initializeSyllabusIfNeeded(
+                   forceReload = BuildConfig.DEBUG
+               )
+               
+               if (syllabusInitialized) {
+                   Timber.d("Successfully initialized syllabus from JSON")
+                   markInitializationComplete()
+               } else {
+                   Timber.d("Syllabus was already initialized")
+               }
+           } catch (e: Exception) {
+               Timber.e(e, "Failed to initialize sample data")
+               throw e
+           }
+       }
+   }
+
+   private fun markInitializationComplete() {
+       dataInitPrefs.edit()
+           .putBoolean(KEY_DATA_INITIALIZED, true)
+           .apply()
+   }
+
+   private fun handleInitializationFailure(error: Throwable) {
+       Timber.e(error, "Critical initialization failure")
+       
+       // Clear initialization flag to force retry on next launch
        dataInitPrefs.edit()
            .putBoolean(KEY_DATA_INITIALIZED, false)
            .apply()
+           
+       // Clean up any partial data
+       applicationScope.launch(Dispatchers.IO) {
+           try {
+               cleanupPartialInitialization()
+           } catch (e: Exception) {
+               Timber.e(e, "Failed to cleanup after initialization failure")
+           }
+       }
+   }
 
-       // Log critical error
-       Log.e(TAG, "Application initialization failed - data may be in an inconsistent state")
+   @VisibleForTesting
+   suspend fun cleanupPartialInitialization() {
+       withContext(Dispatchers.IO) {
+           // Add cleanup logic here if needed
+           // For example: clear partially loaded data, reset states, etc.
+       }
    }
 }

@@ -1,12 +1,14 @@
 package com.example.upscmate.data.repository.profile
 
 import android.content.SharedPreferences
+import androidx.annotation.VisibleForTesting
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
-import com.example.upscmate.ui.theme.ThemeType
+import com.example.upscmate.ui.theme.config.ThemeType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Named
@@ -29,14 +31,44 @@ class UserPreferencesRepository @Inject constructor(
         const val KEY_EYE_COMFORT = "eye_comfort"
         const val KEY_EXAM_TARGET = "exam_target"
         const val KEY_OPTIONAL_SUBJECT = "optional_subject"
+        const val KEY_INITIALIZATION = "initialization_complete"
         
         // Default values
         const val DEFAULT_USER_ID = "current_user"
         const val DEFAULT_THEME = "system"
         const val DEFAULT_LANGUAGE = "English"
         const val DEFAULT_EYE_COMFORT = "false"
-        const val DEFAULT_EXAM_TARGET = "UPSC CSE 2025"
+        const val DEFAULT_EXAM_TARGET = "UPSC CSE 2026"
         const val DEFAULT_OPTIONAL_SUBJECT = "Not Selected"
+    }
+    
+    init {
+        // Check if app has been initialized before
+        val isInitialized = sharedPreferences.getBoolean(KEY_INITIALIZATION, false)
+        if (!isInitialized) {
+            runBlocking {
+                initializeDefaultValues()
+            }
+        }
+    }
+
+    @VisibleForTesting
+    suspend fun initializeDefaultValues() {
+        withContext(Dispatchers.IO) {
+            try {
+                setPreference(category = CATEGORY_UI, key = KEY_THEME, value = DEFAULT_THEME)
+                setPreference(category = CATEGORY_UI, key = KEY_EYE_COMFORT, value = DEFAULT_EYE_COMFORT)
+                setPreference(category = CATEGORY_APP, key = KEY_LANGUAGE, value = DEFAULT_LANGUAGE)
+                setPreference(category = CATEGORY_STUDY, key = KEY_EXAM_TARGET, value = DEFAULT_EXAM_TARGET)
+                setPreference(category = CATEGORY_STUDY, key = KEY_OPTIONAL_SUBJECT, value = DEFAULT_OPTIONAL_SUBJECT)
+                
+                // Mark initialization as complete
+                sharedPreferences.edit().putBoolean(KEY_INITIALIZATION, true).apply()
+            } catch (e: Exception) {
+                // Log error but don't throw - we'll retry on next app launch
+                android.util.Log.e("PrefsRepository", "Failed to initialize default values", e)
+            }
+        }
     }
     
     // SharedPreferences for fast access to frequently used settings
@@ -68,19 +100,26 @@ class UserPreferencesRepository @Inject constructor(
         key: String,
         defaultValue: String
     ): String = withContext(Dispatchers.IO) {
-        // Try to get from SharedPreferences first (faster)
-        val prefKey = "${category}_${key}"
-        val fromPrefs = getFromPrefs(prefKey, "")
-        
-        if (fromPrefs.isNotEmpty()) {
-            return@withContext fromPrefs
+        // Always get from database first to ensure latest value
+        val preference = userPreferencesDao.getPreference(userId, category, key)
+        val result = preference?.value ?: run {
+            // If no value in database, check SharedPreferences
+            val prefKey = "${category}_${key}"
+            val fromPrefs = getFromPrefs(prefKey, "")
+            
+            if (fromPrefs.isNotEmpty()) {
+                // If found in prefs but not in DB, sync back to DB
+                setPreference(userId, category, key, fromPrefs)
+                fromPrefs
+            } else {
+                // If not found anywhere, use default and save it
+                setPreference(userId, category, key, defaultValue)
+                defaultValue
+            }
         }
         
-        // If not in SharedPreferences, get from database
-        val preference = userPreferencesDao.getPreference(userId, category, key)
-        val result = preference?.value ?: defaultValue
-        
-        // Cache the result in SharedPreferences
+        // Update cache in SharedPreferences
+        val prefKey = "${category}_${key}"
         saveToPrefs(prefKey, result)
         
         result

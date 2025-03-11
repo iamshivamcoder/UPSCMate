@@ -48,8 +48,7 @@ import com.example.upscmate.ui.components.buttons.SecondaryButton
 import com.example.upscmate.ui.components.common.layout.ListItemWithAction
 import com.example.upscmate.ui.components.common.layout.SectionHeader
 import com.example.upscmate.ui.components.practice.PracticeTopBar
-import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.theme.ThemeType
+import com.example.upscmate.ui.theme.config.ThemeType
 import com.example.upscmate.ui.viewmodel.profile.PreferencesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,6 +62,8 @@ fun MyPreferencesScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showExamTargetDialog by remember { mutableStateOf(false) }
     var showOptionalSubjectDialog by remember { mutableStateOf(false) }
+    var showErrorDialog by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
 
     // Get current preferences from ViewModel
     val uiState by viewModel.uiState.collectAsState()
@@ -70,10 +71,8 @@ fun MyPreferencesScreen(
     // Display error if present
     uiState.error?.let { error ->
         LaunchedEffect(error) {
-            // Show error message
-            // You could add a Snackbar or AlertDialog here
-
-            // Clear error after showing
+            errorMessage = error
+            showErrorDialog = true
             viewModel.clearError()
         }
     }
@@ -83,7 +82,7 @@ fun MyPreferencesScreen(
             PracticeTopBar(
                 title = "My Preferences",
                 onBackClick = { navController.navigateUp() },
-                contentColor = ThemeConfig.AppColors.focus
+                contentColor = com.example.upscmate.ui.theme.ThemeConfig.AppColors.focus
             )
         }
     ) { padding ->
@@ -119,13 +118,13 @@ fun MyPreferencesScreen(
                                 ThemeType.SYSTEM -> "System Default"
                             },
                             leadingIcon = Icons.Outlined.DarkMode,
-                            iconTint = ThemeConfig.AppColors.focus,
+                            iconTint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.focus,
                             onClick = { showThemeDialog = true },
                             trailingContent = {
                                 Icon(
-                                    imageVector = Icons.Outlined.DarkMode, 
+                                    Icons.Outlined.DarkMode, 
                                     contentDescription = null,
-                                    tint = ThemeConfig.AppColors.focus
+                                    tint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.focus
                                 )
                             }
                         )
@@ -135,13 +134,13 @@ fun MyPreferencesScreen(
                             title = "Language",
                             subtitle = uiState.language,
                             leadingIcon = Icons.Outlined.Language,
-                            iconTint = ThemeConfig.AppColors.creativity,
+                            iconTint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.creativity,
                             onClick = { showLanguageDialog = true },
                             trailingContent = {
                                 Text(
                                     text = "Change",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = ThemeConfig.AppColors.creativity
+                                    color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.creativity
                                 )
                             }
                         )
@@ -151,15 +150,15 @@ fun MyPreferencesScreen(
                             title = "Eye Comfort",
                             subtitle = if (uiState.isEyeComfortMode) "Enabled" else "Disabled",
                             leadingIcon = Icons.Outlined.RemoveRedEye,
-                            iconTint = ThemeConfig.AppColors.success,
+                            iconTint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.success,
                             onClick = { viewModel.setEyeComfortMode(!uiState.isEyeComfortMode) },
                             trailingContent = {
                                 Switch(
                                     checked = uiState.isEyeComfortMode,
                                     onCheckedChange = { viewModel.setEyeComfortMode(it) },
                                     colors = SwitchDefaults.colors(
-                                        checkedThumbColor = ThemeConfig.AppColors.success,
-                                        checkedTrackColor = ThemeConfig.AppColors.success.copy(alpha = 0.5f),
+                                        checkedThumbColor = com.example.upscmate.ui.theme.ThemeConfig.AppColors.success,
+                                        checkedTrackColor = com.example.upscmate.ui.theme.ThemeConfig.AppColors.success.copy(alpha = 0.5f),
                                         uncheckedThumbColor = Color.Gray,
                                         uncheckedTrackColor = Color.Gray.copy(alpha = 0.3f)
                                     )
@@ -192,13 +191,13 @@ fun MyPreferencesScreen(
                             title = "Exam Target",
                             subtitle = uiState.examTarget,
                             leadingIcon = Icons.Outlined.Assignment,
-                            iconTint = ThemeConfig.AppColors.analysis,
+                            iconTint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.analysis,
                             onClick = { showExamTargetDialog = true },
                             trailingContent = {
                                 Text(
                                     text = "Change",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = ThemeConfig.AppColors.analysis
+                                    color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.analysis
                                 )
                             }
                         )
@@ -208,13 +207,13 @@ fun MyPreferencesScreen(
                             title = "Optional Subject",
                             subtitle = uiState.optionalSubject,
                             leadingIcon = Icons.Outlined.School,
-                            iconTint = ThemeConfig.AppColors.study,
+                            iconTint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.study,
                             onClick = { showOptionalSubjectDialog = true },
                             trailingContent = {
                                 Text(
                                     text = "Select",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = ThemeConfig.AppColors.study
+                                    color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.study
                                 )
                             }
                         )
@@ -224,13 +223,13 @@ fun MyPreferencesScreen(
                             title = "Study Goals",
                             subtitle = "Daily study targets and reminders",
                             leadingIcon = Icons.Outlined.Grade,
-                            iconTint = ThemeConfig.AppColors.important,
+                            iconTint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.important,
                             onClick = { /* Navigate to study goals screen */ },
                             trailingContent = {
                                 Icon(
                                     Icons.Default.ChevronRight,
                                     contentDescription = "Open",
-                                    tint = ThemeConfig.AppColors.important
+                                    tint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.important
                                 )
                             }
                         )
@@ -287,6 +286,36 @@ fun MyPreferencesScreen(
             }
         )
     }
+
+    // Error Dialog
+    if (showErrorDialog) {
+        AlertDialog(
+            onDismissRequest = { showErrorDialog = false },
+            title = { 
+                Text(
+                    "Error",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.important
+                )
+            },
+            text = { 
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                SecondaryButton(
+                    text = "OK",
+                    onClick = { showErrorDialog = false },
+                    color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.focus
+                )
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = MaterialTheme.shapes.large
+        )
+    }
 }
 
 @Composable
@@ -302,7 +331,7 @@ private fun ThemeSelectionDialog(
                 "Choose Theme",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = ThemeConfig.AppColors.focus
+                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.focus
             )
         },
         text = {
@@ -328,7 +357,7 @@ private fun ThemeSelectionDialog(
             SecondaryButton(
                 text = "Cancel",
                 onClick = onDismiss,
-                color = ThemeConfig.AppColors.focus
+                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.focus
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -354,7 +383,7 @@ private fun ThemeOption(
             selected = selected,
             onClick = onClick,
             colors = RadioButtonDefaults.colors(
-                selectedColor = ThemeConfig.AppColors.focus,
+                selectedColor = com.example.upscmate.ui.theme.ThemeConfig.AppColors.focus,
                 unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
         )
@@ -382,7 +411,7 @@ private fun LanguageSelectionDialog(
                 "Select Language",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = ThemeConfig.AppColors.creativity
+                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.creativity
             )
         },
         text = {
@@ -400,7 +429,7 @@ private fun LanguageSelectionDialog(
             SecondaryButton(
                 text = "Cancel",
                 onClick = onDismiss,
-                color = ThemeConfig.AppColors.creativity
+                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.creativity
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -426,7 +455,7 @@ private fun LanguageOption(
             selected = selected,
             onClick = onClick,
             colors = RadioButtonDefaults.colors(
-                selectedColor = ThemeConfig.AppColors.creativity,
+                selectedColor = com.example.upscmate.ui.theme.ThemeConfig.AppColors.creativity,
                 unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
         )
@@ -460,7 +489,7 @@ private fun ExamTargetSelectionDialog(
                 "Select Exam Target",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = ThemeConfig.AppColors.analysis
+                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.analysis
             )
         },
         text = {
@@ -478,7 +507,7 @@ private fun ExamTargetSelectionDialog(
             SecondaryButton(
                 text = "Cancel",
                 onClick = onDismiss,
-                color = ThemeConfig.AppColors.analysis
+                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.analysis
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -504,7 +533,7 @@ private fun ExamTargetOption(
             selected = selected,
             onClick = onClick,
             colors = RadioButtonDefaults.colors(
-                selectedColor = ThemeConfig.AppColors.analysis,
+                selectedColor = com.example.upscmate.ui.theme.ThemeConfig.AppColors.analysis,
                 unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
         )
@@ -559,7 +588,7 @@ private fun OptionalSubjectSelectionDialog(
                 "Select Optional Subject",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = ThemeConfig.AppColors.study
+                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.study
             )
         },
         text = {
@@ -584,7 +613,7 @@ private fun OptionalSubjectSelectionDialog(
             SecondaryButton(
                 text = "Cancel",
                 onClick = onDismiss,
-                color = ThemeConfig.AppColors.study
+                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.study
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -610,7 +639,7 @@ private fun OptionalSubjectOption(
             selected = selected,
             onClick = onClick,
             colors = RadioButtonDefaults.colors(
-                selectedColor = ThemeConfig.AppColors.study,
+                selectedColor = com.example.upscmate.ui.theme.ThemeConfig.AppColors.study,
                 unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
         )

@@ -418,8 +418,8 @@ fun SubjectPerformanceCard(
                     .fillMaxWidth()
                     .height(4.dp)
                     .background(
-                        ThemeConfig.AppColors.practice.copy(alpha = 0.1f),
-                        RoundedCornerShape(2.dp)
+                        color = ThemeConfig.AppColors.practice.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(2.dp)
                     )
             ) {
                 Box(
@@ -427,8 +427,8 @@ fun SubjectPerformanceCard(
                         .fillMaxWidth(performance)
                         .fillMaxHeight()
                         .background(
-                            ThemeConfig.AppColors.practice,
-                            RoundedCornerShape(2.dp)
+                            color = ThemeConfig.AppColors.practice,
+                            shape = RoundedCornerShape(2.dp)
                         )
                 )
             }

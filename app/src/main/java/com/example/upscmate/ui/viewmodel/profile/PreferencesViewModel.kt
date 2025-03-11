@@ -1,11 +1,14 @@
 package com.example.upscmate.ui.viewmodel.profile
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.theme.ThemeType
+import com.example.upscmate.ui.theme.config.ThemeManager
+import com.example.upscmate.ui.theme.config.ThemeType
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,7 +28,8 @@ data class PreferencesUiState(
 
 @HiltViewModel
 class PreferencesViewModel @Inject constructor(
-    private val preferencesRepository: UserPreferencesRepository
+    private val preferencesRepository: UserPreferencesRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
     
     private val _uiState = MutableStateFlow(PreferencesUiState(isLoading = true))
@@ -59,9 +63,8 @@ class PreferencesViewModel @Inject constructor(
                     )
                 }
                 
-                // Also update the ThemeConfig singleton for immediate UI updates
-                ThemeConfig.currentTheme = theme
-                ThemeConfig.isEyeComfortMode = eyeComfortMode
+                // Update ThemeManager
+                ThemeManager.getInstance(context).updateThemeType(theme)
                 
             } catch (e: Exception) {
                 _uiState.update { 
@@ -81,8 +84,8 @@ class PreferencesViewModel @Inject constructor(
                 _uiState.update { it.copy(theme = theme) }
                 preferencesRepository.setThemePreference(theme)
                 
-                // Also update the ThemeConfig singleton for immediate UI updates
-                ThemeConfig.currentTheme = theme
+                // Update ThemeManager
+                ThemeManager.getInstance(context).updateThemeType(theme)
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = "Failed to save theme: ${e.message}") }
             }

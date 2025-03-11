@@ -75,11 +75,11 @@ private fun MainBottomBar(navController: NavHostController) {
                 } == true
 
                 val itemColor = when (screen) {
-                    Screen.Study -> ThemeConfig.AppColors.Sections.study
-                    Screen.Practice -> ThemeConfig.AppColors.Sections.practice
-                    Screen.Syllabus -> ThemeConfig.AppColors.Sections.revision
-                    Screen.Profile -> ThemeConfig.AppColors.UI.active
-                    else -> ThemeConfig.AppColors.Sections.study
+                   is Screen.Study -> ThemeConfig.AppColors.Sections.study
+                   is Screen.Practice -> ThemeConfig.AppColors.Sections.practice
+                   is Screen.Syllabus -> ThemeConfig.AppColors.Sections.revision
+                   is Screen.Profile -> ThemeConfig.AppColors.UI.active
+                   else -> ThemeConfig.AppColors.Sections.study
                 }
 
                 NavigationBarItem(

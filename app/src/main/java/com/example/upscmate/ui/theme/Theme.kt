@@ -1,29 +1,109 @@
 package com.example.upscmate.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
+import com.example.upscmate.ui.theme.color.ColorPalette
+import com.example.upscmate.ui.theme.config.ThemeType
 
-// Import UPSCMateTypography from the Typography.kt file
-// This is already in the same package, so a direct reference works
+data class ThemeState(
+    val isDark: Boolean = false,
+    val isEyeComfortMode: Boolean = false,
+    val themeType: ThemeType = ThemeType.SYSTEM
+)
+
+private val LocalThemeState = staticCompositionLocalOf { ThemeState() }
+
+@Composable
+fun UPSCMateTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeType: ThemeType = ThemeType.SYSTEM,
+    eyeComfortEnabled: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val themeState = remember {
+        mutableStateOf(
+            ThemeState(
+                isDark = darkTheme,
+                isEyeComfortMode = eyeComfortEnabled,
+                themeType = themeType
+            )
+        )
+    }
+
+   val colorScheme = when (themeType) {
+       ThemeType.LIGHT -> LightColors
+       ThemeType.DARK -> DarkColors
+       ThemeType.SYSTEM -> if (darkTheme) DarkColors else LightColors
+   }
+
+    CompositionLocalProvider(
+        LocalThemeState provides themeState.value
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = UPSCMateTypography,
+            content = content
+        )
+    }
+}
+
+private val LightColors = lightColorScheme(
+   primary = ColorPalette.Primary,
+   onPrimary = ColorPalette.White,
+   primaryContainer = ColorPalette.PrimaryLight,
+   onPrimaryContainer = ColorPalette.PrimaryDark,
+   secondary = ColorPalette.Secondary,
+   onSecondary = ColorPalette.White,
+   secondaryContainer = ColorPalette.SecondaryLight,
+   onSecondaryContainer = ColorPalette.SecondaryDark,
+   error = ColorPalette.Error,
+   onError = ColorPalette.White,
+   errorContainer = ColorPalette.ErrorLight,
+   onErrorContainer = ColorPalette.ErrorDark,
+   background = ColorPalette.Gray100,
+   onBackground = ColorPalette.Gray900,
+   surface = ColorPalette.White,
+   onSurface = ColorPalette.Gray900,
+   surfaceVariant = ColorPalette.Gray300,
+   onSurfaceVariant = ColorPalette.Gray700,
+   outline = ColorPalette.Gray500
+)
+
+private val DarkColors = darkColorScheme(
+   primary = ColorPalette.PrimaryLight,
+   onPrimary = ColorPalette.Black,
+   primaryContainer = ColorPalette.PrimaryDark,
+   onPrimaryContainer = ColorPalette.PrimaryLight,
+   secondary = ColorPalette.SecondaryLight,
+   onSecondary = ColorPalette.Black,
+   secondaryContainer = ColorPalette.SecondaryDark,
+   onSecondaryContainer = ColorPalette.SecondaryLight,
+   error = ColorPalette.ErrorLight,
+   onError = ColorPalette.Black,
+   errorContainer = ColorPalette.ErrorDark,
+   onErrorContainer = ColorPalette.ErrorLight,
+   background = ColorPalette.Gray900,
+   onBackground = ColorPalette.White,
+   surface = ColorPalette.DarkSurface1,
+   onSurface = ColorPalette.White,
+   surfaceVariant = ColorPalette.DarkSurface2,
+   onSurfaceVariant = ColorPalette.Gray300,
+   outline = ColorPalette.Gray700
+)
+
+// Other classes and functions...
 
 enum class ThemeType {
     LIGHT, DARK, SYSTEM
@@ -422,69 +502,9 @@ object ThemeConfig {
         }
     }
 
-    @Composable
-    fun getColorScheme(): ColorScheme {
-        val darkTheme = when (currentTheme) {
-            ThemeType.DARK -> true
-            ThemeType.LIGHT -> false
-            ThemeType.SYSTEM -> isSystemInDarkTheme()
-        }
-        isDarkMode = darkTheme
-
-        // Apply warm filter if eye comfort mode is enabled
-        val baseColorScheme = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                val context = LocalContext.current
-                if (darkTheme) dynamicDarkColorScheme(context)
-                else dynamicLightColorScheme(context)
-            }
-            darkTheme -> DarkColors
-            else -> LightColors
-        }
-
-        return if (isEyeComfortMode) {
-            baseColorScheme.copy(
-                surface = baseColorScheme.surface.adjustForEyeComfort(),
-                background = baseColorScheme.background.adjustForEyeComfort(),
-                surfaceVariant = baseColorScheme.surfaceVariant.adjustForEyeComfort()
-            )
-        } else {
-            baseColorScheme
-        }
-    }
-
     // Helper function for eye comfort mode color adjustment
     private fun Color.adjustForEyeComfort(): Color {
         val warmFilter = Color(0xFFF7E9D9)
         return compositeOver(warmFilter.copy(alpha = 0.15f))
     }
-}
-
-@Composable
-fun UPSCMateTheme(
-    content: @Composable () -> Unit
-) {
-    val colorScheme = ThemeConfig.getColorScheme()
-
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            val insets = WindowCompat.getInsetsController(window, view)
-
-            // Set system bars color
-            window.statusBarColor = colorScheme.surface.toArgb()
-            window.navigationBarColor = colorScheme.surface.toArgb()
-
-            // Set system bar appearance based on theme
-            insets.isAppearanceLightStatusBars = !ThemeConfig.isDarkMode
-            insets.isAppearanceLightNavigationBars = !ThemeConfig.isDarkMode
-        }
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = UPSCMateTypography, // Use UPSCMateTypography directly
-        content = content
-    )
 }

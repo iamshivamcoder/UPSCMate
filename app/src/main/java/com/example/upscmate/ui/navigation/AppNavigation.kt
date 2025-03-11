@@ -44,7 +44,6 @@ import com.example.upscmate.ui.screens.syllabus.optional.OptionalSubjectScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminarySubjectScreen
 import com.example.upscmate.ui.screens.syllabus.progress.SyllabusProgressScreen
-import com.example.upscmate.ui.screens.test.ContentRendererTestScreen
 
 @Composable
 fun AppNavigation(
@@ -225,13 +224,6 @@ private fun NavGraphBuilder.profileScreens(
     }
     composable(Screen.MyPreferences.route) {
         MyPreferencesScreen(navController = navController)
-    }
-
-    // Test screen for content renderer
-    composable(Screen.ContentRendererTest.route) {
-        ContentRendererTestScreen(
-            rendererFactory = ContentRendererFactory()
-        )
     }
 }
 
