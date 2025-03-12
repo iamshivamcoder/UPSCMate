@@ -2343,6 +2343,360 @@
               ]
             }
           ]
+        },
+        {
+          "id": "world_history",
+          "name": "World History",
+          "description": "Major events and developments in global history",
+          "importance": 4,
+          "chapters": [
+            {
+              "id": "industrial_revolution",
+              "name": "Industrial Revolution",
+              "description": "Major socio-economic shift in 18th-19th century Europe",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "causes_industrial",
+                  "name": "Causes of Industrial Revolution",
+                  "description": "Factors that led to industrialization",
+                  "subSubtopics": [
+                    {
+                      "id": "1000001",
+                      "name": "Industrial Revolution Causes",
+                      "attributes": [
+                        "Economic & Social Conditions",
+                        "Technological Innovations",
+                        "Role of Capitalism",
+                        "Impact on Labor & Society"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "tech_developments",
+                  "name": "Technological Developments",
+                  "description": "Key innovations that fueled industrialization",
+                  "subSubtopics": [
+                    {
+                      "id": "tech_attr",
+                      "name": "Technological Developments",
+                      "attributes": [
+                        "Steam Engine & Mechanization",
+                        "Textile Industry Innovations",
+                        "Transportation & Communication Advancements",
+                        "Impact on Production & Efficiency"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "impact_society",
+                  "name": "Impact on Society & Economy",
+                  "description": "Socio-economic consequences of industrialization",
+                  "subSubtopics": [
+                    {
+                      "id": "impact_attr",
+                      "name": "Impact on Society & Economy",
+                      "attributes": [
+                        "Urbanization & Migration",
+                        "Rise of Industrial Capitalism",
+                        "Changes in Social Structure",
+                        "Environmental Consequences"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "spread_countries",
+                  "name": "Spread to Other Countries",
+                  "description": "Global diffusion of industrialization",
+                  "subSubtopics": [
+                    {
+                      "id": "spread_attr",
+                      "name": "Spread to Other Countries",
+                      "attributes": [
+                        "Industrialization in Europe",
+                        "Spread to USA & Japan",
+                        "Colonial Impact",
+                        "Global Trade & Market Expansion"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "world_wars",
+              "name": "World Wars",
+              "description": "The two global conflicts of the 20th century",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "ww1_causes",
+                  "name": "Causes of World War I",
+                  "description": "Events leading to the First World War",
+                  "subSubtopics": [
+                    {
+                      "id": "ww1_causes_attr",
+                      "name": "Causes of World War I",
+                      "attributes": [
+                        "Political Alliances & Rivalries",
+                        "Militarization & Arms Race",
+                        "Imperialist Conflicts",
+                        "Assassination of Archduke Ferdinand"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "ww1_events",
+                  "name": "Major Events & Treaties (Versailles, League of Nations)",
+                  "description": "Key developments and aftermath of WWI",
+                  "subSubtopics": [
+                    {
+                      "id": "ww1_events_attr",
+                      "name": "Major Events & Treaties",
+                      "attributes": [
+                        "Key Battles & Fronts",
+                        "Treaty of Versailles & Its Provisions",
+                        "Formation & Failure of League of Nations",
+                        "Economic & Social Impact"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "ww2_causes",
+                  "name": "Causes of World War II",
+                  "description": "Factors leading to the Second World War",
+                  "subSubtopics": [
+                    {
+                      "id": "ww2_causes_attr",
+                      "name": "Causes of World War II",
+                      "attributes": [
+                        "Treaty of Versailles & Resentment",
+                        "Rise of Fascism & Nazism",
+                        "Expansionist Policies of Axis Powers",
+                        "Failure of Appeasement"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "ww2_battles",
+                  "name": "Major Battles & Consequences",
+                  "description": "Key military engagements and outcomes of WWII",
+                  "subSubtopics": [
+                    {
+                      "id": "ww2_battles_attr",
+                      "name": "Major Battles & Consequences",
+                      "attributes": [
+                        "Key Battles (Stalingrad, Normandy, Midway)",
+                        "Atomic Bombing of Hiroshima & Nagasaki",
+                        "Creation of United Nations",
+                        "Redefinition of Global Power Structure"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "redrawing_boundaries",
+              "name": "Redrawing of National Boundaries",
+              "description": "Major territorial changes following global conflicts",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "versailles_impact",
+                  "name": "Treaty of Versailles & Its Impact",
+                  "description": "Territorial changes after WWI",
+                  "subSubtopics": [
+                    {
+                      "id": "versailles_attr",
+                      "name": "Treaty of Versailles & Its Impact",
+                      "attributes": [
+                        "Redrawing of European Borders",
+                        "Economic Consequences for Germany",
+                        "Political Instability in Europe",
+                        "Rise of Nationalist Movements"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "new_nations",
+                  "name": "Formation of New Nations Post-WWII",
+                  "description": "New countries emerging after the Second World War",
+                  "subSubtopics": [
+                    {
+                      "id": "new_nations_attr",
+                      "name": "Formation of New Nations Post-WWII",
+                      "attributes": [
+                        "Decolonization & Independence Movements",
+                        "Creation of Israel & Middle East Conflict",
+                        "Division of Germany & Korea",
+                        "Role of United Nations"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "cold_war",
+                  "name": "Cold War & Division of Nations",
+                  "description": "Ideological division and bloc formation",
+                  "subSubtopics": [
+                    {
+                      "id": "cold_war_attr",
+                      "name": "Cold War & Division of Nations",
+                      "attributes": [
+                        "Ideological Conflict: Capitalism vs. Communism",
+                        "Formation of NATO & Warsaw Pact",
+                        "Berlin Wall & Iron Curtain",
+                        "Proxy Wars & Geopolitical Shifts"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "colonization",
+              "name": "Colonization & Decolonization",
+              "description": "Imperial expansion and liberation movements",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "european_imperialism",
+                  "name": "European Imperialism in Asia & Africa",
+                  "description": "European colonial expansion",
+                  "subSubtopics": [
+                    {
+                      "id": "imperialism_attr",
+                      "name": "European Imperialism in Asia & Africa",
+                      "attributes": [
+                        "Causes & Motivations",
+                        "Methods of Control & Governance",
+                        "Economic Exploitation",
+                        "Cultural & Social Impact"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "decolonization_movements",
+                  "name": "Movements for Decolonization",
+                  "description": "Independence struggles against colonial powers",
+                  "subSubtopics": [
+                    {
+                      "id": "decolonization_attr",
+                      "name": "Movements for Decolonization",
+                      "attributes": [
+                        "Indian Independence Movement",
+                        "African Nationalist Struggles",
+                        "Role of UN & International Pressure",
+                        "Economic & Political Challenges Post-Independence"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "former_colonies",
+                  "name": "Impact on Former Colonies",
+                  "description": "Post-colonial development challenges",
+                  "subSubtopics": [
+                    {
+                      "id": "colonies_attr",
+                      "name": "Impact on Former Colonies",
+                      "attributes": [
+                        "Economic Dependency & Neo-Colonialism",
+                        "Political Instability & Conflicts",
+                        "Cultural Revival & Identity Formation",
+                        "Global Power Realignment"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "political_philosophy",
+              "name": "Political Philosophies & Their Impact",
+              "description": "Major ideologies that shaped modern world history",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "communism",
+                  "name": "Communism (Karl Marx, Russian Revolution, Maoism)",
+                  "description": "Development of communist ideology and movements",
+                  "subSubtopics": [
+                    {
+                      "id": "communism_attr",
+                      "name": "Communism",
+                      "attributes": [
+                        "Core Principles & Ideology",
+                        "Russian Revolution & Leninism",
+                        "Maoism & Chinese Revolution",
+                        "Global Influence & Cold War Era"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "capitalism",
+                  "name": "Capitalism (Adam Smith, Free Market Economy)",
+                  "description": "Development of capitalist theory and practice",
+                  "subSubtopics": [
+                    {
+                      "id": "capitalism_attr",
+                      "name": "Capitalism",
+                      "attributes": [
+                        "Core Concepts & Free Market Ideals",
+                        "Industrial Revolution & Growth of Capitalism",
+                        "Economic Booms & Crashes",
+                        "Criticism & Response (Regulations & Welfare State)"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "socialism",
+                  "name": "Socialism (Welfare State, Fabian Socialism)",
+                  "description": "Development of socialist ideologies",
+                  "subSubtopics": [
+                    {
+                      "id": "socialism_attr",
+                      "name": "Socialism",
+                      "attributes": [
+                        "Key Ideologies & Thinkers",
+                        "European Welfare Models",
+                        "Socialist Movements & Policies",
+                        "Criticism & Evolution in Modern Economy"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "fascism",
+                  "name": "Fascism & Nazism (Rise of Dictatorships)",
+                  "description": "Rise and fall of fascist regimes",
+                  "subSubtopics": [
+                    {
+                      "id": "fascism_attr",
+                      "name": "Fascism & Nazism",
+                      "attributes": [
+                        "Core Ideology & Characteristics",
+                        "Rise of Hitler & Mussolini",
+                        "Impact on WWII & Holocaust",
+                        "Decline & Legacy in Modern Politics"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

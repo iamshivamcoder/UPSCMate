@@ -171,6 +171,14 @@ fun ProfileScreen(navController: NavController) {
                             color = ThemeConfig.AppColors.focus,
                             onClick = { navController.navigate(Screen.About.route) }
                         )
+                       // Admin Tools option - only visible to admin users
+                       // In a real app, you'd check user permissions first
+                       ProfileOptionButton(
+                           icon = Icons.Default.Settings,
+                           text = "Admin Tools",
+                           color = ThemeConfig.AppColors.important,
+                           onClick = { navController.navigate(Screen.AdminTools.route) }
+                       )
                     }
                 }
             }

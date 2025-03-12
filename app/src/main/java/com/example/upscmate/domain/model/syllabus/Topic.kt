@@ -24,7 +24,10 @@ data class Topic(
     val updatedAt: Date,
     // Added hierarchy fields
     val parentId: Long? = null,
-    val level: Int = 1
+    val level: Int = 1,
+    // Added fields for new attribute-based structure
+    val subSubtopics: List<SubSubTopic>? = null,
+    val content: String? = null
 ) {
     val overallProgress: Float
         get() = (prelimsProgress + mainsProgress) / 2
@@ -40,6 +43,15 @@ data class Topic(
         private const val REVISION_THRESHOLD = 7 * 24 * 60 * 60 * 1000L // 7 days in milliseconds
     }
 }
+
+/**
+* Represents a Sub-subtopic with attributes (new format)
+*/
+data class SubSubTopic(
+    val id: String,
+    val name: String,
+    val attributes: List<String>? = null
+)
 
 /**
  * Represents progress for different preparation types

@@ -10,6 +10,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.upscmate.ui.components.content.ContentRendererFactory
+import com.example.upscmate.ui.screens.admin.AdminToolsScreen
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
 import com.example.upscmate.ui.screens.practice.daily.DailyChallengeScreen
@@ -225,6 +226,9 @@ private fun NavGraphBuilder.profileScreens(
     composable(Screen.MyPreferences.route) {
         MyPreferencesScreen(navController = navController)
     }
+    composable(Screen.AdminTools.route) {
+       AdminToolsScreen(navController = navController)
+   }
 }
 
 private fun NavGraphBuilder.syllabusScreens(
@@ -246,7 +250,8 @@ private fun NavGraphBuilder.syllabusScreens(
     ) { entry ->
         val topicId = entry.arguments?.getLong("topicId") ?: return@composable
         TopicDetailScreen(
-            topicId = topicId
+            topicId = topicId,
+            onBackClick = { navController.navigateUp() }
         )
     }
 

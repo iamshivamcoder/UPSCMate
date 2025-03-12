@@ -47,6 +47,11 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ui.screens.admin.SyllabusConverterActivity"
+            android:exported="false"
+            android:label="Syllabus Converter"
+            android:theme="@style/Theme.UPSCMate" />
+        <activity
             android:name=".ui.screens.practice.ActiveRecallActivity"
             android:exported="false"
             android:theme="@style/Theme.UPSCMate" />
@@ -58,6 +63,10 @@
             android:name=".SummarizerPage"
             android:exported="false"
             android:theme="@style/Theme.UPSCMate" />
-    </application>
+        <activity
+           android:name=".ui.screens.admin.SyllabusEditorActivity"
+           android:exported="false" 
+           android:theme="@style/Theme.UPSCMate" />
+   </application>
 
 </manifest>

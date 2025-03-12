@@ -108,7 +108,8 @@ sealed class Screen(
     object AppVersion : Screen("app_version", "App Version", Icons.Default.Info)
     object AboutDeveloper : Screen("about_developer", "About Developer", Icons.Default.Person)
     object Contact : Screen("contact", "Contact", Icons.Default.Email)
-
+    object AdminTools : Screen("admin_tools", "Admin Tools", Icons.Default.Settings)
+   
     companion object {
         val bottomNavItems = listOf(Study, Practice, Syllabus, Profile)
         
