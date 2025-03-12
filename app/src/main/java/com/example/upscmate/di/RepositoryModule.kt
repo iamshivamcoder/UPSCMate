@@ -102,8 +102,9 @@ interface RepositoryModule {
         @Singleton
         fun provideUserPreferencesRepository(
             userPreferencesDao: UserPreferencesDao,
+            profileRepository: ProfileRepository,
             @Named("appPrefs") sharedPreferences: SharedPreferences
-        ): UserPreferencesRepository = UserPreferencesRepository(userPreferencesDao, sharedPreferences)
+        ): UserPreferencesRepository = UserPreferencesRepository(userPreferencesDao, profileRepository, sharedPreferences)
 
         @Provides
         @Singleton

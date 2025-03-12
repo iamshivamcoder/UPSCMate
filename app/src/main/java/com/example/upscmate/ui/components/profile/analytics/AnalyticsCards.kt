@@ -10,14 +10,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.TrendingDown
-import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.ViewAgenda
+import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -31,9 +33,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.upscmate.ui.components.common.icon.PremiumIconButton
+import com.example.upscmate.ui.components.common.icon.SubtleIconButton
 import com.example.upscmate.ui.components.practice.PracticeCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
+import java.util.Locale
 
 /**
 * Quick Stats Analytics Card
@@ -142,7 +147,7 @@ fun StudyTimeTrendCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = if (studyTimeStats.growthPercentage >= 0) 
-                            Icons.Default.TrendingUp else Icons.Default.TrendingDown,
+                            Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
                         contentDescription = null,
                         tint = growthColor,
                         modifier = Modifier.size(16.dp)
@@ -173,7 +178,7 @@ fun StudyTimeTrendCard(
                 val totalHours = studyTimeStats.totalFocusTime / 3600f
                 
                 AnalyticsInfoItem(
-                    value = String.format("%.1f", totalHours),
+                    value = String.format(Locale.getDefault(), "%.1f", totalHours),
                     label = "Total Hours",
                     color = color
                 )
@@ -181,7 +186,7 @@ fun StudyTimeTrendCard(
                 // Calculate max daily hours
                 val maxDailyHours = studyTimeStats.dailyStats.values.maxOrNull() ?: 0f
                 AnalyticsInfoItem(
-                    value = String.format("%.1f", maxDailyHours),
+                    value = String.format(Locale.getDefault(), "%.1f", maxDailyHours),
                     label = "Most in a Day",
                     color = color
                 )
@@ -192,7 +197,7 @@ fun StudyTimeTrendCard(
                 else 0f
                 
                 AnalyticsInfoItem(
-                    value = String.format("%.1f", avgDailyHours),
+                    value = String.format(Locale.getDefault(), "%.1f", avgDailyHours),
                     label = "Daily Average",
                     color = color
                 )
@@ -216,12 +221,27 @@ fun TopicCompletionCard(
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Topic Completion",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Topic Completion",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = color
+                )
+                
+                // Use PremiumIconButton for premium features
+                PremiumIconButton(
+                    icon = Icons.Default.ViewList,
+                    onClick = onViewAllClick,
+                    contentDescription = "View All Topics",
+                    color = color
+                )
+            }
+            
             Spacer(modifier = Modifier.height(16.dp))
 
             subjects.forEach { subject ->
@@ -238,18 +258,6 @@ fun TopicCompletionCard(
                     progress = subject.progress,
                     color = subjectColor
                 )
-            }
-
-            Button(
-                onClick = onViewAllClick,
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(top = 8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = color
-                )
-            ) {
-                Text("View All Topics")
             }
         }
     }
@@ -283,14 +291,13 @@ fun StudyGoalsCard(
                     color = color
                 )
 
-                TextButton(
-                    onClick = onAddGoalClick,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = color
-                    )
-                ) {
-                    Text("Add Goal")
-                }
+                // Use SubtleIconButton for adding goals
+               SubtleIconButton(
+                   icon = Icons.Default.Add,
+                   onClick = onAddGoalClick,
+                   contentDescription = "Add Goal",
+                   color = color
+               )
             }
 
             Spacer(modifier = Modifier.height(8.dp))

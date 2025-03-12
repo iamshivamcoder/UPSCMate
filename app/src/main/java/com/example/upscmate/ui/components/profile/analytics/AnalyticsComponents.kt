@@ -28,6 +28,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.upscmate.ui.components.common.icon.ExtraLargeIcon
+import com.example.upscmate.ui.components.common.icon.LargeIcon
+import com.example.upscmate.ui.components.common.icon.SmallIcon
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel.TimePeriod
@@ -48,9 +51,10 @@ fun StatItem(
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
+        // Use ExtraLargeIcon for important stats to emphasize them
+        ExtraLargeIcon(
+            icon = icon,
+            contentDescription = title,
             tint = color,
             modifier = Modifier.size(24.dp)
         )
@@ -234,9 +238,10 @@ fun StudyMethodItem(
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
+        // Replace standard Icon with SmallIcon for better sizing consistency
+        SmallIcon(
+            icon = icon,
+            contentDescription = method,
             tint = color,
             modifier = Modifier.size(24.dp)
         )
@@ -275,9 +280,10 @@ fun RecommendationItem(
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
+        // Use LargeIcon for recommendations to make them stand out more
+        LargeIcon(
+            icon = icon,
+            contentDescription = title,
             tint = color,
             modifier = Modifier.size(24.dp)
         )
@@ -305,10 +311,10 @@ fun RecommendationItem(
  */
 @Composable
 fun StudyTimeBarChart(
-    dailyData: Map<String, Float>,
-    maxHeight: Int = 120,
-    color: Color = ThemeConfig.AppColors.analysis,
-    modifier: Modifier = Modifier
+   dailyData: Map<String, Float>,
+   modifier: Modifier = Modifier,
+   maxHeight: Int = 120,
+   color: Color = ThemeConfig.AppColors.analysis
 ) {
     Box(
         modifier = modifier

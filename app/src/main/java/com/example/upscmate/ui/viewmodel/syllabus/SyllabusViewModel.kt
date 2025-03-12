@@ -397,29 +397,6 @@ class SyllabusViewModel @Inject constructor(
        }
    }
 
-    /**
-     * Helper function to forcefully clear all syllabus data and reinitialize
-     * This is useful when the syllabus is corrupted or not loading correctly
-     */
-    fun forceClearAndReload() {
-        _uiState.update { it.copy(isLoading = true, error = null, message = "Clearing syllabus data...") }
-        viewModelScope.launch {
-            try {
-                // First delete all topics
-                topicRepository.deleteAllTopics()
-                
-                // Next reload from JSON files
-                hasInitializedSyllabus = false
-                initializeSyllabus()
-                
-                _uiState.update { it.copy(message = "Syllabus reloaded successfully") }
-            } catch (e: Exception) {
-                logError("❌ Error clearing and reloading syllabus: ${e.message}")
-                _uiState.update { it.copy(error = "Failed to reload syllabus: ${e.message}", isLoading = false) }
-            }
-        }
-    }
-
     // Debounced refresh to avoid excessive updates
     private fun debouncedRefreshTopics() {
         val now = System.currentTimeMillis()
@@ -445,14 +422,19 @@ class SyllabusViewModel @Inject constructor(
      * Sets the current subject being viewed and refreshes the topics.
      * @param subjectId The ID of the subject to set as current
      */
-    fun setCurrentSubject(subjectId: Long) {
-        // Check if this is the same subject and we already have topics for it
-        if (_uiState.value.subjectId == subjectId &&
-            _uiState.value.topics.isNotEmpty() &&
-            _uiState.value.topics.first().topic.subjectId == subjectId) {
-            logDebug("Subject $subjectId already selected with topics loaded, skipping")
+    fun setCurrentSubject(subjectId: Long?) {
+        if (subjectId == null) {
+            _uiState.update { it.copy(subjectId = null) }
             return
         }
+        
+       // Check if this is the same subject and we already have topics for it
+       if (_uiState.value.subjectId == subjectId &&
+           _uiState.value.topics.isNotEmpty() &&
+           _uiState.value.topics.firstOrNull()?.topic?.subjectId == subjectId) {
+           logDebug("Subject $subjectId already selected with topics loaded, skipping")
+           return
+       }
 
         // Special handling for History (ID 1) to improve performance
         val isHistory = subjectId == 1L
@@ -618,8 +600,21 @@ class SyllabusViewModel @Inject constructor(
                 }
             }
         } else {
-            logError("Cannot refresh topics: subjectId is null")
-            _uiState.update { it.copy(isLoading = false, error = "No subject selected") }
+            // If no subject ID is selected, load all subjects
+            logDebug("No specific subject ID selected, loading all subjects")
+            viewModelScope.launch {
+                try {
+                    val allSubjects = subjectRepository.getAllSubjects().first()
+                    if (allSubjects.isNotEmpty()) {
+                        loadTopicsForExistingSubjects(allSubjects)
+                    } else {
+                        _uiState.update { it.copy(isLoading = false, message = "No subjects found. Please initialize syllabus.") }
+                    }
+                } catch (e: Exception) {
+                    logError("Error loading all subjects: ${e.message}")
+                    _uiState.update { it.copy(isLoading = false, error = "Failed to load subjects: ${e.message}") }
+                }
+            }
         }
     }
 

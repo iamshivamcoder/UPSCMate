@@ -52,7 +52,7 @@ import com.example.upscmate.ui.model.UiResourceDetail
 import com.example.upscmate.ui.theme.AppShape
 import com.example.upscmate.ui.theme.AppSpacing
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.study.ResourceDetailViewModel
+import com.example.upscmate.ui.screens.study.resources.ResourceDetailViewModel
 import com.example.upscmate.util.core.TimeUtils
 import com.example.upscmate.util.io.FileUtils
 

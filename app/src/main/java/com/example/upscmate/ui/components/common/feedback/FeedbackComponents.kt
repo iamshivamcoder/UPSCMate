@@ -197,8 +197,8 @@ fun FlashCardProgress(
  */
 @Composable
 fun ErrorCard(
-    errorMessage: String,
     onDismiss: () -> Unit,
+    errorMessage: String,
     modifier: Modifier = Modifier
 ) {
     Card(

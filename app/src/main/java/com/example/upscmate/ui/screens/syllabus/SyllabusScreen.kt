@@ -219,8 +219,16 @@ fun SyllabusScreen(
 
     // Add LaunchedEffect to initialize syllabus when screen is shown
     LaunchedEffect(Unit) {
-        android.util.Log.d("SyllabusDebug", "SyllabusScreen launched - Initializing syllabus")
-        viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
+        android.util.Log.d("SyllabusDebug", "SyllabusScreen launched")
+        // Clear any selected subject when returning to the main syllabus screen
+        viewModel.onEvent(SyllabusEvent.SelectSubject(null))
+        if (viewModel.uiState.value.topics.isEmpty()) {
+            android.util.Log.d("SyllabusDebug", "Topics empty, initializing syllabus")
+            viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
+        } else {
+            android.util.Log.d("SyllabusDebug", "Topics already loaded, refreshing")
+            viewModel.onEvent(SyllabusEvent.RefreshTopics)
+        }
     }
 
     // Add a way to manually reinitialize the syllabus

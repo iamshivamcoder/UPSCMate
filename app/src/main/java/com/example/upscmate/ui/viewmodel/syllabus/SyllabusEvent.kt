@@ -12,7 +12,7 @@ sealed class SyllabusEvent {
 
     // Selection events
     data class SelectPreparationType(val type: PreparationType) : SyllabusEvent()
-    data class SelectSubject(val subjectId: Long) : SyllabusEvent()
+    data class SelectSubject(val subjectId: Long?) : SyllabusEvent()
 
     // Status events
     object RefreshTopics : SyllabusEvent()

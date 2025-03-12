@@ -28,8 +28,9 @@ import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.syllabus.ChapterSection
+import com.example.upscmate.ui.components.syllabus.CommonSubjectDetailScreen
+import com.example.upscmate.ui.components.syllabus.CommonSubjectOverviewScreen
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
-import com.example.upscmate.ui.components.syllabus.SyllabusHelper
 import com.example.upscmate.ui.components.syllabus.SyllabusSection
 import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
 import com.example.upscmate.ui.model.SectionData
@@ -47,103 +48,34 @@ fun OptionalSubjectScreen(
     val uiState by viewModel.uiState.collectAsState()
     
     // Set the current subject and preparation type when the screen is displayed
-    LaunchedEffect(Unit) {
-        // Set preparation type to MAINS for optional papers (more appropriate than BOTH)
-        viewModel.onEvent(com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent.SelectPreparationType(
-            com.example.upscmate.data.database.entity.syllabus.PreparationType.MAINS
-        ))
-        viewModel.onEvent(com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent.SelectSubject(subjectId))
+    LaunchedEffect(subjectId) {
+        // Set preparation type to MAINS for optional papers
+        viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+        viewModel.onEvent(SyllabusEvent.SelectSubject(subjectId))
         
         // Refresh topics if needed
-        if (uiState.topics.isEmpty()) {
-            viewModel.onEvent(com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent.RefreshTopics)
+        if (uiState.topics.isEmpty() && !uiState.isLoading) {
+            // Try initializing first for empty topics
+            viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
+        } else {
+            // Just refresh topics if we already have some
+            viewModel.onEvent(SyllabusEvent.RefreshTopics)
         }
     }
-
-    // Get subject name for the title
-    val subjectName = uiState.subject?.name ?: when (subjectId) {
-        21L -> "Psychology Paper I"
-        22L -> "Psychology Paper II" 
-        else -> "Optional Subject"
-    }
-
-    Scaffold(
-        topBar = {
-            SyllabusTopBar(
-                title = subjectName,
-                onBackClicked = { navController.navigateUp() }
-            )
-        }
-    ) { padding ->
-        when {
-            uiState.isLoading -> {
-                LoadingIndicator(
-                    modifier = Modifier.padding(padding)
-                )
-            }
-            uiState.error != null -> {
-                ErrorState(
-                    message = uiState.error!!,
-                    onRetry = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
-                    modifier = Modifier.padding(padding)
-                )
-            }
-            else -> {
-                if (uiState.topics.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "No topics available for this subject",
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
-                } else {
-                    // Build hierarchical sections
-                    val sections = SyllabusHelper.buildHierarchicalSections(uiState.topics, subjectId)
-                    
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding)
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        // Display success message if present
-                        uiState.message?.let { message ->
-                            item {
-                                Text(
-                                    text = message,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(vertical = 8.dp)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                        }
-                        
-                        // Display each section
-                        items(sections) { section ->
-                            ChapterSection(
-                                chapterName = section.title,
-                                topics = section.topics.map { topicData ->
-                                    topicData.title to topicData.subtopics
-                                },
-                                initiallyExpanded = false, // Set to collapsed by default
-                                viewModel = viewModel,
-                                onSubtopicClick = { topic, subtopic ->
-                                    Log.d("OptionalSubjectScreen", "Selected: $topic - $subtopic")
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-                    }
-                }
+    
+    CommonSubjectDetailScreen(
+        subjectId = subjectId,
+        navController = navController,
+        preparationType = PreparationType.MAINS,  // Optional papers use MAINS preparation type
+        viewModel = viewModel,
+        getSubjectName = { id ->
+            when (id) {
+                21L -> "Psychology Paper I"
+                22L -> "Psychology Paper II" 
+                else -> "Optional Subject"
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -174,53 +106,18 @@ fun OptionalScreen(
        "Sociology" to "Social Theory and Indian Society"
    )
 
-   Scaffold(
-       topBar = {
-           SyllabusTopBar(
-               title = "Optional Subjects",
-               onBackClicked = { navController.navigateUp() }
-           )
-       }
-   ) { padding ->
-       when {
-           uiState.isLoading -> {
-               Column(
-                   modifier = Modifier
-                       .fillMaxSize()
-                       .padding(padding),
-                   verticalArrangement = Arrangement.Center,
-                   horizontalAlignment = Alignment.CenterHorizontally
-               ) {
-                   CircularProgressIndicator()
-                   Text("Loading optional subjects...", modifier = Modifier.padding(top = 16.dp))
-               }
-           }
-           !uiState.error.isNullOrBlank() -> {
-               Column(
-                   modifier = Modifier
-                       .fillMaxSize()
-                       .padding(padding),
-                   verticalArrangement = Arrangement.Center,
-                   horizontalAlignment = Alignment.CenterHorizontally
-               ) {
-                   Text("Error: ${uiState.error}")
-                   Button(
-                       onClick = { 
-                           viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-                       }
-                   ) {
-                       Text("Initialize Syllabus")
-                   }
-               }
-           }
-           else -> {
-               Column(
-                   modifier = Modifier
-                       .fillMaxSize()
-                       .padding(padding)
-                       .padding(16.dp),
-                   verticalArrangement = Arrangement.spacedBy(8.dp)
-               ) {
+   CommonSubjectOverviewScreen(
+       navController = navController,
+       title = "Optional Subjects",
+       preparationType = PreparationType.MAINS,  // Optional papers use MAINS preparation type
+       viewModel = viewModel
+   ) {
+       Column(
+           modifier = Modifier
+               .fillMaxSize()
+               .padding(16.dp),
+           verticalArrangement = Arrangement.spacedBy(8.dp)
+       ) {
                    // Find the psychology papers in the database
                    val paperI = uiState.topics.find { it.topic.name == "Psychology Paper I" }
                    val paperII = uiState.topics.find { it.topic.name == "Psychology Paper II" }
@@ -265,19 +162,6 @@ fun OptionalScreen(
                            )
                        }
                    )
-               }
-           }
        }
    }
-}
-
-/**
- * Build hierarchical sections from the flat list of topics
- */
-private fun buildHierarchicalSections(
-    topics: List<com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress>,
-    subjectId: Long
-): List<SectionData> {
-    // Use the standardized implementation from SyllabusHelper
-    return SyllabusHelper.buildHierarchicalSections(topics, subjectId)
 }

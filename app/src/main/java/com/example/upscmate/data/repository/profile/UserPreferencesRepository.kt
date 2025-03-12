@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
+import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.ui.theme.config.ThemeType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,7 @@ import javax.inject.Singleton
 @Singleton
 class UserPreferencesRepository @Inject constructor(
     private val userPreferencesDao: UserPreferencesDao,
+    private val profileRepository: ProfileRepository,
     @Named("appPrefs") private val sharedPreferences: SharedPreferences
 ) {
     companion object {
@@ -46,8 +48,23 @@ class UserPreferencesRepository @Inject constructor(
         // Check if app has been initialized before
         val isInitialized = sharedPreferences.getBoolean(KEY_INITIALIZATION, false)
         if (!isInitialized) {
-            runBlocking {
-                initializeDefaultValues()
+            try {
+                runBlocking {
+                    initializeDefaultValues()
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("PrefsRepository", "Failed to initialize default values", e)
+                
+                // Store preferences in SharedPreferences as fallback
+                with(sharedPreferences.edit()) {
+                    putString("ui_theme", DEFAULT_THEME)
+                    putString("ui_eye_comfort", DEFAULT_EYE_COMFORT)
+                    putString("app_language", DEFAULT_LANGUAGE)
+                    putString("study_exam_target", DEFAULT_EXAM_TARGET)
+                    putString("study_optional_subject", DEFAULT_OPTIONAL_SUBJECT)
+                    putBoolean(KEY_INITIALIZATION, true)
+                    apply()
+                }
             }
         }
     }
@@ -56,6 +73,16 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun initializeDefaultValues() {
         withContext(Dispatchers.IO) {
             try {
+                // First, ensure a default user profile exists
+                profileRepository.createOrUpdateProfile(
+                    UserProfileEntity(
+                        userId = DEFAULT_USER_ID,
+                        name = "Default User",
+                        email = "default@upscmate.app",
+                        photoUrl = null
+                    )
+                )
+                
                 setPreference(category = CATEGORY_UI, key = KEY_THEME, value = DEFAULT_THEME)
                 setPreference(category = CATEGORY_UI, key = KEY_EYE_COMFORT, value = DEFAULT_EYE_COMFORT)
                 setPreference(category = CATEGORY_APP, key = KEY_LANGUAGE, value = DEFAULT_LANGUAGE)
@@ -87,11 +114,19 @@ class UserPreferencesRepository @Inject constructor(
         key: String,
         value: String
     ) = withContext(Dispatchers.IO) {
-        userPreferencesDao.setPreference(userId, category, key, value)
-        
-        // Also cache in SharedPreferences for faster access
-        val prefKey = "${category}_${key}"
-        saveToPrefs(prefKey, value)
+        try {
+            userPreferencesDao.setPreference(userId, category, key, value)
+            
+            // Also cache in SharedPreferences for faster access
+            val prefKey = "${category}_${key}"
+            saveToPrefs(prefKey, value)
+        } catch (e: Exception) {
+            android.util.Log.e("PrefsRepository", "Error saving preference to database, falling back to SharedPrefs", e)
+            
+            // Fallback to SharedPreferences only
+            val prefKey = "${category}_${key}"
+            saveToPrefs(prefKey, value)
+        }
     }
     
     suspend fun getPreference(
@@ -100,29 +135,37 @@ class UserPreferencesRepository @Inject constructor(
         key: String,
         defaultValue: String
     ): String = withContext(Dispatchers.IO) {
-        // Always get from database first to ensure latest value
-        val preference = userPreferencesDao.getPreference(userId, category, key)
-        val result = preference?.value ?: run {
-            // If no value in database, check SharedPreferences
-            val prefKey = "${category}_${key}"
-            val fromPrefs = getFromPrefs(prefKey, "")
-            
-            if (fromPrefs.isNotEmpty()) {
-                // If found in prefs but not in DB, sync back to DB
-                setPreference(userId, category, key, fromPrefs)
-                fromPrefs
-            } else {
-                // If not found anywhere, use default and save it
-                setPreference(userId, category, key, defaultValue)
-                defaultValue
+        try {
+            // Always get from database first to ensure latest value
+            val preference = userPreferencesDao.getPreference(userId, category, key)
+            val result = preference?.value ?: run {
+                // If no value in database, check SharedPreferences
+                val prefKey = "${category}_${key}"
+                val fromPrefs = getFromPrefs(prefKey, "")
+                
+                if (fromPrefs.isNotEmpty()) {
+                    // If found in prefs but not in DB, sync back to DB
+                    setPreference(userId, category, key, fromPrefs)
+                    fromPrefs
+                } else {
+                    // If not found anywhere, use default and save it
+                    setPreference(userId, category, key, defaultValue)
+                    defaultValue
+                }
             }
+            
+            // Update cache in SharedPreferences
+            val prefKey = "${category}_${key}"
+            saveToPrefs(prefKey, result)
+            
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("PrefsRepository", "Error getting preference from database, falling back to SharedPrefs", e)
+            
+            // Fallback to SharedPreferences only
+            val prefKey = "${category}_${key}"
+            getFromPrefs(prefKey, defaultValue)
         }
-        
-        // Update cache in SharedPreferences
-        val prefKey = "${category}_${key}"
-        saveToPrefs(prefKey, result)
-        
-        result
     }
     
     fun getUserPreferences(userId: String = DEFAULT_USER_ID): Flow<List<UserPreferencesEntity>> {

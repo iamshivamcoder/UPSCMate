@@ -31,6 +31,8 @@ import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.components.common.feedback.FullScreenError as ErrorState
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.syllabus.ChapterSection
+import com.example.upscmate.ui.components.syllabus.CommonSubjectDetailScreen
+import com.example.upscmate.ui.components.syllabus.CommonSubjectOverviewScreen
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
 import com.example.upscmate.ui.components.syllabus.SyllabusHelper
 import com.example.upscmate.ui.components.syllabus.SyllabusSection
@@ -108,63 +110,44 @@ fun PreliminaryScreen(
         )
     }
 
-    Scaffold(
-        topBar = {
-            SyllabusTopBar(
-                title = "Preliminary Exam",
-                onBackClicked = { navController.navigateUp() }
-            )
-        }
-    ) { padding ->
-        when {
-            uiState.isLoading -> {
-                LoadingIndicator(
-                    modifier = Modifier.padding(padding)
-                )
-            }
-            uiState.error != null -> {
-                ErrorState(
-                    message = uiState.error!!,
-                    onRetry = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
-                    modifier = Modifier.padding(padding)
-                )
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Render each section with its subjects
-                    items(
-                        sectionData.entries.toList(),
-                        key = { it.key }
-                    ) { (sectionTitle, subjects) ->
-                        SyllabusSection(
-                            title = sectionTitle,
-                            content = {
-                                subjects.forEach { subjectInfo ->
-                                    val subject = rememberSubjectByIdOrName(
-                                        topics = uiState.topics,
-                                        subjectId = subjectInfo.id,
-                                        subjectName = subjectInfo.title
-                                    )
+    CommonSubjectOverviewScreen(
+        navController = navController,
+        title = "Preliminary Exam",
+        preparationType = PreparationType.PRELIMS,
+        viewModel = viewModel
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Render each section with its subjects
+            items(
+                sectionData.entries.toList(),
+                key = { it.key }
+            ) { (sectionTitle, subjects) ->
+                SyllabusSection(
+                    title = sectionTitle,
+                    content = {
+                        subjects.forEach { subjectInfo ->
+                            val subject = rememberSubjectByIdOrName(
+                                topics = uiState.topics,
+                                subjectId = subjectInfo.id,
+                                subjectName = subjectInfo.title
+                            )
 
-                                    SyllabusCard(
-                                        title = subjectInfo.title,
-                                        subtitle = subjectInfo.subtitle,
-                                        progress = subject?.prelimsProgress ?: 0f,
-                                        onClick = {
-                                            navController.navigate("subject_detail/${subjectInfo.id}")
-                                        }
-                                    )
+                            SyllabusCard(
+                                title = subjectInfo.title,
+                                subtitle = subjectInfo.subtitle,
+                                progress = subject?.prelimsProgress ?: 0f,
+                                onClick = {
+                                    navController.navigate("subject_detail/${subjectInfo.id}")
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
-                }
+                )
             }
         }
     }
@@ -181,23 +164,28 @@ fun PreliminarySubjectScreen(
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
-    // Set the current subject and preparation type when the screen is displayed
     LaunchedEffect(subjectId) {
-        // Set preparation type to PRELIMS and subject to the provided ID
-        viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.PRELIMS))
-        viewModel.onEvent(SyllabusEvent.SelectSubject(subjectId))
+       // Set preparation type to PRELIMS and subject to the provided ID
+       viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.PRELIMS))
+       viewModel.onEvent(SyllabusEvent.SelectSubject(subjectId))
 
-        // Refresh topics if needed
-        if (uiState.topics.isEmpty() && !uiState.isLoading) {
+       // Refresh topics if needed
+       if (uiState.topics.isEmpty() && !uiState.isLoading) {
+            // Try initializing first for empty topics
+            viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
+        } else {
+            // Just refresh topics if we already have some
             viewModel.onEvent(SyllabusEvent.RefreshTopics)
-        }
+       }
     }
 
-    // Get subject name for the title - using derivedStateOf for better performance
-    val subjectName by remember(uiState.subject, subjectId) {
-        derivedStateOf {
-            uiState.subject?.name ?: when (subjectId) {
+    CommonSubjectDetailScreen(
+        subjectId = subjectId,
+        navController = navController,
+        preparationType = PreparationType.PRELIMS,
+        viewModel = viewModel,
+        getSubjectName = { id ->
+            when (id) {
                 1L -> "History"
                 2L -> "Geography"
                 3L -> "Polity"
@@ -209,147 +197,5 @@ fun PreliminarySubjectScreen(
                 else -> "Subject Details"
             }
         }
-    }
-
-    // Compute sections just once when topics change, not on every recomposition
-    val sections = remember(uiState.topics, subjectId) {
-        if (uiState.topics.isNotEmpty()) {
-            // Add logging to debug section building
-            android.util.Log.d("PreliminaryScreen", "Building sections for subject $subjectId with ${uiState.topics.size} topics")
-            val result = SyllabusHelper.buildHierarchicalSections(uiState.topics, subjectId)
-            android.util.Log.d("PreliminaryScreen", "Built ${result.size} sections for subject $subjectId")
-            result
-        } else {
-            android.util.Log.d("PreliminaryScreen", "No topics available for subject $subjectId, returning empty sections")
-            emptyList()
-        }
-    }
-
-    Scaffold(
-        topBar = {
-            SyllabusTopBar(
-                title = subjectName, // Use the derived subject name
-                onBackClicked = { navController.navigateUp() }
-            )
-        }
-    ) { padding ->
-        when {
-            uiState.isLoading -> {
-                LoadingIndicator(
-                    modifier = Modifier.padding(padding)
-                )
-            }
-            uiState.error != null -> {
-                ErrorState(
-                    message = uiState.error!!,
-                    onRetry = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
-                    modifier = Modifier.padding(padding)
-                )
-            }
-            else -> {
-                if (uiState.topics.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "No topics available for $subjectName",
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            
-                            Spacer(modifier = Modifier.height(16.dp))
-                            
-                            Button(
-                                onClick = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary
-                                )
-                            ) {
-                                Text("Refresh Topics")
-                            }
-                        }
-                    }
-                } else if (sections.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "Unable to organize topics for $subjectName",
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            
-                            Spacer(modifier = Modifier.height(8.dp))
-                            
-                            Text(
-                                text = "${uiState.topics.size} topics are available but could not be organized into sections",
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                            
-                            Spacer(modifier = Modifier.height(16.dp))
-                            
-                            Button(
-                                onClick = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary
-                                )
-                            ) {
-                                Text("Refresh Topics")
-                            }
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding)
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        // Display success message if present
-                        uiState.message?.let { message ->
-                            item {
-                                Text(
-                                    text = message,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(vertical = 8.dp)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                        }
-
-                        // Display each section using key for better performance
-                        items(
-                            sections,
-                            key = { section -> section.title }
-                        ) { section ->
-                            ChapterSection(
-                                chapterName = section.title,
-                                topics = section.topics.map { topicData ->
-                                    topicData.title to topicData.subtopics
-                                },
-                                initiallyExpanded = false,
-                                viewModel = viewModel,
-                                onSubtopicClick = null
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
+    )
 }
