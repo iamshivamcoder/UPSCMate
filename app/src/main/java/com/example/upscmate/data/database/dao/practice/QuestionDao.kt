@@ -100,4 +100,50 @@ interface QuestionDao {
        ORDER BY questionId
    """)
    suspend fun searchQuestions(searchQuery: String): List<QuestionWithOptions>
+
+    // Analytics related queries
+    @Query("SELECT COUNT(*) FROM question_attempts")
+    suspend fun getTotalAttemptsCount(): Int
+    
+    @Query("""
+        SELECT COUNT(*) FROM question_attempts qa
+        JOIN questions q ON qa.question_id = q.questionId
+        WHERE qa.selected_option = q.correctAnswer
+    """)
+    suspend fun getCorrectAnswersCount(): Int
+    
+    @Query("SELECT AVG(time_spent) FROM question_attempts")
+    suspend fun getAverageTimePerQuestion(): Long?
+    
+    @Query("SELECT COUNT(DISTINCT timestamp / (24 * 60 * 60 * 1000)) FROM question_attempts")
+    suspend fun getTestsCount(): Int
+    
+    @Query("SELECT MAX(timestamp) FROM question_attempts")
+    suspend fun getLastAttemptDate(): Long?
+    
+    @Query("""
+        SELECT 
+            s.subjectId, 
+            s.name as subjectName, 
+            COUNT(*) as totalAttempts,
+            SUM(CASE WHEN qa.selected_option = q.correctAnswer THEN 1 ELSE 0 END) as correctAnswers,
+            AVG(qa.time_spent) as avgTimePerQuestion,
+            MAX(qa.timestamp) as lastAttemptDate
+        FROM question_attempts qa
+        JOIN questions q ON qa.question_id = q.questionId
+        JOIN topics t ON q.topic_id = t.id
+        JOIN subjects s ON t.subjectId = s.subjectId
+        GROUP BY s.subjectId
+    """)
+    suspend fun getSubjectPerformanceStats(): List<SubjectPerformanceStats>
+    
+    // Inner data class for subject performance statistics
+    data class SubjectPerformanceStats(
+        val subjectId: Long,
+        val subjectName: String?,
+        val totalAttempts: Int,
+        val correctAnswers: Int,
+        val avgTimePerQuestion: Long?,
+        val lastAttemptDate: Long?
+    )
 }

@@ -223,12 +223,13 @@ fun ErrorCard(
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
 
-                com.example.upscmate.ui.components.IconButton(
-                    icon = Icons.Default.Close,
-                    contentDescription = "Dismiss",
-                    onClick = onDismiss,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
+                androidx.compose.material3.IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Dismiss",
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))

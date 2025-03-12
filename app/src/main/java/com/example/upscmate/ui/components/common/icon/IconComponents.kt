@@ -50,9 +50,11 @@ fun MediumIcon(
        imageVector = icon,
        contentDescription = contentDescription,
        tint = tint,
-        modifier = modifier.size(24.dp).graphicsLayer {
-            alpha = 0.99f // Helps with rendering quality on some devices
-        }
+       modifier = modifier
+           .size(24.dp)
+           .graphicsLayer {
+               alpha = 0.99f // Helps with rendering quality on some devices
+           }
    )
 }
 

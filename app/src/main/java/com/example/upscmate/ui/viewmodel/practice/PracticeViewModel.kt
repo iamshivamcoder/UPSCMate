@@ -27,6 +27,7 @@ import javax.inject.Inject
 data class PracticeUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
+    val errorSource: ErrorSource? = null,
     val practiceStats: PracticeStats = PracticeStats(),
     val settings: PracticeSettings = PracticeSettings(
         defaultDifficulty = "Medium",
@@ -41,8 +42,17 @@ data class PracticeUiState(
     val dailyStreak: Int = 0,
     val questionsAnswered: Int = 0,
     val accuracy: Float = 0f,
-    val selectedCategory: String = "All"
+    val selectedCategory: String = "All",
+    val retryCount: Int = 0
 )
+
+enum class ErrorSource {
+    INITIAL_LOAD,
+    SEARCH,
+    PRACTICE_START,
+    SETTINGS_UPDATE,
+    STATS_REFRESH
+}
 
 sealed class PracticeEvent {
     data class UpdateSearchQuery(val query: String) : PracticeEvent()
@@ -50,8 +60,8 @@ sealed class PracticeEvent {
     data class UpdateSettings(val settings: PracticeSettings) : PracticeEvent()
     data class SelectCategory(val category: String) : PracticeEvent()
     data class StartPractice(val mode: PracticeMode, val difficulty: QuestionDifficulty? = null) : PracticeEvent()
+    data class RetryOperation(val source: ErrorSource? = null) : PracticeEvent()
     object ClearFilters : PracticeEvent()
-    object RetryFailedOperation : PracticeEvent()
     object RefreshStats : PracticeEvent()
 }
 
@@ -69,13 +79,16 @@ class PracticeViewModel @Inject constructor(
     private val _searchResults = MutableStateFlow<List<Question>>(emptyList())
     val searchResults = _searchResults.asStateFlow()
 
+    private val maxRetryAttempts = 3
+    private val baseRetryDelayMs = 1000L // 1 second base delay
+
     init {
         loadInitialData()
     }
 
     private fun loadInitialData() {
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
+            _state.value = _state.value.copy(isLoading = true, errorSource = ErrorSource.INITIAL_LOAD)
             
             try {
                 // Load practice stats
@@ -91,19 +104,26 @@ class PracticeViewModel @Inject constructor(
                         
                         _state.value = _state.value.copy(
                             practiceStats = stats,
-                            subjectPerformances = performances.associate { it.subject to it.performance },
+                            subjectPerformances = performances.associate { it.subjectName to it.performance },
                             dailyStreak = stats.dailyStreak,
-                            questionsAnswered = stats.questionsAnswered,
-                            accuracy = stats.accuracy,
+                            questionsAnswered = stats.questionsAttempted,
+                            accuracy = stats.accuracyRate,
                             error = null,
-                            isLoading = false
+                            errorSource = null,
+                            isLoading = false,
+                            retryCount = 0
                         )
                     }
                     is Resource.Error<PracticeStats> -> {
                         _state.value = _state.value.copy(
                             error = result.message,
+                            errorSource = ErrorSource.INITIAL_LOAD,
+                            retryCount = _state.value.retryCount + 1,
                             isLoading = false
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                     is Resource.Loading<PracticeStats> -> {
                         // No need to show loading state for refresh
@@ -112,16 +132,26 @@ class PracticeViewModel @Inject constructor(
                         // Handle unknown state
                         _state.value = _state.value.copy(
                             error = "Unknown result state",
+                            errorSource = ErrorSource.INITIAL_LOAD,
+                            retryCount = _state.value.retryCount + 1,
                             isLoading = false
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                 }
             } catch (e: Exception) {
                 Log.e("PracticeViewModel", "Error loading initial data", e)
                 _state.value = _state.value.copy(
                     isLoading = false,
-                    error = "Failed to load practice data: ${e.message}"
+                    error = "Failed to load practice data: ${e.message}",
+                    errorSource = ErrorSource.INITIAL_LOAD,
+                    retryCount = _state.value.retryCount + 1
                 )
+                if (shouldAutoRetry()) {
+                    retryWithBackoff()
+                }
             }
         }
     }
@@ -144,12 +174,27 @@ class PracticeViewModel @Inject constructor(
             is PracticeEvent.StartPractice -> {
                 startPractice(event.mode, event.difficulty)
             }
+            is PracticeEvent.RetryOperation -> {
+                when (event.source) {
+                    ErrorSource.INITIAL_LOAD -> loadInitialData()
+                    ErrorSource.SEARCH -> handleSearch(_state.value.searchQuery)
+                    ErrorSource.STATS_REFRESH -> refreshStats()
+                    ErrorSource.SETTINGS_UPDATE -> updateSettings(_state.value.settings)
+                    ErrorSource.PRACTICE_START -> {
+                        val currentPractice = _currentPractice
+                        if (currentPractice != null) {
+                            startPractice(currentPractice.mode, currentPractice.difficulty)
+                        } else {
+                            // Default to custom practice if no existing practice
+                            startPractice(PracticeMode.CUSTOM, null)
+                        }
+                    }
+                    null -> loadInitialData() // Default to loading initial data if no source specified
+                }
+            }
             PracticeEvent.ClearFilters -> {
                 _state.value = _state.value.copy(selectedFilters = emptySet())
                 refreshSearchResults()
-            }
-            PracticeEvent.RetryFailedOperation -> {
-                loadInitialData()
             }
             PracticeEvent.RefreshStats -> {
                 refreshStats()
@@ -160,7 +205,8 @@ class PracticeViewModel @Inject constructor(
     private fun handleSearch(query: String) {
         _state.value = _state.value.copy(
             searchQuery = query,
-            isLoading = true
+            isLoading = true,
+            errorSource = ErrorSource.SEARCH
         )
         
         viewModelScope.launch {
@@ -170,14 +216,21 @@ class PracticeViewModel @Inject constructor(
                         _searchResults.value = result.data
                         _state.value = _state.value.copy(
                             isLoading = false,
-                            error = null
+                            error = null,
+                            errorSource = null,
+                            retryCount = 0
                         )
                     }
                     is Resource.Error<List<Question>> -> {
                         _state.value = _state.value.copy(
                             isLoading = false,
-                            error = result.message
+                            error = result.message,
+                            errorSource = ErrorSource.SEARCH,
+                            retryCount = _state.value.retryCount + 1
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                     is Resource.Loading<List<Question>> -> {
                         // Already set loading state above
@@ -186,15 +239,25 @@ class PracticeViewModel @Inject constructor(
                         // Handle unknown state
                         _state.value = _state.value.copy(
                             isLoading = false,
-                            error = "Unknown result state"
+                            error = "Unknown result state",
+                            errorSource = ErrorSource.SEARCH,
+                            retryCount = _state.value.retryCount + 1
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                 }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isLoading = false,
-                    error = "Search failed: ${e.message}"
+                    error = "Search failed: ${e.message}",
+                    errorSource = ErrorSource.SEARCH,
+                    retryCount = _state.value.retryCount + 1
                 )
+                if (shouldAutoRetry()) {
+                    retryWithBackoff()
+                }
             }
         }
     }
@@ -212,13 +275,20 @@ class PracticeViewModel @Inject constructor(
                     is Resource.Success<PracticeSettings> -> {
                         _state.value = _state.value.copy(
                             settings = settings,
-                            error = null
+                            error = null,
+                            errorSource = null,
+                            retryCount = 0
                         )
                     }
                     is Resource.Error<PracticeSettings> -> {
                         _state.value = _state.value.copy(
-                            error = result.message
+                            error = result.message,
+                            errorSource = ErrorSource.SETTINGS_UPDATE,
+                            retryCount = _state.value.retryCount + 1
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                     is Resource.Loading<PracticeSettings> -> {
                         // No need to handle loading state for settings update
@@ -226,21 +296,31 @@ class PracticeViewModel @Inject constructor(
                     else -> {
                         // Handle unknown state
                         _state.value = _state.value.copy(
-                            error = "Unknown result state"
+                            error = "Unknown result state",
+                            errorSource = ErrorSource.SETTINGS_UPDATE,
+                            retryCount = _state.value.retryCount + 1
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                 }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
-                    error = "Failed to update settings: ${e.message}"
+                    error = "Failed to update settings: ${e.message}",
+                    errorSource = ErrorSource.SETTINGS_UPDATE,
+                    retryCount = _state.value.retryCount + 1
                 )
+                if (shouldAutoRetry()) {
+                    retryWithBackoff()
+                }
             }
         }
     }
 
     private fun startPractice(mode: PracticeMode, difficulty: QuestionDifficulty? = null) {
+        _state.value = _state.value.copy(isLoading = true, errorSource = ErrorSource.PRACTICE_START)
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
             
             try {
                 val result = when (mode) {
@@ -263,14 +343,21 @@ class PracticeViewModel @Inject constructor(
                         _currentPractice = result.data
                         _state.value = _state.value.copy(
                             isLoading = false,
-                            error = null
+                            error = null,
+                            errorSource = null,
+                            retryCount = 0
                         )
                     }
                     is Resource.Error<Practice> -> {
                         _state.value = _state.value.copy(
                             isLoading = false,
-                            error = result.message
+                            error = result.message,
+                            errorSource = ErrorSource.PRACTICE_START,
+                            retryCount = _state.value.retryCount + 1
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                     is Resource.Loading<Practice> -> {
                         // Already set loading state above
@@ -279,20 +366,31 @@ class PracticeViewModel @Inject constructor(
                         // Handle unknown state
                         _state.value = _state.value.copy(
                             isLoading = false,
-                            error = "Unknown result state"
+                            error = "Unknown result state",
+                            errorSource = ErrorSource.PRACTICE_START,
+                            retryCount = _state.value.retryCount + 1
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                 }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isLoading = false,
-                    error = "Failed to start practice: ${e.message}"
+                    error = "Failed to start practice: ${e.message}",
+                    errorSource = ErrorSource.PRACTICE_START,
+                    retryCount = _state.value.retryCount + 1
                 )
+                if (shouldAutoRetry()) {
+                    retryWithBackoff()
+                }
             }
         }
     }
 
     private fun refreshStats() {
+        _state.value = _state.value.copy(isLoading = true, errorSource = ErrorSource.STATS_REFRESH)
         viewModelScope.launch {
             try {
                 when (val result = practiceRepository.getPracticeStats()) {
@@ -305,19 +403,27 @@ class PracticeViewModel @Inject constructor(
                             else -> emptyList()
                         }
                         
-                        _state.value = _state.value.copy(
-                            practiceStats = stats,
-                            subjectPerformances = performances.associate { it.subject to it.performance },
-                            dailyStreak = stats.dailyStreak,
-                            questionsAnswered = stats.questionsAnswered,
-                            accuracy = stats.accuracy,
-                            error = null
-                        )
+                       _state.value = _state.value.copy(
+                           practiceStats = stats,
+                           subjectPerformances = performances.associate { it.subjectName to it.performance },
+                           dailyStreak = stats.dailyStreak,
+                           questionsAnswered = stats.questionsAttempted,
+                           accuracy = stats.accuracyRate,
+                           error = null,
+                           errorSource = null,
+                           isLoading = false,
+                           retryCount = 0
+                       )
                     }
                     is Resource.Error<PracticeStats> -> {
                         _state.value = _state.value.copy(
-                            error = result.message
+                            error = result.message,
+                            errorSource = ErrorSource.STATS_REFRESH,
+                            retryCount = _state.value.retryCount + 1
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                     is Resource.Loading<PracticeStats> -> {
                         // No need to show loading state for refresh
@@ -325,14 +431,24 @@ class PracticeViewModel @Inject constructor(
                     else -> {
                         // Handle unknown state
                         _state.value = _state.value.copy(
-                            error = "Unknown result state"
+                            error = "Unknown result state",
+                            errorSource = ErrorSource.STATS_REFRESH,
+                            retryCount = _state.value.retryCount + 1
                         )
+                        if (shouldAutoRetry()) {
+                            retryWithBackoff()
+                        }
                     }
                 }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
-                    error = "Failed to refresh stats: ${e.message}"
+                    error = "Failed to refresh stats: ${e.message}",
+                    errorSource = ErrorSource.STATS_REFRESH,
+                    retryCount = _state.value.retryCount + 1
                 )
+                if (shouldAutoRetry()) {
+                    retryWithBackoff()
+                }
             }
         }
     }
@@ -342,4 +458,84 @@ class PracticeViewModel @Inject constructor(
     fun clearError() {
         _state.value = _state.value.copy(error = null)
     }
+
+    /**
+     * Determines if a retry should be attempted automatically based on retry count and error type
+     */
+    fun shouldAutoRetry(): Boolean {
+        val currentState = _state.value
+        // Only auto-retry for network or temporary errors, and if we haven't exceeded max retries
+        return currentState.retryCount < maxRetryAttempts && 
+              (currentState.error?.contains("network", ignoreCase = true) == true ||
+               currentState.error?.contains("timeout", ignoreCase = true) == true ||
+               currentState.error?.contains("connection", ignoreCase = true) == true)
+    }
+   
+    /**
+     * Calculates the delay for exponential backoff retry
+     */
+    fun getRetryDelayMs(): Long {
+        // Exponential backoff: delay = base_delay * 2^retry_count
+        val retryCount = _state.value.retryCount.coerceAtMost(5) // Prevent overflow
+        return baseRetryDelayMs * (1L shl retryCount)
+    }
+   
+    /**
+     * Retries the last failed operation with exponential backoff if appropriate
+     */
+    fun retryWithBackoff() {
+        val currentState = _state.value
+        val errorSource = currentState.errorSource ?: return
+       
+        viewModelScope.launch {
+            // Apply exponential backoff
+            val delayMs = getRetryDelayMs()
+            kotlinx.coroutines.delay(delayMs)
+           
+            // Dispatch retry event
+            onEvent(PracticeEvent.RetryOperation(errorSource))
+        }
+    }
+   
+    /**
+     * Get a user-friendly error message from the technical error
+     */
+    fun getUserFriendlyErrorMessage(): String {
+       val error = _state.value.error ?: return "An unknown error occurred"
+       
+       return when {
+           error.contains("network", ignoreCase = true) || 
+           error.contains("connection", ignoreCase = true) || 
+           error.contains("timeout", ignoreCase = true) -> 
+               "Network connection issue. Please check your internet connection and try again."
+               
+           error.contains("not found", ignoreCase = true) -> 
+               "The requested resource could not be found. Please try a different query."
+               
+           error.contains("permission", ignoreCase = true) || 
+           error.contains("unauthorized", ignoreCase = true) || 
+           error.contains("access", ignoreCase = true) -> 
+               "You don't have permission to access this feature. Please log in again or contact support."
+               
+           error.contains("service", ignoreCase = true) || 
+           error.contains("server", ignoreCase = true) -> 
+               "The service is currently unavailable. Please try again later."
+               
+           _state.value.retryCount > 0 -> 
+               "Still having trouble? Our servers might be busy. Please try again in a few moments."
+               
+           else -> error
+       }
+   }
+   
+   /**
+    * Check if the error is a network-related error
+    */
+   fun isNetworkError(): Boolean {
+       val error = _state.value.error ?: return false
+       return error.contains("network", ignoreCase = true) || 
+              error.contains("connection", ignoreCase = true) || 
+              error.contains("timeout", ignoreCase = true) ||
+              error.contains("server", ignoreCase = true)
+   }
 }

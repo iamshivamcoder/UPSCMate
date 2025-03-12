@@ -171,13 +171,50 @@ class PracticeRepository @Inject constructor(
     }
 
     override suspend fun getPracticeStats(): Resource<PracticeStats> {
-        // TODO: implement getPracticeStats
-        return Resource.Success(PracticeStats())
+        return try {
+            val questionsAttempted = questionDao.getTotalAttemptsCount()
+            val correctAnswers = questionDao.getCorrectAnswersCount()
+            val accuracyRate = if (questionsAttempted > 0) 
+                correctAnswers.toFloat() / questionsAttempted 
+            else 0f
+            
+            Resource.Success(
+                PracticeStats(
+                    questionsAttempted = questionsAttempted,
+                    correctAnswers = correctAnswers,
+                    accuracyRate = accuracyRate,
+                    avgTimePerQuestion = questionDao.getAverageTimePerQuestion() ?: 0L,
+                    testsTaken = questionDao.getTestsCount(),
+                    lastPracticeDate = questionDao.getLastAttemptDate() ?: 0L
+                )
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("PracticeRepository", "Error getting practice stats", e)
+            Resource.Error(e.message ?: "Failed to retrieve practice statistics")
+        }
     }
 
     override suspend fun getSubjectPerformances(): Resource<List<SubjectPerformance>> {
-        // TODO: implement getSubjectPerformances
-        return Resource.Success(emptyList())
+        return try {
+            val subjectPerformances = questionDao.getSubjectPerformanceStats().map { stats ->
+                SubjectPerformance(
+                    subjectId = stats.subjectId,
+                    subjectName = stats.subjectName ?: "Unknown Subject",
+                    questionsAttempted = stats.totalAttempts,
+                    correctAnswers = stats.correctAnswers,
+                    accuracy = if (stats.totalAttempts > 0) 
+                        stats.correctAnswers.toFloat() / stats.totalAttempts 
+                    else 0f,
+                    avgTimePerQuestion = stats.avgTimePerQuestion ?: 0L,
+                    lastPracticeDate = stats.lastAttemptDate ?: 0L
+                )
+            }
+            
+            Resource.Success(subjectPerformances)
+        } catch (e: Exception) {
+            android.util.Log.e("PracticeRepository", "Error getting subject performances", e)
+            Resource.Error(e.message ?: "Failed to retrieve subject performance data")
+        }
     }
 
     override suspend fun updateSettings(settings: PracticeSettings): Resource<PracticeSettings> {

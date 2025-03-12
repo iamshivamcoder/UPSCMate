@@ -52,20 +52,27 @@ enum class QuestionDifficulty {
  * Tracks subject-wise performance
  */
 data class SubjectPerformance(
-    val subject: String,
-    val performance: Float,
+    val subjectId: Long,
+    val subjectName: String,
+    val performance: Float = 0f,
     val questionsAttempted: Int,
     val correctAnswers: Int,
-    val averageTimePerQuestion: Float
+    val accuracy: Float = 0f,
+    val avgTimePerQuestion: Long = 0L,
+    val lastPracticeDate: Long = 0L
 )
 
 /**
  * Statistics for practice performance
  */
 data class PracticeStats(
+    val questionsAttempted: Int = 0,
+    val correctAnswers: Int = 0,
+    val accuracyRate: Float = 0f,
+    val avgTimePerQuestion: Long = 0L,
+    val testsTaken: Int = 0,
+    val lastPracticeDate: Long = 0L,
     val dailyStreak: Int = 0,
-    val questionsAnswered: Int = 0,
-    val accuracy: Float = 0f,
     val subjectPerformance: Map<String, Float> = emptyMap(),
     val practiceHistory: List<PracticeHistoryEntry> = emptyList()
 )
