@@ -32,27 +32,38 @@ object SyllabusFormatConverter {
      */
     fun convertSyllabusFile(context: Context, inputAssetPath: String, outputFilePath: String): Boolean {
         try {
+            Log.d(TAG, "Starting conversion of: $inputAssetPath")
+            
             // Read the input JSON from assets
+            Log.d(TAG, "Reading input JSON from assets")
             val inputJson = readJsonFromAssets(context, inputAssetPath)
+            Log.d(TAG, "Successfully read input JSON with ${inputJson.entrySet().size} top-level entries")
             
             // Convert to the new format
+            Log.d(TAG, "Converting to new format")
             val outputJson = convertToNewFormat(inputJson)
+            Log.d(TAG, "Conversion complete with ${outputJson.entrySet().size} top-level entries")
             
             // Write the output JSON to a file
+            Log.d(TAG, "Writing output to: $outputFilePath")
             val outputFile = File(context.filesDir, outputFilePath)
-            if (!outputFile.parentFile!!.exists()) {
-                outputFile.parentFile!!.mkdirs()
+            outputFile.parentFile?.let { parentFile ->
+                if (!parentFile.exists()) {
+                    Log.d(TAG, "Creating parent directory: ${parentFile.absolutePath}")
+                    parentFile.mkdirs()
+                }
             }
-            
+
             FileWriter(outputFile).use { writer ->
                 gson.toJson(outputJson, writer)
             }
             
             Log.i(TAG, "Successfully converted $inputAssetPath to $outputFilePath")
+            Log.d(TAG, "Output file path: ${File(context.filesDir, outputFilePath).absolutePath}")
             
             return true
         } catch (e: Exception) {
-            Log.e(TAG, "Error converting syllabus file $inputAssetPath", e)
+            Log.e(TAG, "Error converting syllabus file $inputAssetPath: ${e.message}", e)
             return false
         }
     }
@@ -66,10 +77,21 @@ object SyllabusFormatConverter {
      */
     @Throws(IOException::class)
     private fun readJsonFromAssets(context: Context, assetPath: String): JsonObject {
-        context.assets.open(assetPath).use { inputStream ->
-            InputStreamReader(inputStream).use { reader ->
-                return JsonParser.parseReader(reader).asJsonObject
+        try {
+            context.assets.open(assetPath).use { inputStream ->
+                InputStreamReader(inputStream).use { reader ->
+                    val jsonElement = JsonParser.parseReader(reader)
+                    if (jsonElement.isJsonObject) {
+                        return jsonElement.asJsonObject
+                    } else {
+                        Log.e(TAG, "JSON at path $assetPath is not a valid JSON object")
+                        throw IOException("Invalid JSON format: Not a JSON object")
+                    }
+                }
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error reading JSON from assets at path $assetPath: ${e.message}")
+            throw IOException("Failed to read JSON file: ${e.message}", e)
         }
     }
     
@@ -369,8 +391,8 @@ object SyllabusFormatConverter {
      * @return true if the text contains any of the keywords, false otherwise
      */
     private fun containsKeyword(text: String, vararg keywords: String): Boolean {
-        val lowerText = text.toLowerCase()
-        return keywords.any { lowerText.contains(it.toLowerCase()) }
+        val lowerText = text.lowercase()
+        return keywords.any { lowerText.contains(it.lowercase()) }
     }
     
     /**

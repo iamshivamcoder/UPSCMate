@@ -195,20 +195,20 @@ object SyllabusFormatAdapter {
         attributes.add("Definition & Characteristics")
         
         // Try to identify specific attributes based on content keywords
-        if (contentText.toLowerCase().contains("origin") || 
-            contentText.toLowerCase().contains("history") ||
-            contentText.toLowerCase().contains("develop")) {
+        if (contentText.lowercase().contains("origin") || 
+            contentText.lowercase().contains("history") ||
+            contentText.lowercase().contains("develop")) {
             attributes.add("Origin & Evolution")
         }
         
-        if (contentText.toLowerCase().contains("feature") || 
-            contentText.toLowerCase().contains("character")) {
+        if (contentText.lowercase().contains("feature") || 
+            contentText.lowercase().contains("character")) {
             attributes.add("Key Features")
         }
         
-        if (contentText.toLowerCase().contains("technique") || 
-            contentText.toLowerCase().contains("material") ||
-            contentText.toLowerCase().contains("method")) {
+        if (contentText.lowercase().contains("technique") || 
+            contentText.lowercase().contains("material") ||
+            contentText.lowercase().contains("method")) {
             attributes.add("Techniques & Materials")
         }
         

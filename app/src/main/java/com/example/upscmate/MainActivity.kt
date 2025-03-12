@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     if (!isInitialized) {
                         SplashScreen(onSplashFinished = {
-                            // This lambda is not needed anymore
+                            isInitialized = true
                         })
                     } else {
                         MainScreen()
@@ -68,12 +68,8 @@ class MainActivity : ComponentActivity() {
                 if (BuildConfig.DEBUG) {
                     createTestUser()
                 }
-                
-                isInitialized = true
             } catch (e: Exception) {
                 Log.e(TAG, "App initialization failed", e)
-                // Let the splash screen continue anyway
-                isInitialized = true
             }
         }
     }

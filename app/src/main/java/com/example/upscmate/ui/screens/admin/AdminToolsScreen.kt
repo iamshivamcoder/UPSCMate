@@ -47,9 +47,9 @@ fun AdminToolsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    
+
     Scaffold(
-        topBar = { 
+        topBar = {
             TopAppBar(
                 title = { Text("Admin Tools") },
                 navigationIcon = {
@@ -82,20 +82,20 @@ fun AdminToolsScreen(
                 fontWeight = FontWeight.Bold,
                 color = ThemeConfig.AppColors.study
             )
-            
+
             Text(
                 text = "These tools are for administration purposes only.",
                 style = MaterialTheme.typography.bodyLarge
             )
-            
+
             Divider(modifier = Modifier.padding(vertical = 8.dp))
-            
+
             // Syllabus Tools Section
             SectionHeader(
                 title = "Syllabus Tools",
                 color = ThemeConfig.AppColors.study
             )
-            
+
             Row(
                 modifier = Modifier.padding(start = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -108,36 +108,37 @@ fun AdminToolsScreen(
                 )
                 Text("Tools for managing syllabus content", style = MaterialTheme.typography.bodyMedium)
             }
-            
+
             AdminActionButton(
                 title = "Syllabus Format Converter",
                 description = "Convert syllabus JSON files from old format to new attribute-based format",
-                onClick = { 
+                onClick = {
                    try {
                        // Try to launch the activity
                        val intent = Intent(context, SyllabusConverterActivity::class.java)
+                       intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                        context.startActivity(intent)
                    } catch (e: Exception) {
                        // Fallback if activity is not available
                        Toast.makeText(
-                           context, 
-                           "Syllabus conversion feature is under development", 
+                           context,
+                           "Syllabus conversion feature is under development",
                            Toast.LENGTH_SHORT
                        ).show()
-                       
+
                        // Show toast message explaining the demonstration
                        Toast.makeText(
-                           context, 
-                           "Showing attribute-based topic display demo", 
+                           context,
+                           "Showing attribute-based topic display demo",
                            Toast.LENGTH_SHORT
                        ).show()
-                   
+
                        // Always navigate directly to a World History topic - which we know exists
                        navController.navigate("topic_detail/1000001")
                    }
                }
             )
-           
+
             AdminActionButton(
                title = "Syllabus Editor",
                description = "Add, edit, or remove syllabus content and attributes",
@@ -156,15 +157,15 @@ fun AdminToolsScreen(
                    }
                }
            )
-           
+
            Divider(modifier = Modifier.padding(vertical = 8.dp))
-            
+
             // System Tools Section
             SectionHeader(
                 title = "System Tools",
                 color = ThemeConfig.AppColors.study
             )
-            
+
             Row(
                 modifier = Modifier.padding(start = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -177,13 +178,19 @@ fun AdminToolsScreen(
                 )
                 Text("System maintenance tools", style = MaterialTheme.typography.bodyMedium)
             }
-            
+
             AdminActionButton(
                 title = "Clear App Cache",
                 description = "Clear cached data from the application",
-                onClick = { 
-                    Toast.makeText(context, "Cache cleared", Toast.LENGTH_SHORT).show()
-                }
+                onClick = {
+                   try {
+                       context.cacheDir.deleteRecursively()
+                       context.externalCacheDir?.deleteRecursively()
+                       Toast.makeText(context, "Cache cleared successfully", Toast.LENGTH_SHORT).show()
+                   } catch (e: Exception) {
+                       Toast.makeText(context, "Failed to clear cache: ${e.message}", Toast.LENGTH_SHORT).show()
+                   }
+               }
             )
         }
     }
