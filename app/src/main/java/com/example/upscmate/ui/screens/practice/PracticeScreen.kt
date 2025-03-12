@@ -94,10 +94,6 @@ fun PracticeScreen(navController: NavController) {
     @Suppress("UNUSED_VARIABLE")
     var scope = rememberCoroutineScope()
     
-    // Add filter state for practice categories
-    var selectedCategory by remember { mutableStateOf("All") }
-    val categories = listOf("All", "Daily", "Custom", "Mock", "Previous Year")
-   
     // Search and filter states
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilters by remember { mutableStateOf(setOf<String>()) }

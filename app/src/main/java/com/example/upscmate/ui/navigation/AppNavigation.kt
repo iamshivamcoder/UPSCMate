@@ -44,13 +44,13 @@ import com.example.upscmate.ui.screens.syllabus.optional.OptionalSubjectScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminarySubjectScreen
 import com.example.upscmate.ui.screens.syllabus.progress.SyllabusProgressScreen
+import com.example.upscmate.ui.screens.syllabus.topic.TopicDetailScreen
 
 @Composable
 fun AppNavigation(
     navController: NavHostController,
     modifier: Modifier = Modifier
 ) {
-    val navigationManager = rememberNavigationManager(navController)
 
     NavHost(
         navController = navController,
@@ -233,6 +233,21 @@ private fun NavGraphBuilder.syllabusScreens(
     // Progress screen
     composable("syllabus_progress") {
         SyllabusProgressScreen(navController = navController)
+    }
+
+    // Topic Detail Screen
+    composable(
+        route = "topic_detail/{topicId}",
+        arguments = listOf(
+            navArgument("topicId") {
+                type = NavType.LongType
+            }
+        )
+    ) { entry ->
+        val topicId = entry.arguments?.getLong("topicId") ?: return@composable
+        TopicDetailScreen(
+            topicId = topicId
+        )
     }
 
     // Subject detail screen with topic progress

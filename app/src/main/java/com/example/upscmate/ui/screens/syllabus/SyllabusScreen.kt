@@ -52,6 +52,7 @@ import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
 import com.example.upscmate.ui.components.syllabus.OverallProgressCard
 import com.example.upscmate.ui.components.syllabus.TopicHierarchyList
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
@@ -65,7 +66,6 @@ private fun TopicHierarchyCard(
     topic: TopicWithProgress,
     subjectColor: Color,
     onClick: () -> Unit,
-    onProgressUpdate: ((Float) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
    val indentation = 16.dp * (level - 1)
@@ -146,7 +146,6 @@ private fun displayTopicHierarchy(
 ) {
    // Group topics by their level and parent
    val topLevelTopics = topics.filter { it.topic.level == 1 }
-   val topicsById = topics.associateBy { it.topic.id }
    
    Column(modifier = modifier) {
        topLevelTopics.forEach { topLevel ->
@@ -407,7 +406,8 @@ fun SyllabusScreen(
                     color = ThemeConfig.AppColors.study,
                     isExpanded = isPreliminaryExpanded,
                     onToggle = { isPreliminaryExpanded = !isPreliminaryExpanded },
-                    progress = prelimsProgress
+                    progress = prelimsProgress,
+                    onHeaderClick = { navController.navigate(Screen.Preliminary.route) }
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 8.dp),
@@ -442,7 +442,6 @@ fun SyllabusScreen(
                                 )
                             } else {
                                 prelimsSubjects.forEach { (subjectId, topics) ->
-                                    val topicWithProgress = topics.first() // Use first topic to get subject info
                                     // Create a descriptive name for the subject
                                     val subjectName = when (subjectId) {
                                         1L -> "History"
@@ -481,7 +480,8 @@ fun SyllabusScreen(
                     color = ThemeConfig.AppColors.practice,
                     isExpanded = isMainsExpanded,
                     onToggle = { isMainsExpanded = !isMainsExpanded },
-                    progress = mainsProgress
+                    progress = mainsProgress,
+                    onHeaderClick = { navController.navigate(Screen.Mains.route) }
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 8.dp),
@@ -494,7 +494,6 @@ fun SyllabusScreen(
                                 .filter { it.topic.subjectId in 11L..15L } 
                                 .groupBy { it.topic.subjectId }
                             mainsSubjects.forEach { (subjectId, topics) -> 
-                                val topicWithProgress = topics.first() // Use first topic to get subject info
                                 val subjectName = when (subjectId) {
                                     11L -> "General Studies Paper I"
                                     12L -> "General Studies Paper II"
@@ -526,7 +525,8 @@ fun SyllabusScreen(
                     color = ThemeConfig.AppColors.focus,
                     isExpanded = isOptionalExpanded,
                     onToggle = { isOptionalExpanded = !isOptionalExpanded },
-                    progress = optionalProgress
+                    progress = optionalProgress,
+                    onHeaderClick = { navController.navigate(Screen.Optional.route) }
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 8.dp),
@@ -562,7 +562,6 @@ fun SyllabusScreen(
                                )
                            } else {
                                optionalSubjects.forEach { (subjectId, topics) ->
-                                   val topicWithProgress = topics.first() // Use first topic to get subject info
                                    
                                    // Create descriptive name for the subject
                                    val subjectName = when (subjectId) {

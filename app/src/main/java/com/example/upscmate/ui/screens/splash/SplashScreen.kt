@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.screens
+package com.example.upscmate.ui.screens.splash
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -137,9 +137,7 @@ fun SplashScreen(
         onSplashFinished()
     }
 
-    val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = MaterialTheme.colorScheme.onBackground
-    val accentColor = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = modifier

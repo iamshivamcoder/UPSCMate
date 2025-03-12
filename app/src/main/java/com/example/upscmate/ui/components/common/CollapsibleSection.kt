@@ -50,7 +50,8 @@ import androidx.compose.ui.unit.dp
  * @param icon The icon displayed next to the title
  * @param color The theme color for this section (affects icon, title, and progress bar)
  * @param isExpanded Whether the section is expanded to show its content
- * @param onToggle Callback invoked when the section header is clicked
+ * @param onToggle Callback invoked when the expand/collapse arrow is clicked
+ * @param onHeaderClick Callback invoked when the header is clicked (optional)
  * @param progress Optional progress value (0f to 1f) to show a progress indicator
  * @param content The composable content to be displayed when the section is expanded
  */
@@ -61,6 +62,7 @@ fun CollapsibleSection(
     color: Color,
     isExpanded: Boolean,
     onToggle: () -> Unit,
+    onHeaderClick: (() -> Unit)? = null,
     progress: Float? = null,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
@@ -77,7 +79,7 @@ fun CollapsibleSection(
                     )
                 )
             )
-            .clickable(onClick = onToggle)  
+            .clickable(onClick = { onHeaderClick?.invoke() ?: onToggle() })  
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = 0.8f,
@@ -149,7 +151,8 @@ fun CollapsibleSection(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(19.dp))
-                        .background(color.copy(alpha = 0.12f)),  
+                        .background(color.copy(alpha = 0.12f))
+                        .clickable { onToggle() },  // Make only the arrow clickable for expand/collapse
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

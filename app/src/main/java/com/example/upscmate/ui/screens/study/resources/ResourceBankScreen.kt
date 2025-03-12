@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.AppTopBar
+import com.example.upscmate.ui.base.ScreenTopBar
 import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
 import com.example.upscmate.ui.components.common.feedback.ErrorMessage
 import com.example.upscmate.ui.components.common.icon.IconContainer
@@ -84,9 +84,9 @@ fun ResourceBankScreen(
     val state by viewModel.state.collectAsState()
     
     Column(modifier = modifier.fillMaxSize()) {
-        AppTopBar(
+        ScreenTopBar(
             title = "Resource Bank",
-            onBackClick = { navController.navigateUp() },
+            navController = navController,
             actions = {
                 IconButton(onClick = { viewModel.onSearchClicked() }) {
                     Icon(

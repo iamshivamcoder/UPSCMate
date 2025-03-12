@@ -41,7 +41,6 @@ import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 @Composable
 fun MainsScreen(
    navController: NavController,
-   modifier: Modifier = Modifier,
    viewModel: SyllabusViewModel = hiltViewModel()
 ) {
    val papers = listOf(

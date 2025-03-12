@@ -1,9 +1,7 @@
 package com.example.upscmate
 
-import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.upscmate.data.model.firestore.FirestoreUser
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.ui.MainScreen
-import com.example.upscmate.ui.screens.SplashScreen
+import com.example.upscmate.ui.screens.splash.SplashScreen
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import com.example.upscmate.util.Resource
 import com.google.firebase.FirebaseApp

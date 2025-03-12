@@ -42,7 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.AppTopBar
+import com.example.upscmate.ui.base.ScreenTopBar
 import com.example.upscmate.ui.components.common.feedback.ErrorMessage
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
 import com.example.upscmate.ui.components.AppChip
@@ -65,9 +65,9 @@ fun ResourceDetailScreen(
     val state by viewModel.state.collectAsState()
     
     Column(modifier = modifier.fillMaxSize()) {
-        AppTopBar(
+        ScreenTopBar(
             title = state.resource?.title ?: "Resource Details",
-            onBackClick = { navController.navigateUp() },
+            navController = navController,
             actions = {
                 if (state.resource != null) {
                     // Favorite action

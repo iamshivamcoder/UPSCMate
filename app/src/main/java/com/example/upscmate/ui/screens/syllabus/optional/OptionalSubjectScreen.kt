@@ -149,7 +149,6 @@ fun OptionalSubjectScreen(
 @Composable
 fun OptionalScreen(
    navController: NavController,
-   modifier: Modifier = Modifier,
    viewModel: SyllabusViewModel = hiltViewModel()
 ) {
    val uiState by viewModel.uiState.collectAsState()
