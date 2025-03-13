@@ -37,6 +37,7 @@ import com.example.upscmate.ui.model.SectionData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.components.common.feedback.FullScreenError as ErrorState
+import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -146,7 +147,7 @@ fun OptionalScreen(
                                onClick = {
                                    // Navigate directly to Paper I using subject_detail route
                                    navController.navigate("subject_detail/21")
-                                   android.util.Log.d("OptionalScreen", "Navigating to subject_detail/21 for Psychology Paper I")
+                                   Timber.d("Navigating to subject_detail/21 for Psychology Paper I")
                                }
                            )
                            
@@ -157,7 +158,7 @@ fun OptionalScreen(
                                onClick = {
                                    // Navigate directly to Paper II using subject_detail route
                                    navController.navigate("subject_detail/22")
-                                   android.util.Log.d("OptionalScreen", "Navigating to subject_detail/22 for Psychology Paper II")
+                                   Timber.d("Navigating to subject_detail/22 for Psychology Paper II")
                                }
                            )
                        }

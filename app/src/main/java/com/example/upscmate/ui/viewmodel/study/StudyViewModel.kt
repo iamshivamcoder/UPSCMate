@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.screens.study
+package com.example.upscmate.ui.viewmodel.study
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +13,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
@@ -34,31 +35,31 @@ class StudyViewModel @Inject constructor(
     val currentTopicId: StateFlow<Long?> = _currentTopicId.asStateFlow()
 
     init {
-        android.util.Log.d("StudyViewModel", "Initializing ViewModel")
+        Timber.d("Initializing ViewModel")
         
         // First check and add test data if needed, then load data once
         viewModelScope.launch {
             try {
-                android.util.Log.d("StudyViewModel", "Initial check for sessions")
+                Timber.d("Initial check for sessions")
                 _uiState.value = StudyUiState.Loading
                 studyRepository.getRecentSessions()
                     .flowOn(Dispatchers.IO)
                     .catch { error ->
-                        android.util.Log.e("StudyViewModel", "Error checking sessions", error)
+                        Timber.e(error, "Error checking sessions")
                         _uiState.value = StudyUiState.Error(error.message ?: "Failed to check sessions")
                     }
                     .distinctUntilChanged()
                     .collect { result ->
-                        android.util.Log.d("StudyViewModel", "Session check result: $result")
+                        Timber.d("Session check result: $result")
                         when (result) {
                             is Result.Success -> {
                                 if (result.data.isEmpty()) {
-                                    android.util.Log.d("StudyViewModel", "No sessions found, adding test data")
+                                    Timber.d("No sessions found, adding test data")
                                     try {
                                         studyRepository.addTestData()
-                                        android.util.Log.d("StudyViewModel", "Test data added successfully")
+                                        Timber.d("Test data added successfully")
                                     } catch (e: Exception) {
-                                        android.util.Log.e("StudyViewModel", "Error adding test data", e)
+                                        Timber.e(e, "Error adding test data")
                                     }
                                 }
                                 // Load data and ensure UI is in Idle state for interaction
@@ -66,7 +67,7 @@ class StudyViewModel @Inject constructor(
                                 _uiState.value = StudyUiState.Idle
                             }
                             is Result.Error -> {
-                                android.util.Log.e("StudyViewModel", "Error checking sessions", result.exception)
+                                Timber.e(result.exception, "Error checking sessions")
                                 _uiState.value = StudyUiState.Error(result.exception.message ?: "Failed to check sessions")
                                 // Still try to load data even if check fails
                                 loadInitialData()
@@ -78,7 +79,7 @@ class StudyViewModel @Inject constructor(
                         }
                     }
             } catch (e: Exception) {
-                android.util.Log.e("StudyViewModel", "Error during initialization", e)
+                Timber.e(e, "Error during initialization")
                 _uiState.value = StudyUiState.Error(e.message ?: "Failed to initialize")
                 // Still try to load data even if initialization fails
                 loadInitialData()
@@ -164,17 +165,17 @@ class StudyViewModel @Inject constructor(
 
     private fun loadRecentSessions() {
         viewModelScope.launch {
-            android.util.Log.d("StudyViewModel", "Starting to load recent sessions")
+            Timber.d("Starting to load recent sessions")
             studyRepository.getRecentSessions()
                 .flowOn(Dispatchers.IO)
                 .onStart { _recentSessions.value = Result.Loading }
                 .catch { error ->
-                    android.util.Log.e("StudyViewModel", "Error loading sessions", error)
+                    Timber.e(error, "Error loading sessions")
                     _recentSessions.value = Result.Error(Exception(error))
                 }
                 .distinctUntilChanged()
                 .collect { result ->
-                    android.util.Log.d("StudyViewModel", "Received session result: $result")
+                    Timber.d("Received session result: $result")
                     _recentSessions.value = result
                 }
         }
@@ -182,21 +183,21 @@ class StudyViewModel @Inject constructor(
 
     private fun loadStudyStats() {
         viewModelScope.launch {
-            android.util.Log.d("StudyViewModel", "Starting to load study stats")
+            Timber.d("Starting to load study stats")
             val currentTime = System.currentTimeMillis()
             val thirtyDaysAgo = currentTime - (30L * 24 * 60 * 60 * 1000)
             
-            android.util.Log.d("StudyViewModel", "Loading stats from ${thirtyDaysAgo} to ${currentTime}")
+            Timber.d("Loading stats from ${thirtyDaysAgo} to ${currentTime}")
             studyRepository.getStudyPatternStats(thirtyDaysAgo, currentTime)
                 .flowOn(Dispatchers.IO)
                 .onStart { _studyStats.value = Result.Loading }
                 .catch { error ->
-                    android.util.Log.e("StudyViewModel", "Error loading stats", error)
+                    Timber.e(error, "Error loading stats")
                     _studyStats.value = Result.Error(Exception(error))
                 }
                 .distinctUntilChanged()
                 .collect { result ->
-                    android.util.Log.d("StudyViewModel", "Received stats result: $result")
+                    Timber.d("Received stats result: $result")
                     _studyStats.value = result
                 }
         }

@@ -1,7 +1,6 @@
 package com.example.upscmate
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,8 +20,9 @@ import com.example.upscmate.util.Resource
 import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.launch
+import timber.log.Timber
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
                     createTestUser()
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "App initialization failed", e)
+                Timber.e(e, "App initialization failed")
             }
         }
     }
@@ -86,11 +86,11 @@ class MainActivity : ComponentActivity() {
                 )
                 
                 when (val result = firestoreRepository.createUser(testUser)) {
-                   is Resource.Error -> Log.e(TAG, "Failed to create test user", result.exception)
+                   is Resource.Error -> Timber.e(result.exception, "Failed to create test user")
                    else -> { /* Success */ }
                }
             } catch (e: Exception) {
-               Log.e(TAG, "Error creating test user", e)
+               Timber.e(e, "Error creating test user")
            }
        }
    }

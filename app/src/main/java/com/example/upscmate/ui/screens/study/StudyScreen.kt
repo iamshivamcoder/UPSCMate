@@ -78,6 +78,7 @@ import com.example.upscmate.ui.screens.study.pomodoro.PomodoroScreen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroTimerViewModel
 import com.example.upscmate.ui.screens.study.pomodoro.TimerState
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.study.StudyViewModel
 
 // ... rest of existing code ...
 

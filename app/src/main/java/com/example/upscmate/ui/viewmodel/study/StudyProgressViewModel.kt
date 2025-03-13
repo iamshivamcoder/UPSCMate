@@ -1,6 +1,5 @@
 package com.example.upscmate.ui.screens.study
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.database.entity.study.DailyProgressEntity
@@ -25,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 private const val TAG = "StudyProgressViewModel"
@@ -71,11 +71,11 @@ class StudyProgressViewModel @Inject constructor(
     val uiState: StateFlow<StudyProgressState> = _uiState.asStateFlow()
 
     init {
-        Log.d(TAG, "Initializing StudyProgressViewModel")
+        Timber.d("Initializing StudyProgressViewModel")
         try {
             loadAllData()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error during ViewModel initialization", e)
+        } catch (e:Exception) {
+            Timber.e(e, "Error during ViewModel initialization")
             _uiState.update { it.copy(
                 isLoading = false,
                 error = "Error initializing: ${e.message}"
@@ -84,61 +84,61 @@ class StudyProgressViewModel @Inject constructor(
     }
 
     private fun loadAllData() {
-        Log.d(TAG, "Starting loadAllData()")
+        Timber.d("Starting loadAllData()")
         viewModelScope.launch {
             try {
                 _uiState.update { it.copy(isLoading = true, error = null) }
                 
                 // First set default study goal if none exists
-                Log.d(TAG, "Checking for existing study goal")
+                Timber.d("Checking for existing study goal")
                 val currentGoal = studyProgressRepository.getCurrentGoal().first()
                 if (currentGoal is Result.Success && currentGoal.data == null) {
-                    Log.d(TAG, "No current goal found, setting default")
+                    Timber.d("No current goal found, setting default")
                     setStudyGoal(180, 900) // 3 hours daily, 15 hours weekly
                 }
 
-                Log.d(TAG, "Starting to combine data streams")
+                Timber.d("Starting to combine data streams")
                 // Combine all data streams
                 combine(
-                    studyProgressRepository.getCurrentGoal().onEach { Log.d(TAG, "Goal stream: $it") },
-                    studyProgressRepository.getTodayProgress().onEach { Log.d(TAG, "Today stream: $it") },
-                    studyProgressRepository.getWeeklyProgress().onEach { Log.d(TAG, "Weekly stream: $it") },
-                    studyProgressRepository.getCurrentStreak().onEach { Log.d(TAG, "Streak stream: $it") },
-                    revisionTrackingRepository.getDueRevisions().onEach { Log.d(TAG, "Revisions stream: $it") }
+                    studyProgressRepository.getCurrentGoal().onEach { Timber.d("Goal stream: $it") },
+                    studyProgressRepository.getTodayProgress().onEach { Timber.d("Today stream: $it") },
+                    studyProgressRepository.getWeeklyProgress().onEach { Timber.d("Weekly stream: $it") },
+                    studyProgressRepository.getCurrentStreak().onEach { Timber.d("Streak stream: $it") },
+                    revisionTrackingRepository.getDueRevisions().onEach { Timber.d("Revisions stream: $it") }
                 ) { goalResult, todayResult, weeklyResult, streakResult, revisionsResult ->
-                    Log.d(TAG, "All streams combined, processing results")
+                    Timber.d("All streams combined, processing results")
                     
                     when {
                         goalResult is Result.Error -> {
-                            Log.e(TAG, "Goal error", goalResult.exception)
+                            Timber.e(goalResult.exception, "Goal error")
                             _uiState.update { it.copy(
                                 isLoading = false,
                                 error = "Goal error: ${goalResult.exception.message}"
                             )}
                         }
                         todayResult is Result.Error -> {
-                            Log.e(TAG, "Today error", todayResult.exception)
+                            Timber.e(todayResult.exception, "Today error")
                             _uiState.update { it.copy(
                                 isLoading = false,
                                 error = "Today error: ${todayResult.exception.message}"
                             )}
                         }
                         weeklyResult is Result.Error -> {
-                            Log.e(TAG, "Weekly error", weeklyResult.exception)
+                            Timber.e(weeklyResult.exception, "Weekly error")
                             _uiState.update { it.copy(
                                 isLoading = false,
                                 error = "Weekly error: ${weeklyResult.exception.message}"
                             )}
                         }
                         streakResult is Result.Error -> {
-                            Log.e(TAG, "Streak error", streakResult.exception)
+                            Timber.e(streakResult.exception, "Streak error")
                             _uiState.update { it.copy(
                                 isLoading = false,
                                 error = "Streak error: ${streakResult.exception.message}"
                             )}
                         }
                         revisionsResult is Result.Error -> {
-                            Log.e(TAG, "Revisions error", revisionsResult.exception)
+                            Timber.e(revisionsResult.exception, "Revisions error")
                             _uiState.update { it.copy(
                                 isLoading = false,
                                 error = "Revisions error: ${revisionsResult.exception.message}"
@@ -149,7 +149,7 @@ class StudyProgressViewModel @Inject constructor(
                         weeklyResult is Result.Success &&
                         streakResult is Result.Success &&
                         revisionsResult is Result.Success -> {
-                            Log.d(TAG, "All data loaded successfully")
+                            Timber.d("All data loaded successfully")
                             _uiState.update { it.copy(
                                 currentGoal = goalResult.data,
                                 todayProgress = todayResult.data,
@@ -161,19 +161,19 @@ class StudyProgressViewModel @Inject constructor(
                             )}
                         }
                         else -> {
-                            Log.d(TAG, "One or more streams still loading")
+                            Timber.d("One or more streams still loading")
                             _uiState.update { it.copy(isLoading = true) }
                         }
                     }
                 }.catch { e ->
-                    Log.e(TAG, "Error in data stream", e)
+                    Timber.e(e, "Error in data stream")
                     _uiState.update { it.copy(
                         isLoading = false,
                         error = "Stream error: ${e.message}"
                     )}
                 }.collect()
             } catch (e: Exception) {
-                Log.e(TAG, "Fatal error in loadAllData", e)
+                Timber.e(e, "Fatal error in loadAllData")
                 _uiState.update { it.copy(
                     isLoading = false,
                     error = "Fatal error: ${e.message}"
@@ -183,7 +183,7 @@ class StudyProgressViewModel @Inject constructor(
     }
 
     private fun mapTopicsToRevisionItems(topics: List<TopicEntity>): List<UiRevisionItem> {
-        Log.d(TAG, "Mapping ${topics.size} topics to revision items")
+        Timber.d("Mapping ${topics.size} topics to revision items")
         return topics.map { topic ->
             UiRevisionItem(
                 topic = topic.name,
@@ -216,16 +216,16 @@ class StudyProgressViewModel @Inject constructor(
     }
 
     fun setStudyGoal(dailyMinutes: Int, weeklyMinutes: Int) {
-        Log.d(TAG, "Setting study goal: daily=$dailyMinutes, weekly=$weeklyMinutes")
+        Timber.d("Setting study goal: daily=$dailyMinutes, weekly=$weeklyMinutes")
         viewModelScope.launch {
             try {
                 when (val result = studyProgressRepository.setStudyGoal(dailyMinutes, weeklyMinutes)) {
                     is Result.Success -> {
-                        Log.d(TAG, "Study goal set successfully")
+                        Timber.d("Study goal set successfully")
                         loadAllData()
                     }
                     is Result.Error -> {
-                        Log.e(TAG, "Error setting study goal", result.exception)
+                        Timber.e(result.exception, "Error setting study goal")
                         _uiState.update { it.copy(
                             error = "Goal error: ${result.exception.message}"
                         )}
@@ -233,7 +233,7 @@ class StudyProgressViewModel @Inject constructor(
                     else -> Unit
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Fatal error setting study goal", e)
+                Timber.e(e, "Fatal error setting study goal")
                 _uiState.update { it.copy(
                     error = "Goal error: ${e.message}"
                 )}
@@ -247,18 +247,18 @@ class StudyProgressViewModel @Inject constructor(
         breakMinutes: Int,
         sessionsCompleted: Int
     ) {
-        Log.d(TAG, "Updating progress: total=$totalMinutes, focus=$focusMinutes, break=$breakMinutes, sessions=$sessionsCompleted")
+        Timber.d("Updating progress: total=$totalMinutes, focus=$focusMinutes, break=$breakMinutes, sessions=$sessionsCompleted")
         viewModelScope.launch {
             try {
                 when (val result = studyProgressRepository.updateDailyProgress(
                     totalMinutes, focusMinutes, breakMinutes, sessionsCompleted
                 )) {
                     is Result.Success -> {
-                        Log.d(TAG, "Progress updated successfully")
+                        Timber.d("Progress updated successfully")
                         loadAllData()
                     }
                     is Result.Error -> {
-                        Log.e(TAG, "Error updating progress", result.exception)
+                        Timber.e(result.exception, "Error updating progress")
                         _uiState.update { it.copy(
                             error = "Progress error: ${result.exception.message}"
                         )}
@@ -266,7 +266,7 @@ class StudyProgressViewModel @Inject constructor(
                     else -> Unit
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Fatal error updating progress", e)
+                Timber.e(e, "Fatal error updating progress")
                 _uiState.update { it.copy(
                     error = "Progress error: ${e.message}"
                 )}
@@ -275,14 +275,14 @@ class StudyProgressViewModel @Inject constructor(
     }
 
     fun markTopicAsRevised(topicId: Long) {
-        Log.d(TAG, "Marking topic $topicId as revised")
+        Timber.d("Marking topic $topicId as revised")
         viewModelScope.launch {
             try {
                 revisionTrackingRepository.markTopicAsRevised(topicId)
-                Log.d(TAG, "Topic marked as revised successfully")
+                Timber.d("Topic marked as revised successfully")
                 loadAllData()
             } catch (e: Exception) {
-                Log.e(TAG, "Error marking topic as revised", e)
+                Timber.e(e, "Error marking topic as revised")
                 _uiState.update { it.copy(
                     error = "Revision error: ${e.message}"
                 )}
@@ -291,7 +291,7 @@ class StudyProgressViewModel @Inject constructor(
     }
 
     fun retryDataLoad() {
-        Log.d(TAG, "Retrying data load")
+        Timber.d("Retrying data load")
         loadAllData()
     }
 }
@@ -323,15 +323,15 @@ class StudySessionViewModel @Inject constructor(
                 when (val result = studySessionRepository.createSession(session)) {
                     is Resource.Success -> {
                         _currentSession.value = result.data
-                        Log.d(TAG, "Study session started: ${result.data.id}")
+                        Timber.d("Study session started: ${result.data.id}")
                     }
                     is Resource.Error -> {
-                        Log.e(TAG, "Failed to start session", result.exception)
+                        Timber.e(result.exception, "Failed to start session")
                     }
                     else -> {}
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Error starting session", e)
+                Timber.e(e, "Error starting session")
             }
         }
     }
@@ -350,17 +350,17 @@ class StudySessionViewModel @Inject constructor(
                     when (val result = studySessionRepository.updateSession(updatedSession)) {
                         is Resource.Success -> {
                             _currentSession.value = null
-                            Log.d(TAG, "Study session completed: ${result.data.id}")
+                            Timber.d("Study session completed: ${result.data.id}")
                             loadTodaysSessions()
                             loadSessionStats()
                         }
                         is Resource.Error -> {
-                            Log.e(TAG, "Failed to complete session", result.exception)
+                            Timber.e(result.exception, "Failed to complete session")
                         }
                         else -> {}
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "Error completing session", e)
+                    Timber.e(e, "Error completing session")
                 }
             }
         }
@@ -373,7 +373,7 @@ class StudySessionViewModel @Inject constructor(
                 val stats = studySessionRepository.getSessionStats("test_user") // TODO: Replace with actual user ID
                 _sessionStats.value = stats
             } catch (e: Exception) {
-                Log.e(TAG, "Error loading session stats", e)
+                Timber.e(e, "Error loading session stats")
                 _sessionStats.value = Resource.error("Failed to load stats: ${e.message}", e)
             }
         }
@@ -383,7 +383,7 @@ class StudySessionViewModel @Inject constructor(
         viewModelScope.launch {
             studySessionRepository.getTodaysSessions("test_user") // TODO: Replace with actual user ID
                 .catch { e: Throwable ->
-                    Log.e(TAG, "Error loading today's sessions", e)
+                    Timber.e(e, "Error loading today's sessions")
                     _todaysSessions.value =
                         Resource.error("Failed to load sessions: ${e.message}", e as? Exception)
                 }

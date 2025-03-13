@@ -1,6 +1,5 @@
 package com.example.upscmate.data.repository.firestore
 
-import android.util.Log
 import com.example.upscmate.data.model.firestore.FirestoreStudySession
 import com.example.upscmate.util.Resource
 import com.google.firebase.Timestamp
@@ -11,6 +10,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import timber.log.Timber
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,32 +25,32 @@ class StudySessionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createSession(session: FirestoreStudySession): Resource<FirestoreStudySession> = try {
-        Log.d(TAG, "Creating study session: $session")
+        Timber.d("Creating study session: $session")
         val docRef = firestore.collection(FirestoreStudySession.COLLECTION_NAME).document()
         val sessionWithId = session.copy(id = docRef.id)
         docRef.set(sessionWithId).await()
-        Log.d(TAG, "Study session created successfully")
+        Timber.d("Study session created successfully")
         Resource.success(sessionWithId)
     } catch (e: Exception) {
-        Log.e(TAG, "Failed to create study session", e)
+        Timber.e(e, "Failed to create study session")
         Resource.error("Failed to create study session: ${e.message}", e)
     }
 
     override suspend fun updateSession(session: FirestoreStudySession): Resource<FirestoreStudySession> = try {
-        Log.d(TAG, "Updating study session: $session")
+        Timber.d("Updating study session: $session")
         firestore.collection(FirestoreStudySession.COLLECTION_NAME)
             .document(session.id)
             .set(session.copy(updatedAt = Timestamp.now()), SetOptions.merge())
             .await()
-        Log.d(TAG, "Study session updated successfully")
+        Timber.d("Study session updated successfully")
         Resource.success(session)
     } catch (e: Exception) {
-        Log.e(TAG, "Failed to update study session", e)
+        Timber.e(e, "Failed to update study session")
         Resource.error("Failed to update study session: ${e.message}", e)
     }
 
     override suspend fun completeSession(sessionId: String): Resource<FirestoreStudySession> = try {
-        Log.d(TAG, "Completing study session: $sessionId")
+        Timber.d("Completing study session: $sessionId")
         val docRef = firestore.collection(FirestoreStudySession.COLLECTION_NAME).document(sessionId)
         val session = docRef.get().await().toObject(FirestoreStudySession::class.java)
             ?: throw Exception("Session not found")
@@ -60,10 +60,10 @@ class StudySessionRepositoryImpl @Inject constructor(
             updatedAt = Timestamp.now()
         )
         docRef.set(completedSession, SetOptions.merge()).await()
-        Log.d(TAG, "Study session completed successfully")
+        Timber.d("Study session completed successfully")
         Resource.success(completedSession)
     } catch (e: Exception) {
-        Log.e(TAG, "Failed to complete study session", e)
+        Timber.e(e, "Failed to complete study session")
         Resource.error("Failed to complete study session: ${e.message}", e)
     }
 
@@ -75,7 +75,7 @@ class StudySessionRepositoryImpl @Inject constructor(
             .orderBy("start_time", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Log.e(TAG, "Error getting user sessions", error)
+                    Timber.e(error, "Error getting user sessions")
                     trySend(Resource.error("Failed to get sessions: ${error.message}", error))
                     return@addSnapshotListener
                 }
@@ -84,7 +84,7 @@ class StudySessionRepositoryImpl @Inject constructor(
                     it.toObject(FirestoreStudySession::class.java)
                 } ?: emptyList()
                 
-                Log.d(TAG, "Retrieved ${sessions.size} sessions for user")
+                Timber.d("Retrieved ${sessions.size} sessions for user")
                 trySend(Resource.success(sessions))
             }
 
@@ -100,7 +100,7 @@ class StudySessionRepositoryImpl @Inject constructor(
             .orderBy("start_time", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Log.e(TAG, "Error getting subject sessions", error)
+                    Timber.e(error, "Error getting subject sessions")
                     trySend(Resource.error("Failed to get sessions: ${error.message}", error))
                     return@addSnapshotListener
                 }
@@ -109,7 +109,7 @@ class StudySessionRepositoryImpl @Inject constructor(
                     it.toObject(FirestoreStudySession::class.java)
                 } ?: emptyList()
                 
-                Log.d(TAG, "Retrieved ${sessions.size} sessions for subject")
+                Timber.d("Retrieved ${sessions.size} sessions for subject")
                 trySend(Resource.success(sessions))
             }
 
@@ -125,7 +125,7 @@ class StudySessionRepositoryImpl @Inject constructor(
             .orderBy("start_time", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Log.e(TAG, "Error getting topic sessions", error)
+                    Timber.e(error, "Error getting topic sessions")
                     trySend(Resource.error("Failed to get sessions: ${error.message}", error))
                     return@addSnapshotListener
                 }
@@ -134,7 +134,7 @@ class StudySessionRepositoryImpl @Inject constructor(
                     it.toObject(FirestoreStudySession::class.java)
                 } ?: emptyList()
                 
-                Log.d(TAG, "Retrieved ${sessions.size} sessions for topic")
+                Timber.d("Retrieved ${sessions.size} sessions for topic")
                 trySend(Resource.success(sessions))
             }
 
@@ -161,7 +161,7 @@ class StudySessionRepositoryImpl @Inject constructor(
             .orderBy("start_time", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Log.e(TAG, "Error getting today's sessions", error)
+                    Timber.e(error, "Error getting today's sessions")
                     trySend(Resource.error("Failed to get sessions: ${error.message}", error))
                     return@addSnapshotListener
                 }
@@ -170,7 +170,7 @@ class StudySessionRepositoryImpl @Inject constructor(
                     it.toObject(FirestoreStudySession::class.java)
                 } ?: emptyList()
                 
-                Log.d(TAG, "Retrieved ${sessions.size} sessions for today")
+                Timber.d("Retrieved ${sessions.size} sessions for today")
                 trySend(Resource.success(sessions))
             }
 
@@ -199,10 +199,10 @@ class StudySessionRepositoryImpl @Inject constructor(
                 .mapValues { it.value.size }
         )
         
-        Log.d(TAG, "Generated stats: $stats")
+        Timber.d("Generated stats: $stats")
         Resource.success(stats)
     } catch (e: Exception) {
-        Log.e(TAG, "Failed to get session stats", e)
+        Timber.e(e, "Failed to get session stats")
         Resource.error("Failed to get session stats: ${e.message}", e)
     }
 }

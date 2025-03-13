@@ -12,6 +12,7 @@ import dagger.Lazy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -64,8 +65,8 @@ class SubjectRepositoryImpl @Inject constructor(
                     syllabus = main.syllabus,
                     totalSections = main.totalSections,
                     completedSections = main.completedSections,
-                    totalMarks = main.totalMarks,
-                    duration = main.duration
+                    totalMarks = main.totalMarks ?: 0,
+                    duration = main.duration ?: 0
                 )
             }
             
@@ -133,8 +134,8 @@ class SubjectRepositoryImpl @Inject constructor(
                         syllabus = mainsSubject.syllabus,
                         totalSections = mainsSubject.totalSections,
                         completedSections = mainsSubject.completedSections,
-                        totalMarks = mainsSubject.totalMarks,
-                        duration = mainsSubject.duration
+                        totalMarks = mainsSubject.totalMarks ?: 0,
+                        duration = mainsSubject.duration ?: 0
                     )
                 }
                 in 21L..30L -> {
@@ -160,7 +161,7 @@ class SubjectRepositoryImpl @Inject constructor(
                 else -> null
             }
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error getting subject $subjectId: ${e.message}")
+            Timber.e(e, "Error getting subject $subjectId: ${e.message}")
             null
         }
     }
@@ -185,13 +186,13 @@ class SubjectRepositoryImpl @Inject constructor(
 
     override suspend fun deleteAllSubjects() {
         try {
-            android.util.Log.d("SubjectRepository", "Deleting all subjects")
+            Timber.d("Deleting all subjects")
             preliminarySubjectDao.deleteAllPreliminarySubjects()
             mainsSubjectDao.deleteAllMainsSubjects()
             optionalSubjectDao.deleteAllOptionalSubjects()
-            android.util.Log.d("SubjectRepository", "Successfully deleted all subjects")
+            Timber.d("Successfully deleted all subjects")
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error deleting all subjects: ${e.message}")
+            Timber.e(e, "Error deleting all subjects: ${e.message}")
             throw e
         }
     }
@@ -201,7 +202,7 @@ class SubjectRepositoryImpl @Inject constructor(
             subjectDao.updateCompletedTopicsCount(subjectId)
             subjectDao.updateTotalTopicsCount(subjectId)
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error updating subject progress: ${e.message}")
+            Timber.e(e, "Error updating subject progress: ${e.message}")
             throw e
         }
     }
@@ -215,7 +216,7 @@ class SubjectRepositoryImpl @Inject constructor(
                 0f
             }
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error getting subject progress: ${e.message}")
+            Timber.e(e, "Error getting subject progress: ${e.message}")
             0f
         }
     }
@@ -319,16 +320,16 @@ class SubjectRepositoryImpl @Inject constructor(
                         )
                         preliminarySubjectDao.insertPreliminarySubject(prelimSubject)
                         createdCount++
-                        android.util.Log.d("SubjectRepository", "Created preliminary subject: ${subject.name}")
+                        Timber.d("Created preliminary subject: ${subject.name}")
                     } catch (e: Exception) {
-                        android.util.Log.e("SubjectRepository", "Error creating preliminary subject ${subject.name}: ${e.message}")
+                        Timber.e(e, "Error creating preliminary subject ${subject.name}: ${e.message}")
                     }
                 } else {
-                    android.util.Log.d("SubjectRepository", "Preliminary subject already exists: ${subject.name}")
+                    Timber.d("Preliminary subject already exists: ${subject.name}")
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error populating preliminary syllabus: ${e.message}")
+            Timber.e(e, "Error populating preliminary syllabus: ${e.message}")
         }
         return createdCount
     }
@@ -346,7 +347,9 @@ class SubjectRepositoryImpl @Inject constructor(
                     iconUrl = null,
                     totalSections = 0,
                     completedSections = 0,
-                    orderIndex = 1
+                    orderIndex = 1,
+                    totalMarks = 0,
+                    duration = 0
                 ),
                 com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
                     mainsSubjectId = 12L,
@@ -358,7 +361,9 @@ class SubjectRepositoryImpl @Inject constructor(
                     iconUrl = null,
                     totalSections = 0,
                     completedSections = 0,
-                    orderIndex = 2
+                    orderIndex = 2,
+                    totalMarks = 0,
+                    duration = 0
                 ),
                 com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
                     mainsSubjectId = 13L,
@@ -370,7 +375,9 @@ class SubjectRepositoryImpl @Inject constructor(
                     iconUrl = null,
                     totalSections = 0,
                     completedSections = 0,
-                    orderIndex = 3
+                    orderIndex = 3,
+                    totalMarks = 0,
+                    duration = 0
                 ),
                 com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
                     mainsSubjectId = 14L,
@@ -382,7 +389,9 @@ class SubjectRepositoryImpl @Inject constructor(
                     iconUrl = null,
                     totalSections = 0,
                     completedSections = 0,
-                    orderIndex = 4
+                    orderIndex = 4,
+                    totalMarks = 0,
+                    duration = 0
                 ),
                 com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
                     mainsSubjectId = 15L,
@@ -394,7 +403,9 @@ class SubjectRepositoryImpl @Inject constructor(
                     iconUrl = null,
                     totalSections = 0,
                     completedSections = 0,
-                    orderIndex = 5
+                    orderIndex = 5,
+                    totalMarks = 0,
+                    duration = 0
                 )
             )
             
@@ -406,16 +417,16 @@ class SubjectRepositoryImpl @Inject constructor(
                 if (subject.mainsSubjectId !in existingIds) {
                     try {
                         mainsSubjectDao.insertMainsSubject(subject)
-                        android.util.Log.d("SubjectRepository", "Created mains subject: ${subject.name}")
+                        Timber.d("Created mains subject: ${subject.name}")
                     } catch (e: Exception) {
-                        android.util.Log.e("SubjectRepository", "Error inserting mains subject: ${subject.name}, ${e.message}")
+                        Timber.e(e, "Error inserting mains subject: ${subject.name}, ${e.message}")
                     }
                 } else {
-                    android.util.Log.d("SubjectRepository", "Mains subject already exists: ${subject.name}")
+                    Timber.d("Mains subject already exists: ${subject.name}")
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error populating Mains syllabus: ${e.message}")
+            Timber.e(e, "Error populating Mains syllabus: ${e.message}")
             throw e
         }
     }
@@ -461,16 +472,16 @@ class SubjectRepositoryImpl @Inject constructor(
                 if (subject.optionalSubjectId !in existingIds) {
                     try {
                         optionalSubjectDao.insertOptionalSubject(subject)
-                        android.util.Log.d("SubjectRepository", "Created optional subject: ${subject.name}")
+                        Timber.d("Created optional subject: ${subject.name}")
                     } catch (e: Exception) {
-                        android.util.Log.e("SubjectRepository", "Error inserting optional subject: ${subject.name}, ${e.message}")
+                        Timber.e(e, "Error inserting optional subject: ${subject.name}, ${e.message}")
                     }
                 } else {
-                    android.util.Log.d("SubjectRepository", "Optional subject already exists: ${subject.name}")
+                    Timber.d("Optional subject already exists: ${subject.name}")
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error populating Optional syllabus: ${e.message}")
+            Timber.e(e, "Error populating Optional syllabus: ${e.message}")
             throw e
         }
     }
@@ -487,12 +498,12 @@ class SubjectRepositoryImpl @Inject constructor(
                     type = SubjectType.MAINS
                 )
                 subjectDao.insertSubject(gs1Subject)
-                android.util.Log.d("SubjectRepository", "Created GS Paper I subject")
+                Timber.d("Created GS Paper I subject")
             } else {
-                android.util.Log.d("SubjectRepository", "GS Paper I subject already exists")
+                Timber.d("GS Paper I subject already exists")
             }
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error populating GS Paper I syllabus: ${e.message}")
+            Timber.e(e, "Error populating GS Paper I syllabus: ${e.message}")
             // Don't throw the exception, just log it to prevent app crash
         }
     }
@@ -507,17 +518,17 @@ class SubjectRepositoryImpl @Inject constructor(
                 
                 preliminaryCount > 0 || mainsCount > 0 || optionalCount > 0
             } catch (e: Exception) {
-                android.util.Log.e("SubjectRepository", "Error checking for existing subjects: ${e.message}")
+                Timber.e(e, "Error checking for existing subjects: ${e.message}")
                 false
             }
             
             // Skip loading from JSON if we already have data
             if (hasExistingSubjects) {
-                android.util.Log.d("SubjectRepository", "Database already contains subjects, skipping JSON load")
+                Timber.d("Database already contains subjects, skipping JSON load")
                 return 0
             }
             
-            android.util.Log.d("SubjectRepository", "Loading syllabus data from JSON: $fileName")
+            Timber.d("Loading syllabus data from JSON: $fileName")
             
             // Load the syllabus data from JSON
             val syllabusData = syllabusJsonLoader.get().loadSyllabusData(fileName) ?: return 0
@@ -596,7 +607,7 @@ class SubjectRepositoryImpl @Inject constructor(
                                         orderIndex = subject.orderIndex
                                     )
                                     preliminarySubjectDao.insertPreliminarySubject(prelimSubject)
-                                    android.util.Log.d("SubjectRepository", "Inserted prelim subject: ${prelimSubject.name} with ID ${prelimSubject.preliminarySubjectId}")
+                                    Timber.d("Inserted prelim subject: ${prelimSubject.name} with ID ${prelimSubject.preliminarySubjectId}")
                                 }
                                 SubjectType.MAINS -> {
                                     // Similar uniqueness handling for mains subjects
@@ -628,10 +639,12 @@ class SubjectRepositoryImpl @Inject constructor(
                                         iconUrl = subject.iconUrl,
                                         totalSections = subject.totalTopics,
                                         completedSections = subject.completedTopics,
-                                        orderIndex = subject.orderIndex
+                                        orderIndex = subject.orderIndex,
+                                        totalMarks = subject.totalMarks ?: 0,
+                                        duration = subject.duration ?: 0
                                     )
                                     mainsSubjectDao.insertMainsSubject(mainsSubject)
-                                    android.util.Log.d("SubjectRepository", "Inserted mains subject: ${mainsSubject.name} with ID ${mainsSubject.mainsSubjectId}")
+                                    Timber.d("Inserted mains subject: ${mainsSubject.name} with ID ${mainsSubject.mainsSubjectId}")
                                 }
                                 SubjectType.OPTIONAL -> {
                                     // Similar uniqueness handling for optional subjects
@@ -668,21 +681,21 @@ class SubjectRepositoryImpl @Inject constructor(
                                         orderIndex = subject.orderIndex
                                     )
                                     optionalSubjectDao.insertOptionalSubject(optionalSubject)
-                                    android.util.Log.d("SubjectRepository", "Inserted optional subject: ${optionalSubject.name} with ID ${optionalSubject.optionalSubjectId}")
+                                    Timber.d("Inserted optional subject: ${optionalSubject.name} with ID ${optionalSubject.optionalSubjectId}")
                                 }
                             }
                             insertedCount++
-                            android.util.Log.d("SubjectRepository", "Inserted subject from JSON: ${subject.name}")
+                            Timber.d("Inserted subject from JSON: ${subject.name}")
                         } catch (e: Exception) {
-                            android.util.Log.e("SubjectRepository", "Error inserting subject ${subject.name}: ${e.message}", e)
+                            Timber.e(e, "Error inserting subject ${subject.name}: ${e.message}")
                         }
                         insertedCount++
-                        android.util.Log.d("SubjectRepository", "Inserted subject from JSON: ${subject.name}")
+                        Timber.d("Inserted subject from JSON: ${subject.name}")
                     } else {
-                        android.util.Log.d("SubjectRepository", "Subject already exists: ${subject.name}")
+                        Timber.d("Subject already exists: ${subject.name}")
                     }
                 } catch (e: Exception) {
-                    android.util.Log.e("SubjectRepository", "Error inserting subject ${subject.name}: ${e.message}")
+                    Timber.e(e, "Error inserting subject ${subject.name}: ${e.message}")
                 }
             }
             
@@ -690,15 +703,15 @@ class SubjectRepositoryImpl @Inject constructor(
             topics.forEach { topic ->
                 try {
                     topicRepository.get().insertTopic(topic)
-                    android.util.Log.d("SubjectRepository", "Inserted topic from JSON: ${topic.name}")
+                    Timber.d("Inserted topic from JSON: ${topic.name}")
                 } catch (e: Exception) {
-                    android.util.Log.e("SubjectRepository", "Error inserting topic ${topic.name}: ${e.message}")
+                    Timber.e(e, "Error inserting topic ${topic.name}: ${e.message}")
                 }
             }
             
             return insertedCount
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error loading syllabus from JSON: ${e.message}")
+            Timber.e(e, "Error loading syllabus from JSON: ${e.message}")
             return 0
         }
     }
@@ -771,17 +784,104 @@ class SubjectRepositoryImpl @Inject constructor(
                                 updatedCount++
                             }
                             SubjectType.MAINS -> {
-                                // Similar update logic for mains subjects
+                                val updatedSubject = com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                                    mainsSubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    paperCode = subject.paperCode ?: "GS-M1",
+                                    paperType = subject.examType ?: "GS",
+                                    syllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalSections = subject.totalTopics,
+                                    completedSections = subject.completedTopics,
+                                    orderIndex = subject.orderIndex,
+                                    totalMarks = subject.totalMarks ?: 0,
+                                    duration = subject.duration ?: 0
+                                )
+                                mainsSubjectDao.updateMainsSubject(updatedSubject)
                                 updatedCount++
                             }
                             SubjectType.OPTIONAL -> {
-                                // Similar update logic for optional subjects
+                                val updatedSubject = com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity(
+                                    optionalSubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    code = subject.paperCode ?: "${subject.name.take(3).uppercase()}-1",
+                                    difficulty = subject.difficulty ?: 3,
+                                    popularity = subject.popularity ?: 0,
+                                    paperOneSyllabus = null,
+                                    paperTwoSyllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalTopics = subject.totalTopics,
+                                    completedTopics = subject.completedTopics,
+                                    orderIndex = subject.orderIndex
+                                )
+                                optionalSubjectDao.updateOptionalSubject(updatedSubject)
+                                updatedCount++
+                            }
+                        }
+                    } else {
+                        // Subject doesn't exist, insert it as new
+                        when(subject.type) {
+                            SubjectType.PRELIMINARY -> {
+                                val prelimSubject = com.example.upscmate.data.database.entity.syllabus.PreliminarySubjectEntity(
+                                    preliminarySubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    paperCode = subject.paperCode ?: "GS-P1-${subject.name.take(3).uppercase()}",
+                                    examType = subject.examType ?: "GS",
+                                    syllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalTopics = subject.totalTopics,
+                                    completedTopics = subject.completedTopics,
+                                    orderIndex = subject.orderIndex
+                                )
+                                preliminarySubjectDao.insertPreliminarySubject(prelimSubject)
+                                Timber.d("Inserted new preliminary subject: ${subject.name} with ID ${subject.subjectId}")
+                                updatedCount++
+                            }
+                            SubjectType.MAINS -> {
+                                val mainsSubject = com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                                    mainsSubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    paperCode = subject.paperCode ?: "GS-M1",
+                                    paperType = subject.examType ?: "GS",
+                                    syllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalSections = subject.totalTopics,
+                                    completedSections = subject.completedTopics,
+                                    orderIndex = subject.orderIndex,
+                                    totalMarks = subject.totalMarks ?: 0,
+                                    duration = subject.duration ?: 0
+                                )
+                                mainsSubjectDao.insertMainsSubject(mainsSubject)
+                                Timber.d("Inserted new mains subject: ${subject.name} with ID ${subject.subjectId}")
+                                updatedCount++
+                            }
+                            SubjectType.OPTIONAL -> {
+                                val optionalSubject = com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity(
+                                    optionalSubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    code = subject.paperCode ?: "${subject.name.take(3).uppercase()}-1",
+                                    difficulty = subject.difficulty ?: 3,
+                                    popularity = subject.popularity ?: 0,
+                                    paperOneSyllabus = null,
+                                    paperTwoSyllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalTopics = subject.totalTopics,
+                                    completedTopics = subject.completedTopics,
+                                    orderIndex = subject.orderIndex
+                                )
+                                optionalSubjectDao.insertOptionalSubject(optionalSubject)
+                                Timber.d("Inserted new optional subject: ${subject.name} with ID ${subject.subjectId}")
                                 updatedCount++
                             }
                         }
                     }
                 } catch (e: Exception) {
-                    android.util.Log.e("SubjectRepository", "Error updating subject ${subject.name}: ${e.message}")
+                    Timber.e(e, "Error updating subject ${subject.name}: ${e.message}")
                 }
             }
             
@@ -790,22 +890,34 @@ class SubjectRepositoryImpl @Inject constructor(
                 try {
                     val existingTopic = topicRepository.get().getTopicById(topic.id)
                     if (existingTopic != null) {
-                        // Update existing topic
-                        topicRepository.get().updateTopic(topic)
+                        // Update existing topic but preserve progress and other user data
+                        val updatedTopic = topic.copy(
+                            prelimsProgress = existingTopic.prelimsProgress,
+                            mainsProgress = existingTopic.mainsProgress,
+                            status = existingTopic.status,
+                            lastStudied = existingTopic.lastStudied,
+                            lastStudiedFor = existingTopic.lastStudiedFor,
+                            prelimsRevisionCount = existingTopic.prelimsRevisionCount,
+                            mainsRevisionCount = existingTopic.mainsRevisionCount
+                        )
+                        topicRepository.get().updateTopic(updatedTopic)
                         updatedCount++
+                        Timber.d("Updated existing topic: ${topic.name} (ID: ${topic.id})")
                     } else {
                         // Insert new topic
                         topicRepository.get().insertTopic(topic)
+                        updatedCount++
+                        Timber.d("Inserted new topic: ${topic.name} (ID: ${topic.id})")
                     }
                 } catch (e: Exception) {
-                    android.util.Log.e("SubjectRepository", "Error updating topic ${topic.name}: ${e.message}")
+                    Timber.e(e, "Error updating topic ${topic.name}: ${e.message}")
                 }
             }
             
             return updatedCount
         } catch (e: Exception) {
-            android.util.Log.e("SubjectRepository", "Error updating syllabus from JSON: ${e.message}")
-            return 0
+            Timber.e(e, "Error updating syllabus from JSON: ${e.message}")
+            throw e
         }
     }
 }

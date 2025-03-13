@@ -1,7 +1,6 @@
 package com.example.upscmate.di
 
 import android.content.Context
-import android.util.Log
 import com.example.upscmate.data.preferences.ThemePreferencesStore
 import dagger.Module
 import dagger.Provides
@@ -14,6 +13,7 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import timber.log.Timber
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -38,6 +38,6 @@ object AppModule {
    @Provides
    @Singleton
    fun provideErrorHandler() = CoroutineExceptionHandler { _, throwable ->
-       Log.e("AppError", "Global error: ${throwable.message}", throwable)
+       Timber.e(throwable, "Global error: ${throwable.message}")
    }
 }

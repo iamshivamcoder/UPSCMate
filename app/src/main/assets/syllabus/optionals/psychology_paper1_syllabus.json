@@ -1,0 +1,909 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-15T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "psychology_1",
+      "name": "Psychology Paper I",
+      "description": "Foundations of Psychology",
+      "type": "OPTIONAL",
+      "paperCode": "PSY-1",
+      "examType": "OPT",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 1,
+      "chapters": [
+        {
+          "id": "intro_psychology",
+          "name": "Introduction to Psychology",
+          "description": "Basic concepts and foundations of psychology",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "definition_psychology",
+              "name": "Definition of Psychology",
+              "description": "Various definitions and approaches to psychology",
+              "importance": 5,
+              "subtopics": []
+            },
+            {
+              "id": "historical_antecedents",
+              "name": "Historical Antecedents of Psychology",
+              "description": "The development of psychology as a discipline",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "early_schools",
+                  "name": "Early schools of thought (Structuralism, Functionalism, Behaviorism, Gestalt Psychology)",
+                  "description": "The foundational theoretical perspectives in psychology"
+                },
+                {
+                  "id": "cognitive_emergence",
+                  "name": "Emergence of Cognitive Psychology",
+                  "description": "The development of cognitive approaches"
+                },
+                {
+                  "id": "scientific_evolution",
+                  "name": "Evolution of Psychology into a scientific discipline",
+                  "description": "How psychology developed scientific methodologies"
+                }
+              ]
+            },
+            {
+              "id": "trends_21st_century",
+              "name": "Trends in 21st-Century Psychology",
+              "description": "Contemporary developments in the field",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "neuroscience_influence",
+                  "name": "Influence of Neuroscience and Technology",
+                  "description": "Impact of brain research and technological advances on psychology"
+                },
+                {
+                  "id": "positive_psych",
+                  "name": "Positive Psychology",
+                  "description": "The study of human strengths and virtues"
+                },
+                {
+                  "id": "cross_cultural",
+                  "name": "Cross-Cultural Psychology",
+                  "description": "Cultural influences on psychological processes"
+                },
+                {
+                  "id": "applied_psychology",
+                  "name": "Applied Psychology in everyday life",
+                  "description": "Practical applications of psychological principles"
+                }
+              ]
+            },
+            {
+              "id": "psychology_as_science",
+              "name": "Psychology as a Science",
+              "description": "Scientific foundations and methodologies",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "natural_sciences",
+                  "name": "Relationship with Natural Sciences",
+                  "description": "How psychology connects with biology, neuroscience, etc."
+                },
+                {
+                  "id": "social_sciences",
+                  "name": "Relationship with Social Sciences",
+                  "description": "How psychology connects with sociology, anthropology, etc."
+                }
+              ]
+            },
+            {
+              "id": "applications_of_psychology",
+              "name": "Applications of Psychology in Society",
+              "description": "Real-world applications of psychological knowledge",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "mental_health",
+                  "name": "Mental Health and Well-being",
+                  "description": "Applications in clinical and counseling contexts"
+                },
+                {
+                  "id": "organizational_behavior",
+                  "name": "Organizational Behavior",
+                  "description": "Applications in workplace and business settings"
+                },
+                {
+                  "id": "education_learning",
+                  "name": "Education and Learning",
+                  "description": "Applications in educational contexts"
+                },
+                {
+                  "id": "social_issues",
+                  "name": "Social Issues (e.g., gender, poverty, crime)",
+                  "description": "Applications addressing societal challenges"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "methods_psychology",
+          "name": "Methods of Psychology",
+          "description": "Research methodologies used in psychology",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "types_research",
+              "name": "Types of Psychological Research",
+              "description": "Different research approaches in psychology",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "descriptive_research",
+                  "name": "Descriptive Research",
+                  "description": "Research that describes phenomena"
+                },
+                {
+                  "id": "evaluative_research",
+                  "name": "Evaluative Research",
+                  "description": "Research that assesses effectiveness"
+                },
+                {
+                  "id": "diagnostic_research",
+                  "name": "Diagnostic Research",
+                  "description": "Research that identifies problems or conditions"
+                },
+                {
+                  "id": "prognostic_research",
+                  "name": "Prognostic Research",
+                  "description": "Research that predicts outcomes"
+                }
+              ]
+            },
+            {
+              "id": "research_methods",
+              "name": "Methods of Research in Psychology",
+              "description": "Specific methodological approaches",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "survey_method",
+                  "name": "Survey Method",
+                  "description": "Collecting data through questionnaires and interviews",
+                  "subtopics": [
+                    {
+                      "id": "survey_types",
+                      "name": "Types of Surveys (Cross-sectional, Longitudinal)",
+                      "description": "Different approaches to survey research"
+                    },
+                    {
+                      "id": "sampling_techniques",
+                      "name": "Sampling Techniques",
+                      "description": "Methods of selecting respondents"
+                    },
+                    {
+                      "id": "survey_bias",
+                      "name": "Bias in Surveys",
+                      "description": "Sources of error and bias in survey research"
+                    }
+                  ]
+                },
+                {
+                  "id": "observation_method",
+                  "name": "Observation Method",
+                  "description": "Collecting data through systematic observation",
+                  "subtopics": [
+                    {
+                      "id": "naturalistic_observation",
+                      "name": "Naturalistic Observation",
+                      "description": "Observation in natural settings"
+                    },
+                    {
+                      "id": "controlled_observation",
+                      "name": "Controlled Observation",
+                      "description": "Observation in structured settings"
+                    },
+                    {
+                      "id": "participant_observation",
+                      "name": "Participant and Non-Participant Observation",
+                      "description": "Different observer roles in research"
+                    }
+                  ]
+                },
+                {
+                  "id": "case_study_method",
+                  "name": "Case Study Method",
+                  "description": "In-depth analysis of individual cases",
+                  "subtopics": [
+                    {
+                      "id": "case_study_characteristics",
+                      "name": "Characteristics of Case Studies",
+                      "description": "Key features of the case study approach"
+                    },
+                    {
+                      "id": "case_study_advantages",
+                      "name": "Advantages and Limitations",
+                      "description": "Strengths and weaknesses of case studies"
+                    }
+                  ]
+                },
+                {
+                  "id": "experimental_method",
+                  "name": "Experimental Method",
+                  "description": "Testing causal hypotheses through controlled experiments",
+                  "subtopics": [
+                    {
+                      "id": "experimental_vs_nonexperimental",
+                      "name": "Experimental vs. Non-Experimental Research",
+                      "description": "Differences between experimental and other approaches"
+                    },
+                    {
+                      "id": "control_experimental_groups",
+                      "name": "Control Groups and Experimental Groups",
+                      "description": "The structure of experimental designs"
+                    },
+                    {
+                      "id": "variables",
+                      "name": "Variables (Independent, Dependent, Confounding)",
+                      "description": "Types of variables in experimental research"
+                    }
+                  ]
+                },
+                {
+                  "id": "quasi_experimental",
+                  "name": "Quasi-Experimental Designs",
+                  "description": "Research designs without full experimental control"
+                },
+                {
+                  "id": "qualitative_approaches",
+                  "name": "Qualitative Research Approaches",
+                  "description": "Non-numerical research methods",
+                  "subtopics": [
+                    {
+                      "id": "focus_groups",
+                      "name": "Focused Group Discussions",
+                      "description": "Group-based qualitative data collection"
+                    },
+                    {
+                      "id": "brainstorming",
+                      "name": "Brainstorming Techniques",
+                      "description": "Creative generation of ideas for research"
+                    },
+                    {
+                      "id": "grounded_theory",
+                      "name": "Grounded Theory Approach",
+                      "description": "Developing theory from data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "research_methods_psychology",
+          "name": "Research Methods in Psychology",
+          "description": "Detailed examination of research procedures",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "research_steps",
+              "name": "Steps in Psychological Research",
+              "description": "The process of conducting research",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "research_problem",
+                  "name": "Formulating a Research Problem",
+                  "description": "Defining research questions and objectives"
+                },
+                {
+                  "id": "developing_hypotheses",
+                  "name": "Developing Hypotheses",
+                  "description": "Creating testable predictions"
+                },
+                {
+                  "id": "methodology_design",
+                  "name": "Designing Research Methodology",
+                  "description": "Planning the research approach"
+                },
+                {
+                  "id": "sampling",
+                  "name": "Sampling Techniques",
+                  "description": "Methods for selecting research participants"
+                },
+                {
+                  "id": "data_collection",
+                  "name": "Data Collection Methods",
+                  "description": "Techniques for gathering research data"
+                },
+                {
+                  "id": "data_analysis",
+                  "name": "Data Analysis and Interpretation",
+                  "description": "Processing and making sense of research data"
+                },
+                {
+                  "id": "report_writing",
+                  "name": "Report Writing and Presentation",
+                  "description": "Communicating research findings"
+                }
+              ]
+            },
+            {
+              "id": "fundamental_applied",
+              "name": "Fundamental vs. Applied Research",
+              "description": "Differences between basic and practical research",
+              "importance": 3,
+              "subtopics": []
+            },
+            {
+              "id": "data_collection_methods",
+              "name": "Methods of Data Collection",
+              "description": "Techniques for gathering research information",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "interview_methods",
+                  "name": "Interview Methods (Structured, Semi-Structured, Unstructured)",
+                  "description": "Collecting data through direct questioning"
+                },
+                {
+                  "id": "observational_methods",
+                  "name": "Observational Methods",
+                  "description": "Collecting data through systematic observation"
+                },
+                {
+                  "id": "questionnaires_tests",
+                  "name": "Questionnaires and Psychological Tests",
+                  "description": "Standardized instruments for data collection"
+                },
+                {
+                  "id": "case_study_techniques",
+                  "name": "Case Study Techniques",
+                  "description": "Methods for in-depth individual analysis"
+                }
+              ]
+            },
+            {
+              "id": "research_designs",
+              "name": "Research Designs in Psychology",
+              "description": "Frameworks for structuring research",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "ex_post_facto",
+                  "name": "Ex-post Facto Design",
+                  "description": "Research examining events that have already occurred"
+                },
+                {
+                  "id": "experimental_design",
+                  "name": "Experimental Design",
+                  "description": "Research manipulating variables to test causal relationships"
+                }
+              ]
+            },
+            {
+              "id": "statistical_techniques",
+              "name": "Application of Statistical Techniques",
+              "description": "Quantitative methods in psychological research",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "descriptive_statistics",
+                  "name": "Descriptive Statistics (Mean, Median, Mode, Standard Deviation)",
+                  "description": "Statistics that summarize and describe data"
+                },
+                {
+                  "id": "inferential_statistics",
+                  "name": "Inferential Statistics (t-test, ANOVA, Correlation, Regression)",
+                  "description": "Statistics that test hypotheses and make predictions"
+                },
+                {
+                  "id": "factor_analysis",
+                  "name": "Factor Analysis and Item Response Theory",
+                  "description": "Advanced statistical techniques for psychological measurement"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "human_behavior_development",
+          "name": "Development of Human Behaviour",
+          "description": "Human growth and developmental psychology",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "growth_development",
+              "name": "Concept of Growth and Development",
+              "description": "Foundational concepts in developmental psychology",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "growth_vs_development",
+                  "name": "Difference Between Growth and Development",
+                  "description": "Distinguishing physical growth from overall development"
+                },
+                {
+                  "id": "development_stages",
+                  "name": "Stages of Human Development",
+                  "description": "Key developmental periods across the lifespan"
+                }
+              ]
+            },
+            {
+              "id": "development_principles",
+              "name": "Principles of Human Development",
+              "description": "Core principles governing developmental processes",
+              "importance": 4,
+              "subtopics": []
+            },
+            {
+              "id": "genetic_environmental",
+              "name": "Role of Genetic and Environmental Factors in Human Behavior",
+              "description": "Influences on behavioral development",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "nature_nurture",
+                  "name": "Nature vs. Nurture Debate",
+                  "description": "The ongoing discussion about innate vs. acquired traits"
+                },
+                {
+                  "id": "genetic_contributions",
+                  "name": "Genetic Contributions to Behavior",
+                  "description": "How heredity influences psychological characteristics"
+                },
+                {
+                  "id": "environmental_influences",
+                  "name": "Environmental Influences on Personality and Intelligence",
+                  "description": "How experience shapes psychological development"
+                }
+              ]
+            },
+            {
+              "id": "cultural_factors",
+              "name": "Cultural Factors in Socialization",
+              "description": "How culture shapes development",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "cross_cultural_perspectives",
+                  "name": "Cross-Cultural Perspectives on Development",
+                  "description": "Developmental variations across different cultures"
+                },
+                {
+                  "id": "social_norms",
+                  "name": "Social Norms and Their Influence on Behavior",
+                  "description": "How cultural expectations shape individual behavior"
+                }
+              ]
+            },
+            {
+              "id": "life_span_development",
+              "name": "Life Span Development",
+              "description": "Development across the entire lifespan",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "developmental_tasks",
+                  "name": "Characteristics and Developmental Tasks Across Life Stages",
+                  "description": "Key challenges and milestones at different ages"
+                },
+                {
+                  "id": "psychological_wellbeing",
+                  "name": "Promoting Psychological Well-being at Different Stages",
+                  "description": "Supporting healthy development throughout life"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sensation_attention_perception",
+          "name": "Sensation, Attention, and Perception",
+          "description": "How humans sense and perceive the world",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "sensation",
+              "name": "Sensation",
+              "description": "The process of detecting stimuli",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "sensory_thresholds",
+                  "name": "Sensory Thresholds (Absolute and Difference Thresholds)",
+                  "description": "Minimum levels for detecting and discriminating stimuli"
+                },
+                {
+                  "id": "signal_detection",
+                  "name": "Signal Detection Theory",
+                  "description": "Framework for analyzing detection of stimuli amidst noise"
+                },
+                {
+                  "id": "vigilance_adaptation",
+                  "name": "Vigilance and Adaptation in Sensation",
+                  "description": "How sensory systems maintain alertness and adjust to stimuli"
+                }
+              ]
+            },
+            {
+              "id": "attention",
+              "name": "Attention",
+              "description": "Focusing of conscious awareness",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "attention_factors",
+                  "name": "Factors Influencing Attention",
+                  "description": "Variables that affect what we attend to"
+                },
+                {
+                  "id": "selective_divided",
+                  "name": "Selective and Divided Attention",
+                  "description": "Focusing on specific stimuli vs. attending to multiple sources"
+                },
+                {
+                  "id": "stimulus_characteristics",
+                  "name": "Role of Stimulus Characteristics in Attention",
+                  "description": "How properties of stimuli influence attention"
+                }
+              ]
+            },
+            {
+              "id": "perception",
+              "name": "Perception",
+              "description": "Organizing and interpreting sensory information",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "perception_basics",
+                  "name": "Definition and Basic Concepts",
+                  "description": "Foundational ideas in perceptual psychology"
+                },
+                {
+                  "id": "biological_factors",
+                  "name": "Role of Biological Factors in Perception",
+                  "description": "How physiology affects perception"
+                },
+                {
+                  "id": "perceptual_organization",
+                  "name": "Perceptual Organization (Gestalt Principles)",
+                  "description": "How the mind organizes sensory information"
+                },
+                {
+                  "id": "experience_influence",
+                  "name": "Influence of Past Experiences on Perception",
+                  "description": "How learning affects what we perceive"
+                },
+                {
+                  "id": "perceptual_readiness",
+                  "name": "Perceptual Readiness and Perceptual Defense",
+                  "description": "Factors affecting sensitivity to stimuli"
+                }
+              ]
+            },
+            {
+              "id": "space_depth",
+              "name": "Space and Depth Perception",
+              "description": "Perceiving three-dimensional space",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "depth_cues",
+                  "name": "Binocular and Monocular Cues",
+                  "description": "Visual information used to perceive depth"
+                },
+                {
+                  "id": "size_distance",
+                  "name": "Size Estimation and Distance Perception",
+                  "description": "How we judge object size and distance"
+                }
+              ]
+            },
+            {
+              "id": "perception_plasticity",
+              "name": "Plasticity of Perception",
+              "description": "How perception can change and adapt",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "perceptual_learning",
+                  "name": "Role of Learning in Perception",
+                  "description": "How experience modifies perceptual processes"
+                },
+                {
+                  "id": "cultural_influences",
+                  "name": "Cultural and Social Influences on Perception",
+                  "description": "How social factors shape what and how we perceive"
+                }
+              ]
+            },
+            {
+              "id": "esp",
+              "name": "Extrasensory Perception (ESP)",
+              "description": "Claimed perception beyond normal sensory channels",
+              "importance": 2,
+              "subtopics": [
+                {
+                  "id": "subliminal_perception",
+                  "name": "Subliminal Perception",
+                  "description": "Processing information below conscious awareness"
+                },
+                {
+                  "id": "parapsychology",
+                  "name": "Parapsychology and Psychic Phenomena",
+                  "description": "Scientific study of apparent paranormal abilities"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "learning",
+          "name": "Learning",
+          "description": "How experience changes behavior",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "learning_concepts",
+              "name": "Concepts of Learning",
+              "description": "Fundamental principles of learning",
+              "importance": 5,
+              "subtopics": []
+            },
+            {
+              "id": "learning_theories",
+              "name": "Theories of Learning",
+              "description": "Major theoretical approaches to learning",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "behaviorist_theories",
+                  "name": "Behaviorist Theories",
+                  "description": "Learning theories focused on observable behavior",
+                  "subtopics": [
+                    {
+                      "id": "classical_conditioning",
+                      "name": "Classical Conditioning (Pavlov)",
+                      "description": "Learning through association of stimuli"
+                    },
+                    {
+                      "id": "operant_conditioning",
+                      "name": "Operant Conditioning (Skinner)",
+                      "description": "Learning through consequences of behavior"
+                    }
+                  ]
+                },
+                {
+                  "id": "cognitive_theories",
+                  "name": "Cognitive Theories",
+                  "description": "Learning theories focused on mental processes",
+                  "subtopics": [
+                    {
+                      "id": "gestalt_learning",
+                      "name": "Gestalt Learning Theory",
+                      "description": "Learning through insight and perception"
+                    },
+                    {
+                      "id": "information_processing",
+                      "name": "Information Processing Models",
+                      "description": "Learning as mental processing of information"
+                    }
+                  ]
+                },
+                {
+                  "id": "social_learning",
+                  "name": "Social Learning Theories",
+                  "description": "Learning through social observation and interaction",
+                  "subtopics": [
+                    {
+                      "id": "observational_learning",
+                      "name": "Observational Learning (Bandura)",
+                      "description": "Learning by watching others' behavior"
+                    },
+                    {
+                      "id": "imitation_modeling",
+                      "name": "Imitation and Modeling",
+                      "description": "Copying observed behaviors"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "learning_processes",
+              "name": "Processes in Learning",
+              "description": "Key mechanisms of learning",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "extinction_discrimination",
+                  "name": "Extinction, Discrimination, and Generalization",
+                  "description": "How learned responses can be reduced, differentiated, or extended"
+                },
+                {
+                  "id": "transfer_learning",
+                  "name": "Transfer of Learning",
+                  "description": "How learning in one context affects performance in another"
+                }
+              ]
+            },
+            {
+              "id": "programmed_learning",
+              "name": "Programmed Learning and Self-Instructional Learning",
+              "description": "Structured approaches to individual learning",
+              "importance": 3,
+              "subtopics": []
+            },
+            {
+              "id": "reinforcement_punishment",
+              "name": "Reinforcement and Punishment",
+              "description": "Consequences that affect learning",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "reinforcement_types",
+                  "name": "Types and Schedules of Reinforcement",
+                  "description": "Various ways of providing reinforcement"
+                },
+                {
+                  "id": "avoidance_learning",
+                  "name": "Avoidance and Escape Learning",
+                  "description": "Learning to prevent or escape negative consequences"
+                }
+              ]
+            },
+            {
+              "id": "learning_applications",
+              "name": "Applications of Learning Principles",
+              "description": "Practical uses of learning theories",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "behavior_modification",
+                  "name": "Behavior Modification Techniques",
+                  "description": "Applying learning principles to change behavior"
+                },
+                {
+                  "id": "education_therapy",
+                  "name": "Use of Learning Theories in Education and Therapy",
+                  "description": "Practical applications in classroom and clinical settings"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "memory",
+          "name": "Memory",
+          "description": "Storage and retrieval of information",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "memory_processes",
+              "name": "Processes of Memory",
+              "description": "Key functions in memory",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "encoding_storage_retrieval",
+                  "name": "Encoding, Storage, and Retrieval",
+                  "description": "The three main processes involved in memory"
+                }
+              ]
+            },
+            {
+              "id": "memory_types",
+              "name": "Types of Memory",
+              "description": "Different memory systems",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "stm",
+                  "name": "Short-Term Memory (STM)",
+                  "description": "Temporary storage of limited information"
+                },
+                {
+                  "id": "ltm",
+                  "name": "Long-Term Memory (LTM)",
+                  "description": "Relatively permanent memory storage"
+                },
+                {
+                  "id": "sensory_memory",
+                  "name": "Sensory Memory (Iconic and Echoic)",
+                  "description": "Brief storage of sensory information"
+                }
+              ]
+            },
+            {
+              "id": "memory_theories",
+              "name": "Theories of Memory",
+              "description": "Major theoretical approaches to memory",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "multi_store",
+                  "name": "Multi-Store Model of Memory (Atkinson & Shiffrin)",
+                  "description": "Theory of memory as multiple distinct stores"
+                },
+                {
+                  "id": "levels_processing",
+                  "name": "Levels of Processing Theory (Craik & Lockhart)",
+                  "description": "Theory that memory depends on depth of cognitive processing"
+                }
+              ]
+            },
+            {
+              "id": "mnemonic_techniques",
+              "name": "Mnemonic Techniques for Memory Improvement",
+              "description": "Methods to enhance memory",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "chunking",
+                  "name": "Chunking",
+                  "description": "Grouping information into meaningful units"
+                },
+                {
+                  "id": "method_loci",
+                  "name": "Method of Loci",
+                  "description": "Memory technique using spatial visualization"
+                },
+                {
+                  "id": "peg_word",
+                  "name": "Peg-Word System",
+                  "description": "Memory technique using association with standard items"
+                }
+              ]
+            },
+            {
+              "id": "forgetting",
+              "name": "Forgetting and Memory Failure",
+              "description": "Why and how memories are lost",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "forgetting_theories",
+                  "name": "Theories of Forgetting (Decay, Interference, Retrieval Failure)",
+                  "description": "Explanations for why forgetting occurs"
+                },
+                {
+                  "id": "metamemory",
+                  "name": "Metamemory and Strategies for Memory Enhancement",
+                  "description": "Awareness of one's own memory processes"
+                }
+              ]
+            },
+            {
+              "id": "amnesia",
+              "name": "Amnesia and Memory Disorders",
+              "description": "Clinical aspects of memory disruption",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "anterograde",
+                  "name": "Anterograde Amnesia",
+                  "description": "Inability to form new memories after brain injury"
+                },
+                {
+                  "id": "retrograde",
+                  "name": "Retrograde Amnesia",
+                  "description": "Inability to recall memories formed before brain injury"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

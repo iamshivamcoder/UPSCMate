@@ -1,13 +1,13 @@
 package com.example.upscmate.util
 
 import android.content.Context
-import android.util.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
 import android.database.sqlite.SQLiteDatabase
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import java.io.File
 import java.io.FileOutputStream
 import java.util.Date
 
@@ -63,14 +63,14 @@ class DatabaseRecoveryUtil(private val context: Context) {
                     SQLiteDatabase.OPEN_READONLY
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to open database", e)
+                Timber.e(e, "Failed to open database")
                 return@withContext RecoveryResult.Error("Failed to open database: ${e.message}")
             }
             
             try {
                 // Check if tables exist
                 val tables = getTables(database)
-                Log.d(TAG, "Found tables: $tables")
+                Timber.d("Found tables: $tables")
                 
                 // Try to read from original mock_tests table
                 if (tables.contains("mock_tests")) {
@@ -213,7 +213,7 @@ class DatabaseRecoveryUtil(private val context: Context) {
             
             return@withContext result
         } catch (e: Exception) {
-            Log.e(TAG, "Error recovering data", e)
+            Timber.e(e, "Error recovering data")
             return@withContext RecoveryResult.Error("Error recovering data: ${e.message}")
         }
     }
@@ -247,9 +247,9 @@ class DatabaseRecoveryUtil(private val context: Context) {
             FileOutputStream(file).use { output ->
                 output.write(json.toByteArray())
             }
-            Log.d(TAG, "Exported data to ${file.absolutePath}")
+            Timber.d("Exported data to ${file.absolutePath}")
         } catch (e: Exception) {
-            Log.e(TAG, "Error exporting data to $filename", e)
+            Timber.e(e, "Error exporting data to $filename")
         }
     }
     

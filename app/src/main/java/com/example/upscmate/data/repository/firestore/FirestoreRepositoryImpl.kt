@@ -1,8 +1,7 @@
 package com.example.upscmate.data.repository.firestore
 
-import android.util.Log
-import com.example.upscmate.data.model.firestore.FirestoreUser
 import com.example.upscmate.data.model.firestore.FirestoreStudySession
+import com.example.upscmate.data.model.firestore.FirestoreUser
 import com.example.upscmate.util.Resource
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -10,6 +9,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,40 +25,40 @@ class FirestoreRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createUser(user: FirestoreUser): Resource<FirestoreUser> = try {
-        Log.d(TAG, "Creating user: $user")
+        Timber.d("Creating user: $user")
         firestore.collection(USERS_COLLECTION)
             .document(user.uid)
             .set(user)
             .await()
-        Log.d(TAG, "User created successfully")
+        Timber.d("User created successfully")
         Resource.success(user)
     } catch (e: Exception) {
-        Log.e(TAG, "Failed to create user", e)
+        Timber.e(e, "Failed to create user")
         Resource.error("Failed to create user: ${e.message}", e)
     }
 
     override suspend fun updateUser(user: FirestoreUser): Resource<FirestoreUser> = try {
-        Log.d(TAG, "Updating user: $user")
+        Timber.d("Updating user: $user")
         firestore.collection(USERS_COLLECTION)
             .document(user.uid)
             .set(user, SetOptions.merge())
             .await()
-        Log.d(TAG, "User updated successfully")
+        Timber.d("User updated successfully")
         Resource.success(user)
     } catch (e: Exception) {
-        Log.e(TAG, "Failed to update user", e)
+        Timber.e(e, "Failed to update user")
         Resource.error("Failed to update user: ${e.message}", e)
     }
 
     override fun getUserFlow(userId: String): Flow<Resource<FirestoreUser>> = callbackFlow {
-        Log.d(TAG, "Starting user flow for ID: $userId")
+        Timber.d("Starting user flow for ID: $userId")
         trySend(Resource.loading())
 
         val subscription = firestore.collection(USERS_COLLECTION)
             .document(userId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Log.e(TAG, "Error listening to user updates", error)
+                    Timber.e(error, "Error listening to user updates")
                     trySend(Resource.error("Failed to get user: ${error.message}", error))
                     return@addSnapshotListener
                 }
@@ -66,21 +66,21 @@ class FirestoreRepositoryImpl @Inject constructor(
                 if (snapshot != null && snapshot.exists()) {
                     val user = snapshot.toObject(FirestoreUser::class.java)
                     if (user != null) {
-                        Log.d(TAG, "User data received: $user")
+                        Timber.d("User data received: $user")
                         trySend(Resource.success(user))
                     } else {
-                        Log.e(TAG, "Failed to parse user data")
+                        Timber.e("Failed to parse user data")
                         trySend(Resource.error("Failed to parse user data"))
                     }
                 } else {
-                    Log.e(TAG, "User document not found")
+                    Timber.e("User document not found")
                     trySend(Resource.error("User not found"))
                 }
             }
 
-        Log.d(TAG, "User flow subscription started")
+        Timber.d("User flow subscription started")
         awaitClose {
-            Log.d(TAG, "Closing user flow subscription")
+            Timber.d("Closing user flow subscription")
             subscription.remove()
         }
     }

@@ -1,7 +1,7 @@
 package com.example.upscmate.util
 
-import android.util.Log
 import com.example.upscmate.BuildConfig
+import timber.log.Timber
 
 /**
  * Custom logger class to handle logging consistently across the app.
@@ -17,7 +17,7 @@ object Logger {
     fun d(message: String, tag: String? = null) {
         if (isDebugBuild) {
             val finalTag = tag ?: getCaller()
-            Log.d("$APP_TAG:$finalTag", message)
+            Timber.tag("$APP_TAG:$finalTag").d(message)
         }
     }
     
@@ -26,7 +26,7 @@ object Logger {
      */
     fun i(message: String, tag: String? = null) {
         val finalTag = tag ?: getCaller()
-        Log.i("$APP_TAG:$finalTag", message)
+        Timber.tag("$APP_TAG:$finalTag").i(message)
     }
     
     /**
@@ -34,7 +34,7 @@ object Logger {
      */
     fun w(message: String, tag: String? = null) {
         val finalTag = tag ?: getCaller()
-        Log.w("$APP_TAG:$finalTag", message)
+        Timber.tag("$APP_TAG:$finalTag").w(message)
     }
     
     /**
@@ -43,9 +43,9 @@ object Logger {
     fun e(message: String, throwable: Throwable? = null, tag: String? = null) {
         val finalTag = tag ?: getCaller()
         if (throwable != null) {
-            Log.e("$APP_TAG:$finalTag", message, throwable)
+            Timber.tag("$APP_TAG:$finalTag").e(throwable, message)
         } else {
-            Log.e("$APP_TAG:$finalTag", message)
+            Timber.tag("$APP_TAG:$finalTag").e(message)
         }
     }
     
@@ -60,7 +60,7 @@ object Logger {
                 "$operation $entity"
             }
             
-            Log.d("$APP_TAG:Database", message)
+            Timber.tag("$APP_TAG:Database").d(message)
         }
     }
     
@@ -75,7 +75,7 @@ object Logger {
                 "$operation $endpoint"
             }
             
-            Log.d("$APP_TAG:Network", message)
+            Timber.tag("$APP_TAG:Network").d(message)
         }
     }
     
@@ -102,7 +102,7 @@ object Logger {
         val result = block()
         val end = System.currentTimeMillis()
         
-        Log.d("$APP_TAG:Timing", "$tag took ${end - start}ms")
+        Timber.tag("$APP_TAG:Timing").d("$tag took ${end - start}ms")
         return result
     }
     
@@ -112,7 +112,7 @@ object Logger {
     fun event(name: String, params: Map<String, Any>? = null) {
         if (isDebugBuild) {
             val paramsString = params?.entries?.joinToString(", ") { "${it.key}=${it.value}" } ?: ""
-            Log.d("$APP_TAG:Event", "$name $paramsString")
+            Timber.tag("$APP_TAG:Event").d("$name $paramsString")
         }
         
         // In a real implementation, we would send this to Firebase Analytics or similar

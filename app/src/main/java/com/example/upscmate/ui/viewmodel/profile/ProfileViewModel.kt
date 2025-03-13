@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
@@ -94,7 +95,7 @@ class ProfileViewModel @Inject constructor(
                
            } catch (e: Exception) {
                // Log error but don't change UI state as profile could still be displayed
-               android.util.Log.e("ProfileViewModel", "Error loading stats", e)
+               Timber.e(e, "Error loading stats")
            }
        }
    }
@@ -129,7 +130,7 @@ class ProfileViewModel @Inject constructor(
            try {
                profileRepository.setPreference(currentUserId, category, key, value)
            } catch (e: Exception) {
-               android.util.Log.e("ProfileViewModel", "Error updating preference", e)
+               Timber.e(e, "Error updating preference")
            }
        }
    }

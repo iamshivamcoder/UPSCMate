@@ -50,6 +50,7 @@ import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Components for displaying syllabus chapter structures and topic hierarchies
@@ -217,7 +218,7 @@ fun ChapterSection(
                                 // Refresh topics to ensure UI is updated with the latest progress
                                 vm.onEvent(SyllabusEvent.RefreshTopics)
                             } catch (e: Exception) {
-                                android.util.Log.e("SyllabusTracking", "Error updating topic: ${e.message}")
+                                Timber.e("Error updating topic: ${e.message}")
                             }
                         }
                     }
@@ -246,7 +247,7 @@ fun TopicGroup(
     var bookmarkedSubtopics = remember { mutableStateMapOf<String, Boolean>() }
 
     LaunchedEffect(topicName, topicId) {
-        android.util.Log.d("TopicGroup", "Displaying topic: $topicName with ID: $topicId")
+        Timber.d("Displaying topic: $topicName with ID: $topicId")
 
         coroutineScope.launch {
             val loadedTopic = viewModel?.getTopicByName(topicName)
@@ -254,10 +255,10 @@ fun TopicGroup(
 
             if (loadedTopic != null) {
                 val progress = loadedTopic.overallProgress
-                android.util.Log.d("TopicGroup", "Found in database with progress: $progress")
+                Timber.d("Found in database with progress: $progress")
             }
             else {
-                android.util.Log.d("TopicGroup", "Not found in database, using hash ID")
+                Timber.d("Not found in database, using hash ID")
             }
         }
     }

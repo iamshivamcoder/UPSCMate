@@ -1,16 +1,14 @@
 package com.example.upscmate.util.syllabus
 
 import android.content.Context
-import android.util.Log
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
-import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import timber.log.Timber
 import java.io.File
 import java.io.FileWriter
 import java.io.IOException
-import java.io.InputStream
 import java.io.InputStreamReader
 import java.time.OffsetDateTime
 
@@ -19,7 +17,6 @@ import java.time.OffsetDateTime
  * This is intended to be used as a one-time migration tool.
  */
 object SyllabusFormatConverter {
-    private const val TAG = "SyllabusConverter"
     
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
@@ -32,24 +29,24 @@ object SyllabusFormatConverter {
      */
     fun convertSyllabusFile(context: Context, inputAssetPath: String, outputFilePath: String): Boolean {
         try {
-            Log.d(TAG, "Starting conversion of: $inputAssetPath")
+            Timber.d("Starting conversion of: $inputAssetPath")
             
             // Read the input JSON from assets
-            Log.d(TAG, "Reading input JSON from assets")
+            Timber.d("Reading input JSON from assets")
             val inputJson = readJsonFromAssets(context, inputAssetPath)
-            Log.d(TAG, "Successfully read input JSON with ${inputJson.entrySet().size} top-level entries")
+            Timber.d("Successfully read input JSON with ${inputJson.entrySet().size} top-level entries")
             
             // Convert to the new format
-            Log.d(TAG, "Converting to new format")
+            Timber.d("Converting to new format")
             val outputJson = convertToNewFormat(inputJson)
-            Log.d(TAG, "Conversion complete with ${outputJson.entrySet().size} top-level entries")
+            Timber.d("Conversion complete with ${outputJson.entrySet().size} top-level entries")
             
             // Write the output JSON to a file
-            Log.d(TAG, "Writing output to: $outputFilePath")
+            Timber.d("Writing output to: $outputFilePath")
             val outputFile = File(context.filesDir, outputFilePath)
             outputFile.parentFile?.let { parentFile ->
                 if (!parentFile.exists()) {
-                    Log.d(TAG, "Creating parent directory: ${parentFile.absolutePath}")
+                    Timber.d("Creating parent directory: ${parentFile.absolutePath}")
                     parentFile.mkdirs()
                 }
             }
@@ -58,12 +55,12 @@ object SyllabusFormatConverter {
                 gson.toJson(outputJson, writer)
             }
             
-            Log.i(TAG, "Successfully converted $inputAssetPath to $outputFilePath")
-            Log.d(TAG, "Output file path: ${File(context.filesDir, outputFilePath).absolutePath}")
+            Timber.i("Successfully converted $inputAssetPath to $outputFilePath")
+            Timber.d("Output file path: ${File(context.filesDir, outputFilePath).absolutePath}")
             
             return true
         } catch (e: Exception) {
-            Log.e(TAG, "Error converting syllabus file $inputAssetPath: ${e.message}", e)
+            Timber.e(e, "Error converting syllabus file $inputAssetPath: ${e.message}")
             return false
         }
     }
@@ -84,13 +81,13 @@ object SyllabusFormatConverter {
                     if (jsonElement.isJsonObject) {
                         return jsonElement.asJsonObject
                     } else {
-                        Log.e(TAG, "JSON at path $assetPath is not a valid JSON object")
+                        Timber.e("JSON at path $assetPath is not a valid JSON object")
                         throw IOException("Invalid JSON format: Not a JSON object")
                     }
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error reading JSON from assets at path $assetPath: ${e.message}")
+            Timber.e(e, "Error reading JSON from assets at path $assetPath: ${e.message}")
             throw IOException("Failed to read JSON file: ${e.message}", e)
         }
     }

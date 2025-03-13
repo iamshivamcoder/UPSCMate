@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.screens.syllabus
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -57,6 +60,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
+import timber.log.Timber
 import com.example.upscmate.ui.components.IconButton as CustomIconButton
 
 // Add this new composable function to display hierarchical topics
@@ -219,16 +223,12 @@ fun SyllabusScreen(
 
     // Add LaunchedEffect to initialize syllabus when screen is shown
     LaunchedEffect(Unit) {
-        android.util.Log.d("SyllabusDebug", "SyllabusScreen launched")
+        Timber.d("SyllabusScreen launched")
         // Clear any selected subject when returning to the main syllabus screen
         viewModel.onEvent(SyllabusEvent.SelectSubject(null))
-        if (viewModel.uiState.value.topics.isEmpty()) {
-            android.util.Log.d("SyllabusDebug", "Topics empty, initializing syllabus")
-            viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-        } else {
-            android.util.Log.d("SyllabusDebug", "Topics already loaded, refreshing")
-            viewModel.onEvent(SyllabusEvent.RefreshTopics)
-        }
+        // Always initialize syllabus to ensure new content is loaded
+        Timber.d("Initializing syllabus to ensure all content is loaded")
+        viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
     }
 
     // Add a way to manually reinitialize the syllabus
@@ -261,9 +261,10 @@ fun SyllabusScreen(
 
     // Collect UI state
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     
     LaunchedEffect(uiState) {
-        android.util.Log.d("SyllabusDebug", """
+        Timber.d("""
             UI State updated:
             - Loading: ${uiState.isLoading}
             - Error: ${uiState.error}
@@ -271,6 +272,11 @@ fun SyllabusScreen(
             - Total topics: ${uiState.topics.size}
             - Message: ${uiState.message}
         """.trimIndent())
+        
+        // Show toast when syllabus is updated
+        if (uiState.message?.contains("Syllabus updated") == true) {
+            Toast.makeText(context, uiState.message, Toast.LENGTH_LONG).show()
+        }
     }
 
     // Calculate actual progress values from the loaded topics
@@ -329,6 +335,16 @@ fun SyllabusScreen(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back", 
                         onClick = { navController.navigateUp() },
+                        color = ThemeConfig.AppColors.study
+                    )
+                },
+                actions = {
+                    CustomIconButton(
+                        icon = Icons.Default.Refresh,
+                        contentDescription = "Update Syllabus", 
+                        onClick = { 
+                            viewModel.onEvent(SyllabusEvent.UpdateSyllabusFromJson)
+                        },
                         color = ThemeConfig.AppColors.study
                     )
                 },
@@ -406,6 +422,25 @@ fun SyllabusScreen(
                 )
             }
 
+            // Add a button to force update syllabus from JSON
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    PrimaryButton(
+                        text = "Update Syllabus Content",
+                        onClick = {
+                            Toast.makeText(context, "Updating syllabus... Please wait", Toast.LENGTH_SHORT).show()
+                            viewModel.onEvent(SyllabusEvent.UpdateSyllabusFromJson)
+                        },
+                        color = ThemeConfig.AppColors.study
+                    )
+                }
+            }
+
             // Preliminary Section
             item {
                 CollapsibleSection(
@@ -428,7 +463,7 @@ fun SyllabusScreen(
                             val prelimsSubjects = uiState.topics
                                 .filter { it.topic.subjectId in 1L..10L } // IDs 1-10 are Preliminary subjects
                                 .groupBy { it.topic.subjectId }
-                            android.util.Log.d("SyllabusDebug", "Found ${prelimsSubjects.size} preliminary subjects: ${prelimsSubjects.keys}")
+                            Timber.d("Found ${prelimsSubjects.size} preliminary subjects: ${prelimsSubjects.keys}")
                             if (prelimsSubjects.isEmpty() && uiState.error == null) {
                                 EmptyStateMessage(
                                     icon = {
@@ -548,7 +583,11 @@ fun SyllabusScreen(
                                .filter { it.topic.subjectId in 21L..30L } // IDs 21-30 are Optional subjects
                                .groupBy { it.topic.subjectId }
                            
-                           android.util.Log.d("SyllabusDebug", "Found ${optionalSubjects.size} optional subjects: ${optionalSubjects.keys}")
+                           Timber.d("Found ${optionalSubjects.size} optional subjects: ${optionalSubjects.keys}")
+                           Timber.d("Total topics in uiState: ${uiState.topics.size}")
+                           Timber.d("All subject IDs in topics: ${uiState.topics.map { it.topic.subjectId }.distinct().sorted()}")
+                           Timber.d("Topics count by subject ID: ${uiState.topics.groupingBy { it.topic.subjectId }.eachCount()}")
+                           Timber.d("Sample topics: ${uiState.topics.take(3).map { "${it.topic.name} (ID: ${it.topic.id}, SubjectID: ${it.topic.subjectId})" }}")
                            if (optionalSubjects.isEmpty() && uiState.error == null) {
                                EmptyStateMessage(
                                    icon = {

@@ -2,11 +2,9 @@ package com.example.upscmate
 
 import android.app.Application
 import android.content.SharedPreferences
-import android.util.Log
 import androidx.annotation.VisibleForTesting
 import com.example.upscmate.data.util.UPSCSampleDataLoader
 import com.example.upscmate.util.syllabus.SyllabusInitializer
-import com.google.firebase.FirebaseApp
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.ktx.initialize
 import dagger.hilt.android.HiltAndroidApp
@@ -39,7 +37,7 @@ class UPSCMateApplication : Application() {
    lateinit var dataInitPrefs: SharedPreferences
 
    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
-       Log.e(TAG, "Coroutine exception: ${throwable.message}", throwable)
+       Timber.e(throwable, "Coroutine exception: ${throwable.message}")
        handleInitializationFailure(throwable)
    }
   

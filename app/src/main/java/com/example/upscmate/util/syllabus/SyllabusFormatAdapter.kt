@@ -1,10 +1,10 @@
 package com.example.upscmate.util.syllabus
 
 import android.content.Context
-import android.util.Log
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import timber.log.Timber
 import java.io.IOException
 
 /**
@@ -31,7 +31,7 @@ object SyllabusFormatAdapter {
                 return JsonParser.parseString(json).asJsonObject
             }
         } catch (e: IOException) {
-            Log.e(TAG, "Error reading syllabus JSON from $assetPath", e)
+            Timber.e(e, "Error reading syllabus JSON from $assetPath")
             return JsonObject()
         }
     }

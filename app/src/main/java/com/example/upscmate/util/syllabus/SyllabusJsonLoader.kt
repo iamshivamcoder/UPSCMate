@@ -2,7 +2,6 @@ package com.example.upscmate.util.syllabus
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.util.Log
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
@@ -22,48 +21,48 @@ import javax.inject.Named
 import javax.inject.Singleton
 
 /**
-* Utility object for standardized ID generation across the app
-*/
+ * Utility object for standardized ID generation across the app
+ */
 object SyllabusIDUtil {
-  /**
-   * Generates a standardized chapter ID based on the subject ID
-   * @param subjectId The subject ID
-   * @param chapterIndex The index of the chapter (1-based)
-   * @return A unique chapter ID
-   */
-  fun generateChapterId(subjectId: Long, chapterIndex: Int): Long {
-      return subjectId * 1000 + chapterIndex
-  }
-  
-  /**
-   * Generates a standardized topic ID based on the chapter ID
-   * @param chapterId The chapter ID
-   * @param topicIndex The index of the topic (1-based)
-   * @return A unique topic ID
-   */
-  fun generateTopicId(chapterId: Long, topicIndex: Int): Long {
-      return chapterId * 100 + topicIndex
-  }
-  
-  /**
-   * Generates a standardized subtopic ID based on the topic ID
-   * @param topicId The topic ID
-   * @param subtopicIndex The index of the subtopic (1-based)
-   * @return A unique subtopic ID
-   */
-  fun generateSubtopicId(topicId: Long, subtopicIndex: Int): Long {
-      return topicId * 10 + subtopicIndex
-  }
-  
-  /**
-   * Generates a standardized sub-subject ID based on subject ID
-   * @param subjectId The subject ID
-   * @param subSubjectIndex The index of the sub-subject (1-based)
-   * @return A unique sub-subject ID
-   */
-  fun generateSubSubjectId(subjectId: Long, subSubjectIndex: Int): Long {
-      return subjectId * 100 + subSubjectIndex
-  }
+    /**
+     * Generates a standardized chapter ID based on the subject ID
+     * @param subjectId The subject ID
+     * @param chapterIndex The index of the chapter (1-based)
+     * @return A unique chapter ID
+     */
+    fun generateChapterId(subjectId: Long, chapterIndex: Int): Long {
+        return subjectId * 1000 + chapterIndex
+    }
+
+    /**
+     * Generates a standardized topic ID based on the chapter ID
+     * @param chapterId The chapter ID
+     * @param topicIndex The index of the topic (1-based)
+     * @return A unique topic ID
+     */
+    fun generateTopicId(chapterId: Long, topicIndex: Int): Long {
+        return chapterId * 100 + topicIndex
+    }
+
+    /**
+     * Generates a standardized subtopic ID based on the topic ID
+     * @param topicId The topic ID
+     * @param subtopicIndex The index of the subtopic (1-based)
+     * @return A unique subtopic ID
+     */
+    fun generateSubtopicId(topicId: Long, subtopicIndex: Int): Long {
+        return topicId * 10 + subtopicIndex
+    }
+
+    /**
+     * Generates a standardized sub-subject ID based on subject ID
+     * @param subjectId The subject ID
+     * @param subSubjectIndex The index of the sub-subject (1-based)
+     * @return A unique sub-subject ID
+     */
+    fun generateSubSubjectId(subjectId: Long, subSubjectIndex: Int): Long {
+        return subjectId * 100 + subSubjectIndex
+    }
 }
 
 /**
@@ -77,7 +76,7 @@ class SyllabusJsonLoader @Inject constructor(
         .add(KotlinJsonAdapterFactory())
         .build()
 ) {
-    
+
     /**
      * Load syllabus data from JSON file
      * @param fileName Name of the JSON file in assets/syllabus directory
@@ -88,24 +87,24 @@ class SyllabusJsonLoader @Inject constructor(
             try {
                 // Find the correct path to the file, searching in subdirectories if needed
                 val filePath = assetManager.findSyllabusFile(fileName)
-                
+
                 if (filePath == null) {
                     Timber.e("File not found: $fileName")
                     return@withContext null
                 }
-                
+
                 Timber.d("Loading syllabus data from syllabus/$filePath")
                 val actualFileName = if (fileName.startsWith("syllabus/")) {
                     fileName.substring("syllabus/".length)
                 } else {
                     fileName // Keep subdirectory structure like "preliminary/history_syllabus.json"
                 }
-                
+
                 val jsonString = context.assets.open("syllabus/$actualFileName").bufferedReader().use { it.readText() }
                 val adapter: JsonAdapter<SyllabusData> = moshi.adapter(SyllabusData::class.java)
-               
+
                 Timber.d("Parsing JSON data from $actualFileName, length: ${jsonString.length}")
-               
+
                 val data = adapter.fromJson(jsonString)
                 if (data != null) {
                     Timber.d("Successfully parsed syllabus data from $actualFileName: ${data.subjects?.size ?: 0} subjects")
@@ -125,7 +124,7 @@ class SyllabusJsonLoader @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Convert syllabus data to database entities for storage with validation
      */
@@ -133,16 +132,16 @@ class SyllabusJsonLoader @Inject constructor(
         return withContext(Dispatchers.Default) {
             val subjects = mutableListOf<SubjectEntity>()
             val topics = mutableListOf<TopicEntity>()
-            
+
             syllabusData.subjects.forEach { subjectData ->
                 try {
                     // Validate required fields
                     requireNotNull(subjectData.id) { "Subject ID is required" }
                     requireNotNull(subjectData.name) { "Subject name is required" }
                     requireNotNull(subjectData.type) { "Subject type is required" }
-                    
+
                     Timber.d("Loading subject: ${subjectData.name} (${subjectData.id}) of type ${subjectData.type}")
-                    
+
                     // Assign fixed IDs based on subject type
                     val subjectId = when (subjectData.id.lowercase()) {
                         "history" -> 1L
@@ -162,6 +161,7 @@ class SyllabusJsonLoader @Inject constructor(
                         "psychology_2" -> 22L
                         else -> {
                             // Standardized approach: Use type-based ranges
+                            Timber.d("Subject ID '${subjectData.id}' not found in mapping, using type-based ID")
                             when {
                                 subjectData.type.equals("PRELIMINARY", ignoreCase = true) -> 9L // Use remaining ID in 1-10 range
                                 subjectData.type.equals("MAINS", ignoreCase = true) -> 16L // Use remaining ID in 11-20 range
@@ -169,14 +169,16 @@ class SyllabusJsonLoader @Inject constructor(
                             }
                         }
                     }
-                    
+
+                    Timber.d("Mapped subject ID '${subjectData.id}' to database ID $subjectId for subject ${subjectData.name}")
+
                     // Calculate total topics - handle both direct chapters and subSubjects
                     val totalTopics = if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
                         subjectData.subSubjects.sumOf { it.chapters.sumOf { chapter -> chapter.topics.size } }
                     } else {
                         subjectData.chapters?.sumOf { it.topics.size } ?: 0
                     }
-                    
+
                     val subject = SubjectEntity(
                         subjectId = subjectId,
                         name = subjectData.name,
@@ -191,19 +193,19 @@ class SyllabusJsonLoader @Inject constructor(
                         totalMarks = subjectData.totalMarks,
                         duration = subjectData.duration
                     )
-                    
+
                     Timber.d("Created subject entity: $subjectId - ${subject.name}")
                     subjects.add(subject)
-                    
+
                     if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
                         // Process subSubjects structure
                         Timber.d("Processing ${subjectData.subSubjects.size} subSubjects for ${subject.name}")
                         Timber.d("SubSubject names: ${subjectData.subSubjects.map { it.name }}")
-                        
+
                         // First, create topic entities for each subSubject (level 1)
                         subjectData.subSubjects.forEachIndexed { subSubjectIndex, subSubjectData ->
                             val subSubjectId = SyllabusIDUtil.generateSubSubjectId(subjectId, subSubjectIndex + 1)
-                            
+
                             val subSubjectTopic = TopicEntity(
                                 id = subSubjectId,
                                 subjectId = subjectId,
@@ -215,11 +217,11 @@ class SyllabusJsonLoader @Inject constructor(
                                 parentId = null // Top level
                             )
                             topics.add(subSubjectTopic)
-                            
+
                             // Process chapters within each subSubject (level 2)
                             subSubjectData.chapters.forEachIndexed { chapterIndex, chapterData ->
                                 val chapterId = SyllabusIDUtil.generateChapterId(subSubjectId, chapterIndex + 1)
-                                
+
                                 val chapter = TopicEntity(
                                     id = chapterId,
                                     subjectId = subjectId,
@@ -231,11 +233,11 @@ class SyllabusJsonLoader @Inject constructor(
                                     parentId = subSubjectId // Parent is the subSubject
                                 )
                                 topics.add(chapter)
-                                
+
                                 // Process topics within each chapter (level 3)
                                 chapterData.topics.forEachIndexed { topicIndex, topicData ->
                                     val topicId = SyllabusIDUtil.generateTopicId(chapterId, topicIndex + 1)
-                                    
+
                                     val topic = TopicEntity(
                                         id = topicId,
                                         subjectId = subjectId,
@@ -252,7 +254,7 @@ class SyllabusJsonLoader @Inject constructor(
                                     // Process subtopics within each topic (level 4)
                                     topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
                                         val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
-                                        
+
                                         val subtopic = TopicEntity(
                                             id = subtopicId,
                                             subjectId = subjectId,
@@ -284,7 +286,7 @@ class SyllabusJsonLoader @Inject constructor(
                                 parentId = null // Top level
                             )
                             topics.add(chapter)
-                            
+
                             // Process topics (level 2)
                             chapterData.topics.forEachIndexed { topicIndex, topicData ->
                                 val topicId = SyllabusIDUtil.generateTopicId(chapterId, topicIndex + 1)
@@ -323,7 +325,7 @@ class SyllabusJsonLoader @Inject constructor(
                     Timber.e(e, "Error processing subject ${subjectData.id}: ${e.message}")
                 }
             }
-            
+
             Timber.d("Converted to entities: ${subjects.size} subjects, ${topics.size} topics")
             Pair(subjects, topics)
         }
@@ -337,7 +339,6 @@ class SyllabusJsonLoader @Inject constructor(
 class SyllabusInitializer @Inject constructor(
     private val subjectRepository: SubjectRepository,
     private val topicRepository: TopicRepository,
-    private val syllabusJsonLoader: SyllabusJsonLoader,
     @Named("syllabusPrefs") private val syllabusPrefs: SharedPreferences
 ) {
     companion object {
@@ -396,7 +397,9 @@ class SyllabusInitializer @Inject constructor(
                 "gs_paper3_syllabus.json",
                 "gs_paper4_syllabus.json",
                 "essay_syllabus.json",
-                "optional_subjects_syllabus.json"
+                "governance_syllabus.json",  
+                "optional_subjects_syllabus.json",
+                "psychology_paper1_syllabus.json"
             )
 
             var totalLoaded = 0
@@ -436,68 +439,74 @@ class SyllabusInitializer @Inject constructor(
         try {
             // Update history syllabus
             val historyUpdated = subjectRepository.updateSyllabusFromJson("history_syllabus.json")
-            Log.d(TAG, "Updated $historyUpdated entities from history_syllabus.json")
+            Timber.d("Updated $historyUpdated entities from history_syllabus.json")
             totalUpdated += historyUpdated
 
             // Update additional preliminary syllabus files
             val geographyUpdated =
                 subjectRepository.updateSyllabusFromJson("geography_syllabus.json")
-            Log.d(TAG, "Updated $geographyUpdated entities from geography_syllabus.json")
+            Timber.d("Updated $geographyUpdated entities from geography_syllabus.json")
             totalUpdated += geographyUpdated
 
             val polityUpdated = subjectRepository.updateSyllabusFromJson("polity_syllabus.json")
-            Log.d(TAG, "Updated $polityUpdated entities from polity_syllabus.json")
+            Timber.d("Updated $polityUpdated entities from polity_syllabus.json")
             totalUpdated += polityUpdated
 
             val economyUpdated = subjectRepository.updateSyllabusFromJson("economy_syllabus.json")
-            Log.d(TAG, "Updated $economyUpdated entities from economy_syllabus.json")
+            Timber.d("Updated $economyUpdated entities from economy_syllabus.json")
             totalUpdated += economyUpdated
 
             val environmentUpdated =
                 subjectRepository.updateSyllabusFromJson("environment_syllabus.json")
-            Log.d(TAG, "Updated $environmentUpdated entities from environment_syllabus.json")
+            Timber.d("Updated $environmentUpdated entities from environment_syllabus.json")
             totalUpdated += environmentUpdated
 
             val scienceTechUpdated =
                 subjectRepository.updateSyllabusFromJson("science_tech_syllabus.json")
-            Log.d(TAG, "Updated $scienceTechUpdated entities from science_tech_syllabus.json")
+            Timber.d("Updated $scienceTechUpdated entities from science_tech_syllabus.json")
             totalUpdated += scienceTechUpdated
 
             val prelimsGsUpdated =
                 subjectRepository.updateSyllabusFromJson("prelims_gs_syllabus.json")
-            Log.d(TAG, "Updated $prelimsGsUpdated entities from prelims_gs_syllabus.json")
+            Timber.d("Updated $prelimsGsUpdated entities from prelims_gs_syllabus.json")
             totalUpdated += prelimsGsUpdated
 
             val csatUpdated = subjectRepository.updateSyllabusFromJson("csat_syllabus.json")
-            Log.d(TAG, "Updated $csatUpdated entities from csat_syllabus.json")
+            Timber.d("Updated $csatUpdated entities from csat_syllabus.json")
             totalUpdated += csatUpdated
 
             // Update mains syllabus files
             val gs1Updated = subjectRepository.updateSyllabusFromJson("gs_paper1_syllabus.json")
-            Log.d(TAG, "Updated $gs1Updated entities from gs_paper1_syllabus.json")
+            Timber.d("Updated $gs1Updated entities from gs_paper1_syllabus.json")
             totalUpdated += gs1Updated
 
             val gs2Updated = subjectRepository.updateSyllabusFromJson("gs_paper2_syllabus.json")
-            Log.d(TAG, "Updated $gs2Updated entities from gs_paper2_syllabus.json")
+            Timber.d("Updated $gs2Updated entities from gs_paper2_syllabus.json")
             totalUpdated += gs2Updated
 
             val gs3Updated = subjectRepository.updateSyllabusFromJson("gs_paper3_syllabus.json")
-            Log.d(TAG, "Updated $gs3Updated entities from gs_paper3_syllabus.json")
+            Timber.d("Updated $gs3Updated entities from gs_paper3_syllabus.json")
             totalUpdated += gs3Updated
 
             val gs4Updated = subjectRepository.updateSyllabusFromJson("gs_paper4_syllabus.json")
-            Log.d(TAG, "Updated $gs4Updated entities from gs_paper4_syllabus.json")
+            Timber.d("Updated $gs4Updated entities from gs_paper4_syllabus.json")
             totalUpdated += gs4Updated
 
             val essayUpdated = subjectRepository.updateSyllabusFromJson("essay_syllabus.json")
-            Log.d(TAG, "Updated $essayUpdated entities from essay_syllabus.json")
+            Timber.d("Updated $essayUpdated entities from essay_syllabus.json")
             totalUpdated += essayUpdated
+
+            // Update governance syllabus
+            val governanceUpdated = subjectRepository.updateSyllabusFromJson("governance_syllabus.json")
+            Timber.d("Updated $governanceUpdated entities from governance_syllabus.json")
+            totalUpdated += governanceUpdated
 
             // Update optional subject
             val optionalUpdated =
                 subjectRepository.updateSyllabusFromJson("optional_subjects_syllabus.json")
-            Log.d(TAG, "Updated $optionalUpdated entities from optional_subjects_syllabus.json")
+            Timber.d("Updated $optionalUpdated entities from optional_subjects_syllabus.json")
             totalUpdated += optionalUpdated
+
 
             // Update version even if already initialized
             syllabusPrefs.edit()
@@ -506,7 +515,7 @@ class SyllabusInitializer @Inject constructor(
 
             return@withContext totalUpdated
         } catch (e: Exception) {
-            Log.e(TAG, "Error updating syllabus data", e)
+            Timber.e(e, "Error updating syllabus data")
             throw e
         }
     }

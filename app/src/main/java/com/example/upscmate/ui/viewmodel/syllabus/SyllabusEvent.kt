@@ -18,6 +18,7 @@ sealed class SyllabusEvent {
     object RefreshTopics : SyllabusEvent()
     object ClearError : SyllabusEvent()
     object InitializeSyllabus : SyllabusEvent()
+    object UpdateSyllabusFromJson : SyllabusEvent()
 
     // Topic events
     data class MarkTopicStudied(val topicId: Long) : SyllabusEvent()

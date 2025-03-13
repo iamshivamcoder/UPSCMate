@@ -123,7 +123,9 @@ class SyllabusViewModel @Inject constructor(
         "mains/gs_paper3_syllabus.json",
         "mains/gs_paper4_syllabus.json",
         "mains/essay_syllabus.json",
+        "governance_syllabus.json", // Added governance syllabus
         "optionals/optional_subjects_syllabus.json",
+        "optionals/psychology_paper1_syllabus.json",
         "preliminary/csat_syllabus.json",
         "preliminary/prelims_gs_syllabus.json"
     )
@@ -141,6 +143,7 @@ class SyllabusViewModel @Inject constructor(
             SyllabusEvent.RefreshTopics -> debouncedRefreshTopics()
             SyllabusEvent.ClearError -> _uiState.update { it.copy(error = null) }
             SyllabusEvent.InitializeSyllabus -> initializeSyllabus()
+            SyllabusEvent.UpdateSyllabusFromJson -> updateSyllabusFromJson()
             is SyllabusEvent.NavigateToSubtopic -> {
                 _uiState.update { it.copy(
                     currentTopicId = event.topicId,
@@ -768,6 +771,59 @@ class SyllabusViewModel @Inject constructor(
         }
         
         logDebug("UI state updated with ${allTopics.size} topics across ${subjects.size} subjects")
+    }
+
+    /**
+     * Force updates syllabus data from JSON files
+     * This will load new topics that have been added to the JSON files
+     */
+    fun updateSyllabusFromJson() {
+        logDebug("⭐ Starting syllabus update from JSON")
+        viewModelScope.launch {
+            try {
+                // Clear cache to ensure fresh data is loaded
+                topicCache.clear()
+                _uiState.update { it.copy(isLoading = true, error = null, message = "Updating syllabus from JSON...") }
+                
+                val startTime = System.currentTimeMillis()
+                
+                // Use the repository's update method
+                var totalUpdated = 0
+                
+                for (fileName in fileNames) {
+                    try {
+                        logDebug("📖 Updating from $fileName")
+                        val count = subjectRepository.updateSyllabusFromJson(fileName)
+                        logDebug("✅ Updated $count entries from $fileName")
+                        totalUpdated += count
+                    } catch (e: Exception) {
+                        logError("❌ Error updating from $fileName: ${e.message}")
+                    }
+                }
+                
+                // Reload all subjects after update
+                val updatedSubjects = subjectRepository.getAllSubjects().first()
+                loadTopicsForExistingSubjects(updatedSubjects)
+                
+                val endTime = System.currentTimeMillis()
+                _uiState.update { 
+                    it.copy(
+                        message = "Syllabus updated with $totalUpdated changes in ${endTime - startTime}ms",
+                        isLoading = false
+                    ) 
+                }
+                
+                logDebug("⚡ Syllabus update completed with $totalUpdated changes")
+            } catch (e: Exception) {
+                logError("❌ Error updating syllabus: ${e.message}")
+                _uiState.update {
+                    it.copy(
+                        error = "Failed to update syllabus: ${e.message}",
+                        isLoading = false
+                    )
+                }
+            }
+        }
     }
 
     // Logging helper functions to ensure consistent logging

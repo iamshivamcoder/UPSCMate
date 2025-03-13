@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,17 +46,17 @@ class StudyRepository @Inject constructor(
     fun getRecentSessions(limit: Int = 10): Flow<Result<List<StudySessionEntity>>> =
         studySessionDao.getRecentSessions(limit)
             .onEach { sessions -> 
-                android.util.Log.d("StudyRepository", "Fetched ${sessions.size} recent sessions")
+                Timber.d("Fetched ${sessions.size} recent sessions")
                 if (sessions.isEmpty()) {
-                    android.util.Log.w("StudyRepository", "No study sessions found in database")
+                    Timber.w("No study sessions found in database")
                 } else {
                     sessions.forEach { session ->
-                        android.util.Log.d("StudyRepository", "Session: startTime=${session.startTime}, duration=${session.duration}, type=${session.sessionType}")
+                        Timber.d("Session: startTime=${session.startTime}, duration=${session.duration}, type=${session.sessionType}")
                     }
                 }
             }
             .catch { error ->
-                android.util.Log.e("StudyRepository", "Error fetching sessions", error)
+                Timber.e(error, "Error fetching sessions")
                 error.printStackTrace()
             }
             .asResult()
@@ -158,25 +159,25 @@ class StudyRepository @Inject constructor(
         endDate: Long
     ): Flow<Result<StudyPatternStats>> = studySessionDao.getSessionsBetweenDates(startDate, endDate)
         .map { sessions ->
-            android.util.Log.d("StudyRepository", "Calculating stats for ${sessions.size} sessions")
+            Timber.d("Calculating stats for ${sessions.size} sessions")
             sessions.forEach { session ->
-                android.util.Log.d("StudyRepository", "Processing session: startTime=${session.startTime}, duration=${session.duration}, type=${session.sessionType}")
+                Timber.d("Processing session: startTime=${session.startTime}, duration=${session.duration}, type=${session.sessionType}")
             }
             
             val focusSessions = sessions.filter { it.sessionType == SessionType.FOCUS }
-            android.util.Log.d("StudyRepository", "Found ${focusSessions.size} focus sessions")
+            Timber.d("Found ${focusSessions.size} focus sessions")
             
             val totalFocusTime = focusSessions.sumOf { it.duration }
-            android.util.Log.d("StudyRepository", "Total focus time: $totalFocusTime")
+            Timber.d("Total focus time: $totalFocusTime")
             
             val averageSessionDuration = if (sessions.isNotEmpty()) {
                 sessions.map { it.duration }.average().toInt()
             } else 0
-            android.util.Log.d("StudyRepository", "Average session duration: $averageSessionDuration")
+            Timber.d("Average session duration: $averageSessionDuration")
             
             val uniqueDays = sessions.map { it.startTime / (24 * 60 * 60 * 1000) }.distinct()
             val totalDaysStudied = uniqueDays.size
-            android.util.Log.d("StudyRepository", "Total days studied: $totalDaysStudied")
+            Timber.d("Total days studied: $totalDaysStudied")
             
             StudyPatternStats(
                 totalSessions = sessions.size,
@@ -189,14 +190,14 @@ class StudyRepository @Inject constructor(
                     sessions.size.toFloat() / calculateDaysBetween(startDate, endDate)
                 } else 0f
             ).also { stats ->
-                android.util.Log.d("StudyRepository", "Generated stats: $stats")
+                Timber.d("Generated stats: $stats")
             }
         }
         .map<StudyPatternStats, Result<StudyPatternStats>> { Result.Success(it) }
         .onStart { emit(Result.Loading) }
         .catch { e -> 
             if (e !is kotlinx.coroutines.CancellationException) {
-                android.util.Log.e("StudyRepository", "Error calculating stats", e)
+                Timber.e(e, "Error calculating stats")
                 emit(Result.Error(Exception(e)))
             }
         }
@@ -242,7 +243,7 @@ class StudyRepository @Inject constructor(
 
     // Helper function to add test data
     suspend fun addTestData() {
-        android.util.Log.d("StudyRepository", "Starting to add test data")
+        Timber.d("Starting to add test data")
         
         try {
             // Add Preliminary Subjects
@@ -279,11 +280,11 @@ class StudyRepository @Inject constructor(
                 )
             )
             
-            android.util.Log.d("StudyRepository", "Creating preliminary subjects")
+            Timber.d("Creating preliminary subjects")
             val subjectIds = preliminarySubjects.map { subject ->
                 subjectDao.insertSubject(subject)
             }
-            android.util.Log.d("StudyRepository", "Created ${subjectIds.size} subjects")
+            Timber.d("Created ${subjectIds.size} subjects")
 
             // Add topics for History
             val historyTopics = listOf(
@@ -369,12 +370,12 @@ class StudyRepository @Inject constructor(
                 )
             )
 
-            android.util.Log.d("StudyRepository", "Creating topics for all subjects")
+            Timber.d("Creating topics for all subjects")
             val allTopics = historyTopics + geographyTopics + polityTopics
             val topicIds = allTopics.map { topic ->
                 topicDao.insertTopic(topic)
             }
-            android.util.Log.d("StudyRepository", "Created ${topicIds.size} topics")
+            Timber.d("Created ${topicIds.size} topics")
 
             // Create sample study sessions
             val currentTime = System.currentTimeMillis()
@@ -402,11 +403,11 @@ class StudyRepository @Inject constructor(
                 )
             )
 
-            android.util.Log.d("StudyRepository", "Creating ${testSessions.size} study sessions")
+            Timber.d("Creating ${testSessions.size} study sessions")
 
             // Insert sessions and link them to topics
             testSessions.forEachIndexed { index, session ->
-                android.util.Log.d("StudyRepository", "Inserting session ${index + 1}")
+                Timber.d("Inserting session ${index + 1}")
                 try {
                     val sessionId = studySessionDao.insertSession(session)
                     // Link each session to a different topic
@@ -414,19 +415,19 @@ class StudyRepository @Inject constructor(
                     studySessionDao.insertSessionTopicRef(
                         StudySessionTopicCrossRef(sessionId = sessionId, topicId = topicId)
                     )
-                    android.util.Log.d("StudyRepository", "Created session $sessionId linked to topic $topicId")
+                    Timber.d("Created session $sessionId linked to topic $topicId")
                 } catch (e: Exception) {
-                    android.util.Log.e("StudyRepository", "Error creating session", e)
+                    Timber.e(e, "Error creating session")
                     throw e
                 }
             }
             
-            android.util.Log.d("StudyRepository", "Successfully added all test data")
+            Timber.d("Successfully added all test data")
         } catch (e: Exception) {
-            android.util.Log.e("StudyRepository", "Error adding test data", e)
+            Timber.e(e, "Error adding test data")
             throw e  // Re-throw to ensure error is propagated
         }
-        android.util.Log.d("StudyRepository", "Finished adding test data")
+        Timber.d("Finished adding test data")
     }
 }
 
