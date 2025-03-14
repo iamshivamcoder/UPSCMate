@@ -29,6 +29,9 @@ sealed class SyllabusEvent {
     data class NavigateToTopic(val chapterId: Long) : SyllabusEvent()
     data class NavigateToSubtopic(val topicId: Long) : SyllabusEvent()
     data class NavigateBack(val targetLevel: Int? = null) : SyllabusEvent()
+
+    // Subject-specific syllabus update
+    data class UpdateSyllabusFromJsonForSubject(val subjectId: Long) : SyllabusEvent()
 }
 
 data class SyllabusError(

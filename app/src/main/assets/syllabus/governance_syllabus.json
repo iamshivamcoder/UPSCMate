@@ -20,16 +20,19 @@
       "orderIndex": 7,
       "chapters": [
         {
+          "id": "gov_policies",
           "name": "Government Policies & Interventions",
           "description": "Policies and interventions by government for development",
           "importance": 5,
           "topics": [
             {
+              "id": "policy_implementation",
               "name": "Policy Formulation & Implementation",
               "description": "Process of policy formulation and implementation in India",
               "importance": 5,
               "subtopics": [
                 {
+                  "id": "policy_process",
                   "name": "Public Policy Process",
                   "description": "Stages of policy formulation and role of stakeholders",
                   "content": [
@@ -44,6 +47,7 @@
                   ]
                 },
                 {
+                  "id": "policy_challenges",
                   "name": "Challenges in Policy Implementation",
                   "description": "Barriers to effective policy implementation",
                   "content": [
@@ -62,16 +66,19 @@
           ]
         },
         {
+          "id": "dev_processes",
           "name": "Development Processes & Institutions",
           "description": "Institutions and processes involved in development",
           "importance": 4,
           "topics": [
             {
+              "id": "inst_role",
               "name": "Role of Institutions in Governance",
               "description": "Various institutions and their functions in governance",
               "importance": 4,
               "subtopics": [
                 {
+                  "id": "govt_inst",
                   "name": "Government Institutions & Their Role",
                   "description": "Functions and responsibilities of government institutions",
                   "content": [
@@ -86,6 +93,7 @@
                   ]
                 },
                 {
+                  "id": "ngo_role",
                   "name": "Role of NGOs & Civil Society",
                   "description": "Non-governmental organizations and civil society in governance",
                   "content": [
@@ -104,16 +112,19 @@
           ]
         },
         {
+          "id": "welfare_schemes",
           "name": "Welfare Schemes & Social Justice",
           "description": "Various welfare schemes for social justice",
           "importance": 5,
           "topics": [
             {
+              "id": "vulnerable_schemes",
               "name": "Welfare Schemes for Vulnerable Sections",
               "description": "Government welfare schemes for marginalized groups",
               "importance": 5,
               "subtopics": [
                 {
+                  "id": "sc_st_policies",
                   "name": "Policies for SCs, STs, OBCs & Minorities",
                   "description": "Schemes for socially disadvantaged groups",
                   "content": [
@@ -128,6 +139,7 @@
                   ]
                 },
                 {
+                  "id": "gender_child",
                   "name": "Gender & Child Welfare Schemes",
                   "description": "Programs for women and children welfare",
                   "content": [
@@ -146,16 +158,19 @@
           ]
         },
         {
+          "id": "social_sector",
           "name": "Social Sector & Services",
           "description": "Social sector and services in governance",
           "importance": 4,
           "topics": [
             {
+              "id": "health_edu",
               "name": "Health, Education & Human Resources",
               "description": "Governance of health and education sectors",
               "importance": 4,
               "subtopics": [
                 {
+                  "id": "healthcare_gov",
                   "name": "Healthcare Governance",
                   "description": "Governance structures in healthcare",
                   "content": [
@@ -170,6 +185,7 @@
                   ]
                 },
                 {
+                  "id": "edu_gov",
                   "name": "Education Governance",
                   "description": "Governance structures in education",
                   "content": [
@@ -188,16 +204,19 @@
           ]
         },
         {
+          "id": "transparency",
           "name": "Transparency & Accountability in Governance",
           "description": "Mechanisms for transparency and accountability",
           "importance": 5,
           "topics": [
             {
+              "id": "e_governance",
               "name": "E-Governance & Digital India",
               "description": "Digital governance initiatives",
               "importance": 4,
               "subtopics": [
                 {
+                  "id": "e_gov_models",
                   "name": "E-Governance Models",
                   "description": "Different models of e-governance",
                   "content": [
@@ -212,6 +231,7 @@
                   ]
                 },
                 {
+                  "id": "e_gov_challenges",
                   "name": "Challenges in E-Governance",
                   "description": "Issues in implementing e-governance",
                   "content": [
@@ -224,11 +244,13 @@
               ]
             },
             {
+              "id": "anti_corruption",
               "name": "Anti-Corruption Measures",
               "description": "Measures to combat corruption",
               "importance": 5,
               "subtopics": [
                 {
+                  "id": "rti",
                   "name": "Right to Information (RTI)",
                   "description": "RTI Act and its implementation",
                   "content": [
@@ -243,6 +265,7 @@
                   ]
                 },
                 {
+                  "id": "vigilance",
                   "name": "Role of Vigilance Bodies",
                   "description": "Bodies overseeing anti-corruption measures",
                   "content": [
@@ -261,16 +284,19 @@
           ]
         },
         {
+          "id": "civil_services",
           "name": "Role of Civil Services in Governance",
           "description": "Civil services and their role in governance",
           "importance": 4,
           "topics": [
             {
+              "id": "bureaucracy",
               "name": "Bureaucracy & Policy Execution",
               "description": "Role of bureaucracy in policy execution",
               "importance": 4,
               "subtopics": [
                 {
+                  "id": "civil_functions",
                   "name": "Functions & Responsibilities of Civil Servants",
                   "description": "Duties and functions of civil servants",
                   "content": [
@@ -285,6 +311,7 @@
                   ]
                 },
                 {
+                  "id": "civil_reforms",
                   "name": "Civil Service Reforms",
                   "description": "Reforms in civil services",
                   "content": [

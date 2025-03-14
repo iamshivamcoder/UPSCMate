@@ -440,6 +440,24 @@ fun SyllabusScreen(
                     )
                 }
             }
+            
+            // Add a button specifically for Psychology Paper 1
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    PrimaryButton(
+                        text = "View Psychology Paper 1",
+                        onClick = {
+                            navController.navigate("subject_detail/21")
+                        },
+                        color = ThemeConfig.AppColors.focus
+                    )
+                }
+            }
 
             // Preliminary Section
             item {

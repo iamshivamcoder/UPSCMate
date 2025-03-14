@@ -150,6 +150,7 @@ class SyllabusViewModel @Inject constructor(
                     currentLevel = 3
                 ) }
             }
+            is SyllabusEvent.UpdateSyllabusFromJsonForSubject -> updateSyllabusFromJsonForSubject(event.subjectId)
             else -> {} // Ignore other events
         }
     }
@@ -790,7 +791,21 @@ class SyllabusViewModel @Inject constructor(
                 // Use the repository's update method
                 var totalUpdated = 0
                 
+                // Make sure to update the psychology_paper1_syllabus.json file first
+                try {
+                    logDebug("📖 Updating from optionals/psychology_paper1_syllabus.json")
+                    val psychCount = subjectRepository.updateSyllabusFromJson("optionals/psychology_paper1_syllabus.json")
+                    logDebug("✅ Updated $psychCount entries from psychology_paper1_syllabus.json")
+                    totalUpdated += psychCount
+                } catch (e: Exception) {
+                    logError("❌ Error updating from psychology_paper1_syllabus.json: ${e.message}")
+                }
+                
+                // Process the rest of the files
                 for (fileName in fileNames) {
+                    // Skip psychology file since we've already processed it
+                    if (fileName == "optionals/psychology_paper1_syllabus.json") continue
+                    
                     try {
                         logDebug("📖 Updating from $fileName")
                         val count = subjectRepository.updateSyllabusFromJson(fileName)
@@ -821,6 +836,83 @@ class SyllabusViewModel @Inject constructor(
                         error = "Failed to update syllabus: ${e.message}",
                         isLoading = false
                     )
+                }
+            }
+        }
+    }
+    
+    /**
+     * Updates syllabus data specifically for a given subject ID
+     * This ensures the subject's JSON file is properly loaded
+     * @param subjectId The ID of the subject to update
+     */
+    fun updateSyllabusFromJsonForSubject(subjectId: Long) {
+        logDebug("⭐ Starting targeted syllabus update for subject ID: $subjectId")
+        viewModelScope.launch {
+            try {
+                // Clear cache to ensure fresh data is loaded
+                topicCache.clear()
+                
+                // Special handling for Psychology Paper 1 (ID 21)
+                if (subjectId == 21L) {
+                    // Make sure we're updating from the right file
+                    logDebug("📋 Updating Psychology Paper 1 syllabus from JSON")
+                    val count = subjectRepository.updateSyllabusFromJson("optionals/psychology_paper1_syllabus.json")
+                    logDebug("✅ Updated $count entries for Psychology Paper 1")
+                    
+                    // Important - keep the subject ID selected to avoid loading fallback data
+                    setCurrentSubject(subjectId)
+                    
+                    // Give a brief delay to let the database update complete
+                    delay(100)
+                    
+                    // Force a refresh of the topics to ensure we see the new data
+                    refreshTopics()
+                } else {
+                    // For other subjects, determine the file based on the ID
+                    val fileName = when (subjectId) {
+                        22L -> "optionals/psychology_paper2_syllabus.json" 
+                        1L -> "preliminary/history_syllabus.json"
+                        2L -> "preliminary/geography_syllabus.json"
+                        3L -> "preliminary/polity_syllabus.json"
+                        4L -> "preliminary/economy_syllabus.json"
+                        5L -> "preliminary/environment_syllabus.json"
+                        6L -> "preliminary/science_tech_syllabus.json"
+                        11L -> "mains/gs_paper1_syllabus.json"
+                        12L -> "mains/gs_paper2_syllabus.json"
+                        13L -> "mains/gs_paper3_syllabus.json"
+                        14L -> "mains/gs_paper4_syllabus.json"
+                        15L -> "mains/essay_syllabus.json"
+                        else -> null
+                    }
+                    
+                    if (fileName != null) {
+                        logDebug("📋 Updating subject $subjectId from JSON file: $fileName")
+                        val count = subjectRepository.updateSyllabusFromJson(fileName)
+                        logDebug("✅ Updated $count entries from $fileName for subject $subjectId")
+                        
+                        // Ensure we're still focusing on this subject
+                        setCurrentSubject(subjectId)
+                        
+                        // Force a refresh of the topics
+                        refreshTopics()
+                    } else {
+                        logError("❌ No matching file found for subject ID: $subjectId")
+                        _uiState.update { 
+                            it.copy(
+                                error = "No syllabus file found for this subject",
+                                isLoading = false
+                            ) 
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                logError("❌ Error updating syllabus for subject $subjectId: ${e.message}", e)
+                _uiState.update { 
+                    it.copy(
+                        error = "Failed to update syllabus: ${e.message}",
+                        isLoading = false
+                    ) 
                 }
             }
         }
