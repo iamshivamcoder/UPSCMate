@@ -1,6 +1,5 @@
 package com.example.upscmate.ui.components.syllabus
 
-import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +21,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.upscmate.BuildConfig
 import com.example.upscmate.ui.components.content.ContentInteraction
 import com.example.upscmate.ui.components.content.ContentRendererFactory
 import com.example.upscmate.ui.components.content.ContentSection
@@ -43,6 +45,7 @@ import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
 import com.example.upscmate.util.syllabus.ContentBlock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Topic UI components for the UPSCMate app
@@ -50,132 +53,62 @@ import kotlinx.coroutines.launch
  */
 
 /**
+ * Constants for topic components
+ */
+private val PROGRESS_OPTIONS = listOf(
+  0f to "Not Started",
+  0.25f to "Just Started",
+  0.5f to "In Progress", 
+  0.75f to "Almost Done",
+  1f to "Completed"
+)
+
+/**
  * Enhanced bottom sheet for topic progress tracking with visual indicators
- * Use this component when you need to track and update topic progress
+ * Use this component when you need to track and update topic progress with a ViewModel
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopicProgressTracker(
-    topicName: String,
-    currentProgress: Float,
-    viewModel: SyllabusViewModel?,
-    onDismiss: () -> Unit
+fun TopicProgressTrackerWithViewModel(
+   topicName: String,
+   currentProgress: Float,
+   viewModel: SyllabusViewModel?,
+   onDismiss: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState()
-    var currentSelection by remember { mutableStateOf(currentProgress) }
-    
-    // Define progress options
-    val progressOptions = listOf(
-        0f to "Not Started",
-        0.25f to "Just Started",
-        0.5f to "In Progress", 
-        0.75f to "Almost Done",
-        1f to "Completed"
-    )
-    
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Title and current topic
-            Text(
-                text = "Track Progress",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = ThemeConfig.AppColors.study
-            )
-            
-            Text(
-                text = topicName,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Current progress indicator
-            CircularProgressWithLabel(
-                progress = currentSelection,
-                label = "${(currentSelection * 100).toInt()}%",
-                modifier = Modifier.size(100.dp),
-                strokeWidth = 8f
-            )
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            // Progress options
-            Text(
-                text = "Select Progress Level",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            
-            progressOptions.forEach { (progress, label) ->
-                ProgressOption(
-                    progress = progress,
-                    label = label,
-                    isSelected = progress == currentSelection,
-                    onClick = {
-                        currentSelection = progress
-                        
-                        // Update progress in ViewModel
-                        if (viewModel != null) {
-                            SyllabusHelper.updateTopicProgress(
-                                viewModel = viewModel,
-                                topicName = topicName,
-                                progress = progress,
-                                scope = scope
-                            )
-                           
-                            // Log the update with more detail for debugging
-                            Log.d("ProgressUpdate", "⭐ UI: Updating progress for '$topicName' to $progress ($label)")
-                            try {
-                                scope.launch {
-                                    // Check if progress is correctly saved after a delay
-                                    delay(1500) // Wait to give time for database update
-                                    val topic = viewModel.getTopicByName(topicName)
-                                    if (topic != null) {
-                                        Log.d("ProgressUpdate", "✅ Database verification: Topic '$topicName' " +
-                                              "current progress: prelims=${topic.prelimsProgress}, " +
-                                              "mains=${topic.mainsProgress}, status=${topic.status}")
-                                    } else {
-                                        Log.e("ProgressUpdate", "❌ Topic not found in database after update: $topicName")
-                                    }
-                                }
-                            } catch (e: Exception) {
-                                Log.e("ProgressUpdate", "❌ Error verifying progress: ${e.message}")
-                            }
-                           
-                            // Close sheet after a delay
-                            scope.launch {
-                                // Small delay to show the selection
-                                delay(300)
-                                sheetState.hide()
-                                onDismiss()
-                            }
-                        }
-                    }
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            Text(
-                text = "This will update your progress for this topic",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+   val scope = rememberCoroutineScope()
+   
+   TopicProgressTrackerWithCallback(
+       topicName = topicName,
+       currentProgress = currentProgress,
+       onProgressSelected = { progress ->
+           viewModel?.let { vm ->
+               SyllabusHelper.updateTopicProgress(
+                   viewModel = vm,
+                   topicName = topicName,
+                   progress = progress,
+                   scope = scope
+               )
+               
+               // Debug only logging for database verification
+               if (BuildConfig.DEBUG) {
+                   try {
+                       scope.launch {
+                           delay(1500) // Wait to give time for database update
+                           val topic = vm.getTopicByName(topicName)
+                           if (topic != null) {
+                               Timber.d("✅ Database verification: Topic '$topicName' " +
+                                     "current progress: prelims=${topic.prelimsProgress}, " +
+                                     "mains=${topic.mainsProgress}")
+                           }
+                       }
+                   } catch (e: Exception) {
+                       Timber.e(e, "❌ Error verifying progress: ${e.message}")
+                   }
+               }
+           }
+       },
+       onDismiss = onDismiss
+   )
 }
 
 /**
@@ -184,104 +117,133 @@ fun TopicProgressTracker(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopicProgressTracker(
-    topicName: String,
-    currentProgress: Float,
-    onProgressSelected: (Float) -> Unit,
-    onDismiss: () -> Unit
+fun TopicProgressTrackerWithCallback(
+   topicName: String,
+   currentProgress: Float,
+   onProgressSelected: (Float) -> Unit,
+   onDismiss: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState()
-    var currentSelection by remember { mutableStateOf(currentProgress) }
-    
-    // Define progress options
-    val progressOptions = listOf(
-        0f to "Not Started",
-        0.25f to "Just Started",
-        0.5f to "In Progress", 
-        0.75f to "Almost Done",
-        1f to "Completed"
-    )
-    
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Title and current topic
-            Text(
-                text = "Track Progress",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = ThemeConfig.AppColors.study
-            )
-            
-            Text(
-                text = topicName,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Current progress indicator
-            CircularProgressWithLabel(
-                progress = currentSelection,
-                label = "${(currentSelection * 100).toInt()}%",
-                modifier = Modifier.size(100.dp),
-                strokeWidth = 8f
-            )
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            // Progress options
-            Text(
-                text = "Select Progress Level",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            
-            progressOptions.forEach { (progress, label) ->
-                ProgressOption(
-                    progress = progress,
-                    label = label,
-                    isSelected = progress == currentSelection,
-                    onClick = {
-                        currentSelection = progress
-                        
-                        // Log the update
-                        Log.d("ProgressUpdate", "Selected progress: $progress ($label)")
-                        
-                        // Update via callback
-                        onProgressSelected(progress)
-                        
-                        // Close sheet after a delay
-                        scope.launch {
-                            // Small delay to show the selection
-                            delay(300)
-                            sheetState.hide()
-                            onDismiss()
-                        }
-                    }
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            Text(
-                text = "This will update your progress for this topic",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+   val scope = rememberCoroutineScope()
+   val sheetState = rememberModalBottomSheetState()
+   var currentSelection by remember { mutableStateOf(currentProgress) }
+   
+   // Reuse the constant list of progress options
+   val progressOptions = remember { PROGRESS_OPTIONS }
+   
+   ModalBottomSheet(
+       onDismissRequest = onDismiss,
+       sheetState = sheetState,
+       containerColor = MaterialTheme.colorScheme.surface
+   ) {
+       Column(
+           modifier = Modifier
+               .fillMaxWidth()
+               .padding(horizontal = 16.dp, vertical = 8.dp),
+           horizontalAlignment = Alignment.CenterHorizontally
+       ) {
+           // Title and current topic
+           Text(
+               text = "Track Progress",
+               style = MaterialTheme.typography.titleLarge,
+               fontWeight = FontWeight.Bold,
+               color = ThemeConfig.AppColors.study
+           )
+           
+           Text(
+               text = topicName,
+               style = MaterialTheme.typography.bodyLarge,
+               color = MaterialTheme.colorScheme.onSurfaceVariant
+           )
+           
+           Spacer(modifier = Modifier.height(16.dp))
+           
+           // Current progress indicator
+           CircularProgressWithLabel(
+               progress = currentSelection,
+               label = "${(currentSelection * 100).toInt()}%",
+               modifier = Modifier.size(100.dp),
+               strokeWidth = 8f
+           )
+           
+           Spacer(modifier = Modifier.height(24.dp))
+           
+           // Progress options
+           Text(
+               text = "Select Progress Level",
+               style = MaterialTheme.typography.titleMedium,
+               fontWeight = FontWeight.Medium,
+               modifier = Modifier.padding(bottom = 8.dp)
+           )
+           
+           progressOptions.forEach { (progress, label) ->
+               ProgressOption(
+                   progress = progress,
+                   label = label,
+                   isSelected = progress == currentSelection,
+                   onClick = {
+                       currentSelection = progress
+                       
+                       // Log the update only in debug builds
+                       if (BuildConfig.DEBUG) {
+                           Timber.d("Selected progress: $progress ($label)")
+                       }
+                       
+                       // Update via callback
+                       onProgressSelected(progress)
+                       
+                       // Close sheet after a delay
+                       scope.launch {
+                           // Small delay to show the selection
+                           delay(300)
+                           sheetState.hide()
+                           onDismiss()
+                       }
+                   }
+               )
+           }
+           
+           Spacer(modifier = Modifier.height(24.dp))
+           
+           Text(
+               text = "This will update your progress for this topic",
+               style = MaterialTheme.typography.bodySmall,
+               color = MaterialTheme.colorScheme.onSurfaceVariant
+           )
+       }
+   }
+}
+
+// Backward compatibility functions that call the new implementations
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TopicProgressTracker(
+   topicName: String,
+   currentProgress: Float,
+   viewModel: SyllabusViewModel?,
+   onDismiss: () -> Unit
+) {
+   TopicProgressTrackerWithViewModel(
+       topicName = topicName,
+       currentProgress = currentProgress,
+       viewModel = viewModel,
+       onDismiss = onDismiss
+   )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TopicProgressTracker(
+   topicName: String,
+   currentProgress: Float,
+   onProgressSelected: (Float) -> Unit,
+   onDismiss: () -> Unit
+) {
+   TopicProgressTrackerWithCallback(
+       topicName = topicName,
+       currentProgress = currentProgress,
+       onProgressSelected = onProgressSelected,
+       onDismiss = onDismiss
+   )
 }
 
 /**
@@ -344,73 +306,73 @@ fun TopicHierarchyCard(
     onProgressUpdate: ((Float) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val indentation = 16.dp * (level - 1)
+   val indentation = 16.dp * (level - 1)
+   
+   Card(
+       modifier = modifier
+           .fillMaxWidth()
+           .padding(start = indentation, bottom = 8.dp),
+       colors = CardDefaults.cardColors(
+           containerColor = subjectColor.copy(alpha = 0.08f * (1f / level)) // Lighter for deeper levels
+       ),
+       border = BorderStroke(1.dp, subjectColor.copy(alpha = 0.3f)),
+       shape = RoundedCornerShape(12.dp),
+       onClick = onClick
+   ) {
+       Column(modifier = Modifier.padding(12.dp)) {
+           Row(
+               modifier = Modifier.fillMaxWidth(),
+               horizontalArrangement = Arrangement.SpaceBetween,
+               verticalAlignment = Alignment.CenterVertically
+           ) {
+               Text(
+                   text = topic.topic.name,
+                   style = when (level) {
+                       1 -> MaterialTheme.typography.titleMedium
+                       2 -> MaterialTheme.typography.titleSmall
+                       else -> MaterialTheme.typography.bodyMedium
+                   }.copy(fontWeight = FontWeight.Medium),
+                   color = subjectColor
+               )
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = indentation, bottom = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = subjectColor.copy(alpha = 0.08f * (1f / level)) // Lighter for deeper levels
-        ),
-        border = BorderStroke(1.dp, subjectColor.copy(alpha = 0.3f)),
-        shape = RoundedCornerShape(12.dp),
-        onClick = onClick
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = topic.topic.name,
-                    style = when (level) {
-                        1 -> MaterialTheme.typography.titleMedium
-                        2 -> MaterialTheme.typography.titleSmall
-                        else -> MaterialTheme.typography.bodyMedium
-                    }.copy(fontWeight = FontWeight.Medium),
-                    color = subjectColor
-                )
+               Box(
+                   modifier = Modifier
+                       .background(
+                           color = subjectColor.copy(alpha = 0.2f),
+                           shape = RoundedCornerShape(50)
+                       )
+                       .padding(horizontal = 8.dp, vertical = 4.dp)
+               ) {
+                   val progress = topic.prelimsProgress // Or mainsProgress based on context
+                   Text(
+                       text = "${(progress * 100).toInt()}%",
+                       style = MaterialTheme.typography.bodySmall,
+                       color = subjectColor
+                   )
+               }
+           }
 
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = subjectColor.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(50)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    val progress = topic.prelimsProgress // Or mainsProgress based on context
-                    Text(
-                        text = "${(progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = subjectColor
-                    )
-                }
-            }
+           if (topic.topic.description?.isNotBlank() == true) {
+               Text(
+                   text = topic.topic.description,
+                   style = MaterialTheme.typography.bodySmall,
+                   color = MaterialTheme.colorScheme.onSurfaceVariant,
+                   modifier = Modifier.padding(top = 4.dp)
+               )
+           }
 
-            if (topic.topic.description?.isNotBlank() == true) {
-                Text(
-                    text = topic.topic.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-
-            LinearProgressIndicator(
-                progress = { topic.prelimsProgress }, // Or mainsProgress based on context
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp)),
-                color = subjectColor,
-                trackColor = subjectColor.copy(alpha = 0.1f)
-            )
-        }
-    }
+           LinearProgressIndicator(
+               progress = { topic.prelimsProgress }, // Or mainsProgress based on context
+               modifier = Modifier
+                   .fillMaxWidth()
+                   .padding(top = 8.dp)
+                   .height(4.dp)
+                   .clip(RoundedCornerShape(2.dp)),
+               color = subjectColor,
+               trackColor = subjectColor.copy(alpha = 0.1f)
+           )
+       }
+   }
 }
 
 /**
@@ -418,44 +380,146 @@ fun TopicHierarchyCard(
  */
 @Composable
 fun TopicHierarchyList(
-    topics: List<TopicWithProgress>,
-    subjectColor: Color,
-    onTopicClick: (Long) -> Unit,
-    modifier: Modifier = Modifier
+  topics: List<TopicWithProgress>,
+  subjectColor: Color,
+  onTopicClick: (Long) -> Unit,
+  modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        // Group topics by their level
-        val topLevelTopics = topics.filter { it.topic.parentId == null }
+  // Add diagnostic logging for initial load only
+  LaunchedEffect(Unit) {
+      if (BuildConfig.DEBUG) {
+          val topLevelCount = topics.count { it.topic.parentId == null }
+          val level1Count = topics.count { it.topic.level == 1 }
+          
+          // Log hierarchy information
+          Timber.d("Total topics: ${topics.size}")
+          Timber.d("Topics with null parentId: $topLevelCount")
+          Timber.d("Topics with level=1: $level1Count")
+          
+          // Log potential issues
+          if (topLevelCount != level1Count) {
+              Timber.e("⚠️ HIERARCHY ISSUE: Not all level 1 topics have null parentId!")
+              
+              // Find misplaced level 1 topics
+              val misplaced = topics.filter { it.topic.level == 1 && it.topic.parentId != null }
+              misplaced.forEach { 
+                  Timber.e("  Misplaced: ${it.topic.name}, parentId: ${it.topic.parentId}")
+              }
+          }
+      }
+  }
+  
+  // Use derivedStateOf for efficient memoization of topic grouping
+  val topicHierarchy by remember(topics) {
+      derivedStateOf {
+          buildTopicHierarchy(topics)
+      }
+  }
+  
+  Column(modifier = modifier) {
+      val topLevelTopics = topicHierarchy.first
+      val topicChildrenMap = topicHierarchy.second
+      
+      if (topLevelTopics.isEmpty()) {
+          // If no top-level topics found, display an error message
+          Text(
+              text = "No top-level chapters found. Please check hierarchy.",
+              style = MaterialTheme.typography.bodyLarge,
+              color = MaterialTheme.colorScheme.error,
+              modifier = Modifier.padding(16.dp)
+          )
+          
+          // As a fallback, try to show topics by level instead
+          val level1Topics = topics.filter { it.topic.level == 1 }
+          if (level1Topics.isNotEmpty()) {
+              Text(
+                  text = "Showing level 1 topics as fallback:",
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = MaterialTheme.colorScheme.onSurface,
+                  modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+              )
+              
+              level1Topics.forEach { topLevel ->
+                  TopicHierarchyCard(
+                      level = 1,
+                      topic = topLevel,
+                      subjectColor = subjectColor.copy(alpha = 0.7f),  // Dimmed to indicate fallback
+                      onClick = { onTopicClick(topLevel.topic.id) }
+                  )
+              }
+          }
+          return@Column
+      }
 
-        topLevelTopics.forEach { topLevel ->
-            TopicHierarchyCard(
-                level = 1,
-                topic = topLevel,
-                subjectColor = subjectColor,
-                onClick = { onTopicClick(topLevel.topic.id) }
-            )
+      // Render the topic hierarchy efficiently using our recursive function
+      topLevelTopics.forEach { topicItem ->
+          TopicHierarchyCard(
+              level = 1,
+              topic = topicItem,
+              subjectColor = subjectColor,
+              onClick = { onTopicClick(topicItem.topic.id) }
+          )
+          
+          // Render children recursively if they exist
+          RenderTopicChildren(
+              parentId = topicItem.topic.id,
+              level = 2, 
+              topicChildrenMap = topicChildrenMap,
+              subjectColor = subjectColor,
+              onTopicClick = onTopicClick
+          )
+      }
+  }
+}
 
-            // Find and display children
-            val childTopics = topics.filter { it.topic.parentId == topLevel.topic.id }
-            childTopics.forEach { child ->
-                TopicHierarchyCard(
-                    level = 2,
-                    topic = child,
-                    subjectColor = subjectColor,
-                    onClick = { onTopicClick(child.topic.id) }
-                )
+/**
+* Helper composable to render topic children recursively
+* This avoids the @Composable invocation errors in the recursive approach
+*/
+@Composable
+private fun RenderTopicChildren(
+   parentId: Long,
+   level: Int,
+   topicChildrenMap: Map<Long, List<TopicWithProgress>>,
+   subjectColor: Color,
+   onTopicClick: (Long) -> Unit
+) {
+   // Get children at this level
+   val children = topicChildrenMap[parentId] ?: return
+   
+   // Render each child
+   children.forEach { childTopic ->
+       // Render the child topic card
+       TopicHierarchyCard(
+           level = level,
+           topic = childTopic,
+           subjectColor = subjectColor.copy(alpha = if (level == 1) 1f else 0.8f), 
+           onClick = { onTopicClick(childTopic.topic.id) }
+       )
+       
+       // Recursively render its children (if any)
+       RenderTopicChildren(
+           parentId = childTopic.topic.id,
+           level = level + 1,
+           topicChildrenMap = topicChildrenMap,
+           subjectColor = subjectColor,
+           onTopicClick = onTopicClick
+       )
+   }
+}
 
-                // Third level (subtopics)
-                val subtopics = topics.filter { it.topic.parentId == child.topic.id }
-                subtopics.forEach { subtopic ->
-                    TopicHierarchyCard(
-                        level = 3,
-                        topic = subtopic,
-                        subjectColor = subjectColor,
-                        onClick = { onTopicClick(subtopic.topic.id) }
-                    )
-                }
-            }
-        }
-    }
+/**
+ * Helper function to efficiently build a topic hierarchy map
+ * This is optimized to use a single pass through the data
+ */
+private fun buildTopicHierarchy(topics: List<TopicWithProgress>): Pair<List<TopicWithProgress>, Map<Long, List<TopicWithProgress>>> {
+  // Find all top-level topics in a single pass
+  val topLevelTopics = topics.filter { it.topic.parentId == null }
+  
+  // Create a map of parent ID to children in the same pass to avoid multiple iterations
+  val childrenMap = topics.asSequence()
+       .filter { it.topic.parentId != null }  // Only include topics with a parent
+       .groupBy { it.topic.parentId!! }       // Group by parent ID
+  
+  return Pair(topLevelTopics, childrenMap)
 }

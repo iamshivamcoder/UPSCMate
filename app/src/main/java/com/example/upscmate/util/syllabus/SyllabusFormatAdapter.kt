@@ -14,6 +14,21 @@ import java.io.IOException
  */
 object SyllabusFormatAdapter {
     private const val TAG = "SyllabusFormatAdapter"
+    
+    // Common attribute categories to avoid duplication
+    private val DEFAULT_ATTRIBUTES = listOf(
+        "Definition & Characteristics"
+    )
+    
+    // Common keyword mappings for attribute derivation
+    private val KEYWORD_TO_ATTRIBUTE_MAP = mapOf(
+        listOf("origin", "history", "evolved", "developed", "established") to "Origin & Evolution",
+        listOf("feature", "character", "quality", "property", "attribute") to "Key Features",
+        listOf("technique", "method", "process", "approach", "procedure") to "Techniques & Methods",
+        listOf("material", "resource", "component", "element", "ingredient") to "Materials & Resources",
+        listOf("style", "school", "tradition", "movement", "genre") to "Styles & Schools",
+        listOf("impact", "influence", "effect", "significance", "importance") to "Impact & Significance"
+    )
 
     /**
      * Reads a syllabus JSON file from assets and determines its format version
@@ -76,8 +91,8 @@ object SyllabusFormatAdapter {
                     val attributes = subSubtopic.getAsJsonArray("attributes")
                     
                     // Create a content entry for each attribute
-                    for (attributeElement in attributes) {
-                        val attributeName = attributeElement.asString
+                    for (i in 0 until attributes.size()) {
+                        val attributeName = attributes[i].asString
                         val contentItem = JsonObject()
                         contentItem.addProperty("type", "TEXT")
                         contentItem.addProperty("content", attributeName)
@@ -105,7 +120,7 @@ object SyllabusFormatAdapter {
     /**
      * Gets attributes from a subtopic in the new format
      * @param subtopic The subtopic JSON object
-     * @return List of attributes as strings, or empty list if none found
+     * @return List of attributes as strings, or default attributes if none found
      */
     fun getAttributesFromSubtopic(subtopic: JsonObject): List<String> {
         val attributes = ArrayList<String>()
@@ -113,20 +128,21 @@ object SyllabusFormatAdapter {
         if (subtopic.has("subSubtopics") && subtopic.get("subSubtopics").isJsonArray) {
             val subSubtopics = subtopic.getAsJsonArray("subSubtopics")
             
-            for (subSubtopicElement in subSubtopics) {
-                val subSubtopic = subSubtopicElement.asJsonObject
+            for (i in 0 until subSubtopics.size()) {
+                val subSubtopic = subSubtopics[i].asJsonObject
                 
                 if (subSubtopic.has("attributes") && subSubtopic.get("attributes").isJsonArray) {
                     val attributesArray = subSubtopic.getAsJsonArray("attributes")
                     
-                    for (attributeElement in attributesArray) {
-                        attributes.add(attributeElement.asString)
+                    for (j in 0 until attributesArray.size()) {
+                        attributes.add(attributesArray[j].asString)
                     }
                 }
             }
         }
         
-        return attributes
+        // Return default attributes if none found
+        return if (attributes.isEmpty()) DEFAULT_ATTRIBUTES else attributes
     }
 
     /**
@@ -141,21 +157,28 @@ object SyllabusFormatAdapter {
         if (subtopic.has("subSubtopics") && subtopic.get("subSubtopics").isJsonArray) {
             val subSubtopics = subtopic.getAsJsonArray("subSubtopics")
             
-            for (subSubtopicElement in subSubtopics) {
-                val subSubtopic = subSubtopicElement.asJsonObject
+            for (i in 0 until subSubtopics.size()) {
+                val subSubtopic = subSubtopics[i].asJsonObject
+                if (!subSubtopic.has("name")) continue
+                
                 val name = subSubtopic.get("name").asString
                 val attributes = ArrayList<String>()
                 
                 if (subSubtopic.has("attributes") && subSubtopic.get("attributes").isJsonArray) {
                     val attributesArray = subSubtopic.getAsJsonArray("attributes")
                     
-                    for (attributeElement in attributesArray) {
-                        attributes.add(attributeElement.asString)
+                    for (j in 0 until attributesArray.size()) {
+                        attributes.add(attributesArray[j].asString)
                     }
                 }
                 
                 groupedAttributes[name] = attributes
             }
+        }
+        
+        // Ensure there's at least one entry for the "Details" section
+        if (groupedAttributes.isEmpty()) {
+            groupedAttributes["Details"] = DEFAULT_ATTRIBUTES.toMutableList()
         }
         
         return groupedAttributes
@@ -189,29 +212,23 @@ object SyllabusFormatAdapter {
      * @return List of attributes derived from content
      */
     fun deriveAttributesFromContent(contentText: String): List<String> {
-        val attributes = ArrayList<String>()
-        
-        // Default attributes that will be used if we can't derive specific ones
-        attributes.add("Definition & Characteristics")
-        
-        // Try to identify specific attributes based on content keywords
-        if (contentText.lowercase().contains("origin") || 
-            contentText.lowercase().contains("history") ||
-            contentText.lowercase().contains("develop")) {
-            attributes.add("Origin & Evolution")
+        if (contentText.isBlank()) {
+            return DEFAULT_ATTRIBUTES
         }
         
-        if (contentText.lowercase().contains("feature") || 
-            contentText.lowercase().contains("character")) {
-            attributes.add("Key Features")
+        val contentLower = contentText.lowercase()
+        val attributes = mutableSetOf<String>()  // Using Set to avoid duplicates
+        
+        // Add the default attribute
+        attributes.add(DEFAULT_ATTRIBUTES[0])
+        
+        // Check content for keywords and add corresponding attributes
+        for ((keywords, attribute) in KEYWORD_TO_ATTRIBUTE_MAP) {
+            if (keywords.any { contentLower.contains(it) }) {
+                attributes.add(attribute)
+            }
         }
         
-        if (contentText.lowercase().contains("technique") || 
-            contentText.lowercase().contains("material") ||
-            contentText.lowercase().contains("method")) {
-            attributes.add("Techniques & Materials")
-        }
-        
-        return attributes
+        return attributes.toList()
     }
 }

@@ -314,6 +314,42 @@ class TopicRepositoryImpl @Inject constructor(
     override suspend fun getChildCountForParent(parentId: Long): Int =
         topicDao.getChildCountForParent(parentId)
     
+    // Add diagnostic method to check topic hierarchy
+    suspend fun logTopicHierarchy(subjectId: Long) {
+        try {
+            val topics = topicDao.getTopicsBySubjectSync(subjectId)
+            Timber.d("📊 TOPIC HIERARCHY DIAGNOSTIC FOR SUBJECT $subjectId 📊")
+            Timber.d("Total topics: ${topics.size}")
+            
+            // Count by level
+            val byLevel = topics.groupBy { it.level }
+            byLevel.forEach { (level, levelTopics) ->
+                Timber.d("Level $level topics: ${levelTopics.size}")
+            }
+            
+            // Log chapters (level 1)
+            Timber.d("🔍 CHAPTERS (Level 1):")
+            topics.filter { it.level == 1 }.forEach { chapter ->
+                Timber.d("Chapter: ${chapter.name}, ID: ${chapter.id}, ParentID: ${chapter.parentId}")
+                
+                // Log direct children
+                val children = topics.filter { it.parentId == chapter.id }
+                Timber.d("   └─ Has ${children.size} direct children")
+            }
+            
+            // Check for misplaced chapters (level 1 with parentId)
+            val misplacedChapters = topics.filter { it.level == 1 && it.parentId != null }
+            if (misplacedChapters.isNotEmpty()) {
+                Timber.e("⚠️ Found ${misplacedChapters.size} chapters with non-null parentId")
+                misplacedChapters.forEach { chapter ->
+                    Timber.e("   Misplaced chapter: ${chapter.name}, ID: ${chapter.id}, ParentID: ${chapter.parentId}")
+                }
+            }
+        } catch (e: Exception) {
+            Timber.e("Error during hierarchy diagnosis: ${e.message}")
+        }
+    }
+    
     override suspend fun deleteAllTopics() {
         try {
             Timber.d("Deleting all topics")

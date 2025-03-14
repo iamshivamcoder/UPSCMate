@@ -76,7 +76,11 @@ class SyllabusJsonLoader @Inject constructor(
         .add(KotlinJsonAdapterFactory())
         .build()
 ) {
-
+    // Cache the JSON adapter for better performance
+    private val syllabusAdapter: JsonAdapter<SyllabusData> by lazy {
+        moshi.adapter(SyllabusData::class.java)
+    }
+   
     /**
      * Load syllabus data from JSON file
      * @param fileName Name of the JSON file in assets/syllabus directory
@@ -99,13 +103,14 @@ class SyllabusJsonLoader @Inject constructor(
                 } else {
                     fileName // Keep subdirectory structure like "preliminary/history_syllabus.json"
                 }
-
+               
+                // Use buffered reader for efficiency and proper stream handling
                 val jsonString = context.assets.open("syllabus/$actualFileName").bufferedReader().use { it.readText() }
-                val adapter: JsonAdapter<SyllabusData> = moshi.adapter(SyllabusData::class.java)
 
                 Timber.d("Parsing JSON data from $actualFileName, length: ${jsonString.length}")
 
-                val data = adapter.fromJson(jsonString)
+                // Use our cached adapter for better performance
+                val data = syllabusAdapter.fromJson(jsonString)
                 if (data != null) {
                     Timber.d("Successfully parsed syllabus data from $actualFileName: ${data.subjects?.size ?: 0} subjects")
                 } else {
@@ -130,8 +135,11 @@ class SyllabusJsonLoader @Inject constructor(
      */
     suspend fun convertToEntities(syllabusData: SyllabusData): Pair<List<SubjectEntity>, List<TopicEntity>> {
         return withContext(Dispatchers.Default) {
-            val subjects = mutableListOf<SubjectEntity>()
-            val topics = mutableListOf<TopicEntity>()
+            val subjects = ArrayList<SubjectEntity>(syllabusData.subjects.size)
+            val topics = ArrayList<TopicEntity>(syllabusData.subjects.size * 20) // Pre-allocate for better performance
+            
+            // Create subject ID lookup map for faster resolution
+            val subjectIdMap = createSubjectIdMap()
 
             syllabusData.subjects.forEach { subjectData ->
                 try {
@@ -142,42 +150,17 @@ class SyllabusJsonLoader @Inject constructor(
 
                     Timber.d("Loading subject: ${subjectData.name} (${subjectData.id}) of type ${subjectData.type}")
 
-                    // Assign fixed IDs based on subject type
-                    val subjectId = when (subjectData.id.lowercase()) {
-                        "history" -> 1L
-                        "geography" -> 2L
-                        "polity" -> 3L
-                        "economy" -> 4L
-                        "environment" -> 5L
-                        "science_tech" -> 6L
-                        "current_affairs" -> 7L
-                        "csat" -> 8L
-                        "gs_paper1" -> 11L
-                        "gs_paper2" -> 12L
-                        "gs_paper3" -> 13L
-                        "gs_paper4" -> 14L
-                        "essay" -> 15L
-                        "psychology_1" -> 21L
-                        "psychology_2" -> 22L
-                        else -> {
-                            // Standardized approach: Use type-based ranges
-                            Timber.d("Subject ID '${subjectData.id}' not found in mapping, using type-based ID")
-                            when {
-                                subjectData.type.equals("PRELIMINARY", ignoreCase = true) -> 9L // Use remaining ID in 1-10 range
-                                subjectData.type.equals("MAINS", ignoreCase = true) -> 16L // Use remaining ID in 11-20 range
-                                else -> 23L // Use remaining ID in 21-30 range
-                            }
-                        }
+                    // Lookup subject ID from map for better performance instead of the when statement
+                    val subjectId = subjectIdMap[subjectData.id.lowercase()] ?: when {
+                        subjectData.type.equals("PRELIMINARY", ignoreCase = true) -> 9L // fallback
+                        subjectData.type.equals("MAINS", ignoreCase = true) -> 16L // fallback
+                        else -> 23L // fallback
                     }
 
                     Timber.d("Mapped subject ID '${subjectData.id}' to database ID $subjectId for subject ${subjectData.name}")
 
-                    // Calculate total topics - handle both direct chapters and subSubjects
-                    val totalTopics = if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
-                        subjectData.subSubjects.sumOf { it.chapters.sumOf { chapter -> chapter.topics.size } }
-                    } else {
-                        subjectData.chapters?.sumOf { it.topics.size } ?: 0
-                    }
+                    // Calculate total topics - combining into a single pass for better performance
+                    val totalTopics = calculateTotalTopics(subjectData)
 
                     val subject = SubjectEntity(
                         subjectId = subjectId,
@@ -194,133 +177,11 @@ class SyllabusJsonLoader @Inject constructor(
                         duration = subjectData.duration
                     )
 
-                    Timber.d("Created subject entity: $subjectId - ${subject.name}")
                     subjects.add(subject)
 
-                    if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
-                        // Process subSubjects structure
-                        Timber.d("Processing ${subjectData.subSubjects.size} subSubjects for ${subject.name}")
-                        Timber.d("SubSubject names: ${subjectData.subSubjects.map { it.name }}")
-
-                        // First, create topic entities for each subSubject (level 1)
-                        subjectData.subSubjects.forEachIndexed { subSubjectIndex, subSubjectData ->
-                            val subSubjectId = SyllabusIDUtil.generateSubSubjectId(subjectId, subSubjectIndex + 1)
-
-                            val subSubjectTopic = TopicEntity(
-                                id = subSubjectId,
-                                subjectId = subjectId,
-                                name = subSubjectData.name,
-                                description = subSubjectData.description,
-                                importance = subSubjectData.importance ?: 3,
-                                status = TopicStatus.NOT_STARTED,
-                                level = 1, // SubSubject level
-                                parentId = null // Top level
-                            )
-                            topics.add(subSubjectTopic)
-
-                            // Process chapters within each subSubject (level 2)
-                            subSubjectData.chapters.forEachIndexed { chapterIndex, chapterData ->
-                                val chapterId = SyllabusIDUtil.generateChapterId(subSubjectId, chapterIndex + 1)
-
-                                val chapter = TopicEntity(
-                                    id = chapterId,
-                                    subjectId = subjectId,
-                                    name = chapterData.name,
-                                    description = chapterData.description,
-                                    importance = chapterData.importance ?: 3,
-                                    status = TopicStatus.NOT_STARTED,
-                                    level = 2, // Chapter level
-                                    parentId = subSubjectId // Parent is the subSubject
-                                )
-                                topics.add(chapter)
-
-                                // Process topics within each chapter (level 3)
-                                chapterData.topics.forEachIndexed { topicIndex, topicData ->
-                                    val topicId = SyllabusIDUtil.generateTopicId(chapterId, topicIndex + 1)
-
-                                    val topic = TopicEntity(
-                                        id = topicId,
-                                        subjectId = subjectId,
-                                        name = topicData.name,
-                                        description = topicData.description,
-                                        importance = topicData.importance ?: 3,
-                                        status = TopicStatus.NOT_STARTED,
-                                        level = 3, // Topic level
-                                        parentId = chapterId // Parent is the chapter
-                                    )
-                                    topics.add(topic)
-                                    Timber.v("Added topic: ${topic.name} (ID: ${topic.id}) under chapter $chapterId")
-                                    Timber.v("Topic ${topic.name} (ID: ${topic.id}) has parent: ${topic.parentId}")
-                                    // Process subtopics within each topic (level 4)
-                                    topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
-                                        val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
-
-                                        val subtopic = TopicEntity(
-                                            id = subtopicId,
-                                            subjectId = subjectId,
-                                            name = subtopicData.name,
-                                            description = subtopicData.description,
-                                            importance = 3, // Default importance
-                                            status = TopicStatus.NOT_STARTED,
-                                            level = 4, // Subtopic level
-                                            parentId = topicId // Parent is the topic
-                                        )
-                                        topics.add(subtopic)
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        // Handle traditional chapter structure (backward compatibility)
-                        // Process chapters (level 1 topics)
-                        subjectData.chapters?.forEachIndexed { chapterIndex, chapterData ->
-                            val chapterId = SyllabusIDUtil.generateChapterId(subjectId, chapterIndex + 1)
-                            val chapter = TopicEntity(
-                                id = chapterId,
-                                subjectId = subjectId,
-                                name = chapterData.name,
-                                description = chapterData.description,
-                                importance = chapterData.importance ?: 3,
-                                status = TopicStatus.NOT_STARTED,
-                                level = 1, // Chapter level
-                                parentId = null // Top level
-                            )
-                            topics.add(chapter)
-
-                            // Process topics (level 2)
-                            chapterData.topics.forEachIndexed { topicIndex, topicData ->
-                                val topicId = SyllabusIDUtil.generateTopicId(chapterId, topicIndex + 1)
-                                val topic = TopicEntity(
-                                    id = topicId,
-                                    subjectId = subjectId,
-                                    name = topicData.name,
-                                    description = topicData.description,
-                                    importance = topicData.importance ?: 3,
-                                    status = TopicStatus.NOT_STARTED,
-                                    level = 2, // Topic level
-                                    parentId = chapterId
-                                )
-                                topics.add(topic)
-                                Timber.v("Added topic: ${topic.name} (ID: ${topic.id}) under chapter $chapterId")
-                                Timber.v("Topic ${topic.name} (ID: ${topic.id}) has parent: ${topic.parentId}")
-                                // Process subtopics (level 3)
-                                topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
-                                    val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
-                                    val subtopic = TopicEntity(
-                                        id = subtopicId,
-                                        subjectId = subjectId,
-                                        name = subtopicData.name,
-                                        description = subtopicData.description,
-                                        importance = 3, // Default importance
-                                        status = TopicStatus.NOT_STARTED,
-                                        level = 3, // Subtopic level
-                                        parentId = topicId
-                                    )
-                                    topics.add(subtopic)
-                                }
-                            }
-                        }
-                    }
+                    // Process the topics based on structure (subSubjects or direct chapters)
+                    processSubjectTopics(subjectData, subjectId, topics)
+                    
                 } catch (e: Exception) {
                     Timber.e(e, "Error processing subject ${subjectData.id}: ${e.message}")
                 }
@@ -328,6 +189,189 @@ class SyllabusJsonLoader @Inject constructor(
 
             Timber.d("Converted to entities: ${subjects.size} subjects, ${topics.size} topics")
             Pair(subjects, topics)
+        }
+    }
+   
+    /**
+     * Creates a lookup map for subject IDs for faster resolution
+     */
+    private fun createSubjectIdMap(): Map<String, Long> {
+        return mapOf(
+            "history" to 1L,
+            "geography" to 2L,
+            "polity" to 3L,
+            "economy" to 4L,
+            "environment" to 5L,
+            "science_tech" to 6L,
+            "current_affairs" to 7L,
+            "csat" to 8L,
+            "gs_paper1" to 11L,
+            "gs_paper2" to 12L,
+            "gs_paper3" to 13L,
+            "gs_paper4" to 14L,
+            "essay" to 15L,
+            "psychology_1" to 21L,
+            "psychology_2" to 22L
+        )
+    }
+   
+    /**
+     * Calculates the total number of topics in a subject
+     */
+    private fun calculateTotalTopics(subjectData: SubjectData): Int {
+        // Handle both direct chapters and subSubjects with a more efficient approach
+        return if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
+            subjectData.subSubjects.sumOf { subSubject ->
+                subSubject.chapters.sumOf { chapter -> chapter.topics.size }
+            }
+        } else {
+            subjectData.chapters?.sumOf { it.topics.size } ?: 0
+        }
+    }
+   
+    /**
+     * Process topics for a subject based on its structure
+     */
+    private fun processSubjectTopics(
+        subjectData: SubjectData,
+        subjectId: Long,
+        topics: MutableList<TopicEntity>
+    ) {
+        if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
+            // Process subSubjects structure
+            processSubSubjectStructure(subjectData, subjectId, topics)
+        } else {
+            // Process standard chapter structure
+            processChapterStructure(subjectData, subjectId, topics)
+        }
+    }
+   
+    /**
+     * Process topics that are organized in a subSubject structure
+     */
+    private fun processSubSubjectStructure(
+        subjectData: SubjectData,
+        subjectId: Long,
+        topics: MutableList<TopicEntity>
+    ) {
+        Timber.d("Processing ${subjectData.subSubjects?.size} subSubjects for ${subjectData.name}")
+       
+        subjectData.subSubjects?.forEachIndexed { subSubjectIndex, subSubjectData ->
+            val subSubjectId = SyllabusIDUtil.generateSubSubjectId(subjectId, subSubjectIndex + 1)
+            
+            // Create subSubject as Level 1 topic
+            val subSubjectTopic = TopicEntity(
+                id = subSubjectId,
+                subjectId = subjectId,
+                name = subSubjectData.name,
+                description = subSubjectData.description,
+                importance = subSubjectData.importance ?: 3,
+                status = TopicStatus.NOT_STARTED,
+                level = 1, // SubSubject level
+                parentId = null // Level 1 items must have null parentId
+            )
+            topics.add(subSubjectTopic)
+            
+            // Process chapters within this subSubject
+            subSubjectData.chapters.forEachIndexed { chapterIndex, chapterData ->
+                val chapterId = SyllabusIDUtil.generateChapterId(subSubjectId, chapterIndex + 1)
+                
+                // Create chapter as Level 2 topic
+                val chapter = TopicEntity(
+                    id = chapterId,
+                    subjectId = subjectId,
+                    name = chapterData.name,
+                    description = chapterData.description,
+                    importance = chapterData.importance ?: 3,
+                    status = TopicStatus.NOT_STARTED,
+                    level = 2, // Chapter level
+                    parentId = subSubjectId // Parent is the subSubject
+                )
+                topics.add(chapter)
+                
+                // Process topics in this chapter
+                processChapterTopics(chapterData, subjectId, chapterId, topics, 3)
+            }
+        }
+    }
+   
+    /**
+     * Process topics that are organized in a standard chapter structure
+     */
+    private fun processChapterStructure(
+        subjectData: SubjectData,
+        subjectId: Long,
+        topics: MutableList<TopicEntity>
+    ) {
+        subjectData.chapters?.forEachIndexed { chapterIndex, chapterData ->
+            val chapterId = SyllabusIDUtil.generateChapterId(subjectId, chapterIndex + 1)
+            
+            // Create chapter as Level 1 topic
+            val chapter = TopicEntity(
+                id = chapterId,
+                subjectId = subjectId,
+                name = chapterData.name,
+                description = chapterData.description,
+                importance = chapterData.importance ?: 3,
+                status = TopicStatus.NOT_STARTED,
+                level = 1, // Chapter level
+                parentId = null // Top-level chapters must have null parentId
+            )
+            topics.add(chapter)
+            
+            // Process topics in this chapter
+            processChapterTopics(chapterData, subjectId, chapterId, topics, 2)
+        }
+    }
+   
+    /**
+     * Process topics within a chapter
+     * @param chapterData The chapter data
+     * @param subjectId The subject ID
+     * @param chapterId The chapter ID
+     * @param topics Mutable list to add topics to
+     * @param topicLevel The level for topics in this chapter
+     */
+    private fun processChapterTopics(
+        chapterData: ChapterData,
+        subjectId: Long,
+        chapterId: Long,
+        topics: MutableList<TopicEntity>,
+        topicLevel: Int
+    ) {
+        chapterData.topics.forEachIndexed { topicIndex, topicData ->
+            val topicId = SyllabusIDUtil.generateTopicId(chapterId, topicIndex + 1)
+            
+            // Create topic entity
+            val topic = TopicEntity(
+                id = topicId,
+                subjectId = subjectId,
+                name = topicData.name,
+                description = topicData.description,
+                importance = topicData.importance ?: 3,
+                status = TopicStatus.NOT_STARTED,
+                level = topicLevel, // Topic level depends on hierarchy
+                parentId = chapterId // Parent is the chapter
+            )
+            topics.add(topic)
+            
+            // Process subtopics
+            topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
+                val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
+                
+                // Create subtopic entity
+                val subtopic = TopicEntity(
+                    id = subtopicId,
+                    subjectId = subjectId,
+                    name = subtopicData.name,
+                    description = subtopicData.description,
+                    importance = 3, // Default importance
+                    status = TopicStatus.NOT_STARTED,
+                    level = topicLevel + 1, // Subtopic level is one higher than topic
+                    parentId = topicId // Parent is the topic
+                )
+                topics.add(subtopic)
+            }
         }
     }
 }
@@ -346,6 +390,26 @@ class SyllabusInitializer @Inject constructor(
         private const val KEY_SYLLABUS_VERSION = "syllabus_version"
         private const val KEY_SYLLABUS_INITIALIZED = "syllabus_initialized"
         private const val CURRENT_VERSION = "1.0.0"
+        
+        // Centralized list of syllabus files to avoid duplication
+        val SYLLABUS_FILES = listOf(
+            "history_syllabus.json",
+            "geography_syllabus.json",
+            "polity_syllabus.json",
+            "economy_syllabus.json",
+            "environment_syllabus.json",
+            "science_tech_syllabus.json",
+            "prelims_gs_syllabus.json",
+            "csat_syllabus.json",
+            "gs_paper1_syllabus.json",
+            "gs_paper2_syllabus.json",
+            "gs_paper3_syllabus.json",
+            "gs_paper4_syllabus.json",
+            "essay_syllabus.json",
+            "governance_syllabus.json",  
+            "optional_subjects_syllabus.json",
+            "psychology_paper1_syllabus.json"
+        )
     }
 
     /**
@@ -382,37 +446,21 @@ class SyllabusInitializer @Inject constructor(
                 Timber.d("Updating syllabus data from JSON...")
             }
 
-            // List of all syllabus files to process
-            val syllabusFiles = listOf(
-                "history_syllabus.json",
-                "geography_syllabus.json",
-                "polity_syllabus.json",
-                "economy_syllabus.json",
-                "environment_syllabus.json",
-                "science_tech_syllabus.json",
-                "prelims_gs_syllabus.json",
-                "csat_syllabus.json",
-                "gs_paper1_syllabus.json",
-                "gs_paper2_syllabus.json",
-                "gs_paper3_syllabus.json",
-                "gs_paper4_syllabus.json",
-                "essay_syllabus.json",
-                "governance_syllabus.json",  
-                "optional_subjects_syllabus.json",
-                "psychology_paper1_syllabus.json"
-            )
-
             var totalLoaded = 0
 
             // Process each file
-            syllabusFiles.forEach { fileName ->
-                val count = if (isUpdate) {
-                    subjectRepository.updateSyllabusFromJson(fileName)
-                } else {
-                    subjectRepository.loadSyllabusFromJson(fileName)
+            for (fileName in SYLLABUS_FILES) {
+                try {
+                    val count = if (isUpdate) {
+                        subjectRepository.updateSyllabusFromJson(fileName)
+                    } else {
+                        subjectRepository.loadSyllabusFromJson(fileName)
+                    }
+                    Timber.d("${if (isUpdate) "Updated" else "Loaded"} $count subjects from $fileName")
+                    totalLoaded += count
+                } catch (e: Exception) {
+                    Timber.e(e, "Error processing $fileName: ${e.message}")
                 }
-                Timber.d("${if (isUpdate) "Updated" else "Loaded"} $count subjects from $fileName")
-                totalLoaded += count
             }
 
             // Mark as initialized with current version
@@ -437,76 +485,16 @@ class SyllabusInitializer @Inject constructor(
         var totalUpdated = 0
 
         try {
-            // Update history syllabus
-            val historyUpdated = subjectRepository.updateSyllabusFromJson("history_syllabus.json")
-            Timber.d("Updated $historyUpdated entities from history_syllabus.json")
-            totalUpdated += historyUpdated
-
-            // Update additional preliminary syllabus files
-            val geographyUpdated =
-                subjectRepository.updateSyllabusFromJson("geography_syllabus.json")
-            Timber.d("Updated $geographyUpdated entities from geography_syllabus.json")
-            totalUpdated += geographyUpdated
-
-            val polityUpdated = subjectRepository.updateSyllabusFromJson("polity_syllabus.json")
-            Timber.d("Updated $polityUpdated entities from polity_syllabus.json")
-            totalUpdated += polityUpdated
-
-            val economyUpdated = subjectRepository.updateSyllabusFromJson("economy_syllabus.json")
-            Timber.d("Updated $economyUpdated entities from economy_syllabus.json")
-            totalUpdated += economyUpdated
-
-            val environmentUpdated =
-                subjectRepository.updateSyllabusFromJson("environment_syllabus.json")
-            Timber.d("Updated $environmentUpdated entities from environment_syllabus.json")
-            totalUpdated += environmentUpdated
-
-            val scienceTechUpdated =
-                subjectRepository.updateSyllabusFromJson("science_tech_syllabus.json")
-            Timber.d("Updated $scienceTechUpdated entities from science_tech_syllabus.json")
-            totalUpdated += scienceTechUpdated
-
-            val prelimsGsUpdated =
-                subjectRepository.updateSyllabusFromJson("prelims_gs_syllabus.json")
-            Timber.d("Updated $prelimsGsUpdated entities from prelims_gs_syllabus.json")
-            totalUpdated += prelimsGsUpdated
-
-            val csatUpdated = subjectRepository.updateSyllabusFromJson("csat_syllabus.json")
-            Timber.d("Updated $csatUpdated entities from csat_syllabus.json")
-            totalUpdated += csatUpdated
-
-            // Update mains syllabus files
-            val gs1Updated = subjectRepository.updateSyllabusFromJson("gs_paper1_syllabus.json")
-            Timber.d("Updated $gs1Updated entities from gs_paper1_syllabus.json")
-            totalUpdated += gs1Updated
-
-            val gs2Updated = subjectRepository.updateSyllabusFromJson("gs_paper2_syllabus.json")
-            Timber.d("Updated $gs2Updated entities from gs_paper2_syllabus.json")
-            totalUpdated += gs2Updated
-
-            val gs3Updated = subjectRepository.updateSyllabusFromJson("gs_paper3_syllabus.json")
-            Timber.d("Updated $gs3Updated entities from gs_paper3_syllabus.json")
-            totalUpdated += gs3Updated
-
-            val gs4Updated = subjectRepository.updateSyllabusFromJson("gs_paper4_syllabus.json")
-            Timber.d("Updated $gs4Updated entities from gs_paper4_syllabus.json")
-            totalUpdated += gs4Updated
-
-            val essayUpdated = subjectRepository.updateSyllabusFromJson("essay_syllabus.json")
-            Timber.d("Updated $essayUpdated entities from essay_syllabus.json")
-            totalUpdated += essayUpdated
-
-            // Update governance syllabus
-            val governanceUpdated = subjectRepository.updateSyllabusFromJson("governance_syllabus.json")
-            Timber.d("Updated $governanceUpdated entities from governance_syllabus.json")
-            totalUpdated += governanceUpdated
-
-            // Update optional subject
-            val optionalUpdated =
-                subjectRepository.updateSyllabusFromJson("optional_subjects_syllabus.json")
-            Timber.d("Updated $optionalUpdated entities from optional_subjects_syllabus.json")
-            totalUpdated += optionalUpdated
-
+            // Use the centralized list of files for consistency
+            for (fileName in SYLLABUS_FILES) {
+                try {
+                    val updated = subjectRepository.updateSyllabusFromJson(fileName)
+                    Timber.d("Updated $updated entities from $fileName")
+                    totalUpdated += updated
+                } catch (e: Exception) {
+                    Timber.e(e, "Error updating $fileName: ${e.message}")
+                }
+            }
 
             // Update version even if already initialized
             syllabusPrefs.edit()
