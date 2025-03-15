@@ -73,6 +73,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.TextIconButton
 import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
+import com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroScreen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroTimerViewModel
@@ -172,6 +173,14 @@ fun StudyScreen(
                         onFlashcardsClick = { navController.navigate(Screen.Flashcards.route) },
                         onSummarizerClick = { navController.navigate(Screen.Summarizer.route) },
                         studyViewModel = studyViewModel
+                    )
+                }
+
+                // Add progress overview widget
+                item {
+                    ProgressOverviewWidget(
+                        onViewDetailsClick = { navController.navigate("syllabus_progress") },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 

@@ -2,6 +2,7 @@ package com.example.upscmate.ui.screens.profile
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,8 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,12 +36,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.TextIconButton
 import com.example.upscmate.ui.components.profile.SectionHeader
@@ -47,16 +58,77 @@ import com.example.upscmate.ui.components.profile.StatusBadge
 import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.profile.OnboardingState
+import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
+import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(navController: NavController) {
+fun ProfileScreen(
+    navController: NavController,
+    viewModel: ProfileViewModel = hiltViewModel()
+) {
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)
     
+    // Use derived state to minimize UI updates
+    val uiState by viewModel.uiState.collectAsState()
+    
+    // Only collect these states if we need them (when uiState is Success)
+    val onboardingState by viewModel.onboardingState.collectAsState()
+    val userProfile = if (uiState is ProfileUiState.Success) {
+        viewModel.userProfile.collectAsState().value
+    } else {
+        null
+    }
+    
+    // Only trigger navigation once per onboarding state change
+    DisposableEffect(onboardingState) {
+        if (onboardingState == OnboardingState.Required) {
+            navController.navigate("profile/onboarding") {
+                launchSingleTop = true
+            }
+        }
+        onDispose { }
+    }
+
+    if (uiState is ProfileUiState.Loading) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = ThemeConfig.AppColors.focus)
+        }
+        return
+    }
+
+    if (uiState is ProfileUiState.Error) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = (uiState as ProfileUiState.Error).message,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(onClick = { 
+                    // Don't navigate - just reload the data
+                    viewModel.refreshData()
+                }) {
+                    Text("Try Again")
+                }
+            }
+        }
+        return
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
                         "Profile",
                         color = ThemeConfig.AppColors.focus,
@@ -88,7 +160,11 @@ fun ProfileScreen(navController: NavController) {
         ) {
             // Profile Header with Streak
             item {
-                ProfileHeader()
+                ProfileHeader(
+                    userName = "Shivam",
+                    streakDays = 10,
+                    modifier = Modifier
+                )
             }
 
             // Stats Overview
@@ -119,6 +195,14 @@ fun ProfileScreen(navController: NavController) {
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
+
+            // Progress Overview Widget
+            item {
+                com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget(
+                    onViewDetailsClick = { navController.navigate("syllabus_progress") },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             // Profile Options
@@ -269,42 +353,43 @@ private fun ProfileInfoButton(
 }
 
 @Composable
-private fun ProfileHeader() {
+private fun ProfileHeader(
+    userName: String = "Shivam", 
+    streakDays: Int = 10,
+    modifier: Modifier = Modifier
+) {
+    val focusColor = ThemeConfig.AppColors.focus
+    val successColor = ThemeConfig.AppColors.success
+    
     ThemedCard(
-        modifier = Modifier.fillMaxWidth(),
-        color = ThemeConfig.AppColors.focus.copy(alpha = 0.1f)
+        modifier = modifier.fillMaxWidth(),
+        color = focusColor.copy(alpha = 0.1f)
     ) {
         Column(
             modifier = Modifier
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Surface(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape),
-                color = ThemeConfig.AppColors.focus.copy(alpha = 0.2f)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Profile Picture",
-                    modifier = Modifier.padding(16.dp),
-                    tint = ThemeConfig.AppColors.focus
-                )
-            }
+            ProfileAvatar(
+                modifier = Modifier.size(80.dp),
+                backgroundColor = focusColor.copy(alpha = 0.2f),
+                iconTint = focusColor
+            )
+            
             Spacer(modifier = Modifier.height(8.dp))
+            
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Shivam",
+                    text = userName,
                     style = MaterialTheme.typography.titleLarge,
-                    color = ThemeConfig.AppColors.focus,
+                    color = focusColor,
                     fontWeight = FontWeight.Bold
                 )
                 StatusBadge(
-                    text = "10-day streak",
-                    color = ThemeConfig.AppColors.success,
+                    text = "$streakDays-day streak",
+                    color = successColor,
                     modifier = Modifier.padding(start = 8.dp)
                 )
             }
@@ -312,4 +397,21 @@ private fun ProfileHeader() {
     }
 }
 
-// Removed all analytics-related components
+@Composable
+private fun ProfileAvatar(
+    modifier: Modifier = Modifier,
+    backgroundColor: Color,
+    iconTint: Color
+) {
+    Surface(
+        modifier = modifier.clip(CircleShape),
+        color = backgroundColor
+    ) {
+        Icon(
+            imageVector = Icons.Default.Person,
+            contentDescription = "Profile Picture",
+            modifier = Modifier.padding(16.dp),
+            tint = iconTint
+        )
+    }
+}

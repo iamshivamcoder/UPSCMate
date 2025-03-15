@@ -11,26 +11,27 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
+import com.example.upscmate.data.manager.UserManager
 
 @Singleton
 class StudyProgressRepository @Inject constructor(
-    private val studyProgressDao: StudyProgressDao
+    private val studyProgressDao: StudyProgressDao,
+    private val userManager: UserManager
 ) {
     // Constants
     companion object {
-        private const val DEFAULT_USER_ID = 1L
         private val MILLIS_PER_DAY = TimeUnit.DAYS.toMillis(1)
     }
 
     // Get current study goal
     fun getCurrentGoal(): Flow<Result<StudyGoalEntity?>> =
-        studyProgressDao.getCurrentGoal(DEFAULT_USER_ID).asResult()
+        studyProgressDao.getCurrentGoal(userManager.userIdForDatabase).asResult()
 
     // Create or update study goal
     suspend fun setStudyGoal(dailyMinutes: Int, weeklyMinutes: Int): Result<Long> {
         return try {
             val goal = StudyGoalEntity(
-                userId = DEFAULT_USER_ID,
+                userId = userManager.userIdForDatabase,
                 dailyTimeTarget = dailyMinutes,
                 weeklyTimeTarget = weeklyMinutes,
                 startDate = System.currentTimeMillis()
@@ -46,12 +47,12 @@ class StudyProgressRepository @Inject constructor(
     fun getTodayProgress(): Flow<Result<DailyProgressEntity?>> =
         studyProgressDao.getDailyProgress(
             getNormalizedDay(System.currentTimeMillis()),
-            DEFAULT_USER_ID
+            userManager.userIdForDatabase
         ).asResult()
 
     // Get last 7 days progress
     fun getWeeklyProgress(): Flow<Result<List<DailyProgressEntity>>> =
-        studyProgressDao.getLastSevenDaysProgress(DEFAULT_USER_ID).asResult()
+        studyProgressDao.getLastSevenDaysProgress(userManager.userIdForDatabase).asResult()
 
     // Update daily progress
     suspend fun updateDailyProgress(
@@ -61,12 +62,12 @@ class StudyProgressRepository @Inject constructor(
         sessionsCompleted: Int
     ): Result<Unit> {
         return try {
-            val currentGoal = studyProgressDao.getCurrentGoal(DEFAULT_USER_ID).first()
+            val currentGoal = studyProgressDao.getCurrentGoal(userManager.userIdForDatabase).first()
             val todayDate = getNormalizedDay(System.currentTimeMillis())
             
             val progress = DailyProgressEntity(
                 date = todayDate,
-                userId = DEFAULT_USER_ID,
+                userId = userManager.userIdForDatabase,
                 totalStudyTime = totalMinutes,
                 focusTime = focusMinutes,
                 breakTime = breakMinutes,
@@ -87,7 +88,7 @@ class StudyProgressRepository @Inject constructor(
         val thirtyDaysAgo = currentTime - (30 * MILLIS_PER_DAY)
         
         return studyProgressDao.getStreakCount(
-            DEFAULT_USER_ID,
+            userManager.userIdForDatabase,
             thirtyDaysAgo,
             currentTime
         ).map<Int, Result<Int>> { Result.Success(it) }
@@ -96,7 +97,7 @@ class StudyProgressRepository @Inject constructor(
 
     // Get total study time for date range
     fun getTotalStudyTime(startDate: Long, endDate: Long): Flow<Result<Int>> =
-        studyProgressDao.getTotalStudyTime(DEFAULT_USER_ID, startDate, endDate)
+        studyProgressDao.getTotalStudyTime(userManager.userIdForDatabase, startDate, endDate)
             .asNonNullResult()
 
     // Helper function to normalize time to start of day

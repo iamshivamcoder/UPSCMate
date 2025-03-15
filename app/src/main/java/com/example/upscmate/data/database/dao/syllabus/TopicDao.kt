@@ -273,4 +273,10 @@ interface TopicDao {
 
     @Query("DELETE FROM topics")
     suspend fun deleteAllTopics()
+
+    @Query("SELECT COUNT(*) FROM topics")
+    suspend fun getTotalTopicsCount(): Int
+
+    @Query("SELECT COUNT(*) FROM topics WHERE status = 'COMPLETED'")
+    suspend fun getTotalCompletedTopicsCount(): Int
 }

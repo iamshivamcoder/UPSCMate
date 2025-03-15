@@ -1,0 +1,318 @@
+package com.example.upscmate.ui.screens.profile
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
+import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProfileOnboardingScreen(
+    navController: NavController,
+    viewModel: ProfileViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val userProfile by viewModel.userProfile.collectAsState()
+    
+    var examType by remember { mutableStateOf("Civil Services Exam") }
+    var targetYear by remember { mutableStateOf(2025) }
+    var attemptNumber by remember { mutableStateOf(1) }
+    var optionalSubject by remember { mutableStateOf<String?>(null) }
+    var preparationStage by remember { mutableStateOf("Beginner") }
+    var dailyGoalMinutes by remember { mutableStateOf(120) } // 2 hours default
+    var weeklyGoalHours by remember { mutableStateOf(14) }  // 2 hours/day default
+    
+    var examTypeExpanded by remember { mutableStateOf(false) }
+    var optionalSubjectExpanded by remember { mutableStateOf(false) }
+    var preparationStageExpanded by remember { mutableStateOf(false) }
+    
+    val examTypes = listOf("Civil Services Exam", "State Services", "Other Competitive Exam")
+    val optionalSubjects = listOf(
+        "Agriculture", "Animal Husbandry & Veterinary Science", "Anthropology", "Botany", 
+        "Chemistry", "Civil Engineering", "Commerce & Accountancy", "Economics", 
+        "Electrical Engineering", "Geography", "Geology", "History", "Law", "Management", 
+        "Mathematics", "Mechanical Engineering", "Medical Science", "Philosophy", 
+        "Physics", "Political Science & International Relations", "Psychology", 
+        "Public Administration", "Sociology", "Statistics", "Zoology", "Literature"
+    )
+    val preparationStages = listOf("Beginner", "Intermediate", "Advanced", "Revision", "Test Series")
+    
+    // Handle navigation when profile setup is successful
+    LaunchedEffect(uiState) {
+        if (uiState is ProfileUiState.Success) {
+            navController.navigateUp()
+        }
+    }
+    
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { 
+                    Text(
+                        "Complete Your Profile",
+                        color = ThemeConfig.AppColors.focus,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
+                )
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            
+            Text(
+                text = "Tell us about your UPSC preparation journey",
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 24.dp)
+            )
+            
+            // Error message
+            if (uiState is ProfileUiState.Error) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                ) {
+                    Text(
+                        text = (uiState as ProfileUiState.Error).message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            
+            // Exam Type Dropdown
+            ExposedDropdownMenuBox(
+                expanded = examTypeExpanded,
+                onExpandedChange = { examTypeExpanded = !examTypeExpanded }
+            ) {
+                OutlinedTextField(
+                    value = examType,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Exam Type") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = examTypeExpanded) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(),
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
+                )
+                
+                ExposedDropdownMenu(
+                    expanded = examTypeExpanded,
+                    onDismissRequest = { examTypeExpanded = false }
+                ) {
+                    examTypes.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text(text = item) },
+                            onClick = {
+                                examType = item
+                                examTypeExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            // Target Year
+            OutlinedTextField(
+                value = targetYear.toString(),
+                onValueChange = { 
+                    val year = it.toIntOrNull() ?: return@OutlinedTextField
+                    if (year in 2023..2030) targetYear = year
+                },
+                label = { Text("Target Year") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            // Attempt Number
+            OutlinedTextField(
+                value = attemptNumber.toString(),
+                onValueChange = { 
+                    val attempt = it.toIntOrNull() ?: return@OutlinedTextField
+                    if (attempt > 0) attemptNumber = attempt
+                },
+                label = { Text("Attempt Number") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            // Optional Subject Dropdown
+            ExposedDropdownMenuBox(
+                expanded = optionalSubjectExpanded,
+                onExpandedChange = { optionalSubjectExpanded = !optionalSubjectExpanded }
+            ) {
+                OutlinedTextField(
+                    value = optionalSubject ?: "Select Optional Subject",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Optional Subject") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = optionalSubjectExpanded) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(),
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
+                )
+                
+                ExposedDropdownMenu(
+                    expanded = optionalSubjectExpanded,
+                    onDismissRequest = { optionalSubjectExpanded = false }
+                ) {
+                    optionalSubjects.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text(text = item) },
+                            onClick = {
+                                optionalSubject = item
+                                optionalSubjectExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            // Preparation Stage Dropdown
+            ExposedDropdownMenuBox(
+                expanded = preparationStageExpanded,
+                onExpandedChange = { preparationStageExpanded = !preparationStageExpanded }
+            ) {
+                OutlinedTextField(
+                    value = preparationStage,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Preparation Stage") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = preparationStageExpanded) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(),
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
+                )
+                
+                ExposedDropdownMenu(
+                    expanded = preparationStageExpanded,
+                    onDismissRequest = { preparationStageExpanded = false }
+                ) {
+                    preparationStages.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text(text = item) },
+                            onClick = {
+                                preparationStage = item
+                                preparationStageExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(24.dp))
+            
+            // Daily Goal
+            Text(
+                text = "Daily Study Goal: $dailyGoalMinutes minutes",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            
+            Slider(
+                value = dailyGoalMinutes.toFloat(),
+                onValueChange = { dailyGoalMinutes = it.toInt() },
+                valueRange = 30f..480f,
+                steps = 14,
+                modifier = Modifier.fillMaxWidth()
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            // Weekly Goal
+            Text(
+                text = "Weekly Study Goal: $weeklyGoalHours hours",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            
+            Slider(
+                value = weeklyGoalHours.toFloat(),
+                onValueChange = { weeklyGoalHours = it.toInt() },
+                valueRange = 7f..56f,
+                steps = 6,
+                modifier = Modifier.fillMaxWidth()
+            )
+            
+            Spacer(modifier = Modifier.height(32.dp))
+            
+            // Save button
+            Button(
+                onClick = {
+                    viewModel.completeOnboarding(
+                        examType,
+                        targetYear,
+                        attemptNumber,
+                        optionalSubject,
+                        preparationStage,
+                        dailyGoalMinutes,
+                        weeklyGoalHours
+                    )
+                },
+                enabled = uiState !is ProfileUiState.Loading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Complete Profile Setup")
+            }
+        }
+    }
+}

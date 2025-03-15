@@ -10,6 +10,7 @@ import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
+import com.example.upscmate.data.manager.UserManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +35,8 @@ class ProgressViewModel @Inject constructor(
     private val preliminarySubjectDao: PreliminarySubjectDao,
     private val mainsSubjectDao: MainsSubjectDao,
     private val optionalSubjectDao: OptionalSubjectDao,
-    private val topicDao: TopicDao
+    private val topicDao: TopicDao,
+    private val userManager: UserManager
 ) : ViewModel() {
 
     // UI state for progress screen
@@ -63,9 +65,6 @@ class ProgressViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(ProgressUiState())
     val uiState: StateFlow<ProgressUiState> = _uiState.asStateFlow()
-    
-    // Default user ID - assuming single user for now
-    private val userId: Long = 1L
 
     init {
         viewModelScope.launch {
@@ -149,7 +148,7 @@ class ProgressViewModel @Inject constructor(
         val oneWeekAgo = currentTimeMillis - 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
 
         // Get study sessions between one week ago and now
-        return studySessionDao.getSessionsBetweenDates(oneWeekAgo, currentTimeMillis).map { sessions ->
+        return studySessionDao.getSessionsBetweenDates(oneWeekAgo, currentTimeMillis, userManager.userIdForDatabase).map { sessions ->
             // Total hours = total minutes / 60
             (sessions.sumOf { it.duration } / 60).toInt()
         }
@@ -160,7 +159,7 @@ class ProgressViewModel @Inject constructor(
         val currentTimeMillis = System.currentTimeMillis()
         val thirtyDaysAgo = currentTimeMillis - 30 * 24 * 60 * 60 * 1000 // 30 days in milliseconds
         
-        return studyProgressDao.getStreakCount(userId, thirtyDaysAgo, currentTimeMillis)
+        return studyProgressDao.getStreakCount(userManager.userIdForDatabase, thirtyDaysAgo, currentTimeMillis)
     }
 
     // Get total and completed topics count
@@ -299,7 +298,7 @@ class ProgressViewModel @Inject constructor(
         val currentTimeMillis = System.currentTimeMillis()
         val oneWeekAgo = currentTimeMillis - 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
         
-        return studyProgressDao.getProgressRange(oneWeekAgo, currentTimeMillis, userId).map { dailyProgressList ->
+        return studyProgressDao.getProgressRange(oneWeekAgo, currentTimeMillis, userManager.userIdForDatabase).map { dailyProgressList ->
             val pattern = mutableMapOf<String, Int>()
             
             // Initialize all days with 0

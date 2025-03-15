@@ -29,6 +29,7 @@ import com.example.upscmate.ui.screens.profile.EditProfileScreen
 import com.example.upscmate.ui.screens.profile.MyPreferencesScreen
 import com.example.upscmate.ui.screens.profile.NotificationsScreen
 import com.example.upscmate.ui.screens.profile.PrivacyScreen
+import com.example.upscmate.ui.screens.profile.ProfileOnboardingScreen
 import com.example.upscmate.ui.screens.profile.ProfileScreen
 import com.example.upscmate.ui.screens.profile.StatsScreen
 import com.example.upscmate.ui.screens.study.StudyScreen
@@ -228,6 +229,9 @@ private fun NavGraphBuilder.profileScreens(
     }
     composable(Screen.EditProfile.route) {
         EditProfileScreen(navController = navController)
+    }
+    composable("profile/onboarding") {
+        ProfileOnboardingScreen(navController = navController)
     }
     composable(Screen.Analytics.route) {
         AnalyticsScreen(navController = navController)

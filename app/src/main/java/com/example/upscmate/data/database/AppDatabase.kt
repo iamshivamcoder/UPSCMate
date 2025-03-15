@@ -88,8 +88,8 @@ import kotlinx.coroutines.withContext
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 21, // Reset version to 21
-    exportSchema = true // Enable schema export
+    version = 23, // Updated version - will trigger destructive rebuild via fallbackToDestructiveMigration()
+    exportSchema = true 
 )
 @TypeConverters(
     BasicConverters::class,

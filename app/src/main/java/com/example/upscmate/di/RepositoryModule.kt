@@ -54,8 +54,9 @@ interface RepositoryModule {
         fun provideStudyRepository(
             studySessionDao: StudySessionDao,
             topicDao: TopicDao,
-            subjectDao: SubjectDao
-        ): StudyRepository = StudyRepository(studySessionDao, topicDao, subjectDao)
+            subjectDao: SubjectDao,
+            userManager: com.example.upscmate.data.manager.UserManager
+        ): StudyRepository = StudyRepository(studySessionDao, topicDao, subjectDao, userManager)
 
         @Provides
         @Singleton

@@ -20,7 +20,23 @@ class UserProfileMapper @Inject constructor() {
             email = domainModel.email,
             photoUrl = domainModel.photoUrl,
             joinDate = domainModel.joinDate,
-            lastActive = domainModel.lastActive
+            lastActive = domainModel.lastActive,
+            examType = domainModel.examType,
+            targetYear = domainModel.targetYear,
+            attemptNumber = domainModel.attemptNumber,
+            optionalSubject = domainModel.optionalSubject,
+            preparationStage = domainModel.preparationStage,
+            dailyGoalMinutes = domainModel.dailyGoalMinutes,
+            weeklyGoalHours = domainModel.weeklyGoalHours,
+            streakDays = domainModel.streakDays,
+            totalStudyHours = domainModel.totalStudyHours,
+            questionsAttempted = domainModel.questionsAttempted,
+            testsCompleted = domainModel.testsCompleted,
+            notificationsEnabled = domainModel.notificationsEnabled,
+            dailyReminderTime = domainModel.dailyReminderTime,
+            weeklyReportEnabled = domainModel.weeklyReportEnabled,
+            darkModeEnabled = domainModel.darkModeEnabled,
+            appTheme = domainModel.appTheme
         )
     }
     
@@ -34,7 +50,23 @@ class UserProfileMapper @Inject constructor() {
             email = entityModel.email,
             photoUrl = entityModel.photoUrl,
             joinDate = entityModel.joinDate,
-            lastActive = entityModel.lastActive
+            lastActive = entityModel.lastActive,
+            examType = entityModel.examType,
+            targetYear = entityModel.targetYear,
+            attemptNumber = entityModel.attemptNumber,
+            optionalSubject = entityModel.optionalSubject,
+            preparationStage = entityModel.preparationStage,
+            dailyGoalMinutes = entityModel.dailyGoalMinutes,
+            weeklyGoalHours = entityModel.weeklyGoalHours,
+            streakDays = entityModel.streakDays,
+            totalStudyHours = entityModel.totalStudyHours,
+            questionsAttempted = entityModel.questionsAttempted,
+            testsCompleted = entityModel.testsCompleted,
+            notificationsEnabled = entityModel.notificationsEnabled,
+            dailyReminderTime = entityModel.dailyReminderTime,
+            weeklyReportEnabled = entityModel.weeklyReportEnabled,
+            darkModeEnabled = entityModel.darkModeEnabled,
+            appTheme = entityModel.appTheme
         )
     }
     
@@ -49,7 +81,30 @@ class UserProfileMapper @Inject constructor() {
             email = firebaseUser.email ?: "",
             photoUrl = firebaseUser.photoUrl?.toString(),
             joinDate = System.currentTimeMillis(),
-            lastActive = System.currentTimeMillis()
+            lastActive = System.currentTimeMillis(),
+            // Default values for new users
+            preparationStage = "Beginner",
+            dailyGoalMinutes = 120,
+            weeklyGoalHours = 14
+        )
+    }
+    
+    /**
+     * Maps domain model to UI model
+     */
+    fun mapToUiModel(domainModel: UserProfile): com.example.upscmate.ui.model.UiUserProfile {
+        return com.example.upscmate.ui.model.UiUserProfile(
+            id = 1, // UI model requires an ID, but we use userId string in domain
+            name = domainModel.name,
+            email = domainModel.email,
+            photoUrl = domainModel.photoUrl,
+            joinDate = domainModel.joinDate,
+            lastActive = domainModel.lastActive,
+            examType = domainModel.examType,
+            targetYear = domainModel.targetYear,
+            dailyGoalMinutes = domainModel.dailyGoalMinutes,
+            weeklyGoalHours = domainModel.weeklyGoalHours,
+            streakDays = domainModel.streakDays
         )
     }
 }

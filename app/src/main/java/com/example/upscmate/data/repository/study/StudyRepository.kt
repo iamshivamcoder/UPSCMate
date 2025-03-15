@@ -11,6 +11,7 @@ import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.database.relations.StudySessionWithTopics
+import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.ValidationResult
 import com.example.upscmate.data.model.study.StudyPatternStats
@@ -33,7 +34,8 @@ import javax.inject.Singleton
 class StudyRepository @Inject constructor(
     private val studySessionDao: StudySessionDao,
     private val topicDao: TopicDao,
-    private val subjectDao: SubjectDao
+    private val subjectDao: SubjectDao,
+    private val userManager: UserManager
 ) {
     companion object {
         private const val MAX_RETRY_ATTEMPTS = 3
@@ -41,10 +43,10 @@ class StudyRepository @Inject constructor(
     }
 
     fun getSessionsByDate(date: Long): Flow<Result<List<StudySessionEntity>>> =
-        studySessionDao.getSessionsByDate(date).asResult()
+        studySessionDao.getSessionsByDate(date, userManager.userIdForDatabase).asResult()
 
     fun getRecentSessions(limit: Int = 10): Flow<Result<List<StudySessionEntity>>> =
-        studySessionDao.getRecentSessions(limit)
+        studySessionDao.getRecentSessions(limit, userManager.userIdForDatabase)
             .onEach { sessions -> 
                 Timber.d("Fetched ${sessions.size} recent sessions")
                 if (sessions.isEmpty()) {
@@ -114,7 +116,7 @@ class StudyRepository @Inject constructor(
     }
 
     fun getTotalFocusTimeForDate(date: Long): Flow<Result<Int>> =
-        studySessionDao.getTotalFocusTimeForDate(date, SessionType.FOCUS.name).asNonNullResult()
+        studySessionDao.getTotalFocusTimeForDate(date, SessionType.FOCUS.name, userManager.userIdForDatabase).asNonNullResult()
 
     fun getSessionWithTopics(sessionId: Long): Flow<Result<StudySessionWithTopics>> =
         studySessionDao.getSessionWithTopics(sessionId).asResult()
@@ -157,7 +159,7 @@ class StudyRepository @Inject constructor(
     fun getStudyPatternStats(
         startDate: Long,
         endDate: Long
-    ): Flow<Result<StudyPatternStats>> = studySessionDao.getSessionsBetweenDates(startDate, endDate)
+    ): Flow<Result<StudyPatternStats>> = studySessionDao.getSessionsBetweenDates(startDate, endDate, userManager.userIdForDatabase)
         .map { sessions ->
             Timber.d("Calculating stats for ${sessions.size} sessions")
             sessions.forEach { session ->
@@ -385,18 +387,21 @@ class StudyRepository @Inject constructor(
             val testSessions = listOf(
                 // Ancient India sessions
                 StudySessionEntity(
+                    userId = userManager.userIdForDatabase,
                     startTime = currentTime - (2 * 60 * 60 * 1000),
                     duration = 45 * 60 * 1000,
                     sessionType = SessionType.FOCUS
                 ),
                 // Physical Geography sessions
                 StudySessionEntity(
+                    userId = userManager.userIdForDatabase,
                     startTime = currentTime - oneDayMillis - (5 * 60 * 60 * 1000),
                     duration = 60 * 60 * 1000,
                     sessionType = SessionType.FOCUS
                 ),
                 // Indian Constitution sessions
                 StudySessionEntity(
+                    userId = userManager.userIdForDatabase,
                     startTime = currentTime - (2 * oneDayMillis) - (3 * 60 * 60 * 1000),
                     duration = 30 * 60 * 1000,
                     sessionType = SessionType.FOCUS

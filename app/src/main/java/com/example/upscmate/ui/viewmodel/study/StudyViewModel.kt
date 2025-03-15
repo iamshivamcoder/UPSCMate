@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
+import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.repository.study.StudyRepository
@@ -19,7 +20,8 @@ import javax.inject.Inject
 @HiltViewModel
 class StudyViewModel @Inject constructor(
     private val studyRepository: StudyRepository,
-    private val topicRepository: TopicRepository
+    private val topicRepository: TopicRepository,
+    private val userManager: UserManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<StudyUiState>(StudyUiState.Loading)
@@ -37,7 +39,41 @@ class StudyViewModel @Inject constructor(
     init {
         Timber.d("Initializing ViewModel")
         
-        // First check and add test data if needed, then load data once
+        // Check if user is authenticated before loading data
+        if (userManager.isUserSignedIn()) {
+            loadInitialData()
+        } else {
+            // Handle unauthenticated state
+            _uiState.value = StudyUiState.Error("Please sign in to access study data")
+        }
+        
+        // Observe authentication changes
+        viewModelScope.launch {
+            userManager.isAuthenticated.collect { isAuthenticated ->
+                if (isAuthenticated) {
+                    loadInitialData()
+                } else {
+                    _uiState.value = StudyUiState.Loading
+                    _recentSessions.value = Result.Success(emptyList())
+                    _studyStats.value = Result.Success(StudyPatternStats(0, 0, 0, "", 0, 0, 0f))
+                }
+            }
+        }
+    }
+
+    fun setCurrentTopic(topicId: Long) {
+        _currentTopicId.value = topicId
+    }
+
+    fun markCurrentTopicAsCompleted() {
+        viewModelScope.launch {
+            _currentTopicId.value?.let { topicId ->
+                topicRepository.markTopicAsCompleted(topicId)
+            }
+        }
+    }
+
+    private fun loadInitialData() {
         viewModelScope.launch {
             try {
                 Timber.d("Initial check for sessions")
@@ -62,15 +98,17 @@ class StudyViewModel @Inject constructor(
                                         Timber.e(e, "Error adding test data")
                                     }
                                 }
-                                // Load data and ensure UI is in Idle state for interaction
-                                loadInitialData()
+                                // Load study data
+                                loadRecentSessions()
+                                loadStudyStats()
                                 _uiState.value = StudyUiState.Idle
                             }
                             is Result.Error -> {
                                 Timber.e(result.exception, "Error checking sessions")
                                 _uiState.value = StudyUiState.Error(result.exception.message ?: "Failed to check sessions")
                                 // Still try to load data even if check fails
-                                loadInitialData()
+                                loadRecentSessions()
+                                loadStudyStats()
                                 _uiState.value = StudyUiState.Idle
                             }
                             Result.Loading -> {
@@ -82,27 +120,11 @@ class StudyViewModel @Inject constructor(
                 Timber.e(e, "Error during initialization")
                 _uiState.value = StudyUiState.Error(e.message ?: "Failed to initialize")
                 // Still try to load data even if initialization fails
-                loadInitialData()
+                loadRecentSessions()
+                loadStudyStats()
                 _uiState.value = StudyUiState.Idle
             }
         }
-    }
-
-    fun setCurrentTopic(topicId: Long) {
-        _currentTopicId.value = topicId
-    }
-
-    fun markCurrentTopicAsCompleted() {
-        viewModelScope.launch {
-            _currentTopicId.value?.let { topicId ->
-                topicRepository.markTopicAsCompleted(topicId)
-            }
-        }
-    }
-
-    private fun loadInitialData() {
-        loadRecentSessions()
-        loadStudyStats()
     }
 
     fun startStudySession(topicIds: List<Long>, durationMinutes: Int) {
@@ -111,6 +133,7 @@ class StudyViewModel @Inject constructor(
             val currentTime = System.currentTimeMillis()
             
             val session = StudySessionEntity(
+                userId = userManager.userIdForDatabase,
                 startTime = currentTime,
                 duration = durationMinutes * 60 * 1000,
                 sessionType = SessionType.FOCUS
@@ -144,6 +167,7 @@ class StudyViewModel @Inject constructor(
             // Update session end time
             val session = StudySessionEntity(
                 sessionId = sessionId,
+                userId = userManager.userIdForDatabase,
                 startTime = currentState.startTime,
                 duration = (System.currentTimeMillis() - currentState.startTime).toInt(),
                 sessionType = SessionType.FOCUS

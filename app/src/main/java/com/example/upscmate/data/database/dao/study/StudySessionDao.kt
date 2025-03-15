@@ -8,11 +8,20 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface StudySessionDao {
-    @Query("SELECT * FROM study_sessions WHERE strftime('%Y-%m-%d', startTime/1000, 'unixepoch') = strftime('%Y-%m-%d', :date/1000, 'unixepoch')")
-    fun getSessionsByDate(date: Long): Flow<List<StudySessionEntity>>
+    @Query("""
+        SELECT * FROM study_sessions 
+        WHERE strftime('%Y-%m-%d', startTime/1000, 'unixepoch') = strftime('%Y-%m-%d', :date/1000, 'unixepoch')
+        AND userId = :userId
+    """)
+    fun getSessionsByDate(date: Long, userId: Long): Flow<List<StudySessionEntity>>
 
-    @Query("SELECT * FROM study_sessions ORDER BY startTime DESC LIMIT :limit")
-    fun getRecentSessions(limit: Int): Flow<List<StudySessionEntity>>
+    @Query("""
+        SELECT * FROM study_sessions 
+        WHERE userId = :userId 
+        ORDER BY startTime DESC 
+        LIMIT :limit
+    """)
+    fun getRecentSessions(limit: Int, userId: Long): Flow<List<StudySessionEntity>>
 
     @Insert
     suspend fun insertSession(session: StudySessionEntity): Long
@@ -45,8 +54,9 @@ interface StudySessionDao {
         FROM study_sessions 
         WHERE sessionType = :focusSessionType 
         AND strftime('%Y-%m-%d', startTime/1000, 'unixepoch') = strftime('%Y-%m-%d', :date/1000, 'unixepoch')
+        AND userId = :userId
     """)
-    fun getTotalFocusTimeForDate(date: Long, focusSessionType: String = "FOCUS"): Flow<Int?>
+    fun getTotalFocusTimeForDate(date: Long, focusSessionType: String = "FOCUS", userId: Long): Flow<Int?>
 
     @Transaction
     @Query("SELECT * FROM study_sessions WHERE sessionId = :sessionId")
@@ -55,7 +65,8 @@ interface StudySessionDao {
     @Query("""
         SELECT * FROM study_sessions 
         WHERE startTime >= :startDate AND startTime <= :endDate
+        AND userId = :userId
         ORDER BY startTime DESC
     """)
-    fun getSessionsBetweenDates(startDate: Long, endDate: Long): Flow<List<StudySessionEntity>>
+    fun getSessionsBetweenDates(startDate: Long, endDate: Long, userId: Long): Flow<List<StudySessionEntity>>
 }

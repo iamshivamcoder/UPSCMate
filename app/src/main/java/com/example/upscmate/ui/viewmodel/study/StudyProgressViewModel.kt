@@ -12,6 +12,7 @@ import com.example.upscmate.data.repository.firestore.SessionStats
 import com.example.upscmate.data.repository.firestore.StudySessionRepository
 import com.example.upscmate.data.repository.study.RevisionTrackingRepository
 import com.example.upscmate.data.repository.study.StudyProgressRepository
+import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.util.Resource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,7 +65,8 @@ data class StudyProgressState(
 @HiltViewModel
 class StudyProgressViewModel @Inject constructor(
     private val studyProgressRepository: StudyProgressRepository,
-    private val revisionTrackingRepository: RevisionTrackingRepository
+    private val revisionTrackingRepository: RevisionTrackingRepository,
+    private val userManager: UserManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(StudyProgressState())
@@ -298,7 +300,8 @@ class StudyProgressViewModel @Inject constructor(
 
 @HiltViewModel
 class StudySessionViewModel @Inject constructor(
-    private val studySessionRepository: StudySessionRepository
+    private val studySessionRepository: StudySessionRepository,
+    private val userManager: UserManager
 ) : ViewModel() {
 
     private val _currentSession = MutableStateFlow<FirestoreStudySession?>(null)
@@ -314,7 +317,7 @@ class StudySessionViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val session = FirestoreStudySession(
-                    userId = "test_user", // TODO: Replace with actual user ID
+                    userId = userManager.currentUserId ?: "anonymous", 
                     subject = subject,
                     topic = topic,
                     studyType = type.name
@@ -370,7 +373,7 @@ class StudySessionViewModel @Inject constructor(
         viewModelScope.launch {
             _sessionStats.value = Resource.loading()
             try {
-                val stats = studySessionRepository.getSessionStats("test_user") // TODO: Replace with actual user ID
+                val stats = studySessionRepository.getSessionStats(userManager.currentUserId ?: "anonymous")
                 _sessionStats.value = stats
             } catch (e: Exception) {
                 Timber.e(e, "Error loading session stats")
@@ -381,7 +384,7 @@ class StudySessionViewModel @Inject constructor(
 
     fun loadTodaysSessions() {
         viewModelScope.launch {
-            studySessionRepository.getTodaysSessions("test_user") // TODO: Replace with actual user ID
+            studySessionRepository.getTodaysSessions(userManager.currentUserId ?: "anonymous")
                 .catch { e: Throwable ->
                     Timber.e(e, "Error loading today's sessions")
                     _todaysSessions.value =

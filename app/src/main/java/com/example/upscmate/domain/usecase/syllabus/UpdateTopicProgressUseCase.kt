@@ -30,7 +30,16 @@ class UpdateTopicProgressUseCase @Inject constructor(
             "Updating topic ${params.topicId} progress: ${params.progress} for prep type: ${params.preparationType}")
         
         return try {
-            val result = when (params.preparationType) {
+            // FIXED: Ensure proper handling of all preparation types
+            // First, validate the parameters
+            if (params.progress < 0f || params.progress > 1f) {
+                android.util.Log.e("UpdateTopicProgress", 
+                    "Invalid progress value: ${params.progress}. Must be between 0 and 1.")
+                return false
+            }
+            
+            // Use the most direct repository method for each preparation type
+            val result: Boolean = when (params.preparationType) {
                 PreparationType.PRELIMS -> {
                     topicRepository.updatePrelimsProgress(
                         topicId = params.topicId,
@@ -44,20 +53,11 @@ class UpdateTopicProgressUseCase @Inject constructor(
                     )
                 }
                 PreparationType.BOTH -> {
-                    // Log warning about BOTH usage
-                    android.util.Log.w("UpdateTopicProgress", 
-                        "Using PreparationType.BOTH is discouraged. Consider using a specific type instead.")
-                        
-                    // Update both prelims and mains progress separately instead of using BOTH
-                    val prelimsResult = topicRepository.updatePrelimsProgress(
+                    // Use the dedicated "both" method to ensure atomic update
+                    topicRepository.updateBothProgress(
                         topicId = params.topicId,
                         progress = params.progress
                     )
-                    val mainsResult = topicRepository.updateMainsProgress(
-                        topicId = params.topicId,
-                        progress = params.progress
-                    )
-                    prelimsResult && mainsResult
                 }
             }
             
@@ -68,6 +68,7 @@ class UpdateTopicProgressUseCase @Inject constructor(
             result
         } catch (e: Exception) {
             android.util.Log.e("UpdateTopicProgress", "Error updating topic progress: ${e.message}")
+            e.printStackTrace()
             false
         }
     }

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 21,
-    "identityHash": "16ceef24787a01faa15287ebed1e56f5",
+    "identityHash": "9a50b18fde78627d454dd07f1cf14e0e",
     "entities": [
       {
         "tableName": "study_sessions",
@@ -2486,7 +2486,7 @@
       },
       {
         "tableName": "user_profiles",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `name` TEXT NOT NULL, `email` TEXT NOT NULL, `photoUrl` TEXT, `joinDate` INTEGER NOT NULL, `lastActive` INTEGER NOT NULL, PRIMARY KEY(`userId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `name` TEXT NOT NULL, `email` TEXT NOT NULL, `photoUrl` TEXT, `joinDate` INTEGER NOT NULL, `lastActive` INTEGER NOT NULL, `examType` TEXT, `targetYear` INTEGER, `attemptNumber` INTEGER, `optionalSubject` TEXT, `preparationStage` TEXT, `dailyGoalMinutes` INTEGER NOT NULL, `weeklyGoalHours` INTEGER NOT NULL, `streakDays` INTEGER NOT NULL, `totalStudyHours` INTEGER NOT NULL, `questionsAttempted` INTEGER NOT NULL, `testsCompleted` INTEGER NOT NULL, `notificationsEnabled` INTEGER NOT NULL, `dailyReminderTime` TEXT, `weeklyReportEnabled` INTEGER NOT NULL, `darkModeEnabled` INTEGER NOT NULL, `appTheme` TEXT NOT NULL, PRIMARY KEY(`userId`))",
         "fields": [
           {
             "fieldPath": "userId",
@@ -2522,6 +2522,102 @@
             "fieldPath": "lastActive",
             "columnName": "lastActive",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "examType",
+            "columnName": "examType",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "targetYear",
+            "columnName": "targetYear",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "attemptNumber",
+            "columnName": "attemptNumber",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "optionalSubject",
+            "columnName": "optionalSubject",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "preparationStage",
+            "columnName": "preparationStage",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "dailyGoalMinutes",
+            "columnName": "dailyGoalMinutes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "weeklyGoalHours",
+            "columnName": "weeklyGoalHours",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "streakDays",
+            "columnName": "streakDays",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalStudyHours",
+            "columnName": "totalStudyHours",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "questionsAttempted",
+            "columnName": "questionsAttempted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "testsCompleted",
+            "columnName": "testsCompleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notificationsEnabled",
+            "columnName": "notificationsEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dailyReminderTime",
+            "columnName": "dailyReminderTime",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "weeklyReportEnabled",
+            "columnName": "weeklyReportEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "darkModeEnabled",
+            "columnName": "darkModeEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appTheme",
+            "columnName": "appTheme",
+            "affinity": "TEXT",
             "notNull": true
           }
         ],
@@ -2630,7 +2726,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '16ceef24787a01faa15287ebed1e56f5')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9a50b18fde78627d454dd07f1cf14e0e')"
     ]
   }
 }

@@ -39,7 +39,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Start initialization immediately
+        // Initialize logging for debugging
+        if (BuildConfig.DEBUG) {
+            Timber.plant(Timber.DebugTree())
+            Timber.d("MainActivity onCreate - Debug logging enabled")
+        }
+        
+        // Start initialization immediately but don't block UI thread
         initializeApp()
         
         setContent {
@@ -48,10 +54,15 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
+                    // Always show splash screen first for a consistent experience
                     if (!isInitialized) {
-                        SplashScreen(onSplashFinished = {
-                            isInitialized = true
-                        })
+                        SplashScreen(
+                            onSplashFinished = {
+                                // Only mark as initialized when splash animation completes
+                                isInitialized = true
+                                Timber.d("Splash screen finished, showing main content")
+                            }
+                        )
                     } else {
                         MainScreen()
                     }
