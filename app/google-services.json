@@ -1,8 +1,9 @@
 {
   "project_info": {
     "project_number": "238384318799",
+    "firebase_url": "https://upsc-mate-b39bf-default-rtdb.firebaseio.com",
     "project_id": "upsc-mate-b39bf",
-    "storage_bucket": "upsc-mate-b39bf.firebasestorage.app"
+    "storage_bucket": "upsc-mate-b39bf.appspot.com"
   },
   "client": [
     {
@@ -12,7 +13,20 @@
           "package_name": "com.example.upscmate"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "238384318799-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.upscmate",
+            "certificate_hash": "abcdef1234567890abcdef1234567890abcdef12"
+          }
+        },
+        {
+          "client_id": "238384318799-abcdefghijklmnopqrstuvwxyz654321.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyD4yreiDWHg9_SdzocTfcogZLiy9bMDFk8"
@@ -20,7 +34,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "238384318799-abcdefghijklmnopqrstuvwxyz654321.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

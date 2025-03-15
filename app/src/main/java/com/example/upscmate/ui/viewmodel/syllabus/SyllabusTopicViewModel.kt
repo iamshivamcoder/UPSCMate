@@ -25,96 +25,139 @@ class SyllabusTopicViewModel @Inject constructor(
     private val topicRepository: TopicRepository
 ) : ViewModel() {
 
-    // UI State for topic details
-    private val _uiState = MutableStateFlow(TopicDetailUiState())
-    val uiState: StateFlow<TopicDetailUiState> = _uiState.asStateFlow()
-    
-    // Load topic details by ID
-    fun loadTopicDetails(topicId: Long) {
-        _uiState.update { it.copy(isLoading = true) }
-        
-        viewModelScope.launch {
-            try {
-                Timber.d("Loading topic details for ID: $topicId")
-                val topic = getTopicByIdUseCase(topicId)
-                
-                if (topic != null) {
-                    Timber.d("Topic loaded: ${topic.name}")
-                    
-                    // Calculate progress based on both prelims and mains
-                    val progress = (topic.prelimsProgress + topic.mainsProgress) / 2f
-                    
-                    _uiState.update { 
-                        it.copy(
-                            currentTopic = topic,
-                            progress = progress,
-                            isLoading = false
-                        )
-                    }
-                } else {
-                    Timber.e("Topic not found with ID: $topicId")
-                    _uiState.update { 
-                        it.copy(
-                            error = "Topic not found",
-                            isLoading = false
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Error loading topic details")
-                _uiState.update { 
-                    it.copy(
-                        error = "Error loading topic: ${e.message}",
-                        isLoading = false
-                    )
-                }
-            }
-        }
-    }
-    
-    // Update topic progress
-    fun updateTopicProgress(progress: Float) {
-        val currentTopic = _uiState.value.currentTopic ?: return
-        
-        // Update local UI state immediately for better UX
-        _uiState.update { it.copy(progress = progress) }
-        
-        viewModelScope.launch {
-            try {
-                // Update in database
-                val topicEntity = topicRepository.getTopicById(currentTopic.id)
-                if (topicEntity != null) {
-                    // Update both prelims and mains progress for now
-                    val updatedEntity = topicEntity.copy(
-                        prelimsProgress = progress,
-                        mainsProgress = progress
-                    )
-                    topicRepository.updateTopic(updatedEntity)
-                    
-                    // Update UI state with correct domain model
-                    val updatedTopic = topicMapper.mapToDomain(updatedEntity)
-                    _uiState.update { 
-                        it.copy(
-                            currentTopic = updatedTopic,
-                            progress = progress
-                        )
-                    }
-                    
-                    Timber.d("Topic progress updated: $progress")
-                } else {
-                    Timber.e("Failed to update topic progress - entity not found")
-                    _uiState.update { 
-                        it.copy(error = "Failed to update progress") 
-                    }
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Error updating topic progress")
-                _uiState.update { 
-                    it.copy(error = "Error updating progress: ${e.message}")
-                }
-            }
-        }
-    }
+   // Create a private inner class for progress management
+   private val progressManager = TopicProgressManager(topicMapper, topicRepository)
+   
+   // UI State for topic details
+   private val _uiState = MutableStateFlow(TopicDetailUiState())
+   val uiState: StateFlow<TopicDetailUiState> = _uiState.asStateFlow()
+   
+   // Load topic details by ID
+   fun loadTopicDetails(topicId: Long) {
+       _uiState.update { it.copy(isLoading = true) }
+       
+       viewModelScope.launch {
+           try {
+               Timber.d("Loading topic details for ID: $topicId")
+               val topic = getTopicByIdUseCase(topicId)
+               
+               if (topic != null) {
+                   Timber.d("Topic loaded: ${topic.name}")
+                   
+                   // Calculate progress based on both prelims and mains
+                   val progress = (topic.prelimsProgress + topic.mainsProgress) / 2f
+                   
+                   _uiState.update { 
+                       it.copy(
+                           currentTopic = topic,
+                           progress = progress,
+                           isLoading = false
+                       )
+                   }
+               } else {
+                   Timber.e("Topic not found with ID: $topicId")
+                   _uiState.update { 
+                       it.copy(
+                           error = "Topic not found",
+                           isLoading = false
+                       )
+                   }
+               }
+           } catch (e: Exception) {
+               Timber.e(e, "Error loading topic details")
+               _uiState.update { 
+                   it.copy(
+                       error = "Error loading topic: ${e.message}",
+                       isLoading = false
+                   )
+               }
+           }
+       }
+   }
+   
+   // Update topic progress (delegated to manager)
+   fun updateTopicProgress(progress: Float) {
+       val currentTopic = _uiState.value.currentTopic ?: return
+       
+       // Update local UI state immediately for better UX
+       _uiState.update { it.copy(progress = progress) }
+       
+       viewModelScope.launch {
+           try {
+               // Delegate to progress manager
+               val result = progressManager.updateProgress(currentTopic.id, progress)
+               
+               when (result) {
+                   is ProgressResult.Success -> {
+                       _uiState.update { 
+                           it.copy(currentTopic = result.updatedTopic) 
+                       }
+                       Timber.d("Topic progress updated: $progress")
+                   }
+                   is ProgressResult.Failure -> {
+                       _uiState.update { 
+                           it.copy(error = result.errorMessage) 
+                       }
+                       Timber.e(result.exception, "Failed to update progress")
+                   }
+               }
+           } catch (e: Exception) {
+               Timber.e(e, "Error updating topic progress")
+               _uiState.update { 
+                   it.copy(error = "Error updating progress: ${e.message}")
+               }
+           }
+       }
+   }
+   
+   /**
+    * Inner class for managing topic progress operations
+    * Encapsulates database interactions and error handling
+    */
+   private inner class TopicProgressManager(
+       private val topicMapper: TopicMapper,
+       private val topicRepository: TopicRepository
+   ) {
+       /**
+        * Updates a topic's progress in the database
+        * @param topicId The ID of the topic to update
+        * @param progress The new progress value (0.0-1.0)
+        * @return ProgressResult indicating success or failure
+        */
+       suspend fun updateProgress(topicId: Long, progress: Float): ProgressResult {
+           return try {
+               // Get topic from repository
+               val topicEntity = topicRepository.getTopicById(topicId)
+               
+               if (topicEntity != null) {
+                   // Update both prelims and mains progress
+                   val updatedEntity = topicEntity.copy(
+                       prelimsProgress = progress,
+                       mainsProgress = progress
+                   )
+                   topicRepository.updateTopic(updatedEntity)
+                   
+                   // Map to domain model
+                   val updatedTopic = topicMapper.mapToDomain(updatedEntity)
+                   ProgressResult.Success(updatedTopic)
+               } else {
+                   Timber.e("Failed to update topic progress - entity not found")
+                   ProgressResult.Failure("Topic not found in database")
+               }
+           } catch (e: Exception) {
+               Timber.e(e, "Error in progress manager while updating topic")
+               ProgressResult.Failure("Database error while updating progress", e)
+           }
+       }
+   }
+   
+   /**
+    * Sealed class for progress operation results
+    */
+   sealed class ProgressResult {
+       data class Success(val updatedTopic: Topic) : ProgressResult()
+       data class Failure(val errorMessage: String, val exception: Exception? = null) : ProgressResult()
+   }
 }
 
 /**

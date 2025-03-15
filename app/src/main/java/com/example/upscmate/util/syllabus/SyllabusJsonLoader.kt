@@ -408,7 +408,8 @@ class SyllabusInitializer @Inject constructor(
             "essay_syllabus.json",
             "governance_syllabus.json",  
             "optional_subjects_syllabus.json",
-            "psychology_paper1_syllabus.json"
+            "psychology_paper1_syllabus.json",
+            "psychology_paper2_syllabus.json"
         )
     }
 

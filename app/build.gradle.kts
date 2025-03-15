@@ -152,28 +152,19 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest:$composeVersion")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
 
-    // Live Data and ViewModel
     implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.7.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0")
 
-    // JSON parsing
     implementation("com.google.code.gson:gson:2.10.1")
 
-    // JUnit for unit testing
-    // testImplementation("junit:junit:4.13.2")
-
-    // Espresso for UI Testing
-    
-    // Test dependencies
     androidTestImplementation("androidx.navigation:navigation-testing:2.7.6")
     androidTestImplementation("com.google.dagger:hilt-android-testing:2.50")
     kaptAndroidTest("com.google.dagger:hilt-android-compiler:2.50")
 
-    // Firebase Dependencies
     implementation(platform("com.google.firebase:firebase-bom:32.7.2"))
     implementation("com.google.firebase:firebase-common-ktx")
     implementation("com.google.firebase:firebase-analytics-ktx")
@@ -213,10 +204,6 @@ dependencies {
    
     // Timber for logging
     implementation("com.jakewharton.timber:timber:5.0.1")
-
-    // Coroutines
-    // Removed duplicate coroutines dependency
-
 
     // For rich text and markdown rendering
     implementation("com.halilibo.compose-richtext:richtext-ui-material3:0.17.0")

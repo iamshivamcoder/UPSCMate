@@ -394,6 +394,53 @@ class TopicRepositoryImpl @Inject constructor(
                 8L to "CSAT"
             )
             
+            // CRITICAL FIX: First ensure the main subject table has all needed entries
+            // Create or verify optional subjects first since those are causing the foreign key issues
+            optionalSubjects.forEach { (subjectId, name) ->
+                try {
+                    val exists = subjectDao.getSubjectById(subjectId) != null
+                    if (!exists) {
+                        // Create the subject with more detailed information
+                        val description = if (subjectId == 21L) "Foundations of Psychology" else "Psychology: Issues and Applications"
+                        val subject = SubjectEntity(
+                            subjectId = subjectId,
+                            name = name,
+                            description = description,
+                            type = SubjectType.OPTIONAL,
+                            iconUrl = null,
+                            totalTopics = 0,
+                            completedTopics = 0,
+                            orderIndex = (subjectId - 20).toInt(),
+                            paperCode = "PSY-${subjectId - 20}"
+                        )
+                        val id = subjectDao.insertSubject(subject)
+                        Timber.d("Added optional subject to main table: $name with ID $id")
+                    } else {
+                        Timber.d("Optional subject already exists: $name")
+                    }
+                } catch (e: Exception) {
+                    // Try to update if insert fails
+                    try {
+                        val description = if (subjectId == 21L) "Foundations of Psychology" else "Psychology: Issues and Applications"
+                        val subject = SubjectEntity(
+                            subjectId = subjectId,
+                            name = name,
+                            description = description,
+                            type = SubjectType.OPTIONAL,
+                            iconUrl = null,
+                            totalTopics = 0,
+                            completedTopics = 0,
+                            orderIndex = (subjectId - 20).toInt(),
+                            paperCode = "PSY-${subjectId - 20}"
+                        )
+                        subjectDao.updateSubject(subject)
+                        Timber.d("Updated optional subject in main table: $name with ID $subjectId")
+                    } catch (updateException: Exception) {
+                        Timber.e("Error updating optional subject $name: ${updateException.message}")
+                    }
+                }
+            }
+            
             // Check and add mains subjects if needed
             mainsSubjects.forEach { (subjectId, name) ->
                 val exists = subjectDao.getSubjectById(subjectId) != null
@@ -412,26 +459,6 @@ class TopicRepositoryImpl @Inject constructor(
                     )
                     val id = subjectDao.insertSubject(subject)
                     Timber.d("Added mains subject to main table: $name with ID $id")
-                }
-            }
-            
-            // Check and add optional subjects if needed
-            optionalSubjects.forEach { (subjectId, name) ->
-                val exists = subjectDao.getSubjectById(subjectId) != null
-                if (!exists) {
-                    val subject = SubjectEntity(
-                        subjectId = subjectId,
-                        name = name,
-                        description = "Psychology Optional Paper",
-                        type = SubjectType.OPTIONAL,
-                        iconUrl = null,
-                        totalTopics = 0,
-                        completedTopics = 0,
-                        orderIndex = (subjectId - 20).toInt(),
-                        paperCode = "PSY-${subjectId - 20}"
-                    )
-                    val id = subjectDao.insertSubject(subject)
-                    Timber.d("Added optional subject to main table: $name with ID $id")
                 }
             }
             

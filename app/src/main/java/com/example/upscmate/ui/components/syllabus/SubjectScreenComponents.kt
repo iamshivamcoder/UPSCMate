@@ -55,7 +55,11 @@ fun CommonSubjectDetailScreen(
         viewModel.onEvent(SyllabusEvent.SelectSubject(subjectId))
         
         // Refresh topics if needed
-        if (uiState.topics.isEmpty() && !uiState.isLoading) {
+        val hasTopicsForSubject = uiState.topics.any { 
+            it.topic.subjectId == subjectId || it.topic.id == subjectId 
+        }
+       
+        if (!hasTopicsForSubject && !uiState.isLoading) {
             viewModel.onEvent(SyllabusEvent.RefreshTopics)
         }
     }

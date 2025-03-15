@@ -3,13 +3,12 @@ package com.example.upscmate.di
 import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.upscmate.data.database.AppDatabase
-import com.example.upscmate.data.database.DatabaseMigrations
 import com.example.upscmate.data.database.dao.mocktest.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.ProfileDao
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
+import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSectionDao
@@ -24,10 +23,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
-import kotlinx.coroutines.launch
 import javax.inject.Singleton
 
 @Module
@@ -131,16 +128,12 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideRevisionScheduleDao(database: AppDatabase): RevisionScheduleDao =
-        database.revisionScheduleDao()
-    
-    // This is now provided in the RepositoryModule
-    /*
+    fun provideUserProfileDao(database: AppDatabase): UserProfileDao =
+        database.userProfileDao()
+
     @Provides
     @Singleton
-    fun provideMockTestRepository(
-        mockTestDao: com.example.upscmate.data.database.dao.mocktest.MockTestDao,
-        mockTestMapper: MockTestMapper
-    ): MockTestRepository = MockTestRepositoryImpl(mockTestDao, mockTestMapper)
-    */
+    fun provideRevisionScheduleDao(database: AppDatabase): RevisionScheduleDao =
+        database.revisionScheduleDao()
+
 }

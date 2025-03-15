@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
 import com.example.upscmate.data.util.UPSCSampleDataLoader
+import com.example.upscmate.util.FirebaseConfigDiagnostics
 import com.example.upscmate.util.syllabus.SyllabusInitializer
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.ktx.initialize
@@ -59,12 +60,23 @@ class UPSCMateApplication : Application() {
    private fun initializeFirebase() {
        try {
            Firebase.initialize(this)
+           val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+           val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
            Timber.d("Firebase initialized successfully")
        } catch (e: Exception) {
-           Timber.e(e, "Failed to initialize Firebase")
-           // Continue app initialization - Firebase is not critical for core functionality
+           Timber.e(e, "Failed to initialize Firebase: ${e.message}")
+           // Attempt to diagnose and fix Firebase configuration issues
+           try {
+               val fixed = FirebaseConfigDiagnostics.diagnoseAndFixFirebaseConfig(this)
+               if (fixed) {
+                   Timber.d("Firebase configuration fixed")
+               } else {
+                   Timber.e("Failed to fix Firebase configuration")
+               }
+           } catch (diagError: Exception) {
+               Timber.e(diagError, "Error diagnosing Firebase configuration")
+           }
        }
-       // Add any other app-wide initialization here if needed
    }
   
    private fun initializeApplicationData() {

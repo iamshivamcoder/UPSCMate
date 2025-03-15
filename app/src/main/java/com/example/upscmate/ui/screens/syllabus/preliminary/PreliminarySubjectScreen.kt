@@ -185,16 +185,23 @@ fun PreliminarySubjectScreen(
         preparationType = PreparationType.PRELIMS,
         viewModel = viewModel,
         getSubjectName = { id ->
-            when (id) {
-                1L -> "History"
-                2L -> "Geography"
-                3L -> "Polity"
-                4L -> "Economy"
-                5L -> "Environment"
-                6L -> "Science & Technology"
-                7L -> "Current Affairs"
-                8L -> "CSAT"
-                else -> "Subject Details"
+            // Try to find subject information from uiState.topics
+            val topic = uiState.topics.firstOrNull { it.topic.id == id || it.topic.subjectId == id }
+            if (topic != null) {
+                topic.topic.name
+            } else {
+                // Fallback to standard names based on ID
+                when (id) {
+                    1L -> "History"
+                    2L -> "Geography"
+                    3L -> "Polity"
+                    4L -> "Economy"
+                    5L -> "Environment"
+                    6L -> "Science & Technology"
+                    7L -> "Current Affairs"
+                    8L -> "CSAT"
+                    else -> "Subject Details"
+                }
             }
         }
     )

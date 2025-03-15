@@ -6,7 +6,6 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Create
@@ -109,33 +108,38 @@ sealed class Screen(
     object AboutDeveloper : Screen("about_developer", "About Developer", Icons.Default.Person)
     object Contact : Screen("contact", "Contact", Icons.Default.Email)
     object AdminTools : Screen("admin_tools", "Admin Tools", Icons.Default.Settings)
-   
+
+    // Authentication
+    object Login : Screen("login", "Login", Icons.Default.Person)
+    object Register : Screen("register", "Register", Icons.Default.Person)
+    object ForgotPassword : Screen("forgot_password", "Forgot Password", Icons.Default.Email)
+
     companion object {
         val bottomNavItems = listOf(Study, Practice, Syllabus, Profile)
-        
+
         val preliminarySubjects = listOf(
-            History, Geography, Economy, Polity, 
+            History, Geography, Economy, Polity,
             ScienceTech, Environment, CurrentAffairs, CSAT
         )
-        
+
         val mainsPapers = listOf(
             MainsGSI, MainsGSII, MainsGSIII, MainsGSIV, MainsEssay
         )
-        
+
         val optionalPapers = listOf(
             OptionalPaperI, OptionalPaperII
         )
-        
+
         val studyFeatures = listOf(
             Notes, StudyTimer, StudyPlanner, ActiveRecall,
             PYQ, MindMap, Flashcards
         )
-        
+
         val practiceFeatures = listOf(
             DailyChallenge, CustomPractice, MockTest,
             Quiz, SpacedRepetition, AddQuestion
         )
-        
+
         val profileFeatures = listOf(
             EditProfile, Analytics, Notifications,
             Privacy, About, MyPreferences

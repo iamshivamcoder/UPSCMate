@@ -2,7 +2,9 @@ package com.example.upscmate.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -11,6 +13,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.upscmate.ui.components.content.ContentRendererFactory
 import com.example.upscmate.ui.screens.admin.AdminToolsScreen
+import com.example.upscmate.ui.screens.auth.AuthScreen
+import com.example.upscmate.ui.screens.debug.FirebaseDebugScreen
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
 import com.example.upscmate.ui.screens.practice.daily.DailyChallengeScreen
@@ -46,23 +50,49 @@ import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminarySubjectScreen
 import com.example.upscmate.ui.screens.syllabus.progress.SyllabusProgressScreen
 import com.example.upscmate.ui.screens.syllabus.topic.TopicDetailScreen
+import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
+import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 
 @Composable
 fun AppNavigation(
     navController: NavHostController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    authViewModel: AuthViewModel = hiltViewModel()
 ) {
+    val authState = authViewModel.uiState.collectAsState().value
+    val isAuthenticated = authState is AuthUiState.Success
 
     NavHost(
         navController = navController,
-        startDestination = Screen.Study.route,
+        startDestination = "auth_graph",
         modifier = modifier.fillMaxSize()
     ) {
-        mainScreens(navController)
-        practiceScreens(navController)
-        studyScreens(navController)
-        profileScreens(navController)
-        syllabusScreens(navController)
+        authScreens(navController)
+        if (isAuthenticated) {
+            mainScreens(navController)
+            practiceScreens(navController)
+            studyScreens(navController)
+            profileScreens(navController)
+            syllabusScreens(navController)
+            composable("debug/firebase") {
+                FirebaseDebugScreen()
+            }
+        }
+    }
+}
+
+private fun NavGraphBuilder.authScreens(
+    navController: NavHostController
+) {
+    composable("auth_graph") {
+        AuthScreen(
+            onSignedIn = {
+                // Navigate to main screen and clear backstack
+                navController.navigate(Screen.Study.route) {
+                    popUpTo("auth_graph") { inclusive = true }
+                }
+            }
+        )
     }
 }
 

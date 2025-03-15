@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -25,13 +27,50 @@ fun MainsScreen(
    navController: NavController,
    viewModel: SyllabusViewModel = hiltViewModel()
 ) {
-  val papers = listOf(
-      "General Studies Paper I" to "Indian Heritage, Culture, History & Geography",
-      "General Studies Paper II" to "Governance, Constitution & International Relations",
-      "General Studies Paper III" to "Economy, Science & Technology, Environment",
-      "General Studies Paper IV" to "Ethics, Integrity & Aptitude",
-      "Essay Paper" to "Current Issues & General Essays"
+  val uiState by viewModel.uiState.collectAsState()
+  val hasInitialized = remember { mutableStateOf(false) }
+  
+  // Initialize syllabus data if needed
+  LaunchedEffect(Unit) {
+      if (!hasInitialized.value) {
+          Timber.d("Initializing Mains subjects screen")
+          viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+          viewModel.onEvent(SyllabusEvent.RefreshTopics)
+          hasInitialized.value = true
+      }
+  }
+  
+  // Filter for Mains subjects (IDs 11-15)
+  val mainsPapers = remember(uiState.topics) {
+      uiState.topics
+          .filter { it.topic.id in 11L..15L || it.topic.subjectId in 11L..15L }
+          .distinctBy { it.topic.id }
+          .sortedBy { it.topic.id }
+  }
+  
+  // Fallback if no subjects found in database
+  val fallbackPapers = listOf(
+      Triple(11L, "General Studies Paper I", "Indian Heritage, Culture, History & Geography"),
+      Triple(12L, "General Studies Paper II", "Governance, Constitution & International Relations"),
+      Triple(13L, "General Studies Paper III", "Economy, Science & Technology, Environment"),
+      Triple(14L, "General Studies Paper IV", "Ethics, Integrity & Aptitude"),
+      Triple(15L, "Essay Paper", "Current Issues & General Essays")
   )
+  
+  // Use subjects from database if available, otherwise use fallback
+  val papers = if (mainsPapers.isNotEmpty()) {
+      mainsPapers.map { topic ->
+          Triple(
+              topic.topic.id,
+              topic.topic.name,
+              topic.topic.description ?: "UPSC Mains paper"
+          )
+      }
+  } else {
+      fallbackPapers
+  }
+  
+  Timber.d("Displaying ${papers.size} mains papers")
 
   CommonSubjectOverviewScreen(
       navController = navController,
@@ -46,21 +85,12 @@ fun MainsScreen(
           verticalArrangement = Arrangement.spacedBy(8.dp)
       ) {
           items(papers.size) { index ->
-              val (title, subtitle) = papers[index]
-              
-              // Find subject ID for correct navigation
-              val subjectId = when(title) {
-                  "General Studies Paper I" -> 11L
-                  "General Studies Paper II" -> 12L 
-                  "General Studies Paper III" -> 13L
-                  "General Studies Paper IV" -> 14L
-                  "Essay Paper" -> 15L
-                  else -> null
-              }
+              val (subjectId, title, subtitle) = papers[index]
               
               SyllabusCard(
                   title = title,
                   subtitle = subtitle,
+                  progress = mainsPapers.find { it.topic.id == subjectId }?.mainsProgress ?: 0f,
                   onClick = {
                       // Navigate using subject_detail route with appropriate ID
                       if (subjectId != null) {
@@ -68,6 +98,14 @@ fun MainsScreen(
                           Timber.d("Navigating to subject_detail/$subjectId for $title")
                       }
                   }
+              )
+          }
+          item {
+              SyllabusCard(
+                  title = "More Resources Coming Soon",
+                  subtitle = "We're working on adding more UPSC Mains preparation resources",
+                  progress = 0f,
+                  onClick = { }
               )
           }
       }
@@ -104,13 +142,20 @@ fun MainsSubjectScreen(
        preparationType = PreparationType.MAINS,
        viewModel = viewModel,
        getSubjectName = { id ->
-           when (id) {
-               11L -> "GS Paper I"
-               12L -> "GS Paper II" 
-               13L -> "GS Paper III"
-               14L -> "GS Paper IV"
-               15L -> "Essay"
-               else -> "Subject Details"
+           // Try to find subject information from uiState.topics
+           val topic = uiState.topics.firstOrNull { it.topic.id == id || it.topic.subjectId == id }
+           if (topic != null) {
+               topic.topic.name
+           } else {
+               // Fallback to standard names based on ID
+               when (id) {
+                   11L -> "GS Paper I"
+                   12L -> "GS Paper II" 
+                   13L -> "GS Paper III"
+                   14L -> "GS Paper IV"
+                   15L -> "Essay"
+                   else -> "Subject Details"
+               }
            }
        }
    )
