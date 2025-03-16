@@ -2,6 +2,7 @@ package com.example.upscmate.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -61,6 +62,7 @@ import com.example.upscmate.ui.screens.syllabus.progress.SyllabusProgressScreen
 import com.example.upscmate.ui.screens.syllabus.topic.TopicDetailScreen
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
+import timber.log.Timber
 
 @Composable
 fun AppNavigation(
@@ -71,14 +73,76 @@ fun AppNavigation(
     val authState = authViewModel.uiState.collectAsState().value
     val isAuthenticated = authState is AuthUiState.Success
 
+    // Debug logging for authentication state
+    LaunchedEffect(authState) {
+        when (authState) {
+            is AuthUiState.Success -> Timber.d("Auth state: Success - User: ${authState.user.name}")
+            is AuthUiState.Loading -> Timber.d("Auth state: Loading")
+            is AuthUiState.Error -> Timber.d("Auth state: Error - ${authState.message}")
+            is AuthUiState.Initial -> Timber.d("Auth state: Initial")
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = "auth_graph",
         modifier = modifier.fillMaxSize()
     ) {
         authScreens(navController)
+
+        // These main navigation screens should ALWAYS be registered
+        // to ensure bottom navigation works properly
+        composable(Screen.Study.route) {
+            if (isAuthenticated) {
+                StudyScreen(navController = navController)
+            } else {
+                // Redirect to auth if not authenticated
+                LaunchedEffect(Unit) {
+                    navController.navigate("auth_graph") {
+                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                    }
+                }
+            }
+        }
+        composable(Screen.Practice.route) {
+            if (isAuthenticated) {
+                PracticeScreen(navController = navController)
+            } else {
+                LaunchedEffect(Unit) {
+                    navController.navigate("auth_graph") {
+                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                    }
+                }
+            }
+        }
+        composable(Screen.Syllabus.route) {
+            if (isAuthenticated) {
+                SyllabusScreen(navController = navController)
+            } else {
+                LaunchedEffect(Unit) {
+                    navController.navigate("auth_graph") {
+                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                    }
+                }
+            }
+        }
+        composable(Screen.Profile.route) {
+            Timber.d("Profile route composable called - isAuthenticated: $isAuthenticated")
+            if (isAuthenticated) {
+                Timber.d("Navigating to Profile Screen")
+                ProfileScreen(navController = navController)
+            } else {
+                Timber.d("User not authenticated, redirecting from Profile to auth_graph")
+                LaunchedEffect(Unit) {
+                    navController.navigate("auth_graph") {
+                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                    }
+                }
+            }
+        }
+
         if (isAuthenticated) {
-            mainScreens(navController)
+            // Only include other protected screens if authenticated
             practiceScreens(navController)
             studyScreens(navController)
             profileScreens(navController)
@@ -102,21 +166,6 @@ private fun NavGraphBuilder.authScreens(
                 }
             }
         )
-    }
-}
-
-private fun NavGraphBuilder.mainScreens(
-    navController: NavHostController
-) {
-    // Main navigation screens
-    composable(Screen.Study.route) {
-        StudyScreen(navController = navController)
-    }
-    composable(Screen.Practice.route) {
-        PracticeScreen(navController = navController)
-    }
-    composable(Screen.Syllabus.route) {
-        SyllabusScreen(navController = navController)
     }
 }
 
@@ -232,9 +281,8 @@ private fun NavGraphBuilder.practiceScreens(
 private fun NavGraphBuilder.profileScreens(
     navController: NavHostController
 ) {
-    composable(Screen.Profile.route) {
-        ProfileScreen(navController = navController)
-    }
+    // Debug logging - profile screens function called
+    Timber.d("profileScreens function called")
     composable(Screen.EditProfile.route) {
         EditProfileScreen(navController = navController)
     }

@@ -7,10 +7,12 @@ import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
 import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.ui.theme.config.ThemeType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -53,7 +55,7 @@ class UserPreferencesRepository @Inject constructor(
                     initializeDefaultValues()
                 }
             } catch (e: Exception) {
-                android.util.Log.e("PrefsRepository", "Failed to initialize default values", e)
+                Timber.e(e, "Failed to initialize default values")
                 
                 // Store preferences in SharedPreferences as fallback
                 with(sharedPreferences.edit()) {
@@ -93,7 +95,7 @@ class UserPreferencesRepository @Inject constructor(
                 sharedPreferences.edit().putBoolean(KEY_INITIALIZATION, true).apply()
             } catch (e: Exception) {
                 // Log error but don't throw - we'll retry on next app launch
-                android.util.Log.e("PrefsRepository", "Failed to initialize default values", e)
+                Timber.e(e, "Failed to initialize default values")
             }
         }
     }
@@ -115,17 +117,31 @@ class UserPreferencesRepository @Inject constructor(
         value: String
     ) = withContext(Dispatchers.IO) {
         try {
+            Timber.d("Saving preference: $category/$key = $value for user $userId")
             userPreferencesDao.setPreference(userId, category, key, value)
             
             // Also cache in SharedPreferences for faster access
             val prefKey = "${category}_${key}"
             saveToPrefs(prefKey, value)
+            Timber.d("Preference saved successfully")
         } catch (e: Exception) {
-            android.util.Log.e("PrefsRepository", "Error saving preference to database, falling back to SharedPrefs", e)
+            Timber.e(e, "Error saving preference to database, falling back to SharedPrefs")
             
             // Fallback to SharedPreferences only
             val prefKey = "${category}_${key}"
             saveToPrefs(prefKey, value)
+            
+            // Try again with a delay if it's a transaction error
+            if (e.message?.contains("database is locked", ignoreCase = true) == true) {
+                Timber.d("Database was locked, retrying after delay")
+                try {
+                    delay(500)
+                    userPreferencesDao.setPreference(userId, category, key, value)
+                    Timber.d("Retry succeeded")
+                } catch (retryE: Exception) {
+                    Timber.e(retryE, "Retry failed")
+                }
+            }
         }
     }
     
@@ -160,7 +176,7 @@ class UserPreferencesRepository @Inject constructor(
             
             result
         } catch (e: Exception) {
-            android.util.Log.e("PrefsRepository", "Error getting preference from database, falling back to SharedPrefs", e)
+            Timber.e(e, "Error getting preference from database, falling back to SharedPrefs")
             
             // Fallback to SharedPreferences only
             val prefKey = "${category}_${key}"
@@ -191,6 +207,8 @@ class UserPreferencesRepository @Inject constructor(
             defaultValue = DEFAULT_THEME
         )
         
+        Timber.d("Retrieved theme preference: $themeString")
+        
         return when (themeString.lowercase()) {
             "light" -> ThemeType.LIGHT
             "dark" -> ThemeType.DARK
@@ -205,11 +223,16 @@ class UserPreferencesRepository @Inject constructor(
             ThemeType.SYSTEM -> "system"
         }
         
+        Timber.d("Setting theme preference to: $themeString")
         setPreference(
             category = CATEGORY_UI,
             key = KEY_THEME,
             value = themeString
         )
+        
+        // Also save directly to SharedPreferences for immediate access
+        saveToPrefs("ui_theme", themeString)
+        Timber.d("Theme preference saved to both DB and SharedPrefs")
     }
     
     suspend fun getEyeComfortMode(): Boolean {

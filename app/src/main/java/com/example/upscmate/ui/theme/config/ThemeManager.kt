@@ -14,8 +14,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 enum class ThemeType {
@@ -44,6 +47,7 @@ data class ThemeConfig(
 
 /**
  * ViewModel managing theme configuration state
+ * Optimized to reduce redundancy and improve reliability
  */
 @HiltViewModel
 class ThemeManager @Inject constructor(
@@ -57,7 +61,7 @@ class ThemeManager @Inject constructor(
     private val _isDarkTheme = MutableStateFlow(false)
     val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
 
-    private val _currentTheme = MutableStateFlow(ThemeType.SYSTEM)
+    private val _currentTheme = MutableStateFlow(themePrefs.getCurrentThemeType())
     val currentTheme: StateFlow<ThemeType> = _currentTheme.asStateFlow()
 
     init {
@@ -65,75 +69,145 @@ class ThemeManager @Inject constructor(
     }
 
     private fun initializeThemePreferences() {
+        // Set initial dark mode based on cached value
+        updateDarkThemeState(_currentTheme.value)
+
+        // Observe theme preferences
         viewModelScope.launch {
-            themePrefs.themeType.collect { type ->
-                _themeConfig.update { it.copy(themeType = type) }
-                _currentTheme.value = type
-                updateDarkThemeState(type)
-            }
+            themePrefs.themeType
+                .catch { e -> 
+                    Timber.e(e, "Error collecting theme type preference")
+                    // Use system theme as default in case of errors
+                    _themeConfig.update { it.copy(themeType = ThemeType.SYSTEM) }
+                    _currentTheme.value = ThemeType.SYSTEM
+                    updateDarkThemeState(ThemeType.SYSTEM)
+                }
+                .collect { type ->
+                    Timber.d("Theme type updated: $type")
+                    _themeConfig.update { it.copy(themeType = type) }
+                    _currentTheme.value = type
+                    updateDarkThemeState(type)
+                }
         }
 
         viewModelScope.launch {
-            themePrefs.themeMode.collect { mode ->
-                _themeConfig.update { it.copy(themeMode = mode) }
-            }
+            themePrefs.themeMode
+                .catch { e -> 
+                    Timber.e(e, "Error collecting theme mode preference")
+                    _themeConfig.update { it.copy(themeMode = ThemeMode.DEFAULT) }
+                }
+                .collect { mode ->
+                    Timber.d("Theme mode updated: $mode")
+                    _themeConfig.update { it.copy(themeMode = mode) }
+                }
         }
 
         viewModelScope.launch {
-            themePrefs.eyeComfortLevel.collect { level ->
-                _themeConfig.update { it.copy(eyeComfortLevel = level) }
-            }
+            themePrefs.eyeComfortLevel
+                .catch { e -> 
+                    Timber.e(e, "Error collecting eye comfort level preference")
+                    _themeConfig.update { it.copy(eyeComfortLevel = EyeComfortLevel.OFF) }
+                }
+                .collect { level ->
+                    Timber.d("Eye comfort level updated: $level")
+                    _themeConfig.update { it.copy(eyeComfortLevel = level) }
+                }
         }
 
         viewModelScope.launch {
-            themePrefs.isDynamicColorEnabled.collect { enabled ->
-                _themeConfig.update { it.copy(isDynamicColorEnabled = enabled) }
-            }
+            themePrefs.isDynamicColorEnabled
+                .catch { e -> 
+                    Timber.e(e, "Error collecting dynamic color preference")
+                    _themeConfig.update { it.copy(isDynamicColorEnabled = false) }
+                }
+                .collect { enabled ->
+                    Timber.d("Dynamic color preference updated: $enabled")
+                    _themeConfig.update { it.copy(isDynamicColorEnabled = enabled) }
+                }
         }
 
         viewModelScope.launch {
-            themePrefs.isAmoledOptimized.collect { enabled ->
-                _themeConfig.update { it.copy(isAmoledOptimized = enabled) }
-            }
+            themePrefs.isAmoledOptimized
+                .catch { e -> 
+                    Timber.e(e, "Error collecting AMOLED optimization preference")
+                    _themeConfig.update { it.copy(isAmoledOptimized = false) }
+                }
+                .collect { enabled ->
+                    Timber.d("AMOLED optimization preference updated: $enabled")
+                    _themeConfig.update { it.copy(isAmoledOptimized = enabled) }
+                }
         }
     }
 
+    /**
+     * Update theme type in both ThemeManager and ThemePreferencesStore
+     * ThemePreferencesStore will sync with UserPreferencesRepository
+     */
     fun updateThemeType(type: ThemeType) {
         viewModelScope.launch {
-            themePrefs.updateThemeType(type)
-            _themeConfig.update { it.copy(themeType = type) }
-            _currentTheme.value = type
-            updateDarkThemeState(type)
+            try {
+                Timber.d("Updating theme type to $type")
+                // Update datastore which will notify all collectors
+                themePrefs.updateThemeType(type)
+                
+                // We already update these in the collectors above, but we update
+                // them here too for immediate UI feedback before the flow emits
+                _themeConfig.update { it.copy(themeType = type) }
+                _currentTheme.value = type
+                updateDarkThemeState(type)
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to update theme type")
+            }
         }
     }
 
     fun updateThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
-            themePrefs.updateThemeMode(mode)
-            _themeConfig.update { it.copy(themeMode = mode) }
+            try {
+                themePrefs.updateThemeMode(mode)
+                // Immediate UI feedback
+                _themeConfig.update { it.copy(themeMode = mode) }
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to update theme mode")
+            }
         }
     }
 
     fun updateEyeComfortLevel(level: EyeComfortLevel) {
         viewModelScope.launch {
-            themePrefs.updateEyeComfortLevel(level)
-            _themeConfig.update { it.copy(eyeComfortLevel = level) }
+            try {
+                themePrefs.updateEyeComfortLevel(level)
+                // Immediate UI feedback
+                _themeConfig.update { it.copy(eyeComfortLevel = level) }
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to update eye comfort level")
+            }
         }
     }
 
     fun toggleDynamicColor() {
         viewModelScope.launch {
-            val newValue = !_themeConfig.value.isDynamicColorEnabled
-            themePrefs.updateDynamicColorEnabled(newValue)
-            _themeConfig.update { it.copy(isDynamicColorEnabled = newValue) }
+            try {
+                val newValue = !_themeConfig.value.isDynamicColorEnabled
+                themePrefs.updateDynamicColorEnabled(newValue)
+                // Immediate UI feedback
+                _themeConfig.update { it.copy(isDynamicColorEnabled = newValue) }
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to toggle dynamic color")
+            }
         }
     }
 
     fun toggleAmoledOptimization() {
         viewModelScope.launch {
-            val newValue = !_themeConfig.value.isAmoledOptimized
-            themePrefs.updateAmoledOptimized(newValue)
-            _themeConfig.update { it.copy(isAmoledOptimized = newValue) }
+            try {
+                val newValue = !_themeConfig.value.isAmoledOptimized
+                themePrefs.updateAmoledOptimized(newValue)
+                // Immediate UI feedback
+                _themeConfig.update { it.copy(isAmoledOptimized = newValue) }
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to toggle AMOLED optimization")
+            }
         }
     }
 
@@ -143,11 +217,17 @@ class ThemeManager @Inject constructor(
             ThemeType.LIGHT -> false
             ThemeType.SYSTEM -> {
                 // Use context to determine system dark mode
-                context.resources.configuration.uiMode and 
-                android.content.res.Configuration.UI_MODE_NIGHT_MASK == 
-                android.content.res.Configuration.UI_MODE_NIGHT_YES
+                try {
+                    context.resources.configuration.uiMode and 
+                    android.content.res.Configuration.UI_MODE_NIGHT_MASK == 
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to detect system dark mode, defaulting to light mode")
+                    false
+                }
             }
         }
+        Timber.d("Dark theme updated: ${_isDarkTheme.value}")
     }
 
     fun getCurrentTheme(): ThemeType {
@@ -155,7 +235,7 @@ class ThemeManager @Inject constructor(
     }
 
     fun setTheme(theme: ThemeType) {
-        _currentTheme.value = theme
+        updateThemeType(theme)
     }
     
     /**

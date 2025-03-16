@@ -2,6 +2,7 @@ package com.example.upscmate.di
 
 import android.content.Context
 import com.example.upscmate.data.preferences.ThemePreferencesStore
+import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,9 +23,10 @@ object AppModule {
     @Provides
     @Singleton
     fun provideThemePreferencesStore(
-        @ApplicationContext context: Context
+        @ApplicationContext context: Context,
+        userPreferencesRepository: UserPreferencesRepository
     ): ThemePreferencesStore {
-        return ThemePreferencesStore(context)
+        return ThemePreferencesStore(context, userPreferencesRepository)
     }
 
    @Provides

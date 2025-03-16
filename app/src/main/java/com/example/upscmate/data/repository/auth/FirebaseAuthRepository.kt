@@ -16,6 +16,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.tasks.await
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -265,13 +266,38 @@ class FirebaseAuthRepository @Inject constructor(
                 user.updateProfile(profileUpdates).await()
             }
             
-            // Update in Firestore
-            firestore.collection("users")
-                .document(userProfile.userId)
-                .update(mapOf(
+            // Check if user document exists in Firestore, create if it doesn't
+            val documentRef = firestore.collection("users").document(userProfile.userId)
+            val documentSnapshot = documentRef.get().await()
+            val startTime = System.currentTimeMillis()
+
+            if (!documentSnapshot.exists()) {
+                // Create initial user document if it doesn't exist
+                Timber.d("User document doesn't exist, creating new document for ${userProfile.userId}")
+                val initialData = mapOf(
+                    "userId" to userProfile.userId,
+                    "name" to userProfile.name,
+                    "email" to userProfile.email,
+                    "photoUrl" to userProfile.photoUrl,
+                    "joinDate" to startTime,
+                    "lastActive" to startTime
+                )
+                
+                try {
+                    documentRef.set(initialData).await()
+                    Timber.d("Created initial user document for ${userProfile.userId}")
+                } catch (e: Exception) {
+                    Timber.e(e, "Error creating user document, continuing with local update")
+                    // Don't throw - we'll still update local database even if Firebase fails
+                }
+            }
+            
+            // Update in Firestore - don't fail the whole operation if this fails
+            try {
+                val updateData = mapOf(
                     "name" to userProfile.name,
                     "photoUrl" to userProfile.photoUrl,
-                    "lastActive" to System.currentTimeMillis(),
+                    "lastActive" to startTime,
                     "examType" to userProfile.examType,
                     "targetYear" to userProfile.targetYear,
                     "attemptNumber" to userProfile.attemptNumber,
@@ -283,15 +309,23 @@ class FirebaseAuthRepository @Inject constructor(
                     "totalStudyHours" to userProfile.totalStudyHours,
                     "questionsAttempted" to userProfile.questionsAttempted,
                     "testsCompleted" to userProfile.testsCompleted
-                ))
-                .await()
+                )
+                
+                documentRef.update(updateData).await()
+                Timber.d("Updated Firestore user document for ${userProfile.userId}")
+            } catch (e: Exception) {
+                Timber.e(e, "Error updating Firestore document, continuing with local update")
+                // Don't throw - we'll still update local database even if Firebase fails
+            }
             
-            // Update local database
+            // Always update local database
             val userProfileEntity = mapper.mapToEntity(userProfile)
             userProfileDao.insertOrUpdate(userProfileEntity)
+            Timber.d("Updated local database profile for ${userProfile.userId}")
             
             Result.success(userProfile)
         } catch (e: Exception) {
+            Timber.e(e, "Profile update failed: ${e.message}")
             Result.failure(Exception("Profile update failed: ${e.message}"))
         }
     }

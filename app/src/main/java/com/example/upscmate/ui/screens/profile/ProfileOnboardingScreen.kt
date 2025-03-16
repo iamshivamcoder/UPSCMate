@@ -6,16 +6,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -49,7 +55,7 @@ fun ProfileOnboardingScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val userProfile by viewModel.userProfile.collectAsState()
-    
+
     var examType by remember { mutableStateOf("Civil Services Exam") }
     var targetYear by remember { mutableStateOf(2025) }
     var attemptNumber by remember { mutableStateOf(1) }
@@ -57,11 +63,11 @@ fun ProfileOnboardingScreen(
     var preparationStage by remember { mutableStateOf("Beginner") }
     var dailyGoalMinutes by remember { mutableStateOf(120) } // 2 hours default
     var weeklyGoalHours by remember { mutableStateOf(14) }  // 2 hours/day default
-    
+
     var examTypeExpanded by remember { mutableStateOf(false) }
     var optionalSubjectExpanded by remember { mutableStateOf(false) }
     var preparationStageExpanded by remember { mutableStateOf(false) }
-    
+
     val examTypes = listOf("Civil Services Exam", "State Services", "Other Competitive Exam")
     val optionalSubjects = listOf(
         "Agriculture", "Animal Husbandry & Veterinary Science", "Anthropology", "Botany", 
@@ -72,14 +78,27 @@ fun ProfileOnboardingScreen(
         "Public Administration", "Sociology", "Statistics", "Zoology", "Literature"
     )
     val preparationStages = listOf("Beginner", "Intermediate", "Advanced", "Revision", "Test Series")
-    
+
     // Handle navigation when profile setup is successful
     LaunchedEffect(uiState) {
         if (uiState is ProfileUiState.Success) {
             navController.navigateUp()
         }
     }
-    
+
+    // Pre-populate fields if profile data exists
+    LaunchedEffect(userProfile) {
+        userProfile?.let { profile ->
+            profile.examType?.let { examType = it }
+            profile.targetYear?.let { targetYear = it }
+            profile.attemptNumber?.let { attemptNumber = it }
+            profile.optionalSubject?.let { optionalSubject = it }
+            profile.preparationStage?.let { if (it.isNotBlank()) preparationStage = it }
+            if (profile.dailyGoalMinutes > 0) dailyGoalMinutes = profile.dailyGoalMinutes
+            if (profile.weeklyGoalHours > 0) weeklyGoalHours = profile.weeklyGoalHours
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -91,6 +110,15 @@ fun ProfileOnboardingScreen(
                             fontWeight = FontWeight.Bold
                         )
                     )
+                },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = ThemeConfig.AppColors.focus
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
@@ -311,7 +339,22 @@ fun ProfileOnboardingScreen(
                 enabled = uiState !is ProfileUiState.Loading,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                if (uiState is ProfileUiState.Loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 Text("Complete Profile Setup")
+                if (!(uiState is ProfileUiState.Loading)) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null
+                    )
+                }
             }
         }
     }

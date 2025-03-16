@@ -43,6 +43,10 @@ interface TopicDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTopics(topics: List<TopicEntity>): List<Long>
 
+    @Transaction
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllTopics(topics: List<TopicEntity>): List<Long>
+
     @Update
     suspend fun updateTopic(topic: TopicEntity)
 

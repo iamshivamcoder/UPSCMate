@@ -11,6 +11,9 @@ interface ProfileDao {
     @Query("SELECT * FROM user_profiles LIMIT 1")
     fun getUserProfile(): Flow<UserProfileEntity?>
 
+    @Query("SELECT * FROM user_profiles LIMIT 1")
+    suspend fun getUserProfileDirect(): UserProfileEntity?
+
     @Transaction
     @Query("SELECT * FROM user_profiles WHERE userId = :userId")
     fun getUserWithPreferences(userId: String): Flow<UserWithPreferences>

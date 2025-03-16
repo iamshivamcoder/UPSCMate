@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 data class PreferencesUiState(
@@ -24,6 +25,10 @@ data class PreferencesUiState(
     val error: String? = null
 )
 
+/**
+ * ViewModel for the preference screen.
+ * Optimized to work with ThemeManager instead of duplicating logic.
+ */
 @HiltViewModel
 class PreferencesViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
@@ -35,6 +40,13 @@ class PreferencesViewModel @Inject constructor(
     
     init {
         loadPreferences()
+        
+        // Observe theme from ThemeManager to keep UI in sync
+        viewModelScope.launch {
+            themeManager.currentTheme.collect { theme ->
+                _uiState.update { it.copy(theme = theme) }
+            }
+        }
     }
     
     private fun loadPreferences() {
@@ -42,12 +54,18 @@ class PreferencesViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true) }
             
             try {
-                // Load all preferences in parallel
-                val theme = preferencesRepository.getThemePreference()
-                val eyeComfortMode = preferencesRepository.getEyeComfortMode()
+                Timber.d("Loading preferences...")
+                
+                // Load all user preferences
                 val language = preferencesRepository.getLanguage()
+                val eyeComfortMode = preferencesRepository.getEyeComfortMode()
                 val examTarget = preferencesRepository.getExamTarget()
                 val optionalSubject = preferencesRepository.getOptionalSubject()
+                
+                // Get theme directly from ThemeManager to avoid duplication
+                val theme = themeManager.getCurrentTheme()
+                
+                Timber.d("Preferences loaded - Theme: $theme, Language: $language, EyeComfort: $eyeComfortMode")
                 
                 _uiState.update { state ->
                     state.copy(
@@ -61,10 +79,8 @@ class PreferencesViewModel @Inject constructor(
                     )
                 }
                 
-                // Update ThemeManager
-                themeManager.updateThemeType(theme)
-                
             } catch (e: Exception) {
+                Timber.e(e, "Failed to load preferences")
                 _uiState.update { 
                     it.copy(
                         isLoading = false,
@@ -75,16 +91,20 @@ class PreferencesViewModel @Inject constructor(
         }
     }
     
-    // Theme setter
+    // Theme setter - uses ThemeManager to ensure consistency
     fun setTheme(theme: ThemeType) {
         viewModelScope.launch {
             try {
-                _uiState.update { it.copy(theme = theme) }
-                preferencesRepository.setThemePreference(theme)
+                Timber.d("Setting theme to: $theme")
                 
-                // Update ThemeManager
-                themeManager.updateThemeType(theme)
+                // Update theme through ThemeManager
+                // ThemeManager will handle updating ThemePreferencesStore
+                // which in turn will update UserPreferencesRepository
+                themeManager.setTheme(theme)
+                
+                Timber.d("Theme updated successfully")
             } catch (e: Exception) {
+                Timber.e(e, "Failed to save theme")
                 _uiState.update { it.copy(error = "Failed to save theme: ${e.message}") }
             }
         }
@@ -94,14 +114,17 @@ class PreferencesViewModel @Inject constructor(
     fun setEyeComfortMode(enabled: Boolean) {
         viewModelScope.launch {
             try {
+                Timber.d("Setting eye comfort mode to: $enabled")
                 _uiState.update { it.copy(isEyeComfortMode = enabled) }
-                preferencesRepository.setEyeComfortMode(enabled)
                 
-                // Update the ThemeManager for immediate UI updates
+                // Update through ThemeManager
                 themeManager.updateEyeComfortLevel(
                     if (enabled) EyeComfortLevel.MEDIUM else EyeComfortLevel.OFF
                 )
+                
+                Timber.d("Eye comfort mode updated successfully")
             } catch (e: Exception) {
+                Timber.e(e, "Failed to save eye comfort mode")
                 _uiState.update { it.copy(error = "Failed to save eye comfort mode: ${e.message}") }
             }
         }
@@ -111,9 +134,13 @@ class PreferencesViewModel @Inject constructor(
     fun setLanguage(language: String) {
         viewModelScope.launch {
             try {
+                Timber.d("Setting language to: $language")
                 _uiState.update { it.copy(language = language) }
                 preferencesRepository.setLanguage(language)
+                
+                Timber.d("Language updated successfully")
             } catch (e: Exception) {
+                Timber.e(e, "Failed to save language")
                 _uiState.update { it.copy(error = "Failed to save language: ${e.message}") }
             }
         }
@@ -123,9 +150,13 @@ class PreferencesViewModel @Inject constructor(
     fun setExamTarget(target: String) {
         viewModelScope.launch {
             try {
+                Timber.d("Setting exam target to: $target")
                 _uiState.update { it.copy(examTarget = target) }
                 preferencesRepository.setExamTarget(target)
+                
+                Timber.d("Exam target updated successfully")
             } catch (e: Exception) {
+                Timber.e(e, "Failed to save exam target")
                 _uiState.update { it.copy(error = "Failed to save exam target: ${e.message}") }
             }
         }
@@ -135,9 +166,13 @@ class PreferencesViewModel @Inject constructor(
     fun setOptionalSubject(subject: String) {
         viewModelScope.launch {
             try {
+                Timber.d("Setting optional subject to: $subject")
                 _uiState.update { it.copy(optionalSubject = subject) }
                 preferencesRepository.setOptionalSubject(subject)
+                
+                Timber.d("Optional subject updated successfully")
             } catch (e: Exception) {
+                Timber.e(e, "Failed to save optional subject")
                 _uiState.update { it.copy(error = "Failed to save optional subject: ${e.message}") }
             }
         }

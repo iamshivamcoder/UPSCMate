@@ -53,6 +53,7 @@ import com.example.upscmate.ui.viewmodel.auth.AuthUiEvent
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 @Composable
 fun LoginScreen(
@@ -275,7 +276,10 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(32.dp))
                 
                 Button(
-                    onClick = { viewModel.onEvent(AuthUiEvent.EnableOfflineMode) },
+                    onClick = { 
+                        Timber.d("Enabling offline testing mode")
+                        viewModel.onEvent(AuthUiEvent.EnableOfflineMode) 
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),

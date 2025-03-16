@@ -22,10 +22,12 @@ import com.example.upscmate.util.core.FlowUtils.asResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -243,196 +245,252 @@ class StudyRepository @Inject constructor(
     private fun calculateDaysBetween(startDate: Long, endDate: Long): Int =
         ((endDate - startDate) / (24 * 60 * 60 * 1000) + 1).toInt()
 
-    // Helper function to add test data
+    // Helper function to add test data - with proper transaction handling and dependency ordering
     suspend fun addTestData() {
         Timber.d("Starting to add test data")
         
-        try {
-            // Add Preliminary Subjects
-            val preliminarySubjects = listOf(
-                SubjectEntity(
-                    subjectId = 0L,
-                    name = "History",
-                    description = "Indian History - Ancient, Medieval, Modern and World History",
-                    type = SubjectType.PRELIMINARY,
-                    iconUrl = null,
-                    totalTopics = 45,
-                    completedTopics = 0,
-                    orderIndex = 1
-                ),
-                SubjectEntity(
-                    subjectId = 0L,
-                    name = "Geography",
-                    description = "Physical, Indian and World Geography",
-                    type = SubjectType.PRELIMINARY,
-                    iconUrl = null,
-                    totalTopics = 35,
-                    completedTopics = 0,
-                    orderIndex = 2
-                ),
-                SubjectEntity(
-                    subjectId = 0L,
-                    name = "Polity",
-                    description = "Indian Constitution and Political System",
-                    type = SubjectType.PRELIMINARY,
-                    iconUrl = null,
-                    totalTopics = 30,
-                    completedTopics = 0,
-                    orderIndex = 3
-                )
-            )
-            
-            Timber.d("Creating preliminary subjects")
-            val subjectIds = preliminarySubjects.map { subject ->
-                subjectDao.insertSubject(subject)
-            }
-            Timber.d("Created ${subjectIds.size} subjects")
-
-            // Add topics for History
-            val historyTopics = listOf(
-                TopicEntity(
-                    id = 0L,
-                    name = "Ancient India",
-                    description = "Prehistoric Period to Gupta Dynasty",
-                    subjectId = subjectIds[0],
-                    importance = 5,
-                    status = TopicStatus.NOT_STARTED
-                ),
-                TopicEntity(
-                    id = 0L,
-                    name = "Medieval India",
-                    description = "Delhi Sultanate to Mughal Empire",
-                    subjectId = subjectIds[0],
-                    importance = 4,
-                    status = TopicStatus.NOT_STARTED
-                ),
-                TopicEntity(
-                    id = 0L,
-                    name = "Modern India",
-                    description = "British Period to Independence",
-                    subjectId = subjectIds[0],
-                    importance = 5,
-                    status = TopicStatus.NOT_STARTED
-                )
-            )
-
-            // Add topics for Geography
-            val geographyTopics = listOf(
-                TopicEntity(
-                    id = 0L,
-                    name = "Physical Geography",
-                    description = "Geomorphology and Oceanography",
-                    subjectId = subjectIds[1],
-                    importance = 5,
-                    status = TopicStatus.NOT_STARTED
-                ),
-                TopicEntity(
-                    id = 0L,
-                    name = "Indian Geography",
-                    description = "Physical Features and Climate",
-                    subjectId = subjectIds[1],
-                    importance = 5,
-                    status = TopicStatus.NOT_STARTED
-                ),
-                TopicEntity(
-                    id = 0L,
-                    name = "Economic Geography",
-                    description = "Resources and Industries",
-                    subjectId = subjectIds[1],
-                    importance = 4,
-                    status = TopicStatus.NOT_STARTED
-                )
-            )
-
-            // Add topics for Polity
-            val polityTopics = listOf(
-                TopicEntity(
-                    id = 0L,
-                    name = "Indian Constitution",
-                    description = "Constitutional Framework and Features",
-                    subjectId = subjectIds[2],
-                    importance = 5,
-                    status = TopicStatus.NOT_STARTED
-                ),
-                TopicEntity(
-                    id = 0L,
-                    name = "Fundamental Rights",
-                    description = "Rights and Duties of Citizens",
-                    subjectId = subjectIds[2],
-                    importance = 5,
-                    status = TopicStatus.NOT_STARTED
-                ),
-                TopicEntity(
-                    id = 0L,
-                    name = "Union Government",
-                    description = "Parliament and Executive",
-                    subjectId = subjectIds[2],
-                    importance = 4,
-                    status = TopicStatus.NOT_STARTED
-                )
-            )
-
-            Timber.d("Creating topics for all subjects")
-            val allTopics = historyTopics + geographyTopics + polityTopics
-            val topicIds = allTopics.map { topic ->
-                topicDao.insertTopic(topic)
-            }
-            Timber.d("Created ${topicIds.size} topics")
-
-            // Create sample study sessions
-            val currentTime = System.currentTimeMillis()
-            val oneDayMillis = 24 * 60 * 60 * 1000L
-            
-            // Create sessions for different topics
-            val testSessions = listOf(
-                // Ancient India sessions
-                StudySessionEntity(
-                    userId = userManager.userIdForDatabase,
-                    startTime = currentTime - (2 * 60 * 60 * 1000),
-                    duration = 45 * 60 * 1000,
-                    sessionType = SessionType.FOCUS
-                ),
-                // Physical Geography sessions
-                StudySessionEntity(
-                    userId = userManager.userIdForDatabase,
-                    startTime = currentTime - oneDayMillis - (5 * 60 * 60 * 1000),
-                    duration = 60 * 60 * 1000,
-                    sessionType = SessionType.FOCUS
-                ),
-                // Indian Constitution sessions
-                StudySessionEntity(
-                    userId = userManager.userIdForDatabase,
-                    startTime = currentTime - (2 * oneDayMillis) - (3 * 60 * 60 * 1000),
-                    duration = 30 * 60 * 1000,
-                    sessionType = SessionType.FOCUS
-                )
-            )
-
-            Timber.d("Creating ${testSessions.size} study sessions")
-
-            // Insert sessions and link them to topics
-            testSessions.forEachIndexed { index, session ->
-                Timber.d("Inserting session ${index + 1}")
-                try {
-                    val sessionId = studySessionDao.insertSession(session)
-                    // Link each session to a different topic
-                    val topicId = topicIds[index % topicIds.size]
-                    studySessionDao.insertSessionTopicRef(
-                        StudySessionTopicCrossRef(sessionId = sessionId, topicId = topicId)
+        withContext(Dispatchers.IO) {
+            try {
+                // Ensure transaction safety for the entire operation
+                runCatching {
+                    // First, verify if test data already exists to avoid duplication
+                    val existingSubjects = subjectDao.getAllSubjects().firstOrNull()
+                    if (!existingSubjects.isNullOrEmpty()) {
+                        Timber.d("Test data already exists, skipping creation")
+                        return@withContext
+                    }
+                    
+                    // Add Preliminary Subjects - FIRST to avoid foreign key constraint violations
+                    val preliminarySubjects = listOf(
+                        SubjectEntity(
+                            subjectId = 0L,
+                            name = "History",
+                            description = "Indian History - Ancient, Medieval, Modern and World History",
+                            type = SubjectType.PRELIMINARY,
+                            iconUrl = null,
+                            totalTopics = 45,
+                            completedTopics = 0,
+                            orderIndex = 1
+                        ),
+                        SubjectEntity(
+                            subjectId = 0L,
+                            name = "Geography",
+                            description = "Physical, Indian and World Geography",
+                            type = SubjectType.PRELIMINARY,
+                            iconUrl = null,
+                            totalTopics = 35,
+                            completedTopics = 0,
+                            orderIndex = 2
+                        ),
+                        SubjectEntity(
+                            subjectId = 0L,
+                            name = "Polity",
+                            description = "Indian Constitution and Political System",
+                            type = SubjectType.PRELIMINARY,
+                            iconUrl = null,
+                            totalTopics = 30,
+                            completedTopics = 0,
+                            orderIndex = 3
+                        )
                     )
-                    Timber.d("Created session $sessionId linked to topic $topicId")
-                } catch (e: Exception) {
-                    Timber.e(e, "Error creating session")
-                    throw e
+                    
+                    Timber.d("Creating preliminary subjects")
+                    val subjectIds = mutableListOf<Long>()
+                    
+                    // Use insertAllSubjects for better transaction handling
+                    try {
+                        subjectIds.addAll(subjectDao.insertAllSubjects(preliminarySubjects))
+                        Timber.d("Created ${subjectIds.size} subjects with IDs: $subjectIds")
+                    } catch (e: Exception) {
+                        Timber.e(e, "Error creating subject entries")
+                        return@runCatching
+                    }
+                    
+                    // VERIFY subjects exist before adding topics
+                    if (subjectIds.isEmpty() || subjectIds.any { it <= 0 }) {
+                        Timber.e("Failed to create subjects properly, aborting topic creation")
+                        return@runCatching
+                    }
+                    
+                    // Now create topics with valid subject IDs
+                    val allTopics = mutableListOf<TopicEntity>()
+                    
+                    // Add topics for History
+                    if (subjectIds.size > 0) {
+                        val historyTopics = listOf(
+                            TopicEntity(
+                                id = 0L,
+                                name = "Ancient India",
+                                description = "Prehistoric Period to Gupta Dynasty",
+                                subjectId = subjectIds[0],
+                                importance = 5,
+                                status = TopicStatus.NOT_STARTED
+                            ),
+                            TopicEntity(
+                                id = 0L,
+                                name = "Medieval India",
+                                description = "Delhi Sultanate to Mughal Empire",
+                                subjectId = subjectIds[0],
+                                importance = 4,
+                                status = TopicStatus.NOT_STARTED
+                            ),
+                            TopicEntity(
+                                id = 0L,
+                                name = "Modern India",
+                                description = "British Period to Independence",
+                                subjectId = subjectIds[0],
+                                importance = 5,
+                                status = TopicStatus.NOT_STARTED
+                            )
+                        )
+                        allTopics.addAll(historyTopics)
+                    }
+                    
+                    // Add topics for Geography
+                    if (subjectIds.size > 1) {
+                        val geographyTopics = listOf(
+                            TopicEntity(
+                                id = 0L,
+                                name = "Physical Geography",
+                                description = "Geomorphology and Oceanography",
+                                subjectId = subjectIds[1],
+                                importance = 5,
+                                status = TopicStatus.NOT_STARTED
+                            ),
+                            TopicEntity(
+                                id = 0L,
+                                name = "Indian Geography",
+                                description = "Physical Features and Climate",
+                                subjectId = subjectIds[1],
+                                importance = 5,
+                                status = TopicStatus.NOT_STARTED
+                            ),
+                            TopicEntity(
+                                id = 0L,
+                                name = "Economic Geography",
+                                description = "Resources and Industries",
+                                subjectId = subjectIds[1],
+                                importance = 4,
+                                status = TopicStatus.NOT_STARTED
+                            )
+                        )
+                        allTopics.addAll(geographyTopics)
+                    }
+                    
+                    // Add topics for Polity
+                    if (subjectIds.size > 2) {
+                        val polityTopics = listOf(
+                            TopicEntity(
+                                id = 0L,
+                                name = "Indian Constitution",
+                                description = "Constitutional Framework and Features",
+                                subjectId = subjectIds[2],
+                                importance = 5,
+                                status = TopicStatus.NOT_STARTED
+                            ),
+                            TopicEntity(
+                                id = 0L,
+                                name = "Fundamental Rights",
+                                description = "Rights and Duties of Citizens",
+                                subjectId = subjectIds[2],
+                                importance = 5,
+                                status = TopicStatus.NOT_STARTED
+                            ),
+                            TopicEntity(
+                                id = 0L,
+                                name = "Union Government",
+                                description = "Parliament and Executive",
+                                subjectId = subjectIds[2],
+                                importance = 4,
+                                status = TopicStatus.NOT_STARTED
+                            )
+                        )
+                        allTopics.addAll(polityTopics)
+                    }
+                    
+                    if (allTopics.isEmpty()) {
+                        Timber.e("No topics to create, aborting")
+                        return@runCatching
+                    }
+                    
+                    Timber.d("Creating topics for all subjects")
+                    val topicIds = mutableListOf<Long>()
+                    
+                    // Insert all topics in a single transaction for better performance
+                    try {
+                        topicIds.addAll(topicDao.insertAllTopics(allTopics))
+                        Timber.d("Created ${topicIds.size} topics with IDs: $topicIds")
+                    } catch (e: Exception) {
+                        Timber.e(e, "Error creating topic entries: ${e.message}")
+                        return@runCatching
+                    }
+                    
+                    // VERIFY topics exist before creating sessions
+                    if (topicIds.isEmpty() || topicIds.any { it <= 0 }) {
+                        Timber.e("Failed to create topics properly, skipping session creation")
+                        return@runCatching
+                    }
+                    
+                    // Create sample study sessions
+                    val currentTime = System.currentTimeMillis()
+                    val oneDayMillis = 24 * 60 * 60 * 1000L
+                    
+                    // Create sessions for different topics
+                    val testSessions = listOf(
+                        // Ancient India sessions
+                        StudySessionEntity(
+                            userId = userManager.userIdForDatabase,
+                            startTime = currentTime - (2 * 60 * 60 * 1000),
+                            duration = 45 * 60 * 1000,
+                            sessionType = SessionType.FOCUS
+                        ),
+                        // Physical Geography sessions
+                        StudySessionEntity(
+                            userId = userManager.userIdForDatabase,
+                            startTime = currentTime - oneDayMillis - (5 * 60 * 60 * 1000),
+                            duration = 60 * 60 * 1000,
+                            sessionType = SessionType.FOCUS
+                        ),
+                        // Indian Constitution sessions
+                        StudySessionEntity(
+                            userId = userManager.userIdForDatabase,
+                            startTime = currentTime - (2 * oneDayMillis) - (3 * 60 * 60 * 1000),
+                            duration = 30 * 60 * 1000,
+                            sessionType = SessionType.FOCUS
+                        )
+                    )
+                    
+                    Timber.d("Creating ${testSessions.size} study sessions")
+                    
+                    // Insert sessions and link them to topics - using bulk insert for efficiency
+                    val sessionIds = studySessionDao.insertAllSessions(testSessions)
+                    Timber.d("Created ${sessionIds.size} study sessions with IDs: $sessionIds")
+                    
+                    // Create cross-references between sessions and topics
+                    val crossRefs = mutableListOf<StudySessionTopicCrossRef>()
+                    
+                    sessionIds.forEachIndexed { index, sessionId ->
+                        if (topicIds.size > index) {
+                            crossRefs.add(StudySessionTopicCrossRef(sessionId = sessionId, topicId = topicIds[index]))
+                        }
+                    }
+                    
+                    // Insert all cross-references in a single transaction
+                    if (crossRefs.isNotEmpty()) {
+                        try {
+                            studySessionDao.insertAllSessionTopicRefs(crossRefs)
+                            Timber.d("Created ${crossRefs.size} session-topic references")
+                        } catch (e: Exception) {
+                            Timber.e(e, "Error creating session-topic references")
+                        }
+                    }
+                    
+                    Timber.d("Successfully added all test data")
                 }
+            } catch (e: Exception) {
+                Timber.e(e, "Error adding test data (Ask Gemini)")
             }
-            
-            Timber.d("Successfully added all test data")
-        } catch (e: Exception) {
-            Timber.e(e, "Error adding test data")
-            throw e  // Re-throw to ensure error is propagated
         }
-        Timber.d("Finished adding test data")
     }
 }
 

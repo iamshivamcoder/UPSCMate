@@ -31,6 +31,9 @@ interface SubjectDao {
 
     @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
     suspend fun insertSubject(subject: SubjectEntity): Long
+    
+    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    suspend fun insertAllSubjects(subjects: List<SubjectEntity>): List<Long>
 
     @Update
     suspend fun updateSubject(subject: SubjectEntity)

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -60,6 +61,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
+import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,18 +69,22 @@ fun ProfileScreen(
     navController: NavController,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
+    Timber.d("ProfileScreen composable called")
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)
     
     // Use derived state to minimize UI updates
     val uiState by viewModel.uiState.collectAsState()
+    Timber.d("ProfileScreen - uiState: $uiState")
     
     // Only collect these states if we need them (when uiState is Success)
     val onboardingState by viewModel.onboardingState.collectAsState()
+    Timber.d("ProfileScreen - onboardingState: $onboardingState")
     val userProfile = if (uiState is ProfileUiState.Success) {
         viewModel.userProfile.collectAsState().value
     } else {
         null
     }
+    Timber.d("ProfileScreen - userProfile: ${userProfile?.name}")
     val studyStats = if (uiState is ProfileUiState.Success) {
         viewModel.studyStats.collectAsState().value
     } else {
@@ -88,9 +94,14 @@ fun ProfileScreen(
     // Only trigger navigation once per onboarding state change
     DisposableEffect(onboardingState) {
         if (onboardingState == OnboardingState.Required) {
+            // Allow user to view profile temporarily, but will show onboarding next time
+            /*
             navController.navigate("profile/onboarding") {
                 launchSingleTop = true
+                // Don't pop up the profile screen so we can return to it
+                // popUpTo(Screen.Profile.route) { inclusive = true }
             }
+            */
         }
         onDispose { }
     }
@@ -307,12 +318,28 @@ fun ProfileScreen(
                             value = userProfile?.preparationStage ?: "Not set"
                         )
                         
-                        // Show edit button
-                        EditDetailsButton(onClick = {
-                            navController.navigate("profile/onboarding") {
-                                launchSingleTop = true
+                        if (onboardingState == OnboardingState.Required) {
+                            Button(
+                                onClick = {
+                                    navController.navigate("profile/onboarding") {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ThemeConfig.AppColors.important
+                                )
+                            ) {
+                                Text("Complete Profile Setup")
                             }
-                        })
+                        } else {
+                            // Show edit button
+                            EditDetailsButton(onClick = {
+                                navController.navigate("profile/onboarding") {
+                                    launchSingleTop = true
+                                }
+                            })
+                        }
                     }
                 }
             }

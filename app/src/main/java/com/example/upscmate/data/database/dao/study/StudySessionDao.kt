@@ -29,6 +29,12 @@ interface StudySessionDao {
     @Insert
     suspend fun insertSessionTopicRef(ref: StudySessionTopicCrossRef)
 
+    @Insert
+    suspend fun insertAllSessions(sessions: List<StudySessionEntity>): List<Long>
+
+    @Insert
+    suspend fun insertAllSessionTopicRefs(refs: List<StudySessionTopicCrossRef>)
+
     @Transaction
     suspend fun insertSessionWithTopics(session: StudySessionEntity, topicIds: List<Long>): Long {
         val sessionId = insertSession(session)

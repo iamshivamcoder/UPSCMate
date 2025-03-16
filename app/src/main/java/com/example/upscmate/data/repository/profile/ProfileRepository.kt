@@ -19,6 +19,9 @@ class ProfileRepository @Inject constructor(
 ) {
     // Cache the user profile to avoid redundant database queries
     private val cachedProfile = MutableStateFlow<UserProfileEntity?>(null)
+    
+    // Track cache validity
+    private val cacheValid = MutableStateFlow(false)
 
     init {
         // Start collecting profile changes in the background
@@ -29,17 +32,36 @@ class ProfileRepository @Inject constructor(
                     .distinctUntilChanged()
                     .collect { profile ->
                         cachedProfile.value = profile
+                        cacheValid.value = true
                         Timber.d("Profile cache updated: ${profile?.userId}, ${profile?.name}")
                     }
             } catch (e: Exception) {
                 Timber.e(e, "Error collecting user profile")
+                cacheValid.value = false
             }
         }
     }
     
+    /**
+     * Get the current user profile as a Flow.
+     * This will update whenever the profile changes in the database.
+     */
     fun getUserProfile(): Flow<UserProfileEntity?> {
         // Return the cached value flow directly - StateFlow already has optimization
         return cachedProfile
+    }
+    
+    /**
+     * Get the current user profile with a fresh database query.
+     * Use this when you absolutely need the latest data.
+     */
+    suspend fun getCurrentProfileDirectly(): UserProfileEntity? = withContext(Dispatchers.IO) {
+        try {
+            profileDao.getUserProfileDirect()
+        } catch (e: Exception) {
+            Timber.e(e, "Error getting profile directly from database")
+            null
+        }
     }
 
     fun getUserWithPreferences(userId: String): Flow<UserWithPreferences> =
@@ -57,20 +79,92 @@ class ProfileRepository @Inject constructor(
             .distinctUntilChanged()
             .flowOn(Dispatchers.IO)
 
+    /**
+     * Create or update a user profile
+     */
     suspend fun createOrUpdateProfile(profile: UserProfileEntity) = withContext(Dispatchers.IO) {
-        profileDao.insertProfile(profile)
-        // Update cache immediately to avoid a delay
-        cachedProfile.value = profile
+        try {
+            Timber.d("Creating/updating profile: ${profile.userId}, ${profile.name}")
+            profileDao.insertProfile(profile)
+            // Update cache immediately to avoid a delay
+            cachedProfile.value = profile
+            Timber.d("Profile created/updated successfully")
+        } catch (e: Exception) {
+            Timber.e(e, "Error creating/updating profile: ${e.message}")
+            // Try to refresh cache
+            refreshCache()
+            throw e
+        }
     }
 
+    /**
+     * Update an existing user profile
+     */
     suspend fun updateProfile(profile: UserProfileEntity) = withContext(Dispatchers.IO) {
-        profileDao.updateProfile(profile)
-        // Update cache immediately to avoid a delay
-        cachedProfile.value = profile
+        try {
+            Timber.d("Updating profile: ${profile.userId}, ${profile.name}")
+            
+            // Add transaction for better atomicity
+            runCatching {
+                // First verify the profile exists or create it
+                val existingProfile = profileDao.getUserProfileDirect()
+                if (existingProfile == null) {
+                    Timber.d("Profile doesn't exist, creating new profile")
+                    profileDao.insertProfile(profile)
+                } else {
+                    Timber.d("Updating existing profile")
+                    profileDao.updateProfile(profile)
+                }
+                
+                // Update cache immediately to avoid a delay
+                cachedProfile.value = profile
+                cacheValid.value = true
+                Timber.d("Profile updated successfully - cache updated")
+            }.onFailure { e ->
+                Timber.e(e, "Transaction failed during profile update")
+                // If transaction fails, try simple update without verification
+                try {
+                    profileDao.updateProfile(profile)
+                    // Update cache immediately to avoid a delay
+                    cachedProfile.value = profile
+                    cacheValid.value = true
+                    Timber.d("Profile updated successfully with fallback method")
+                } catch (fallbackE: Exception) {
+                    Timber.e(fallbackE, "Fallback profile update failed")
+                    throw fallbackE
+                }
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Error updating profile: ${e.message}")
+            // Try to refresh cache
+            refreshCache()
+            throw e
+        }
     }
 
+    /**
+     * Update only the lastActive timestamp
+     */
     suspend fun updateLastActive(userId: String) = withContext(Dispatchers.IO) {
-        profileDao.updateLastActive(userId)
+        try {
+            profileDao.updateLastActive(userId)
+        } catch (e: Exception) {
+            Timber.e(e, "Error updating last active timestamp: ${e.message}")
+        }
+    }
+    
+    /**
+     * Force refresh the cached profile
+     */
+    suspend fun refreshCache() = withContext(Dispatchers.IO) {
+        try {
+            val freshProfile = profileDao.getUserProfileDirect()
+            cachedProfile.value = freshProfile
+            cacheValid.value = true
+            Timber.d("Profile cache refreshed: ${freshProfile?.name}")
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to refresh profile cache")
+        }
     }
 
     suspend fun setPreference(

@@ -498,8 +498,14 @@ class ProfileViewModel @Inject constructor(
                 val currentProfile = try {
                     profileRepository.getUserProfile().firstOrNull()
                 } catch (e: Exception) {
+                    Timber.e(e, "Error retrieving current profile: ${e.message}")
                     null
-                } ?: return@launch
+                } ?: run {
+                    _uiState.value = ProfileUiState.Error("Profile not found")
+                    return@launch
+                }
+
+                Timber.d("Updating profile - Current name: ${currentProfile.name}, New name: $name")
 
                 // Create updated profile
                 val updatedEntity = currentProfile.copy(
@@ -510,10 +516,26 @@ class ProfileViewModel @Inject constructor(
                 )
 
                 // Save to repository
+                Timber.d("Saving updated profile with name: $name, email: $email")
                 profileRepository.updateProfile(updatedEntity)
 
+                // Wait to ensure DB transaction completes
+                delay(200)
+                
+                // Verify the update by getting the latest profile
+                val verifiedProfile = withContext(Dispatchers.IO) {
+                    try {
+                        profileRepository.getUserProfile().first() ?: updatedEntity
+                    } catch (e: Exception) {
+                        Timber.e(e, "Error verifying profile update: ${e.message}")
+                        updatedEntity
+                    }
+                }
+                
+                Timber.d("Profile updated - Verified name: ${verifiedProfile.name}")
+
                 // Update UI state
-                val domainProfile = userProfileMapper.mapToDomain(updatedEntity)
+                val domainProfile = userProfileMapper.mapToDomain(verifiedProfile)
                 _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
                 _uiState.value = ProfileUiState.Success
 
@@ -530,6 +552,7 @@ class ProfileViewModel @Inject constructor(
                 }
 
             } catch (e: Exception) {
+                Timber.e(e, "Failed to update profile: ${e.localizedMessage}")
                 _uiState.value = ProfileUiState.Error("Failed to update profile: ${e.localizedMessage}")
             }
         }
@@ -548,6 +571,9 @@ class ProfileViewModel @Inject constructor(
             try {
                 _uiState.value = ProfileUiState.Loading
                 val userId = currentUserId ?: return@launch
+
+                Timber.d("Starting onboarding completion with examType: $examType, " +
+                         "targetYear: $targetYear, attemptNumber: $attemptNumber")
 
                 // Get current profile from a background thread
                 val currentProfile = withContext(Dispatchers.IO) {
@@ -580,13 +606,53 @@ class ProfileViewModel @Inject constructor(
                     Timber.d("Profile updated with onboarding data")
                 }
 
+                // Wait a moment to ensure persistence
+                delay(200)
+                
+                // Verify the update was successful by retrieving the updated profile
+                val verifiedProfile = withContext(Dispatchers.IO) {
+                    try {
+                        profileRepository.getUserProfile().first()
+                    } catch (e: Exception) {
+                        Timber.e(e, "Error verifying profile update")
+                        updatedEntity // Fallback to the entity we tried to save
+                    }
+                } ?: updatedEntity // Additional null check
+                
+                // Verify critical fields are updated
+                if (verifiedProfile.examType != examType || 
+                    verifiedProfile.targetYear != targetYear || 
+                    verifiedProfile.attemptNumber != attemptNumber) {
+                        
+                    Timber.w("Profile verification failed - attempting another save")
+                    // If critical fields didn't update, try one more time
+                    withContext(Dispatchers.IO) {
+                        profileRepository.updateProfile(updatedEntity)
+                        delay(300) // Wait longer on second attempt
+                    }
+                }
+                
                 // Map and update UI state on main thread
-                val domainProfile = userProfileMapper.mapToDomain(updatedEntity)
+                val finalProfile = withContext(Dispatchers.IO) {
+                    profileRepository.getUserProfile().first() ?: verifiedProfile
+                }
+                
+                Timber.d("Onboarding completed - updated profile values: " +
+                          "examType: ${finalProfile.examType}, " +
+                          "targetYear: ${finalProfile.targetYear}, " +
+                          "dailyGoal: ${finalProfile.dailyGoalMinutes} min")
+                          
+                val domainProfile = userProfileMapper.mapToDomain(finalProfile)
                 _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
                 _onboardingState.value = OnboardingState.Completed
                 _uiState.value = ProfileUiState.Success
                 
-                Timber.d("Onboarding completed successfully")
+                // Also update Firebase
+                try {
+                    authRepository.updateUserProfile(domainProfile)
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to sync profile to Firebase, but local update succeeded")
+                }
 
             } catch (e: Exception) {
                 Timber.e(e, "Failed to save profile during onboarding")
