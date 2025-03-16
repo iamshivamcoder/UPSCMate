@@ -44,10 +44,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.SecondaryButton
+import com.example.upscmate.ui.components.common.SecondaryButton
 import com.example.upscmate.ui.components.common.layout.ListItemWithAction
 import com.example.upscmate.ui.components.common.layout.SectionHeader
 import com.example.upscmate.ui.components.practice.PracticeTopBar
+import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.config.ThemeType
 import com.example.upscmate.ui.viewmodel.profile.PreferencesViewModel
 
@@ -309,7 +310,7 @@ fun MyPreferencesScreen(
                 SecondaryButton(
                     text = "OK",
                     onClick = { showErrorDialog = false },
-                    color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.focus
+                    color = ThemeConfig.AppColors.focus
                 )
             },
             containerColor = MaterialTheme.colorScheme.surface,
@@ -357,7 +358,7 @@ private fun ThemeSelectionDialog(
             SecondaryButton(
                 text = "Cancel",
                 onClick = onDismiss,
-                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.focus
+                color = ThemeConfig.AppColors.focus
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -429,7 +430,7 @@ private fun LanguageSelectionDialog(
             SecondaryButton(
                 text = "Cancel",
                 onClick = onDismiss,
-                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.creativity
+                color = ThemeConfig.AppColors.creativity
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -507,7 +508,7 @@ private fun ExamTargetSelectionDialog(
             SecondaryButton(
                 text = "Cancel",
                 onClick = onDismiss,
-                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.analysis
+                color = ThemeConfig.AppColors.analysis
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -613,7 +614,7 @@ private fun OptionalSubjectSelectionDialog(
             SecondaryButton(
                 text = "Cancel",
                 onClick = onDismiss,
-                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.study
+                color = ThemeConfig.AppColors.study
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,

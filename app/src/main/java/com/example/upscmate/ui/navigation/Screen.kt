@@ -9,10 +9,14 @@ import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Quiz
@@ -25,6 +29,8 @@ import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.ui.graphics.vector.ImageVector
 
 // Keep the original Screen object as the source of truth
@@ -108,6 +114,17 @@ sealed class Screen(
     object AboutDeveloper : Screen("about_developer", "About Developer", Icons.Default.Person)
     object Contact : Screen("contact", "Contact", Icons.Default.Email)
     object AdminTools : Screen("admin_tools", "Admin Tools", Icons.Default.Settings)
+
+    // Privacy & Security sub-screens
+    object ChangePassword : Screen("privacy/change_password", "Change Password", Icons.Default.Lock)
+    object TwoFactorAuth : Screen("privacy/two_factor_auth", "Two-Factor Authentication", Icons.Default.Verified)
+    object LoginHistory : Screen("privacy/login_history", "Login History", Icons.Default.History)
+    object DataCollection : Screen("privacy/data_collection", "Data Collection Settings", Icons.Default.Settings)
+    object DeleteAccount : Screen("privacy/delete_account", "Delete Account Data", Icons.Default.Delete)
+    object ExportData : Screen("privacy/export_data", "Export Your Data", Icons.Default.Download)
+    object ProfilePrivacy : Screen("privacy/profile_privacy", "Profile Privacy", Icons.Default.Person)
+    object StudyPrivacy : Screen("privacy/study_privacy", "Study Progress Visibility", Icons.Default.Visibility)
+    object ActivityStatus : Screen("privacy/activity_status", "Activity Status", Icons.Default.Schedule)
 
     // Authentication
     object Login : Screen("login", "Login", Icons.Default.Person)

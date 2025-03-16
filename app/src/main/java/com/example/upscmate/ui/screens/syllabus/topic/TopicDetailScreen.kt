@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.upscmate.ui.components.IconButton
+import com.example.upscmate.ui.components.common.IconButton
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
 import com.example.upscmate.ui.components.syllabus.EnhancedSubtopicContent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusTopicViewModel

@@ -2,7 +2,9 @@ package com.example.upscmate.ui.viewmodel.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.upscmate.BuildConfig
 import com.example.upscmate.data.repository.AuthRepository
+import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.domain.usecase.auth.SignInWithEmailPasswordUseCase
 import com.example.upscmate.domain.usecase.auth.SignOutUseCase
 import com.example.upscmate.domain.usecase.auth.SignUpWithEmailPasswordUseCase
@@ -20,6 +22,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val profileRepository: ProfileRepository,
     private val signInWithEmailPasswordUseCase: SignInWithEmailPasswordUseCase,
     private val signUpWithEmailPasswordUseCase: SignUpWithEmailPasswordUseCase,
     private val signOutUseCase: SignOutUseCase
@@ -50,6 +53,7 @@ class AuthViewModel @Inject constructor(
             is AuthUiEvent.SignOut -> signOut()
             is AuthUiEvent.ForgotPassword -> sendPasswordResetEmail(event.email)
             is AuthUiEvent.ClearError -> clearError()
+            is AuthUiEvent.EnableOfflineMode -> enableOfflineMode()
         }
     }
 
@@ -127,6 +131,38 @@ class AuthViewModel @Inject constructor(
     private fun clearError() {
         _uiState.update { 
             if (it is AuthUiState.Error) AuthUiState.Initial else it
+        }
+    }
+
+    /**
+     * Enables offline testing mode for debugging purposes
+     * This bypasses authentication and uses local test data
+     */
+    private fun enableOfflineMode() {
+        // Only available in debug builds
+        if (BuildConfig.DEBUG) {
+            viewModelScope.launch {
+                _uiState.value = AuthUiState.Loading
+                
+                try {
+                    // Enable offline mode in the repository
+                    authRepository.enableOfflineTestingMode(true)
+                        .onSuccess {
+                            // Collect the latest user from the flow
+                            authRepository.currentUserFlow.collect { user ->
+                                if (user != null) {
+                                    _uiState.value = AuthUiState.Success(user)
+                                    return@collect // Exit flow collection once we have a user
+                                }
+                            }
+                        }
+                        .onFailure { error ->
+                            _uiState.value = AuthUiState.Error(error.message ?: "Failed to enable offline mode")
+                        }
+                } catch (e: Exception) {
+                    _uiState.value = AuthUiState.Error("Failed to enable offline mode: ${e.message}")
+                }
+            }
         }
     }
 }

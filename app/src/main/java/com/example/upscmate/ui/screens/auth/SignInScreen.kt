@@ -1,7 +1,6 @@
 package com.example.upscmate.ui.screens.auth
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -26,19 +25,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.example.upscmate.ui.components.ActionButton
-import com.example.upscmate.ui.components.PrimaryButton
+import com.example.upscmate.ui.components.common.PrimaryButton
 import com.example.upscmate.ui.components.auth.AppLogo
 import com.example.upscmate.ui.components.auth.EmailTextField
 import com.example.upscmate.ui.components.auth.PasswordTextField
-import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.auth.AuthUiEvent
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState

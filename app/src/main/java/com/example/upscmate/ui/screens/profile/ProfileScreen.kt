@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -39,8 +40,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,7 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.TextIconButton
+import com.example.upscmate.ui.components.common.TextIconButton
 import com.example.upscmate.ui.components.profile.SectionHeader
 import com.example.upscmate.ui.components.profile.StatCard
 import com.example.upscmate.ui.components.profile.StatusBadge
@@ -77,6 +76,11 @@ fun ProfileScreen(
     val onboardingState by viewModel.onboardingState.collectAsState()
     val userProfile = if (uiState is ProfileUiState.Success) {
         viewModel.userProfile.collectAsState().value
+    } else {
+        null
+    }
+    val studyStats = if (uiState is ProfileUiState.Success) {
+        viewModel.studyStats.collectAsState().value
     } else {
         null
     }
@@ -161,8 +165,8 @@ fun ProfileScreen(
             // Profile Header with Streak
             item {
                 ProfileHeader(
-                    userName = "Shivam",
-                    streakDays = 10,
+                    userName = userProfile?.name ?: "User",
+                    streakDays = studyStats?.streakDays ?: 0,
                     modifier = Modifier
                 )
             }
@@ -175,21 +179,21 @@ fun ProfileScreen(
                 ) {
                     StatCard(
                         title = "Study Hours",
-                        value = "120",
+                        value = studyStats?.studyHours.toString(),
                         icon = Icons.Default.Schedule,
                         color = ThemeConfig.AppColors.study,
                         modifier = Modifier.weight(1f)
                     )
                     StatCard(
                         title = "Questions",
-                        value = "450",
+                        value = studyStats?.questionsAnswered.toString(),
                         icon = Icons.Default.Quiz,
                         color = ThemeConfig.AppColors.practice,
                         modifier = Modifier.weight(1f)
                     )
                     StatCard(
                         title = "Tests",
-                        value = "24",
+                        value = studyStats?.testsCompleted.toString(),
                         icon = Icons.AutoMirrored.Filled.Assignment,
                         color = ThemeConfig.AppColors.analysis,
                         modifier = Modifier.weight(1f)
@@ -267,6 +271,85 @@ fun ProfileScreen(
                 }
             }
 
+            // User UPSC Details
+            item {
+                ThemedCard(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        SectionHeader(
+                            title = "UPSC Details",
+                            color = ThemeConfig.AppColors.study
+                        )
+                        
+                        // Target exam and year
+                        ProfileDetailItem(
+                            label = "Target Exam",
+                            value = userProfile?.examType ?: "Not set"
+                        )
+                        ProfileDetailItem(
+                            label = "Exam Year",
+                            value = userProfile?.targetYear?.toString() ?: "Not set"
+                        )
+                        ProfileDetailItem(
+                            label = "Attempt Number",
+                            value = userProfile?.attemptNumber?.toString() ?: "Not set"
+                        )
+                        ProfileDetailItem(
+                            label = "Optional Subject",
+                            value = userProfile?.optionalSubject ?: "Not set"
+                        )
+                        ProfileDetailItem(
+                            label = "Preparation Stage",
+                            value = userProfile?.preparationStage ?: "Not set"
+                        )
+                        
+                        // Show edit button
+                        EditDetailsButton(onClick = {
+                            navController.navigate("profile/onboarding") {
+                                launchSingleTop = true
+                            }
+                        })
+                    }
+                }
+            }
+
+            // Study Goals
+            item {
+                ThemedCard(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        SectionHeader(
+                            title = "Study Goals",
+                            color = ThemeConfig.AppColors.creativity
+                        )
+                        
+                        ProfileDetailItem(
+                            label = "Daily Target",
+                            value = formatStudyTime(userProfile?.dailyGoalMinutes ?: 0)
+                        )
+                        ProfileDetailItem(
+                            label = "Weekly Target",
+                            value = "${userProfile?.weeklyGoalHours ?: 0} hours"
+                        )
+                        
+                        // Show edit button
+                        EditDetailsButton(onClick = {
+                            navController.navigate("profile/onboarding") {
+                                launchSingleTop = true
+                            }
+                        })
+                    }
+                }
+            }
+
             // App Info Section
             item {
                 ThemedCard(
@@ -304,8 +387,24 @@ fun ProfileScreen(
 }
 
 @Composable
-fun CustomIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, color: androidx.compose.ui.graphics.Color) {
-
+fun CustomIconButton(
+    icon: ImageVector, 
+    contentDescription: String, 
+    onClick: () -> Unit, 
+    color: androidx.compose.ui.graphics.Color, 
+    modifier: Modifier = Modifier
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = color,
+            modifier = Modifier.size(24.dp)
+        )
+    }
 }
 
 @Composable
@@ -354,8 +453,8 @@ private fun ProfileInfoButton(
 
 @Composable
 private fun ProfileHeader(
-    userName: String = "Shivam", 
-    streakDays: Int = 10,
+    userName: String = "User", 
+    streakDays: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val focusColor = ThemeConfig.AppColors.focus
@@ -413,5 +512,58 @@ private fun ProfileAvatar(
             modifier = Modifier.padding(16.dp),
             tint = iconTint
         )
+    }
+}
+
+@Composable
+fun ProfileDetailItem(
+    label: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+fun EditDetailsButton(
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = "Edit Details",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onPrimary
+        )
+    }
+}
+
+fun formatStudyTime(minutes: Int): String {
+    val hours = minutes / 60
+    val remainingMinutes = minutes % 60
+    return if (hours > 0) {
+        "$hours hours ${remainingMinutes} minutes"
+    } else {
+        "$remainingMinutes minutes"
     }
 }

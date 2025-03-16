@@ -51,7 +51,8 @@ fun StatCard(
     modifier: Modifier = Modifier
 ) {
     var animatedValue by remember { mutableStateOf(0) }
-    val targetValue = value.filter { it.isDigit() }.toIntOrNull() ?: 0
+    val cleanValue = value.replace("null", "0")
+    val targetValue = cleanValue.filter { it.isDigit() }.toIntOrNull() ?: 0
 
     // Animation logic
     androidx.compose.runtime.LaunchedEffect(targetValue) {

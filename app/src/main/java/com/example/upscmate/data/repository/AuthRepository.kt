@@ -27,6 +27,19 @@ interface AuthRepository {
     fun getCurrentUserId(): String?
 
     /**
+     * Enables offline testing mode - only for debug builds
+     * @param enabled Whether offline mode should be enabled
+     * @return Result with Unit on success or Exception on failure
+     */
+    suspend fun enableOfflineTestingMode(enabled: Boolean = true): Result<Unit>
+
+    /**
+     * Checks if offline testing mode is currently enabled
+     * @return true if offline mode is enabled, false otherwise
+     */
+    fun isOfflineTestingMode(): Boolean
+
+    /**
      * Signs in a user with email and password
      * @param email User's email
      * @param password User's password
@@ -62,4 +75,30 @@ interface AuthRepository {
      * @return Result with updated UserProfile on success or Exception on failure
      */
     suspend fun updateUserProfile(userProfile: UserProfile): Result<UserProfile>
+    
+    /**
+     * Changes user's password
+     * @param newPassword New password to set
+     * @return Result with Unit on success or Exception on failure
+     */
+    suspend fun changePassword(newPassword: String): Result<Unit>
+    
+    /**
+     * Enables or disables two-factor authentication
+     * @param enable Whether to enable or disable 2FA
+     * @return Result with Unit on success or Exception on failure
+     */
+    suspend fun enableTwoFactorAuth(enable: Boolean): Result<Unit>
+    
+    /**
+     * Deletes all account data permanently
+     * @return Result with Unit on success or Exception on failure
+     */
+    suspend fun deleteAccountData(): Result<Unit>
+    
+    /**
+     * Exports user data to a downloadable format
+     * @return Result with Unit on success or Exception on failure
+     */
+    suspend fun exportUserData(): Result<Unit>
 }

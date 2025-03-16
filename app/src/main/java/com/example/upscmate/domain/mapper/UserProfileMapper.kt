@@ -2,6 +2,7 @@ package com.example.upscmate.domain.mapper
 
 import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.domain.model.profile.UserProfile
+import com.example.upscmate.ui.model.UiUserProfile
 import com.google.firebase.auth.FirebaseUser
 import javax.inject.Inject
 
@@ -92,8 +93,8 @@ class UserProfileMapper @Inject constructor() {
     /**
      * Maps domain model to UI model
      */
-    fun mapToUiModel(domainModel: UserProfile): com.example.upscmate.ui.model.UiUserProfile {
-        return com.example.upscmate.ui.model.UiUserProfile(
+    fun mapToUiModel(domainModel: UserProfile): UiUserProfile {
+        return UiUserProfile(
             id = 1, // UI model requires an ID, but we use userId string in domain
             name = domainModel.name,
             email = domainModel.email,
@@ -105,6 +106,37 @@ class UserProfileMapper @Inject constructor() {
             dailyGoalMinutes = domainModel.dailyGoalMinutes,
             weeklyGoalHours = domainModel.weeklyGoalHours,
             streakDays = domainModel.streakDays
+        )
+    }
+    
+    /**
+     * Maps UI model back to domain model
+     */
+    fun mapFromUiModel(uiModel: UiUserProfile): UserProfile {
+        return UserProfile(
+            userId = "user_${uiModel.id}", // Since UI model doesn't have userId, use a convention
+            name = uiModel.name,
+            email = uiModel.email,
+            photoUrl = uiModel.photoUrl,
+            joinDate = uiModel.joinDate,
+            lastActive = uiModel.lastActive,
+            examType = uiModel.examType,
+            targetYear = uiModel.targetYear,
+            dailyGoalMinutes = uiModel.dailyGoalMinutes,
+            weeklyGoalHours = uiModel.weeklyGoalHours,
+            streakDays = uiModel.streakDays,
+            // Default values for fields not in UI model
+            attemptNumber = null,
+            optionalSubject = null,
+            preparationStage = "Intermediate",
+            totalStudyHours = 0,
+            questionsAttempted = 0,
+            testsCompleted = 0,
+            notificationsEnabled = true,
+            dailyReminderTime = null,
+            weeklyReportEnabled = true,
+            darkModeEnabled = false,
+            appTheme = "default"
         )
     }
 }

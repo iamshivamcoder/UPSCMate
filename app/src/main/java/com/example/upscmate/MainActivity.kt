@@ -6,16 +6,19 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.example.upscmate.data.model.firestore.FirestoreUser
+import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.ui.MainScreen
 import com.example.upscmate.ui.screens.splash.SplashScreen
 import com.example.upscmate.ui.theme.UPSCMateTheme
+import com.example.upscmate.ui.theme.config.ThemeManager
 import com.example.upscmate.util.Resource
 import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
@@ -29,6 +32,12 @@ class MainActivity : ComponentActivity() {
     
     @Inject
     lateinit var firestoreRepository: FirestoreRepository
+    
+    @Inject
+    lateinit var authRepository: AuthRepository
+    
+    @Inject
+    lateinit var themeManager: ThemeManager
     
     private var isInitialized by mutableStateOf(false)
     
@@ -49,7 +58,15 @@ class MainActivity : ComponentActivity() {
         initializeApp()
         
         setContent {
-            UPSCMateTheme {
+            // Observe theme state from ThemeManager
+            val themeConfig by themeManager.themeConfig.collectAsState()
+            val isDarkTheme by themeManager.isDarkTheme.collectAsState()
+            
+            UPSCMateTheme(
+                darkTheme = isDarkTheme,
+                themeType = themeConfig.themeType,
+                eyeComfortEnabled = themeConfig.eyeComfortLevel != com.example.upscmate.ui.theme.config.EyeComfortLevel.OFF
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -64,7 +81,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     } else {
-                        MainScreen()
+                        MainScreen(authRepository = authRepository)
                     }
                 }
             }

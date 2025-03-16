@@ -60,9 +60,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.PrimaryButton
-import com.example.upscmate.ui.components.SecondaryButton
-import com.example.upscmate.ui.components.TextIconButton
+import com.example.upscmate.ui.components.common.PrimaryButton
+import com.example.upscmate.ui.components.common.SecondaryButton
+import com.example.upscmate.ui.components.common.TextIconButton
 import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.SectionHeader
 import com.example.upscmate.ui.components.common.feedback.LinearProgressWithLabel

@@ -3,6 +3,7 @@ package com.example.upscmate.ui.screens.syllabus
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -48,8 +50,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.PrimaryButton
-import com.example.upscmate.ui.components.SecondaryButton
+import com.example.upscmate.ui.components.common.PrimaryButton
+import com.example.upscmate.ui.components.common.SecondaryButton
 import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
@@ -61,7 +63,6 @@ import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
 import timber.log.Timber
-import com.example.upscmate.ui.components.IconButton as CustomIconButton
 
 // Add this new composable function to display hierarchical topics
 @Composable
@@ -69,7 +70,6 @@ private fun TopicHierarchyCard(
     level: Int,
     topic: TopicWithProgress,
     subjectColor: Color,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
    val indentation = 16.dp * (level - 1)
@@ -157,7 +157,7 @@ private fun displayTopicHierarchy(
                level = 1,
                topic = topLevel,
                subjectColor = subjectColor,
-               onClick = { onTopicClick(topLevel.topic.id) }
+               modifier = Modifier.clickable { onTopicClick(topLevel.topic.id) }
            )
            
            // Find and display children recursively
@@ -167,7 +167,7 @@ private fun displayTopicHierarchy(
                    level = 2,
                    topic = child,
                    subjectColor = subjectColor,
-                   onClick = { onTopicClick(child.topic.id) }
+                   modifier = Modifier.clickable { onTopicClick(child.topic.id) }
                )
                
                // Third level (subtopics)
@@ -177,7 +177,7 @@ private fun displayTopicHierarchy(
                        level = 3,
                        topic = subtopic,
                        subjectColor = subjectColor,
-                       onClick = { onTopicClick(subtopic.topic.id) }
+                       modifier = Modifier.clickable { onTopicClick(subtopic.topic.id) }
                    )
                }
            }
@@ -331,22 +331,22 @@ fun SyllabusScreen(
             TopAppBar(
                 title = { Text("UPSC Syllabus") },
                 navigationIcon = {
-                    CustomIconButton(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back", 
-                        onClick = { navController.navigateUp() },
-                        color = ThemeConfig.AppColors.study
-                    )
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = ThemeConfig.AppColors.study
+                        )
+                    }
                 },
                 actions = {
-                    CustomIconButton(
-                        icon = Icons.Default.Refresh,
-                        contentDescription = "Update Syllabus", 
-                        onClick = { 
-                            viewModel.onEvent(SyllabusEvent.UpdateSyllabusFromJson)
-                        },
-                        color = ThemeConfig.AppColors.study
-                    )
+                    IconButton(onClick = { viewModel.onEvent(SyllabusEvent.UpdateSyllabusFromJson) }) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Update Syllabus",
+                            tint = ThemeConfig.AppColors.study
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -720,12 +720,13 @@ fun ErrorMessageCard(
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
                 
-                CustomIconButton(
-                    icon = Icons.Default.Close,
-                    contentDescription = "Dismiss",
-                    onClick = onDismiss,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Dismiss",
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
             }
             
             Spacer(modifier = Modifier.height(8.dp))

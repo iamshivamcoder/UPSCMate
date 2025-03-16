@@ -3,32 +3,57 @@ package com.example.upscmate.ui.viewmodel.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.database.entity.profile.UserProfileEntity
+import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
-import com.example.upscmate.data.repository.study.StudyRepository
+import com.example.upscmate.data.repository.study.StudyProgressRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.ui.model.UiUserProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
+sealed class ProfileUiState {
+    object Loading : ProfileUiState()
+    object Success : ProfileUiState()
+    object NeedsOnboarding : ProfileUiState()
+    data class Error(val message: String) : ProfileUiState()
+}
+
+sealed class OnboardingState {
+    object NotStarted : OnboardingState()
+    object Required : OnboardingState()
+    object InProgress : OnboardingState()
+    object Completed : OnboardingState()
+}
+
+data class StudyStats(
+    val studyHours: Int = 0,
+    val questionsAnswered: Int = 0,
+    val testsCompleted: Int = 0,
+    val streakDays: Int = 0
+)
+
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val profileRepository: ProfileRepository,
-    private val studyRepository: StudyRepository,
+    private val studyProgressRepository: StudyProgressRepository,
     private val practiceRepository: PracticeRepository,
     private val userProfileMapper: UserProfileMapper
 ) : ViewModel() {
@@ -45,6 +70,9 @@ class ProfileViewModel @Inject constructor(
     private val _onboardingState = MutableStateFlow<OnboardingState>(OnboardingState.NotStarted)
     val onboardingState: StateFlow<OnboardingState> = _onboardingState.asStateFlow()
 
+    // Connectivity monitoring
+    private val _isNetworkAvailable = MutableStateFlow(true)
+
     // Get current user ID from auth repository
     private val currentUserId: String?
         get() = authRepository.getCurrentUserId()
@@ -54,6 +82,14 @@ class ProfileViewModel @Inject constructor(
 
     init {
         loadUserDataOnce()
+
+        // Start a periodic refresh job for real-time data
+        viewModelScope.launch {
+            while (isActive) {
+                delay(300000) // 5 minutes
+                refreshStatsOnly()
+            }
+        }
     }
 
     private fun loadUserDataOnce() {
@@ -204,7 +240,7 @@ class ProfileViewModel @Inject constructor(
         try {
             // Get profile entity directly from repository without storing in StateFlow
             val profileEntity = profileRepository.getUserProfile().firstOrNull()
-            
+
             if (profileEntity != null) {
                 updateProfileWithStats(
                     profileEntity,
@@ -213,6 +249,19 @@ class ProfileViewModel @Inject constructor(
                     tests,
                     streak
                 )
+                
+                // Sync updated profile to Firebase
+                try {
+                    val domainProfile = userProfileMapper.mapToDomain(profileEntity)
+                    val result = authRepository.updateUserProfile(domainProfile)
+                    if (result.isSuccess) {
+                        Timber.d("Profile successfully synced to Firebase")
+                    } else {
+                        Timber.e("Failed to sync profile: ${result.exceptionOrNull()?.message}")
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to sync updated stats to Firebase")
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Failed to update stats in background")
@@ -309,6 +358,19 @@ class ProfileViewModel @Inject constructor(
                         totalTests,
                         streakDays
                     )
+                    
+                    // Sync updated profile to Firebase
+                    try {
+                        val domainProfile = userProfileMapper.mapToDomain(profileEntity)
+                        val result = authRepository.updateUserProfile(domainProfile)
+                        if (result.isSuccess) {
+                            Timber.d("Profile successfully synced to Firebase")
+                        } else {
+                            Timber.e("Failed to sync profile: ${result.exceptionOrNull()?.message}")
+                        }
+                    } catch (e: Exception) {
+                        Timber.e(e, "Failed to sync updated stats to Firebase")
+                    }
                 }
 
             } catch (e: Exception) {
@@ -338,6 +400,9 @@ class ProfileViewModel @Inject constructor(
                 // Only load study stats after profile is loaded successfully
                 if (profileLoaded && _uiState.value is ProfileUiState.Success) {
                     loadStudyStatsData()
+
+                    // Update profile in Firebase if network is available
+                    syncProfileToFirebase()
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) {
@@ -356,6 +421,34 @@ class ProfileViewModel @Inject constructor(
 
         // Store the new job
         loadingJob.value = job
+    }
+
+    private fun refreshStatsOnly() {
+        viewModelScope.launch {
+            try {
+                if (_uiState.value is ProfileUiState.Success) {
+                    loadStudyStatsData()
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Error refreshing stats")
+            }
+        }
+    }
+
+    private suspend fun syncProfileToFirebase() {
+        try {
+            val profile = _userProfile.value ?: return
+            val userProfile = userProfileMapper.mapFromUiModel(profile)
+
+            val result = authRepository.updateUserProfile(userProfile)
+            if (result.isSuccess) {
+                Timber.d("Profile successfully synced to Firebase")
+            } else {
+                Timber.e("Failed to sync profile: ${result.exceptionOrNull()?.message}")
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to sync profile to Firebase")
+        }
     }
 
     private suspend fun updateProfileWithStats(
@@ -396,7 +489,10 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _uiState.value = ProfileUiState.Loading
-                val userId = currentUserId ?: return@launch
+                if (currentUserId == null) {
+                    _uiState.value = ProfileUiState.Error("User not logged in")
+                    return@launch
+                }
 
                 // Get current profile
                 val currentProfile = try {
@@ -420,6 +516,18 @@ class ProfileViewModel @Inject constructor(
                 val domainProfile = userProfileMapper.mapToDomain(updatedEntity)
                 _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
                 _uiState.value = ProfileUiState.Success
+
+                // Also update Firebase profile
+                try {
+                    val result = authRepository.updateUserProfile(domainProfile)
+                    if (result.isSuccess) {
+                        Timber.d("Profile successfully synced to Firebase")
+                    } else {
+                        Timber.e("Failed to sync profile to Firebase: ${result.exceptionOrNull()?.message}")
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to sync profile to Firebase")
+                }
 
             } catch (e: Exception) {
                 _uiState.value = ProfileUiState.Error("Failed to update profile: ${e.localizedMessage}")
@@ -490,8 +598,8 @@ class ProfileViewModel @Inject constructor(
     fun updateUserPreference(category: String, key: String, value: String) {
         viewModelScope.launch {
             try {
-                val userId = currentUserId ?: return@launch
-                profileRepository.setPreference(userId, category, key, value)
+                val currentId = currentUserId ?: return@launch
+                profileRepository.setPreference(currentId, category, key, value)
             } catch (e: Exception) {
                 Timber.e(e, "Error updating preference")
             }
@@ -501,7 +609,10 @@ class ProfileViewModel @Inject constructor(
     fun updateAppearanceSettings(darkModeEnabled: Boolean, appTheme: String) {
         viewModelScope.launch {
             try {
-                val userId = currentUserId ?: return@launch
+                if (currentUserId == null) {
+                    Timber.e("Cannot update appearance settings: User not logged in")
+                    return@launch
+                }
 
                 // Get current profile
                 val currentProfile = try {
@@ -519,6 +630,18 @@ class ProfileViewModel @Inject constructor(
                 // Save to repository
                 profileRepository.updateProfile(updatedEntity)
 
+                // Sync updated profile to Firebase
+                try {
+                    val domainProfile = userProfileMapper.mapToDomain(updatedEntity)
+                    val result = authRepository.updateUserProfile(domainProfile)
+                    if (result.isSuccess) {
+                        Timber.d("Profile successfully synced to Firebase")
+                    } else {
+                        Timber.e("Failed to sync profile: ${result.exceptionOrNull()?.message}")
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to sync updated profile to Firebase")
+                }
             } catch (e: Exception) {
                 Timber.e(e, "Error updating appearance settings")
             }
@@ -526,9 +649,28 @@ class ProfileViewModel @Inject constructor(
     }
 
     private suspend fun calculateTotalStudyHours(): Int {
-        // In a real implementation, you'd fetch this from the repository
-        // Using memoization to avoid recalculating in the same session
-        return 120
+        // Get actual study data from the repository
+        try {
+            val currentTimeMillis = System.currentTimeMillis()
+            val thirtyDaysAgo = currentTimeMillis - 30L * 24L * 60L * 60L * 1000L
+            
+            // Convert minutes to hours
+            val totalStudyTime = studyProgressRepository.getTotalStudyTime(
+                thirtyDaysAgo, 
+                currentTimeMillis
+            ).first()
+            
+            val result = when (totalStudyTime) {
+                is Result.Success -> (totalStudyTime.data ?: 0) / 60
+                else -> 0
+            }
+            
+            Timber.d("Fetched total study hours: $result")
+            return result
+        } catch (e: Exception) {
+            Timber.e(e, "Error calculating total study hours, using default value")
+            return 0
+        }
     }
 
     private suspend fun calculateTotalQuestions(): Int {
@@ -558,29 +700,16 @@ class ProfileViewModel @Inject constructor(
     }
 
     private suspend fun calculateStreak(): Int {
-        // In a real implementation, you'd fetch this from the repository
-        // Using memoization to avoid recalculating in the same session
-        return 10
+        // Get actual streak data from the repository
+        try {
+            val streakData = studyProgressRepository.getCurrentStreak().first()
+            return when (streakData) {
+                is Result.Success -> streakData.data ?: 0
+                else -> 0
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Error calculating streak, using default value")
+            return 0
+        }
     }
 }
-
-sealed class ProfileUiState {
-    object Loading : ProfileUiState()
-    object Success : ProfileUiState()
-    object NeedsOnboarding : ProfileUiState()
-    data class Error(val message: String) : ProfileUiState()
-}
-
-sealed class OnboardingState {
-    object NotStarted : OnboardingState()
-    object Required : OnboardingState()
-    object InProgress : OnboardingState()
-    object Completed : OnboardingState()
-}
-
-data class StudyStats(
-    val studyHours: Int = 0,
-    val questionsAnswered: Int = 0,
-    val testsCompleted: Int = 0,
-    val streakDays: Int = 0
-)

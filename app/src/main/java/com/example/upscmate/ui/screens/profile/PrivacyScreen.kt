@@ -1,6 +1,15 @@
 package com.example.upscmate.ui.screens.profile
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -8,13 +17,24 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +83,8 @@ fun PrivacyScreen(navController: NavController) {
                         "Two-Factor Authentication",
                         "Login History"
                     ),
-                    color = ThemeConfig.AppColors.important
+                    color = ThemeConfig.AppColors.important,
+                    navController = navController
                 )
             }
             
@@ -76,7 +97,8 @@ fun PrivacyScreen(navController: NavController) {
                         "Delete Account Data",
                         "Export Your Data"
                     ),
-                    color = ThemeConfig.AppColors.focus
+                    color = ThemeConfig.AppColors.focus,
+                    navController = navController
                 )
             }
             
@@ -89,7 +111,8 @@ fun PrivacyScreen(navController: NavController) {
                         "Study Progress Visibility",
                         "Activity Status"
                     ),
-                    color = ThemeConfig.AppColors.special
+                    color = ThemeConfig.AppColors.special,
+                    navController = navController
                 )
             }
         }
@@ -101,7 +124,8 @@ private fun PrivacySection(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     options: List<String>,
-    color: androidx.compose.ui.graphics.Color
+    color: androidx.compose.ui.graphics.Color,
+    navController: NavController
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -136,7 +160,25 @@ private fun PrivacySection(
             options.forEach { option ->
                 PrivacyOption(
                     text = option,
-                    color = color
+                    color = color,
+                    onClick = {
+                        when (option) {
+                            // Account Security
+                            "Change Password" -> navController.navigate(Screen.ChangePassword.route)
+                            "Two-Factor Authentication" -> navController.navigate(Screen.TwoFactorAuth.route)
+                            "Login History" -> navController.navigate(Screen.LoginHistory.route)
+                            
+                            // Data Privacy
+                            "Data Collection Settings" -> navController.navigate(Screen.DataCollection.route)
+                            "Delete Account Data" -> navController.navigate(Screen.DeleteAccount.route)
+                            "Export Your Data" -> navController.navigate(Screen.ExportData.route)
+                            
+                            // Profile Visibility
+                            "Profile Privacy" -> navController.navigate(Screen.ProfilePrivacy.route)
+                            "Study Progress Visibility" -> navController.navigate(Screen.StudyPrivacy.route)
+                            "Activity Status" -> navController.navigate(Screen.ActivityStatus.route)
+                        }
+                    }
                 )
                 if (option != options.last()) {
                     HorizontalDivider(
@@ -152,7 +194,8 @@ private fun PrivacySection(
 @Composable
 private fun PrivacyOption(
     text: String,
-    color: androidx.compose.ui.graphics.Color
+    color: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -167,7 +210,7 @@ private fun PrivacyOption(
             color = ThemeConfig.AppColors.textPrimary
         )
         IconButton(
-            onClick = { /* TODO: Implement option click */ }
+            onClick = onClick
         ) {
             Icon(
                 imageVector = Icons.Default.ChevronRight,

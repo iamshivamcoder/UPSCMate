@@ -2,36 +2,75 @@ package com.example.upscmate.ui.screens.profile
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.model.firestore.FirestoreStudySession
+import com.example.upscmate.data.repository.firestore.SessionStats
 import com.example.upscmate.ui.screens.study.StudySessionViewModel
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.data.repository.firestore.SessionStats
+import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
+import com.example.upscmate.ui.viewmodel.profile.StudyStats
 import com.example.upscmate.util.Resource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(
     navController: NavController,
-    viewModel: StudySessionViewModel = hiltViewModel()
+    sessionViewModel: StudySessionViewModel = hiltViewModel(),
+    profileViewModel: ProfileViewModel = hiltViewModel()
 ) {
     // Load stats when the screen is first displayed
     LaunchedEffect(Unit) {
-        viewModel.loadSessionStats()
-        viewModel.loadTodaysSessions()
+        sessionViewModel.loadSessionStats()
+        sessionViewModel.loadTodaysSessions()
+        profileViewModel.refreshData() // Refresh profile data to get the latest stats
     }
     
-    val stats by viewModel.sessionStats.collectAsState()
-    val todaysSessions by viewModel.todaysSessions.collectAsState()
+    val stats by sessionViewModel.sessionStats.collectAsState()
+    val todaysSessions by sessionViewModel.todaysSessions.collectAsState()
+    val profileStats by profileViewModel.studyStats.collectAsState()
 
     Scaffold(
         topBar = {
@@ -46,7 +85,7 @@ fun StatsScreen(
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
                         Icon(
-                            Icons.Default.ArrowBack,
+                            Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = ThemeConfig.AppColors.analysis
                         )
@@ -74,6 +113,7 @@ fun StatsScreen(
                 StatsContent(
                     modifier = Modifier.padding(padding),
                     stats = sessionStats,
+                    profileStats = profileStats,
                     todaysSessions = when (todaysSessions) {
                         is Resource.Success -> (todaysSessions as Resource.Success).data.size
                         else -> 0
@@ -87,10 +127,30 @@ fun StatsScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Failed to load stats: ${(stats as Resource.Error).message}",
-                        color = MaterialTheme.colorScheme.error
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "Failed to load stats: ${(stats as Resource.Error).message}",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        Button(
+                            onClick = {
+                                sessionViewModel.loadSessionStats()
+                                sessionViewModel.loadTodaysSessions()
+                                profileViewModel.refreshData()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ThemeConfig.AppColors.analysis
+                            )
+                        ) {
+                            Text("Retry")
+                        }
+                    }
                 }
             }
             null -> {
@@ -111,6 +171,7 @@ fun StatsScreen(
 private fun StatsContent(
     modifier: Modifier = Modifier,
     stats: SessionStats,
+    profileStats: StudyStats,
     todaysSessions: Int
 ) {
     LazyColumn(
@@ -121,7 +182,11 @@ private fun StatsContent(
             DailyUsageSummary(
                 totalSessions = todaysSessions,
                 totalMinutes = stats.totalDurationMinutes,
-                averageMinutes = stats.averageDurationMinutes
+                averageMinutes = stats.averageDurationMinutes,
+                studyHours = profileStats.studyHours,
+                questionsAnswered = profileStats.questionsAnswered,
+                testsCompleted = profileStats.testsCompleted,
+                streakDays = profileStats.streakDays
             )
         }
 
@@ -155,7 +220,11 @@ private fun StatsContent(
 private fun DailyUsageSummary(
     totalSessions: Int,
     totalMinutes: Int,
-    averageMinutes: Int
+    averageMinutes: Int,
+    studyHours: Int,
+    questionsAnswered: Int,
+    testsCompleted: Int,
+    streakDays: Int
 ) {
     Card(
         modifier = Modifier
@@ -191,10 +260,54 @@ private fun DailyUsageSummary(
             )
             
             StatItem(
-                icon = Icons.Default.TrendingUp,
+                icon = Icons.AutoMirrored.Filled.TrendingUp,
                 title = "Average Session",
                 detail = "${averageMinutes} minutes",
                 color = ThemeConfig.AppColors.success
+            )
+            
+            // Show total stats from profile
+            HorizontalDivider(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                color = Color.Gray.copy(alpha = 0.2f)
+            )
+            
+            Text(
+                text = "Overall Statistics",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = ThemeConfig.AppColors.analysis
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            StatItem(
+                icon = Icons.Default.AccessTime,
+                title = "Total Study Hours",
+                detail = "$studyHours hours",
+                color = ThemeConfig.AppColors.focus
+            )
+            
+            StatItem(
+                icon = Icons.Default.Quiz,
+                title = "Questions Answered",
+                detail = "$questionsAnswered questions",
+                color = ThemeConfig.AppColors.creativity
+            )
+            
+            StatItem(
+                icon = Icons.Default.Assessment,
+                title = "Tests Completed",
+                detail = "$testsCompleted tests",
+                color = ThemeConfig.AppColors.important
+            )
+            
+            StatItem(
+                icon = Icons.Default.Whatshot,
+                title = "Current Streak",
+                detail = "$streakDays days",
+                color = ThemeConfig.AppColors.premium
             )
         }
     }
@@ -221,7 +334,12 @@ private fun FeatureUsageStats(typeDistribution: Map<FirestoreStudySession.StudyT
             )
             Spacer(modifier = Modifier.height(12.dp))
             
-            typeDistribution.forEach { (type, count) ->
+            val items = typeDistribution.entries.toList()
+            
+            items.forEachIndexed { index, entry ->
+                val type = entry.key
+                val count = entry.value
+                
                 FeatureUsageItem(
                     icon = when (type) {
                         FirestoreStudySession.StudyType.GENERAL -> Icons.Default.School
@@ -242,6 +360,14 @@ private fun FeatureUsageStats(typeDistribution: Map<FirestoreStudySession.StudyT
                         FirestoreStudySession.StudyType.FLASHCARDS -> ThemeConfig.AppColors.special
                     }
                 )
+                if (index < items.size - 1) {
+                    HorizontalDivider(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        color = ThemeConfig.AppColors.border.copy(alpha = 0.4f)
+                    )
+                }
             }
         }
     }
@@ -476,7 +602,7 @@ private fun SubjectTimeBar(
             )
         }
         LinearProgressIndicator(
-            progress = progress,
+            progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp),

@@ -11,7 +11,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.upscmate.ui.components.content.ContentRendererFactory
 import com.example.upscmate.ui.screens.admin.AdminToolsScreen
 import com.example.upscmate.ui.screens.auth.AuthScreen
 import com.example.upscmate.ui.screens.debug.FirebaseDebugScreen
@@ -32,6 +31,15 @@ import com.example.upscmate.ui.screens.profile.PrivacyScreen
 import com.example.upscmate.ui.screens.profile.ProfileOnboardingScreen
 import com.example.upscmate.ui.screens.profile.ProfileScreen
 import com.example.upscmate.ui.screens.profile.StatsScreen
+import com.example.upscmate.ui.screens.profile.security.ActivityStatusScreen
+import com.example.upscmate.ui.screens.profile.security.ChangePasswordScreen
+import com.example.upscmate.ui.screens.profile.security.DataCollectionScreen
+import com.example.upscmate.ui.screens.profile.security.DeleteAccountScreen
+import com.example.upscmate.ui.screens.profile.security.ExportDataScreen
+import com.example.upscmate.ui.screens.profile.security.LoginHistoryScreen
+import com.example.upscmate.ui.screens.profile.security.ProfilePrivacyScreen
+import com.example.upscmate.ui.screens.profile.security.StudyPrivacyScreen
+import com.example.upscmate.ui.screens.profile.security.TwoFactorAuthScreen
 import com.example.upscmate.ui.screens.study.StudyScreen
 import com.example.upscmate.ui.screens.study.SummarizerScreen
 import com.example.upscmate.ui.screens.study.flashcards.FlashcardsScreen
@@ -51,8 +59,8 @@ import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminarySubjectScreen
 import com.example.upscmate.ui.screens.syllabus.progress.SyllabusProgressScreen
 import com.example.upscmate.ui.screens.syllabus.topic.TopicDetailScreen
-import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
+import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 
 @Composable
 fun AppNavigation(
@@ -262,6 +270,34 @@ private fun NavGraphBuilder.profileScreens(
     }
     composable(Screen.AdminTools.route) {
        AdminToolsScreen(navController = navController)
+   }
+   // Security & Privacy screens
+   composable(Screen.ChangePassword.route) {
+       ChangePasswordScreen(navController = navController)
+   }
+   composable(Screen.TwoFactorAuth.route) {
+       TwoFactorAuthScreen(navController = navController)
+   }
+   composable(Screen.LoginHistory.route) {
+       LoginHistoryScreen(navController = navController)
+   }
+   composable(Screen.DataCollection.route) {
+       DataCollectionScreen(navController = navController)
+   }
+   composable(Screen.DeleteAccount.route) {
+       DeleteAccountScreen(navController = navController)
+   }
+   composable(Screen.ExportData.route) {
+       ExportDataScreen(navController = navController)
+   }
+   composable(Screen.ProfilePrivacy.route) {
+       ProfilePrivacyScreen(navController = navController)
+   }
+   composable(Screen.StudyPrivacy.route) {
+       StudyPrivacyScreen(navController = navController)
+   }
+   composable(Screen.ActivityStatus.route) {
+       ActivityStatusScreen(navController = navController)
    }
 }
 

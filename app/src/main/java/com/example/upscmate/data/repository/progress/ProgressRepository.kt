@@ -209,7 +209,7 @@ class ProgressRepository @Inject constructor(
 
     private suspend fun getCurrentStreak(): Int {
         val currentTimeMillis = System.currentTimeMillis()
-        val thirtyDaysAgo = currentTimeMillis - 30 * 24 * 60 * 60 * 1000
+        val thirtyDaysAgo = currentTimeMillis - 30L * 24L * 60L * 60L * 1000L
         
         return studyProgressDao.getStreakCount(userManager.userIdForDatabase, thirtyDaysAgo, currentTimeMillis)
             .firstOrNull() ?: 0

@@ -88,9 +88,9 @@ class AnalyticsViewModel @Inject constructor(
  private suspend fun loadStudyTimeStatsFromRepository() {
      val currentTime = System.currentTimeMillis()
      val startTime = when (_selectedTimePeriod.value) {
-         TimePeriod.WEEK -> currentTime - 7 * 24 * 60 * 60 * 1000
-         TimePeriod.MONTH -> currentTime - 30 * 24 * 60 * 60 * 1000
-         TimePeriod.YEAR -> currentTime - 365 * 24 * 60 * 60 * 1000
+         TimePeriod.WEEK -> currentTime - 7L * 24L * 60L * 60L * 1000L
+         TimePeriod.MONTH -> currentTime - 30L * 24L * 60L * 60L * 1000L
+         TimePeriod.YEAR -> currentTime - 365L * 24L * 60L * 60L * 1000L
      }
      
      try {

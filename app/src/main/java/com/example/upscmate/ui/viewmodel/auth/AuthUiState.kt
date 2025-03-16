@@ -63,4 +63,10 @@ sealed class AuthUiEvent {
      * Clear any current error state.
      */
     data object ClearError : AuthUiEvent()
+
+    /**
+     * Enable offline testing mode
+     * This is only available in debug builds
+     */
+    data object EnableOfflineMode : AuthUiEvent()
 }

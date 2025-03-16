@@ -42,11 +42,16 @@ fun UPSCMateTheme(
         )
     }
 
-   val colorScheme = when (themeType) {
-       ThemeType.LIGHT -> LightColors
-       ThemeType.DARK -> DarkColors
-       ThemeType.SYSTEM -> if (darkTheme) DarkColors else LightColors
-   }
+    val colorScheme = when (themeType) {
+        ThemeType.LIGHT -> LightColors
+        ThemeType.DARK -> DarkColors
+        ThemeType.SYSTEM -> if (darkTheme) DarkColors else LightColors
+    }
+
+    // Update the ThemeConfig static properties for backward compatibility
+    ThemeConfig.isDarkMode = darkTheme
+    ThemeConfig.currentTheme = themeType
+    ThemeConfig.isEyeComfortMode = eyeComfortEnabled
 
     CompositionLocalProvider(
         LocalThemeState provides themeState.value

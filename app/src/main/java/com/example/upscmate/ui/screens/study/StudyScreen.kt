@@ -71,7 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.TextIconButton
+import com.example.upscmate.ui.components.common.TextIconButton
 import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget
 import com.example.upscmate.ui.navigation.Screen

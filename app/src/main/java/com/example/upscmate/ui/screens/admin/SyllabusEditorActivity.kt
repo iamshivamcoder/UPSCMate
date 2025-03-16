@@ -48,8 +48,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
-import com.example.upscmate.ui.components.ActionButton
-import com.example.upscmate.ui.components.TextIconButton
+import com.example.upscmate.ui.components.common.ActionButton
+import com.example.upscmate.ui.components.common.TextIconButton
 import com.example.upscmate.ui.components.common.ThemedColumnCard
 import com.example.upscmate.ui.components.profile.SectionHeader
 import com.example.upscmate.ui.theme.ThemeConfig

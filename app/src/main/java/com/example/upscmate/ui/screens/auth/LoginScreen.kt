@@ -28,7 +28,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.upscmate.BuildConfig
 import com.example.upscmate.ui.auth.AuthContext
 import com.example.upscmate.ui.auth.rememberAuthState
 import com.example.upscmate.ui.components.auth.AppLogo
@@ -61,7 +61,7 @@ fun LoginScreen(
     authContext: AuthContext
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val authState by rememberAuthState(authContext)
+    rememberAuthState(authContext)
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -71,7 +71,6 @@ fun LoginScreen(
 
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
-    val scope = rememberCoroutineScope()
 
     // Check if user is already logged in
     LaunchedEffect(uiState) {
@@ -269,6 +268,34 @@ fun LoginScreen(
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
+
+            // DEBUG ONLY: Offline Testing Mode Button
+            if (BuildConfig.DEBUG) {
+                Spacer(modifier = Modifier.height(32.dp))
+                
+                Button(
+                    onClick = { viewModel.onEvent(AuthUiEvent.EnableOfflineMode) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Gray,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Offline Testing Mode", fontSize = 16.sp)
+                }
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "For development testing only",
+                    color = Color.Gray,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))

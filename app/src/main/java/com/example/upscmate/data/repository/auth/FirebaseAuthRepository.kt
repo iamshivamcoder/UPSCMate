@@ -1,6 +1,9 @@
 package com.example.upscmate.data.repository.auth
 
+import com.example.upscmate.BuildConfig
+import com.example.upscmate.data.database.dao.profile.ProfileDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
+import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.model.profile.UserProfile
@@ -10,9 +13,8 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,28 +27,115 @@ class FirebaseAuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val userProfileDao: UserProfileDao,
+    private val profileDao: ProfileDao,
     private val mapper: UserProfileMapper
 ) : AuthRepository {
 
-    override val currentUserFlow: Flow<UserProfile?> = callbackFlow {
+    // State for offline testing mode
+    private val _isOfflineTestingMode = MutableStateFlow(false)
+    
+    // Current user flow that includes both Firebase auth and offline mode
+    private val _currentUserFlow = MutableStateFlow<UserProfile?>(null)
+
+    // Initialize current user flow from either Firebase or offline mode
+    init {
+        // Setup Firebase auth listener
         val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            trySend(firebaseAuth.currentUser?.let { user ->
-                mapper.mapFromFirebaseUser(user)
-            })
+            if (!_isOfflineTestingMode.value) {
+                val user = firebaseAuth.currentUser?.let { mapper.mapFromFirebaseUser(it) }
+                _currentUserFlow.value = user
+            }
         }
         
         auth.addAuthStateListener(authStateListener)
-        
-        awaitClose {
-            auth.removeAuthStateListener(authStateListener)
+    }
+
+    override val currentUserFlow: Flow<UserProfile?> = _currentUserFlow
+
+    override fun isUserSignedIn(): Boolean = _isOfflineTestingMode.value || auth.currentUser != null
+
+    override fun getCurrentUserId(): String? {
+        return if (_isOfflineTestingMode.value) {
+            "offline_test_user"
+        } else {
+            auth.currentUser?.uid
         }
     }
 
-    override fun isUserSignedIn(): Boolean = auth.currentUser != null
+    override fun isOfflineTestingMode(): Boolean = _isOfflineTestingMode.value
 
-    override fun getCurrentUserId(): String? = auth.currentUser?.uid
+    override suspend fun enableOfflineTestingMode(enabled: Boolean): Result<Unit> {
+        return try {
+            // Only allow in debug builds
+            if (!BuildConfig.DEBUG) {
+                return Result.failure(Exception("Offline mode only available in debug builds"))
+            }
+            
+            _isOfflineTestingMode.value = enabled
+            
+            if (enabled) {
+                // Create test user profile
+                val testUser = UserProfile(
+                    userId = "offline_test_user",
+                    name = "Test User",
+                    email = "test@example.com",
+                    photoUrl = null,
+                    joinDate = System.currentTimeMillis(),
+                    lastActive = System.currentTimeMillis()
+                )
+                
+                // Update the user flow to emit the test user
+                _currentUserFlow.value = testUser
+                
+                // Create initial profile data
+                createOfflineTestData()
+            } else {
+                // Reset to actual Firebase auth state
+                _currentUserFlow.value = auth.currentUser?.let { mapper.mapFromFirebaseUser(it) }
+            }
+            
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(Exception("Failed to enable offline mode: ${e.message}"))
+        }
+    }
+
+    private suspend fun createOfflineTestData() {
+        try {
+            // Create a test user profile entity
+            val testProfileEntity = UserProfileEntity(
+                userId = "offline_test_user",
+                name = "Test User",
+                email = "test@example.com",
+                photoUrl = null,
+                examType = "Civil Services Exam",
+                targetYear = 2025,
+                attemptNumber = 1,
+                optionalSubject = "History",
+                preparationStage = "Intermediate",
+                dailyGoalMinutes = 120,
+                weeklyGoalHours = 14,
+                streakDays = 5,
+                totalStudyHours = 120,
+                questionsAttempted = 250,
+                testsCompleted = 15
+            )
+            
+            // Save test profile to the database
+            profileDao.insertProfile(testProfileEntity)
+        } catch (e: Exception) {
+            // Log but don't rethrow - we still want offline mode to work even if test data can't be created
+            android.util.Log.e("FirebaseAuthRepository", "Error creating offline test data", e)
+        }
+    }
 
     override suspend fun signInWithEmailPassword(email: String, password: String): Result<UserProfile> {
+        // Allow sign-in if offline mode is enabled
+        if (_isOfflineTestingMode.value) {
+            val testUser = _currentUserFlow.value ?: createTestUser()
+            return Result.success(testUser)
+        }
+        
         return try {
             val result = auth.signInWithEmailAndPassword(email, password).await()
             val user = result.user ?: throw IllegalStateException("Authentication succeeded but user is null")
@@ -68,7 +157,30 @@ class FirebaseAuthRepository @Inject constructor(
         }
     }
 
+    // Helper method to create a consistent test user
+    private fun createTestUser(): UserProfile {
+        val testUser = UserProfile(
+            userId = "offline_test_user",
+            name = "Test User",
+            email = "test@example.com",
+            photoUrl = null,
+            joinDate = System.currentTimeMillis(),
+            lastActive = System.currentTimeMillis()
+        )
+        
+        // Update the user flow to emit the test user
+        _currentUserFlow.value = testUser
+        
+        return testUser
+    }
+
     override suspend fun signUpWithEmailPassword(name: String, email: String, password: String): Result<UserProfile> {
+        // Allow sign-up if offline mode is enabled
+        if (_isOfflineTestingMode.value) {
+            val testUser = _currentUserFlow.value ?: createTestUser()
+            return Result.success(testUser)
+        }
+        
         return try {
             val result = auth.createUserWithEmailAndPassword(email, password).await()
             val user = result.user ?: throw IllegalStateException("Account creation succeeded but user is null")
@@ -108,6 +220,13 @@ class FirebaseAuthRepository @Inject constructor(
     }
 
     override suspend fun signOut(): Result<Unit> {
+        // Handle offline mode
+        if (_isOfflineTestingMode.value) {
+            _isOfflineTestingMode.value = false
+            _currentUserFlow.value = null
+            return Result.success(Unit)
+        }
+        
         return try {
             auth.signOut()
             Result.success(Unit)
@@ -128,6 +247,13 @@ class FirebaseAuthRepository @Inject constructor(
     }
 
     override suspend fun updateUserProfile(userProfile: UserProfile): Result<UserProfile> {
+        // Handle offline mode
+        if (_isOfflineTestingMode.value) {
+            // Just update the user flow with the new profile
+            _currentUserFlow.value = userProfile
+            return Result.success(userProfile)
+        }
+        
         return try {
             val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
             
@@ -145,7 +271,18 @@ class FirebaseAuthRepository @Inject constructor(
                 .update(mapOf(
                     "name" to userProfile.name,
                     "photoUrl" to userProfile.photoUrl,
-                    "lastActive" to System.currentTimeMillis()
+                    "lastActive" to System.currentTimeMillis(),
+                    "examType" to userProfile.examType,
+                    "targetYear" to userProfile.targetYear,
+                    "attemptNumber" to userProfile.attemptNumber,
+                    "optionalSubject" to userProfile.optionalSubject,
+                    "preparationStage" to userProfile.preparationStage,
+                    "dailyGoalMinutes" to userProfile.dailyGoalMinutes,
+                    "weeklyGoalHours" to userProfile.weeklyGoalHours,
+                    "streakDays" to userProfile.streakDays,
+                    "totalStudyHours" to userProfile.totalStudyHours,
+                    "questionsAttempted" to userProfile.questionsAttempted,
+                    "testsCompleted" to userProfile.testsCompleted
                 ))
                 .await()
             
@@ -156,6 +293,98 @@ class FirebaseAuthRepository @Inject constructor(
             Result.success(userProfile)
         } catch (e: Exception) {
             Result.failure(Exception("Profile update failed: ${e.message}"))
+        }
+    }
+
+    override suspend fun changePassword(newPassword: String): Result<Unit> {
+        // Handle offline mode
+        if (_isOfflineTestingMode.value) {
+            return Result.success(Unit)
+        }
+        
+        return try {
+            val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
+            user.updatePassword(newPassword).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(Exception("Password change failed: ${e.message}"))
+        }
+    }
+
+    override suspend fun enableTwoFactorAuth(enable: Boolean): Result<Unit> {
+        // Note: Firebase Auth doesn't directly support 2FA management via the SDK
+        // In a real app, you would implement this using Firebase Auth custom claims or MFA
+        
+        // For now we'll simulate it
+        return try {
+            if (_isOfflineTestingMode.value) {
+                return Result.success(Unit)
+            }
+            
+            val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
+            
+            // Store 2FA preference in Firestore
+            firestore.collection("users")
+                .document(user.uid)
+                .update(mapOf("twoFactorEnabled" to enable))
+                .await()
+                
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(Exception("Failed to update 2FA settings: ${e.message}"))
+        }
+    }
+
+    override suspend fun deleteAccountData(): Result<Unit> {
+        return try {
+            if (_isOfflineTestingMode.value) {
+                _isOfflineTestingMode.value = false
+                _currentUserFlow.value = null
+                return Result.success(Unit)
+            }
+            
+            val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
+            val userId = user.uid
+            
+            // Delete user data from Firestore
+            val batch = firestore.batch()
+            
+            // Delete user profile
+            batch.delete(firestore.collection("users").document(userId))
+            
+            // Delete user data collections (in a real app, you would delete all user-related collections)
+            // Example: batch.delete(firestore.collection("user_notes").document(userId))
+            
+            // Commit all deletions
+            batch.commit().await()
+            
+            // Delete Firebase Auth account
+            user.delete().await()
+            
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(Exception("Account deletion failed: ${e.message}"))
+        }
+    }
+
+    override suspend fun exportUserData(): Result<Unit> {
+        return try {
+            if (_isOfflineTestingMode.value) {
+                return Result.success(Unit)
+            }
+            
+            val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
+            
+            // In a real app, you would:
+            // 1. Query all user data from Firestore
+            // 2. Format it as JSON or CSV
+            // 3. Create a downloadable file
+            // 4. Return a download URL
+            
+            // For this demo, we'll just simulate success
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(Exception("Data export failed: ${e.message}"))
         }
     }
 }

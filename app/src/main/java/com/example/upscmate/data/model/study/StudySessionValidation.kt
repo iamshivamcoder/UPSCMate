@@ -30,9 +30,7 @@ object StudySessionValidation {
         // No need to validate as it's an enum with only valid values
         // This code used to check: SessionType.fromString(session.sessionType)
         // But now sessionType is already a SessionType enum value, so no validation needed.
-        if (session.sessionType != null) {
-            // Just a null check to ensure it's set
-        }
+        // SessionType is a non-null field in StudySessionEntity, so no null check needed
         
         return if (errors.isEmpty()) {
             ValidationResult.Valid
