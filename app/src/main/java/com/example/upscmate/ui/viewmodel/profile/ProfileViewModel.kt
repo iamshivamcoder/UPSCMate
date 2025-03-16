@@ -3,16 +3,19 @@ package com.example.upscmate.ui.viewmodel.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.database.entity.profile.UserProfileEntity
-import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.data.repository.study.StudyProgressRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
+import com.example.upscmate.domain.model.practice.PracticeStats
 import com.example.upscmate.ui.model.UiUserProfile
+import com.example.upscmate.util.Resource
+import com.google.firebase.storage.FirebaseStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +25,15 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import android.net.Uri
 import javax.inject.Inject
 
+/**
+ * UI state for profile screen
+ */
 sealed class ProfileUiState {
     object Loading : ProfileUiState()
     object Success : ProfileUiState()
@@ -35,27 +41,17 @@ sealed class ProfileUiState {
     data class Error(val message: String) : ProfileUiState()
 }
 
-sealed class OnboardingState {
-    object NotStarted : OnboardingState()
-    object Required : OnboardingState()
-    object InProgress : OnboardingState()
-    object Completed : OnboardingState()
-}
-
-data class StudyStats(
-    val studyHours: Int = 0,
-    val questionsAnswered: Int = 0,
-    val testsCompleted: Int = 0,
-    val streakDays: Int = 0
-)
-
+/**
+ * Core ViewModel for profile management
+ */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val profileRepository: ProfileRepository,
     private val studyProgressRepository: StudyProgressRepository,
     private val practiceRepository: PracticeRepository,
-    private val userProfileMapper: UserProfileMapper
+    private val userProfileMapper: UserProfileMapper,
+    private val firebaseStorage: FirebaseStorage
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
@@ -64,14 +60,11 @@ class ProfileViewModel @Inject constructor(
     private val _userProfile = MutableStateFlow<UiUserProfile?>(null)
     val userProfile: StateFlow<UiUserProfile?> = _userProfile.asStateFlow()
 
-    private val _studyStats = MutableStateFlow<StudyStats>(StudyStats())
-    val studyStats: StateFlow<StudyStats> = _studyStats.asStateFlow()
-
     private val _onboardingState = MutableStateFlow<OnboardingState>(OnboardingState.NotStarted)
     val onboardingState: StateFlow<OnboardingState> = _onboardingState.asStateFlow()
 
-    // Connectivity monitoring
-    private val _isNetworkAvailable = MutableStateFlow(true)
+    private val _studyStats = MutableStateFlow(StudyStats(0, 0, 0, 0))
+    val studyStats: StateFlow<StudyStats> = _studyStats.asStateFlow()
 
     // Get current user ID from auth repository
     private val currentUserId: String?
@@ -80,19 +73,25 @@ class ProfileViewModel @Inject constructor(
     // Use a single job to prevent multiple concurrent data loading attempts
     private val loadingJob = MutableStateFlow<Job?>(null)
 
-    init {
-        loadUserDataOnce()
+    // Cache timestamp to prevent frequent reloads
+    private var lastProfileLoadTime = 0L
+    private var lastStatsLoadTime = 0L
+    private val CACHE_DURATION_MS = 60000L // 1 minute
 
-        // Start a periodic refresh job for real-time data
-        viewModelScope.launch {
-            while (isActive) {
-                delay(300000) // 5 minutes
-                refreshStatsOnly()
-            }
+    init {
+        // Check if user is signed in first to avoid unnecessary operations
+        if (!authRepository.isUserSignedIn()) {
+            _uiState.value = ProfileUiState.Error("User not logged in")
+            Timber.w("User not logged in when initializing ProfileViewModel")
+        } else {
+            loadUserProfile()
         }
     }
 
-    private fun loadUserDataOnce() {
+    /**
+     * Load basic profile data
+     */
+    private fun loadUserProfile() {
         // Cancel any existing loading job first to avoid conflicts
         loadingJob.value?.cancel()
 
@@ -106,19 +105,44 @@ class ProfileViewModel @Inject constructor(
             }
 
             try {
-                // Use a suspension point here to ensure proper sequencing
-                val profileLoaded = loadUserProfileData()
-
-                // Only load study stats after profile is loaded successfully
-                if (profileLoaded && _uiState.value is ProfileUiState.Success) {
-                    loadStudyStatsData()
+                val profileEntity = profileRepository.getUserProfile()
+                    .flowOn(Dispatchers.IO)
+                    .catch { e ->
+                        Timber.e(e, "Error loading profile: ${e.message}")
+                        throw e
+                    }
+                    .firstOrNull()
+                    
+                if (profileEntity == null) {
+                    Timber.d("No profile found, creating initial profile")
+                    createInitialProfile(userId)
+                    lastProfileLoadTime = System.currentTimeMillis()
+                } else {
+                    Timber.d("Profile found, mapping to UI model")
+                    val domainProfile = userProfileMapper.mapToDomain(profileEntity)
+                    val uiProfile = userProfileMapper.mapToUiModel(domainProfile)
+                    _userProfile.value = uiProfile
+                    
+                    // Check if onboarding is needed
+                    val needsOnboarding = profileEntity.examType == null ||
+                            profileEntity.targetYear == null ||
+                            profileEntity.optionalSubject == null
+                            
+                    _uiState.value = if (needsOnboarding) {
+                        ProfileUiState.NeedsOnboarding
+                    } else {
+                        ProfileUiState.Success
+                    }
+                    
+                    lastProfileLoadTime = System.currentTimeMillis()
+                    Timber.d("Profile loaded successfully")
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) {
                     Timber.d("Loading job was cancelled")
                 } else {
-                    _uiState.value = ProfileUiState.Error("Error loading user data: ${e.message}")
-                    Timber.e(e, "Error in loadUserData")
+                    _uiState.value = ProfileUiState.Error("Error loading profile: ${e.message}")
+                    Timber.e(e, "Error loading profile")
                 }
             } finally {
                 // Clear the job reference when done
@@ -140,6 +164,11 @@ class ProfileViewModel @Inject constructor(
             return false
         }
 
+        if (System.currentTimeMillis() - lastProfileLoadTime < CACHE_DURATION_MS) {
+            Timber.d("loadUserProfileData: Profile data is cached, skipping reload")
+            return true
+        }
+
         try {
             Timber.d("loadUserProfileData: Starting to load profile")
             
@@ -157,6 +186,7 @@ class ProfileViewModel @Inject constructor(
                 Timber.d("loadUserProfileData: No profile found, creating initial profile")
                 // Check if we need to create an initial profile
                 createInitialProfile(userId)
+                lastProfileLoadTime = System.currentTimeMillis()
                 return false
             } else {
                 Timber.d("loadUserProfileData: Profile found, mapping to UI model")
@@ -168,6 +198,7 @@ class ProfileViewModel @Inject constructor(
 
                 // Check if onboarding is needed
                 checkOnboardingState(profileEntity)
+                lastProfileLoadTime = System.currentTimeMillis()
                 return true
             }
         } catch (e: Exception) {
@@ -183,30 +214,30 @@ class ProfileViewModel @Inject constructor(
     }
 
     private suspend fun loadStudyStatsData() {
+        if (System.currentTimeMillis() - lastStatsLoadTime < CACHE_DURATION_MS) {
+            Timber.d("loadStudyStatsData: Study stats data is cached, skipping reload")
+            return
+        }
+
         try {
             Timber.d("loadStudyStatsData: Starting to load stats")
             
-            // Calculate statistics from different repositories using withContext to avoid blocking
-            val totalStudyHours = withContext(Dispatchers.IO) { calculateTotalStudyHours() }
-            val totalQuestions = withContext(Dispatchers.IO) { calculateTotalQuestions() }
-            val totalTests = withContext(Dispatchers.IO) { calculateTotalTests() }
-            val streakDays = withContext(Dispatchers.IO) { calculateStreak() }
+            // Batch load all statistics in a single IO operation to minimize thread switching
+            val stats = withContext(Dispatchers.IO) {
+                val hours = calculateTotalStudyHours()
+                val questions = calculateTotalQuestions()
+                val tests = calculateTotalTests()
+                val streak = calculateStreak()
+                StudyStats(hours, questions, tests, streak)
+            }
             
-            Timber.d("loadStudyStatsData: Stats calculated - hours: $totalStudyHours, questions: $totalQuestions, tests: $totalTests, streak: $streakDays")
+            Timber.d("loadStudyStatsData: Stats calculated - hours: ${stats.studyHours}, questions: ${stats.questionsAnswered}, tests: ${stats.testsCompleted}, streak: ${stats.streakDays}")
 
             // Only update stats if they're different to avoid UI recompositions
             val currentStats = _studyStats.value
-            if (currentStats.studyHours != totalStudyHours || 
-                currentStats.questionsAnswered != totalQuestions ||
-                currentStats.testsCompleted != totalTests ||
-                currentStats.streakDays != streakDays) {
+            if (currentStats != stats) {
                 
-                _studyStats.value = StudyStats(
-                    studyHours = totalStudyHours,
-                    questionsAnswered = totalQuestions,
-                    testsCompleted = totalTests,
-                    streakDays = streakDays
-                )
+                _studyStats.value = stats
                 
                 Timber.d("loadStudyStatsData: Stats state updated")
             } else {
@@ -216,8 +247,9 @@ class ProfileViewModel @Inject constructor(
             // Don't update profile in this method - it's causing a loop
             // We'll update profile stats in a separate background job
             withContext(Dispatchers.IO) {
-                updateStatsInBackground(totalStudyHours, totalQuestions, totalTests, streakDays)
+                updateStatsInBackground(stats.studyHours, stats.questionsAnswered, stats.testsCompleted, stats.streakDays)
             }
+            lastStatsLoadTime = System.currentTimeMillis()
 
         } catch (e: Exception) {
             if (e is CancellationException) {
@@ -289,13 +321,16 @@ class ProfileViewModel @Inject constructor(
 
                 // Save to repository
                 profileRepository.createOrUpdateProfile(profileEntity)
-
-                // Set onboarding state
-                _onboardingState.value = OnboardingState.Required
+                
                 _uiState.value = ProfileUiState.NeedsOnboarding
-
+                Timber.d("Initial profile created, needs onboarding")
+                
                 // Load the profile again
-                loadUserProfileData()
+                val newProfile = profileRepository.getUserProfile().firstOrNull()
+                if (newProfile != null) {
+                    val domainProfile = userProfileMapper.mapToDomain(newProfile)
+                    _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
+                }
             } else {
                 // Create a minimal profile if we couldn't get user info
                 val defaultProfile = UserProfileEntity(
@@ -306,8 +341,8 @@ class ProfileViewModel @Inject constructor(
                 )
 
                 profileRepository.createOrUpdateProfile(defaultProfile)
-                _onboardingState.value = OnboardingState.Required
                 _uiState.value = ProfileUiState.NeedsOnboarding
+                Timber.d("Default profile created, needs onboarding")
             }
         } catch (e: Exception) {
             _uiState.value = ProfileUiState.Error("Failed to create profile: ${e.message}")
@@ -315,14 +350,27 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun checkOnboardingState(profileEntity: UserProfileEntity) {
+        Timber.d("Checking onboarding state with profile data: examType=${profileEntity.examType}, targetYear=${profileEntity.targetYear}, optionalSubject=${profileEntity.optionalSubject}")
+        
         // Check if key profile fields are filled in
         val needsOnboarding = profileEntity.examType == null ||
                 profileEntity.targetYear == null ||
                 profileEntity.optionalSubject == null
 
+        // Add detailed logging to help diagnose the issue
+        Timber.d("checkOnboardingState - examType: ${profileEntity.examType}, " +
+                "targetYear: ${profileEntity.targetYear}, " +
+                "optionalSubject: ${profileEntity.optionalSubject}")
+                
         _onboardingState.value = if (needsOnboarding) {
+            Timber.d("checkOnboardingState: Onboarding is required because: " + 
+                    "examType is ${if (profileEntity.examType == null) "missing" else "present"}, " +
+                    "targetYear is ${if (profileEntity.targetYear == null) "missing" else "present"}, " +
+                    "optionalSubject is ${if (profileEntity.optionalSubject == null) "missing" else "present"}")
             OnboardingState.Required
         } else {
+            Timber.d("checkOnboardingState: Onboarding is complete - all required fields are present")
+            Timber.i("Profile onboarding completed for user: ${profileEntity.userId}, name: ${profileEntity.name}")
             OnboardingState.Completed
         }
     }
@@ -384,6 +432,10 @@ class ProfileViewModel @Inject constructor(
         // Cancel any existing loading job first to avoid conflicts
         loadingJob.value?.cancel()
 
+        // Reset cache timestamps to force reload
+        lastProfileLoadTime = 0
+        lastStatsLoadTime = 0
+
         val job = viewModelScope.launch {
             _uiState.value = ProfileUiState.Loading
 
@@ -398,7 +450,7 @@ class ProfileViewModel @Inject constructor(
                 val profileLoaded = loadUserProfileData()
 
                 // Only load study stats after profile is loaded successfully
-                if (profileLoaded && _uiState.value is ProfileUiState.Success) {
+                if (profileLoaded) {
                     loadStudyStatsData()
 
                     // Update profile in Firebase if network is available
@@ -537,19 +589,29 @@ class ProfileViewModel @Inject constructor(
                 // Update UI state
                 val domainProfile = userProfileMapper.mapToDomain(verifiedProfile)
                 _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
-                _uiState.value = ProfileUiState.Success
-
-                // Also update Firebase profile
-                try {
-                    val result = authRepository.updateUserProfile(domainProfile)
-                    if (result.isSuccess) {
-                        Timber.d("Profile successfully synced to Firebase")
-                    } else {
-                        Timber.e("Failed to sync profile to Firebase: ${result.exceptionOrNull()?.message}")
+                
+                // Launch a separate fire-and-forget coroutine for Firebase sync
+                GlobalScope.launch(Dispatchers.IO) {
+                    try {
+                        Timber.d("Starting Firebase profile sync in background")
+                        val result = authRepository.updateUserProfile(domainProfile)
+                        if (result.isSuccess) {
+                            Timber.d("Profile successfully synced to Firebase")
+                        } else {
+                            Timber.e("Failed to sync profile to Firebase: ${result.exceptionOrNull()?.message}")
+                        }
+                    } catch (e: Exception) {
+                        // Don't let Firebase sync failures affect the UI state
+                        if (e is CancellationException) {
+                            Timber.d("Firebase sync was cancelled, but local updates were completed")
+                        } else {
+                            Timber.e(e, "Failed to sync profile to Firebase: ${e.message}")
+                        }
                     }
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to sync profile to Firebase")
                 }
+                
+                // Set the UI state to success immediately after local DB update
+                _uiState.value = ProfileUiState.Success
 
             } catch (e: Exception) {
                 Timber.e(e, "Failed to update profile: ${e.localizedMessage}")
@@ -558,114 +620,53 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    fun completeOnboarding(
-        examType: String,
-        targetYear: Int,
-        attemptNumber: Int?,
-        optionalSubject: String?,
-        preparationStage: String,
-        dailyGoalMinutes: Int,
-        weeklyGoalHours: Int
-    ) {
+    /**
+     * Upload a profile image to Firebase Storage and update profile
+     */
+    fun uploadProfileImage(imageUri: Uri) {
+        val userId = currentUserId ?: return
+        
         viewModelScope.launch {
             try {
                 _uiState.value = ProfileUiState.Loading
-                val userId = currentUserId ?: return@launch
-
-                Timber.d("Starting onboarding completion with examType: $examType, " +
-                         "targetYear: $targetYear, attemptNumber: $attemptNumber")
-
-                // Get current profile from a background thread
-                val currentProfile = withContext(Dispatchers.IO) {
-                    try {
-                        profileRepository.getUserProfile().firstOrNull()
-                    } catch (e: Exception) {
-                        Timber.e(e, "Error getting profile during onboarding")
-                        null
+                
+                // Upload image to Firebase Storage
+                val storageRef = firebaseStorage.reference
+                val profileImagesRef = storageRef.child("profile_images/$userId.jpg")
+                
+                val uploadTask = profileImagesRef.putFile(imageUri)
+                uploadTask.addOnSuccessListener {
+                    // Get the download URL
+                    profileImagesRef.downloadUrl.addOnSuccessListener { downloadUri ->
+                        // Update profile with new photo URL
+                        viewModelScope.launch {
+                            updateBasicProfile(
+                                _userProfile.value?.name ?: "",
+                                _userProfile.value?.email ?: "",
+                                downloadUri.toString()
+                            )
+                        }
                     }
-                } ?: run {
-                    _uiState.value = ProfileUiState.Error("Profile not found")
-                    return@launch
+                }.addOnFailureListener { e ->
+                    _uiState.value = ProfileUiState.Error("Failed to upload image: ${e.message}")
+                    Timber.e(e, "Failed to upload profile image")
                 }
-
-                // Create updated profile with onboarding data
-                val updatedEntity = currentProfile.copy(
-                    examType = examType,
-                    targetYear = targetYear,
-                    attemptNumber = attemptNumber,
-                    optionalSubject = optionalSubject,
-                    preparationStage = preparationStage,
-                    dailyGoalMinutes = dailyGoalMinutes,
-                    weeklyGoalHours = weeklyGoalHours,
-                    lastActive = System.currentTimeMillis()
-                )
-
-                // Save to repository in background thread
-                withContext(Dispatchers.IO) {
-                    profileRepository.updateProfile(updatedEntity)
-                    Timber.d("Profile updated with onboarding data")
-                }
-
-                // Wait a moment to ensure persistence
-                delay(200)
-                
-                // Verify the update was successful by retrieving the updated profile
-                val verifiedProfile = withContext(Dispatchers.IO) {
-                    try {
-                        profileRepository.getUserProfile().first()
-                    } catch (e: Exception) {
-                        Timber.e(e, "Error verifying profile update")
-                        updatedEntity // Fallback to the entity we tried to save
-                    }
-                } ?: updatedEntity // Additional null check
-                
-                // Verify critical fields are updated
-                if (verifiedProfile.examType != examType || 
-                    verifiedProfile.targetYear != targetYear || 
-                    verifiedProfile.attemptNumber != attemptNumber) {
-                        
-                    Timber.w("Profile verification failed - attempting another save")
-                    // If critical fields didn't update, try one more time
-                    withContext(Dispatchers.IO) {
-                        profileRepository.updateProfile(updatedEntity)
-                        delay(300) // Wait longer on second attempt
-                    }
-                }
-                
-                // Map and update UI state on main thread
-                val finalProfile = withContext(Dispatchers.IO) {
-                    profileRepository.getUserProfile().first() ?: verifiedProfile
-                }
-                
-                Timber.d("Onboarding completed - updated profile values: " +
-                          "examType: ${finalProfile.examType}, " +
-                          "targetYear: ${finalProfile.targetYear}, " +
-                          "dailyGoal: ${finalProfile.dailyGoalMinutes} min")
-                          
-                val domainProfile = userProfileMapper.mapToDomain(finalProfile)
-                _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
-                _onboardingState.value = OnboardingState.Completed
-                _uiState.value = ProfileUiState.Success
-                
-                // Also update Firebase
-                try {
-                    authRepository.updateUserProfile(domainProfile)
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to sync profile to Firebase, but local update succeeded")
-                }
-
             } catch (e: Exception) {
-                Timber.e(e, "Failed to save profile during onboarding")
-                _uiState.value = ProfileUiState.Error("Failed to save profile: ${e.localizedMessage}")
+                _uiState.value = ProfileUiState.Error("Failed to upload image: ${e.message}")
+                Timber.e(e, "Failed to upload profile image")
             }
         }
     }
 
+    /**
+     * Update a user preference
+     */
     fun updateUserPreference(category: String, key: String, value: String) {
         viewModelScope.launch {
             try {
                 val currentId = currentUserId ?: return@launch
                 profileRepository.setPreference(currentId, category, key, value)
+                Timber.d("Updated preference: $category/$key=$value")
             } catch (e: Exception) {
                 Timber.e(e, "Error updating preference")
             }
@@ -727,7 +728,9 @@ class ProfileViewModel @Inject constructor(
             ).first()
             
             val result = when (totalStudyTime) {
-                is Result.Success -> (totalStudyTime.data ?: 0) / 60
+                is Resource.Success<*> -> totalStudyTime.getOrNull()?.let { 
+                    (it as? Int)?.div(60) ?: 0
+                } ?: 0
                 else -> 0
             }
             
@@ -743,7 +746,7 @@ class ProfileViewModel @Inject constructor(
         try {
             val stats = practiceRepository.getPracticeStats()
             return when (stats) {
-                is com.example.upscmate.util.Resource.Success -> stats.data.questionsAttempted
+                is Resource.Success -> stats.data.questionsAttempted
                 else -> 0
             }
         } catch (e: Exception) {
@@ -756,7 +759,7 @@ class ProfileViewModel @Inject constructor(
         try {
             val stats = practiceRepository.getPracticeStats()
             return when (stats) {
-                is com.example.upscmate.util.Resource.Success -> stats.data.testsTaken
+                is Resource.Success -> stats.data.testsTaken
                 else -> 0
             }
         } catch (e: Exception) {
@@ -770,7 +773,9 @@ class ProfileViewModel @Inject constructor(
         try {
             val streakData = studyProgressRepository.getCurrentStreak().first()
             return when (streakData) {
-                is Result.Success -> streakData.data ?: 0
+                is Resource.Success<*> -> streakData.getOrNull()?.let {
+                    (it as? Int) ?: 0
+                } ?: 0
                 else -> 0
             }
         } catch (e: Exception) {
@@ -778,4 +783,113 @@ class ProfileViewModel @Inject constructor(
             return 0
         }
     }
+
+    /**
+     * Complete the onboarding process with user preferences
+     */
+    fun completeOnboarding(
+        examType: String,
+        targetYear: Int,
+        attemptNumber: Int,
+        optionalSubject: String,
+        preparationStage: String,
+        dailyGoalMinutes: Int,
+        weeklyGoalHours: Int
+    ) {
+        viewModelScope.launch {
+            try {
+                _uiState.value = ProfileUiState.Loading
+                currentUserId ?: run {
+                    _uiState.value = ProfileUiState.Error("User not logged in")
+                    return@launch
+                }
+
+                Timber.d("Starting onboarding completion with examType: $examType, " +
+                         "targetYear: $targetYear, attemptNumber: $attemptNumber")
+
+                // Validate required fields
+                if (examType.isBlank() || targetYear <= 0 || optionalSubject.isBlank()) {
+                    Timber.w("Onboarding validation failed - required fields missing")
+                    _uiState.value = ProfileUiState.Error("Please fill in all required fields")
+                    return@launch
+                }
+
+                // Get current profile
+                val currentProfile = withContext(Dispatchers.IO) {
+                    try {
+                        profileRepository.getUserProfile().first()
+                    } catch (e: Exception) {
+                        Timber.e(e, "Error getting profile during onboarding")
+                        null
+                    }
+                } ?: run {
+                    Timber.e("Current profile is null during onboarding")
+                    _uiState.value = ProfileUiState.Error("Profile not found")
+                    return@launch
+                }
+
+                // Create updated profile with onboarding data
+                val updatedEntity = currentProfile.copy(
+                    examType = examType,
+                    targetYear = targetYear,
+                    attemptNumber = attemptNumber,
+                    optionalSubject = optionalSubject,
+                    preparationStage = preparationStage,
+                    dailyGoalMinutes = dailyGoalMinutes,
+                    weeklyGoalHours = weeklyGoalHours,
+                    lastActive = System.currentTimeMillis()
+                )
+
+                // Save to repository in background thread
+                withContext(Dispatchers.IO) {
+                    profileRepository.updateProfile(updatedEntity)
+                    Timber.d("Profile updated with onboarding data")
+                }
+
+                // Verify profile was updated
+                val verifiedProfile = withContext(Dispatchers.IO) {
+                    try {
+                        profileRepository.getUserProfile().first()
+                    } catch (e: Exception) {
+                        Timber.e(e, "Error verifying profile update")
+                        updatedEntity // Fallback
+                    }
+                } ?: updatedEntity
+                
+                // Update UI model
+                val domainProfile = userProfileMapper.mapToDomain(verifiedProfile)
+                _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
+                
+                // Update onboarding state
+                checkOnboardingState(verifiedProfile)
+                
+                _uiState.value = ProfileUiState.Success
+                
+                // Sync to Firebase
+                try {
+                    authRepository.updateUserProfile(domainProfile)
+                    Timber.d("Profile synced to Firebase after onboarding")
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to sync profile to Firebase after onboarding")
+                }
+                
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to complete onboarding")
+                _uiState.value = ProfileUiState.Error("Failed to save profile: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    sealed class OnboardingState {
+        object NotStarted : OnboardingState()
+        object Required : OnboardingState()
+        object Completed : OnboardingState()
+    }
+
+    data class StudyStats(
+        val studyHours: Int,
+        val questionsAnswered: Int,
+        val testsCompleted: Int,
+        val streakDays: Int
+    )
 }

@@ -178,6 +178,21 @@ class PreferencesViewModel @Inject constructor(
         }
     }
     
+    // Study goals setter
+    fun updateStudyGoals(dailyGoalMinutes: Int, weeklyGoalHours: Int) {
+        viewModelScope.launch {
+            try {
+                Timber.d("Setting study goals - daily: $dailyGoalMinutes minutes, weekly: $weeklyGoalHours hours")
+                preferencesRepository.setStudyGoals(dailyGoalMinutes, weeklyGoalHours)
+                
+                Timber.d("Study goals updated successfully")
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to save study goals")
+                _uiState.update { it.copy(error = "Failed to save study goals: ${e.message}") }
+            }
+        }
+    }
+    
     // Clear error
     fun clearError() {
         _uiState.update { it.copy(error = null) }

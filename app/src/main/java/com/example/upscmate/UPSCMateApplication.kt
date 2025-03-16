@@ -3,8 +3,10 @@ package com.example.upscmate
 import android.app.Application
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
+import com.example.upscmate.BuildConfig
 import com.example.upscmate.data.util.UPSCSampleDataLoader
-import com.example.upscmate.util.FirebaseConfigDiagnostics
+import com.example.upscmate.util.FirebaseAppCheckDiagnostic
+import com.example.upscmate.config.FirebaseAppCheckInitializer
 import com.example.upscmate.util.syllabus.SyllabusInitializer
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.ktx.firestore
@@ -39,6 +41,9 @@ class UPSCMateApplication : Application() {
     @Named("dataInitPrefs")
     lateinit var dataInitPrefs: SharedPreferences
 
+    @Inject
+    lateinit var firebaseAppCheckInitializer: FirebaseAppCheckInitializer
+
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Timber.e(throwable, "Coroutine exception: ${throwable.message}")
         handleInitializationFailure(throwable)
@@ -62,6 +67,12 @@ class UPSCMateApplication : Application() {
     private fun initializeFirebase() {
         try {
             com.google.firebase.FirebaseApp.initializeApp(this)
+            firebaseAppCheckInitializer.initialize()
+            val diagnosticReport = FirebaseAppCheckDiagnostic.runDiagnostic(this)
+            Timber.d(diagnosticReport.toString())
+            if (!diagnosticReport.isSuccessful()) {
+                Timber.e("Firebase AppCheck diagnostic failed: ${diagnosticReport.getSummary()}")
+            }
             val auth = Firebase.auth
             val firestore = Firebase.firestore
 
@@ -69,22 +80,20 @@ class UPSCMateApplication : Application() {
                 Timber.d("User is signed in with email: ${auth.currentUser?.email}")
             }
 
-            firestore.firestoreSettings = com.google.firebase.firestore.FirebaseFirestoreSettings.Builder()
-                .setPersistenceEnabled(true)
+            val settings = com.google.firebase.firestore.FirebaseFirestoreSettings.Builder()
+                .setCacheSizeBytes(com.google.firebase.firestore.FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
                 .build()
+            firestore.firestoreSettings = settings
 
             Timber.d("Firebase initialized successfully")
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize Firebase: ${e.message}")
             try {
-                val fixed = FirebaseConfigDiagnostics.diagnoseAndFixFirebaseConfig(this)
-                if (fixed) {
-                    Timber.d("Firebase configuration fixed")
-                } else {
-                    Timber.e("Failed to fix Firebase configuration")
-                }
+                val report = FirebaseAppCheckDiagnostic.runDiagnostic(this)
+                Timber.d(report.toString())
+                Timber.d("Firebase diagnostics completed with status: ${report.getSummary()}")
             } catch (diagError: Exception) {
-                Timber.e(diagError, "Error diagnosing Firebase configuration")
+                Timber.e(diagError, "Error running Firebase diagnostics")
             }
         }
     }

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Warning
@@ -30,6 +32,7 @@ import com.example.upscmate.ui.components.profile.analytics.StudyMethodsCard
 import com.example.upscmate.ui.components.profile.analytics.StudyTimeTrendCard
 import com.example.upscmate.ui.components.profile.analytics.TimePeriodFilter
 import com.example.upscmate.ui.components.profile.analytics.TopicCompletionCard
+import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,14 +113,13 @@ fun AnalyticsScreen(
                        )
                    }
 
-                   // Study Time Trend
                    item {
-                       StudyTimeTrendCard(
-                           studyTimeStats = studyTimeStats
+                       com.example.upscmate.ui.components.profile.analytics.StudyTimeTrendCard(
+                           studyTimeStats = studyTimeStats,
+                           color = ThemeConfig.AppColors.analysis
                        )
                    }
 
-                   // Topic Completion
                    item {
                        TopicCompletionCard(
                            subjects = subjectProgress,
@@ -153,7 +155,7 @@ fun AnalyticsScreen(
                                    "Environment & Ecology needs more focus"
                                ),
                                Triple(
-                                   Icons.Default.TrendingUp,
+                                   Icons.AutoMirrored.Filled.TrendingUp,
                                    "Next Steps",
                                    "Revisit Indian Economy basics"
                                ),

@@ -43,9 +43,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
+import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,14 +61,15 @@ fun ProfileOnboardingScreen(
     var examType by remember { mutableStateOf("Civil Services Exam") }
     var targetYear by remember { mutableStateOf(2025) }
     var attemptNumber by remember { mutableStateOf(1) }
-    var optionalSubject by remember { mutableStateOf<String?>(null) }
+    var optionalSubject by remember { mutableStateOf("Public Administration") }
     var preparationStage by remember { mutableStateOf("Beginner") }
-    var dailyGoalMinutes by remember { mutableStateOf(120) } // 2 hours default
-    var weeklyGoalHours by remember { mutableStateOf(14) }  // 2 hours/day default
+    var dailyGoalMinutes by remember { mutableStateOf(120) } 
+    var weeklyGoalHours by remember { mutableStateOf(14) }  
 
     var examTypeExpanded by remember { mutableStateOf(false) }
     var optionalSubjectExpanded by remember { mutableStateOf(false) }
     var preparationStageExpanded by remember { mutableStateOf(false) }
+    var targetYearExpanded by remember { mutableStateOf(false) }
 
     val examTypes = listOf("Civil Services Exam", "State Services", "Other Competitive Exam")
     val optionalSubjects = listOf(
@@ -81,8 +84,9 @@ fun ProfileOnboardingScreen(
 
     // Handle navigation when profile setup is successful
     LaunchedEffect(uiState) {
-        if (uiState is ProfileUiState.Success) {
-            navController.navigateUp()
+        if (uiState is ProfileUiState.Success && viewModel.onboardingState.value == ProfileViewModel.OnboardingState.Completed) {
+            Timber.d("Onboarding completed successfully, navigating back")
+            navController.popBackStack(Screen.Profile.route, inclusive = false)
         }
     }
 
@@ -194,15 +198,37 @@ fun ProfileOnboardingScreen(
             Spacer(modifier = Modifier.height(16.dp))
             
             // Target Year
-            OutlinedTextField(
-                value = targetYear.toString(),
-                onValueChange = { 
-                    val year = it.toIntOrNull() ?: return@OutlinedTextField
-                    if (year in 2023..2030) targetYear = year
-                },
-                label = { Text("Target Year") },
-                modifier = Modifier.fillMaxWidth()
-            )
+            ExposedDropdownMenuBox(
+                expanded = targetYearExpanded,
+                onExpandedChange = { targetYearExpanded = !targetYearExpanded }
+            ) {
+                OutlinedTextField(
+                    value = targetYear.toString(),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Target Year") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = targetYearExpanded) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(),
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
+                )
+                
+                ExposedDropdownMenu(
+                    expanded = targetYearExpanded,
+                    onDismissRequest = { targetYearExpanded = false }
+                ) {
+                    (2024..2030).forEach { year ->
+                        DropdownMenuItem(
+                            text = { Text(text = year.toString()) },
+                            onClick = {
+                                targetYear = year
+                                targetYearExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
             
             Spacer(modifier = Modifier.height(16.dp))
             
@@ -219,13 +245,12 @@ fun ProfileOnboardingScreen(
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Optional Subject Dropdown
             ExposedDropdownMenuBox(
                 expanded = optionalSubjectExpanded,
                 onExpandedChange = { optionalSubjectExpanded = !optionalSubjectExpanded }
             ) {
                 OutlinedTextField(
-                    value = optionalSubject ?: "Select Optional Subject",
+                    value = optionalSubject,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Optional Subject") },
@@ -326,6 +351,7 @@ fun ProfileOnboardingScreen(
             // Save button
             Button(
                 onClick = {
+                    Timber.d("Onboarding form submitted - examType: $examType, targetYear: $targetYear, optionalSubject: $optionalSubject")
                     viewModel.completeOnboarding(
                         examType,
                         targetYear,

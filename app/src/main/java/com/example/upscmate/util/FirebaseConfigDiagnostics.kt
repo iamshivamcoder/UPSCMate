@@ -1,5 +1,3 @@
-package com.example.upscmate.util
-
 import android.content.Context
 import android.util.Log
 import com.google.firebase.FirebaseApp

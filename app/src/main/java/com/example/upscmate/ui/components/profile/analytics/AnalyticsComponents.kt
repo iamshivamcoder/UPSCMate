@@ -22,8 +22,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -316,47 +318,104 @@ fun StudyTimeBarChart(
    maxHeight: Int = 120,
    color: Color = ThemeConfig.AppColors.analysis
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(200.dp)
-            .border(1.dp, color.copy(alpha = 0.2f)),
-        contentAlignment = Alignment.Center
-    ) {
-        // Simple bar chart
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(0.8f)
-                .height(maxHeight.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
+    // Handle edge case of empty data
+    if (dailyData.isEmpty()) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .border(1.dp, color.copy(alpha = 0.2f)),
+            contentAlignment = Alignment.Center
         ) {
-            // Find max value for scaling
-            val maxValue = dailyData.values.maxOfOrNull { it } ?: 1f
-            
-            dailyData.forEach { (day, value) ->
-                val height = (value / maxValue).coerceIn(0f, 1f)
-                
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(24.dp)
-                            .height((maxHeight * height).dp)
-                            .background(color.copy(alpha = 0.7f))
-                    )
+            Text(
+                text = "No study data available",
+                style = MaterialTheme.typography.bodyMedium,
+                color = color.copy(alpha = 0.5f)
+            )
+        }
+        return
+    }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+    // Use remember to handle possible errors
+    val safeData = remember(dailyData) {
+        try {
+            dailyData
+        } catch (e: Exception) {
+            emptyMap<String, Float>()
+        }
+    }
 
-                    Text(
-                        text = day,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
+    val maxValue = remember(safeData) {
+        try {
+            safeData.values.maxOfOrNull { it } ?: 1f
+        } catch (e: Exception) {
+            1f
+        }
+    }
+
+    // Only proceed if we have valid data
+    if (safeData.isNotEmpty()) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .border(1.dp, color.copy(alpha = 0.2f)),
+            contentAlignment = Alignment.Center
+        ) {
+            // Simple bar chart
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(0.8f)
+                    .height(maxHeight.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                safeData.forEach { (day, value) ->
+                    val height = (value / maxValue).coerceIn(0f, 1f)
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(24.dp)
+                                .height((maxHeight * height).dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .background(color.copy(alpha = 0.7f))
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Text(
+                            text = day,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        )
+                        
+                        Text(
+                            text = String.format("%.1f", value),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        )
+                    }
                 }
             }
+        }
+    } else {
+        // Fallback when no data is available or there was an error
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .border(1.dp, color.copy(alpha = 0.2f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "No chart data available",
+                style = MaterialTheme.typography.bodyMedium,
+                color = color.copy(alpha = 0.5f)
+            )
         }
     }
 }

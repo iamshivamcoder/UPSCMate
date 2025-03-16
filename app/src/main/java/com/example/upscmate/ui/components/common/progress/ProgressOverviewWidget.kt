@@ -59,9 +59,7 @@ fun ProgressOverviewWidget(
     // LaunchedEffect to refresh data if stale, but use a key to prevent continuous reloading
     LaunchedEffect(Unit) {
         // Load progress data only once when the widget is first displayed
-        if (progressState is Resource.Loading) {
-            viewModel.loadProgressData()
-        }
+        viewModel.loadProgressData()
     }
     
     Card(

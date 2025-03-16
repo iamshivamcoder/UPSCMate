@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -67,7 +69,6 @@ fun ProfilePrivacyScreen(
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val profilePrivacy by viewModel.profilePrivacy.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     
     // Local state for visibility options
@@ -140,7 +141,7 @@ fun ProfilePrivacyScreen(
                 InfoCard(
                     title = "Control Your Profile Visibility",
                     message = "Choose who can see your profile information and what details are visible to other users.",
-                    icon = Icons.Default.Shield,
+                    icon = Icons.Filled.Shield,
                     iconTint = ThemeConfig.AppColors.special
                 )
                 
@@ -163,7 +164,7 @@ fun ProfilePrivacyScreen(
                         VisibilityOption(
                             title = "Everyone",
                             description = "Your profile is visible to all users",
-                            icon = Icons.Default.Public,
+                            icon = Icons.Filled.Public,
                             selected = selectedVisibility == "everyone",
                             onClick = { selectedVisibility = "everyone" }
                         )
@@ -171,7 +172,7 @@ fun ProfilePrivacyScreen(
                         VisibilityOption(
                             title = "Friends Only",
                             description = "Only users you've connected with can see your profile",
-                            icon = Icons.Default.Person,
+                            icon = Icons.Filled.Person,
                             selected = selectedVisibility == "friends",
                             onClick = { selectedVisibility = "friends" }
                         )
@@ -179,7 +180,7 @@ fun ProfilePrivacyScreen(
                         VisibilityOption(
                             title = "Study Partners",
                             description = "Only users you're studying with can see your profile",
-                            icon = Icons.Default.School,
+                            icon = Icons.Filled.School,
                             selected = selectedVisibility == "partners",
                             onClick = { selectedVisibility = "partners" }
                         )
@@ -187,7 +188,7 @@ fun ProfilePrivacyScreen(
                         VisibilityOption(
                             title = "Private",
                             description = "Your profile is hidden from other users",
-                            icon = Icons.Default.RemoveCircle,
+                            icon = Icons.Filled.RemoveCircle,
                             selected = selectedVisibility == "private",
                             onClick = { selectedVisibility = "private" }
                         )
@@ -231,26 +232,25 @@ fun ProfilePrivacyScreen(
                             onCheckedChange = { showBio = it }
                         )
                         
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            IconButton(
-                                onClick = { 
-                                    viewModel.onEvent(SecurityEvent.UpdatePrivacySettings("profile_privacy", profilePrivacy))
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Info,
-                                    contentDescription = "Save",
-                                    tint = ThemeConfig.AppColors.special
+                        Button(
+                            onClick = { 
+                                val privacySettings = mapOf(
+                                    "visibility" to selectedVisibility,
+                                    "show_name" to showRealName.toString(),
+                                    "show_email" to showEmail.toString(),
+                                    "show_bio" to showBio.toString()
                                 )
-                            }
-                            Text(
-                                text = "Save settings to apply changes",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ThemeConfig.AppColors.textSecondary
+                                viewModel.onEvent(SecurityEvent.UpdatePrivacySettings(
+                                    "profile_privacy_settings", 
+                                    privacySettings.toString()
+                                ))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ThemeConfig.AppColors.special
                             )
+                        ) {
+                            Text("Save Privacy Settings")
                         }
                     }
                 }

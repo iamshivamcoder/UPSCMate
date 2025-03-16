@@ -9,6 +9,7 @@ import com.example.upscmate.ui.theme.config.ThemeType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -35,6 +36,8 @@ class UserPreferencesRepository @Inject constructor(
         const val KEY_EYE_COMFORT = "eye_comfort"
         const val KEY_EXAM_TARGET = "exam_target"
         const val KEY_OPTIONAL_SUBJECT = "optional_subject"
+        const val KEY_DAILY_GOAL = "daily_goal_minutes"
+        const val KEY_WEEKLY_GOAL = "weekly_goal_hours"
         const val KEY_INITIALIZATION = "initialization_complete"
         
         // Default values
@@ -118,7 +121,14 @@ class UserPreferencesRepository @Inject constructor(
     ) = withContext(Dispatchers.IO) {
         try {
             Timber.d("Saving preference: $category/$key = $value for user $userId")
-            userPreferencesDao.setPreference(userId, category, key, value)
+            
+            // Ensure user profile exists before adding preferences
+            val userExists = ensureUserExists(userId)
+            if (userExists) {
+                userPreferencesDao.setPreference(userId, category, key, value)
+            } else {
+                Timber.w("Cannot save preference to database: user $userId doesn't exist")
+            }
             
             // Also cache in SharedPreferences for faster access
             val prefKey = "${category}_${key}"
@@ -136,12 +146,48 @@ class UserPreferencesRepository @Inject constructor(
                 Timber.d("Database was locked, retrying after delay")
                 try {
                     delay(500)
-                    userPreferencesDao.setPreference(userId, category, key, value)
-                    Timber.d("Retry succeeded")
+                    // Make sure user exists before retry
+                    if (ensureUserExists(userId)) {
+                        userPreferencesDao.setPreference(userId, category, key, value)
+                        Timber.d("Retry succeeded")
+                    }
                 } catch (retryE: Exception) {
                     Timber.e(retryE, "Retry failed")
                 }
             }
+        }
+    }
+    
+    /**
+     * Ensures that the user profile exists in the database
+     * Returns true if user exists or was created, false if failed
+     */
+    private suspend fun ensureUserExists(userId: String): Boolean {
+        return try {
+            val profile = profileRepository.getUserProfile().firstOrNull()
+            
+            if (profile != null) {
+                // User already exists
+                return true
+            }
+            
+            // User doesn't exist, create a minimal profile
+            Timber.d("Creating default profile for user $userId")
+            profileRepository.createOrUpdateProfile(
+                UserProfileEntity(
+                    userId = userId,
+                    name = "Default User",
+                    email = "default@upscmate.app",
+                    photoUrl = null
+                )
+            )
+            
+            // Wait for transaction to complete
+            delay(100)
+            true
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to ensure user exists")
+            false
         }
     }
     
@@ -299,5 +345,36 @@ class UserPreferencesRepository @Inject constructor(
             key = KEY_OPTIONAL_SUBJECT,
             value = subject
         )
+    }
+    
+    suspend fun setStudyGoals(dailyGoalMinutes: Int, weeklyGoalHours: Int) {
+        // Save daily goal
+        setPreference(
+            category = CATEGORY_STUDY,
+            key = KEY_DAILY_GOAL,
+            value = dailyGoalMinutes.toString()
+        )
+        
+        // Save weekly goal
+        setPreference(
+            category = CATEGORY_STUDY,
+            key = KEY_WEEKLY_GOAL,
+            value = weeklyGoalHours.toString()
+        )
+        
+        // Try to update profile entity if available
+        try {
+            val profile = profileRepository.getUserProfile().firstOrNull()
+            if (profile != null) {
+                val updatedProfile = profile.copy(
+                    dailyGoalMinutes = dailyGoalMinutes,
+                    weeklyGoalHours = weeklyGoalHours
+                )
+                profileRepository.updateProfile(updatedProfile)
+                Timber.d("Updated study goals in user profile")
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to update study goals in profile entity")
+        }
     }
 }

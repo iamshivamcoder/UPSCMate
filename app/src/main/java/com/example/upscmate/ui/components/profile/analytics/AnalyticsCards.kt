@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Repeat
@@ -19,7 +20,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.ViewAgenda
-import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -166,7 +166,8 @@ fun StudyTimeTrendCard(
             // Bar chart visualization
             StudyTimeBarChart(
                 dailyData = studyTimeStats.dailyStats,
-                color = color
+                color = color,
+                modifier = Modifier.fillMaxWidth()
             )
 
             Row(
@@ -175,7 +176,11 @@ fun StudyTimeTrendCard(
                     .padding(top = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                val totalHours = studyTimeStats.totalFocusTime / 3600f
+                val totalHours = try {
+                    studyTimeStats.totalFocusTime / 3600f
+                } catch (e: Exception) {
+                    0f
+                }
                 
                 AnalyticsInfoItem(
                     value = String.format(Locale.getDefault(), "%.1f", totalHours),
@@ -184,7 +189,12 @@ fun StudyTimeTrendCard(
                 )
                 
                 // Calculate max daily hours
-                val maxDailyHours = studyTimeStats.dailyStats.values.maxOrNull() ?: 0f
+                val maxDailyHours = try {
+                    studyTimeStats.dailyStats.values.maxOrNull() ?: 0f
+                } catch (e: Exception) {
+                    0f
+                }
+                
                 AnalyticsInfoItem(
                     value = String.format(Locale.getDefault(), "%.1f", maxDailyHours),
                     label = "Most in a Day",
@@ -192,9 +202,13 @@ fun StudyTimeTrendCard(
                 )
                 
                 // Calculate average daily hours
-                val avgDailyHours = if (studyTimeStats.totalDaysStudied > 0)
-                    totalHours / studyTimeStats.totalDaysStudied
-                else 0f
+                val avgDailyHours = try {
+                    if (studyTimeStats.totalDaysStudied > 0)
+                        totalHours / studyTimeStats.totalDaysStudied
+                    else 0f
+                } catch (e: Exception) {
+                    0f
+                }
                 
                 AnalyticsInfoItem(
                     value = String.format(Locale.getDefault(), "%.1f", avgDailyHours),
@@ -235,7 +249,7 @@ fun TopicCompletionCard(
                 
                 // Use PremiumIconButton for premium features
                 PremiumIconButton(
-                    icon = Icons.Default.ViewList,
+                    icon = Icons.AutoMirrored.Filled.ViewList,
                     onClick = onViewAllClick,
                     contentDescription = "View All Topics",
                     color = color

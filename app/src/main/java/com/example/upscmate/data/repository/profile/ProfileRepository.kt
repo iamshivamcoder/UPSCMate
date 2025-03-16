@@ -113,6 +113,8 @@ class ProfileRepository @Inject constructor(
                     profileDao.insertProfile(profile)
                 } else {
                     Timber.d("Updating existing profile")
+                    Timber.d("Existing profile data: examType=${existingProfile.examType}, targetYear=${existingProfile.targetYear}, optionalSubject=${existingProfile.optionalSubject}")
+                    Timber.d("New profile data: examType=${profile.examType}, targetYear=${profile.targetYear}, optionalSubject=${profile.optionalSubject}")
                     profileDao.updateProfile(profile)
                 }
                 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -17,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,10 +46,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
@@ -70,10 +80,22 @@ fun EditProfileScreen(
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var photoUrl by remember { mutableStateOf<String?>(null) }
+    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
 
     // SnackBar state for error messages
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    // Image picker launcher
+    val context = LocalContext.current
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            selectedImageUri = uri
+            viewModel.uploadProfileImage(uri)
+        }
+    }
 
     // Set initial values from profile when available
     LaunchedEffect(userProfile) {
@@ -88,14 +110,12 @@ fun EditProfileScreen(
     LaunchedEffect(uiState) {
         when (uiState) {
             is ProfileUiState.Success -> {
-                // Show success message and wait before navigating back
+                // Show success message but don't navigate back automatically
                 scope.launch {
                     snackbarHostState.showSnackbar(
                         message = "Profile updated successfully",
                         duration = SnackbarDuration.Short
                     )
-                    delay(1000)  // Give user time to see the message
-                    navController.navigateUp()
                 }
             }
             is ProfileUiState.Error -> {
@@ -164,32 +184,58 @@ fun EditProfileScreen(
                 // Profile Picture Edit
                 Box(
                     contentAlignment = Alignment.BottomEnd,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(vertical = 8.dp)
                 ) {
                     Card(
                         shape = CircleShape,
-                        modifier = Modifier.size(120.dp),
+                        modifier = Modifier.sizeIn(
+                            minWidth = 100.dp, 
+                            maxWidth = 140.dp, 
+                            minHeight = 100.dp, 
+                            maxHeight = 140.dp
+                        ).clip(CircleShape),
                         colors = CardDefaults.cardColors(
                             containerColor = ThemeConfig.AppColors.focus.copy(alpha = 0.1f)
                         )
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.AccountCircle,
-                            contentDescription = "Profile Picture",
-                            modifier = Modifier
-                                .size(120.dp)
-                                .padding(16.dp),
-                            tint = ThemeConfig.AppColors.focus
-                        )
+                        if (selectedImageUri != null || photoUrl != null) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(selectedImageUri ?: photoUrl)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = "Profile Picture",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = "Profile Picture",
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(12.dp),
+                                tint = ThemeConfig.AppColors.focus
+                            )
+                        }
                     }
                     IconButton(
-                        onClick = { /* TODO: Implement image picker */ },
-                        modifier = Modifier.offset(x = (-8).dp, y = (-8).dp)
+                        onClick = { 
+                            imagePicker.launch("image/*") 
+                        },
+                        modifier = Modifier
+                            .offset(x = (-8).dp, y = (-8).dp)
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(ThemeConfig.AppColors.focus)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Change profile picture",
-                            tint = ThemeConfig.AppColors.focus
+                            tint = Color.White,
+                            modifier = Modifier.padding(8.dp)
                         )
                     }
                 }
@@ -255,6 +301,80 @@ fun EditProfileScreen(
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
 
+                // Target Exam
+                OutlinedTextField(
+                    value = userProfile?.examType ?: "Not set",
+                    onValueChange = { /* Will be implemented through profile onboarding */ },
+                    label = { 
+                        Text(
+                            "Target Exam",
+                            color = ThemeConfig.AppColors.textSecondary
+                        ) 
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            scope.launch {
+                                navController.navigate("profile/onboarding")
+                            }
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Edit",
+                                tint = ThemeConfig.AppColors.study
+                            )
+                        }
+                    },
+                    readOnly = true,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
+                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
+                        cursorColor = ThemeConfig.AppColors.study,
+                        focusedBorderColor = ThemeConfig.AppColors.study,
+                        unfocusedBorderColor = ThemeConfig.AppColors.border
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Target Year
+                OutlinedTextField(
+                    value = userProfile?.targetYear?.toString() ?: "Not set",
+                    onValueChange = { /* Will be implemented through profile onboarding */ },
+                    label = { 
+                        Text(
+                            "Exam Year",
+                            color = ThemeConfig.AppColors.textSecondary
+                        ) 
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            scope.launch {
+                                navController.navigate("profile/onboarding")
+                            }
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Edit",
+                                tint = ThemeConfig.AppColors.study
+                            )
+                        }
+                    },
+                    readOnly = true,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
+                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
+                        cursorColor = ThemeConfig.AppColors.study,
+                        focusedBorderColor = ThemeConfig.AppColors.study,
+                        unfocusedBorderColor = ThemeConfig.AppColors.border
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 // Exam Attempt Count
                 OutlinedTextField(
                     value = userProfile?.attemptNumber?.toString() ?: "",
@@ -292,29 +412,15 @@ fun EditProfileScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text(
-                    text = "Study Goals",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = ThemeConfig.AppColors.creativity,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-
-                // Daily Study Goal
+                // Optional Subject
                 OutlinedTextField(
-                    value = formatStudyMinutes(userProfile?.dailyGoalMinutes ?: 0),
+                    value = userProfile?.optionalSubject ?: "Not set",
                     onValueChange = { /* Will be implemented through profile onboarding */ },
                     label = { 
                         Text(
-                            "Daily Study Goal",
+                            "Optional Subject",
                             color = ThemeConfig.AppColors.textSecondary
                         ) 
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Timer,
-                            contentDescription = null,
-                            tint = ThemeConfig.AppColors.creativity
-                        )
                     },
                     trailingIcon = {
                         IconButton(onClick = {
@@ -325,7 +431,7 @@ fun EditProfileScreen(
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = "Edit",
-                                tint = ThemeConfig.AppColors.creativity
+                                tint = ThemeConfig.AppColors.study
                             )
                         }
                     },
@@ -335,11 +441,66 @@ fun EditProfileScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = ThemeConfig.AppColors.textPrimary,
                         unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        cursorColor = ThemeConfig.AppColors.creativity,
-                        focusedBorderColor = ThemeConfig.AppColors.creativity,
+                        cursorColor = ThemeConfig.AppColors.study,
+                        focusedBorderColor = ThemeConfig.AppColors.study,
                         unfocusedBorderColor = ThemeConfig.AppColors.border
                     )
                 )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Preparation Stage
+                OutlinedTextField(
+                    value = userProfile?.preparationStage ?: "Not set",
+                    onValueChange = { /* Will be implemented through profile onboarding */ },
+                    label = { 
+                        Text(
+                            "Preparation Stage",
+                            color = ThemeConfig.AppColors.textSecondary
+                        ) 
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            scope.launch {
+                                navController.navigate("profile/onboarding")
+                            }
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Edit",
+                                tint = ThemeConfig.AppColors.study
+                            )
+                        }
+                    },
+                    readOnly = true,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
+                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
+                        cursorColor = ThemeConfig.AppColors.study,
+                        focusedBorderColor = ThemeConfig.AppColors.study,
+                        unfocusedBorderColor = ThemeConfig.AppColors.border
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Complete UPSC Profile button
+                Button(
+                    onClick = {
+                        navController.navigate("profile/onboarding") {
+                            launchSingleTop = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ThemeConfig.AppColors.study,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Text("Complete UPSC Profile")
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -350,6 +511,15 @@ fun EditProfileScreen(
                             scope.launch {
                                 snackbarHostState.showSnackbar(
                                     message = "Name cannot be empty",
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                            return@Button
+                        }
+                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    message = "Please enter a valid email address",
                                     duration = SnackbarDuration.Short
                                 )
                             }

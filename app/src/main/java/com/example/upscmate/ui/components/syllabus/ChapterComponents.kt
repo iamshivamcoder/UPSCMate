@@ -107,7 +107,10 @@ fun ChapterSection(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(
+                androidx.compose.ui.unit.max(16.dp, 
+                    (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
+            )
         ) {
             Row(
                 modifier = Modifier
@@ -167,7 +170,10 @@ fun ChapterSection(
             ) {
                 Column(
                     modifier = Modifier.padding(top = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(
+                        androidx.compose.ui.unit.max(16.dp, 
+                            (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
+                    )
                 ) {
                     topics.forEach { (topic, subtopics) ->
                         TopicGroup(
@@ -337,7 +343,10 @@ fun TopicGroup(
         ) {
             Column(
                 modifier = Modifier.padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(
+                    androidx.compose.ui.unit.max(8.dp, 
+                        (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
+                )
             ) {
                 subtopics.forEach { subtopic ->
                     val topicProgress = topic?.let {

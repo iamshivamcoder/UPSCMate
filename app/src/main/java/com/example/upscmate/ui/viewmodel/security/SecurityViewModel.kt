@@ -23,7 +23,7 @@ sealed class SecurityEvent {
     data class EnableTwoFactor(val enable: Boolean) : SecurityEvent()
     data class DeleteAccountData(val password: String) : SecurityEvent()
     object ExportData : SecurityEvent()
-    data class UpdatePrivacySettings(val setting: String, val value: Boolean) : SecurityEvent()
+    data class UpdatePrivacySettings(val setting: String, val value: Any) : SecurityEvent()
     object ClearState : SecurityEvent()
 }
 
@@ -148,12 +148,18 @@ class SecurityViewModel @Inject constructor(
         }
     }
     
-    private fun updatePrivacySetting(setting: String, value: Boolean) {
+    private fun updatePrivacySetting(setting: String, value: Any) {
         viewModelScope.launch {
-            when (setting) {
-                "profile_privacy" -> _profilePrivacy.value = value
-                "study_progress" -> _studyProgressVisibility.value = value
-                "activity_status" -> _activityStatusVisibility.value = value
+            if (value is Boolean) {
+                when (setting) {
+                    "profile_privacy" -> _profilePrivacy.value = value
+                    "study_progress" -> _studyProgressVisibility.value = value
+                    "activity_status" -> _activityStatusVisibility.value = value
+                }
+            } else if (value is String && setting == "profile_privacy_settings") {
+                // For complex settings stored as a string
+                _profilePrivacy.value = true // Set privacy enabled
+                // TODO: Parse the settings string and update individual privacy options
             }
             
             // TODO: Save these settings to the repository

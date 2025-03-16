@@ -311,8 +311,12 @@ class FirebaseAuthRepository @Inject constructor(
                     "testsCompleted" to userProfile.testsCompleted
                 )
                 
-                documentRef.update(updateData).await()
-                Timber.d("Updated Firestore user document for ${userProfile.userId}")
+                documentRef.update(updateData)
+                    .addOnSuccessListener { Timber.d("Updated Firestore user document for ${userProfile.userId}") }
+                    .addOnFailureListener { e -> Timber.e(e, "Failed to update Firestore document") }
+                    
+                // This allows the operation to succeed even if the user navigates away
+                // which is better UX than having to handle failures when the job is cancelled
             } catch (e: Exception) {
                 Timber.e(e, "Error updating Firestore document, continuing with local update")
                 // Don't throw - we'll still update local database even if Firebase fails
@@ -325,6 +329,14 @@ class FirebaseAuthRepository @Inject constructor(
             
             Result.success(userProfile)
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) {
+                // Don't log cancellations as errors - they're normal during navigation
+                Timber.d("Profile update job was cancelled, but local updates might have completed")
+                // Return success if we got this far because local updates likely happened
+                // The Firestore update will continue in the background via addOnSuccessListener
+                return Result.success(userProfile)
+            }
+            
             Timber.e(e, "Profile update failed: ${e.message}")
             Result.failure(Exception("Profile update failed: ${e.message}"))
         }
@@ -407,7 +419,7 @@ class FirebaseAuthRepository @Inject constructor(
                 return Result.success(Unit)
             }
             
-            val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
+            auth.currentUser ?: throw IllegalStateException("User not signed in")
             
             // In a real app, you would:
             // 1. Query all user data from Firestore

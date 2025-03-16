@@ -1,6 +1,7 @@
 package com.example.upscmate.ui.screens.profile
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
@@ -46,12 +48,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.upscmate.ui.components.common.TextIconButton
+import com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget
 import com.example.upscmate.ui.components.profile.SectionHeader
 import com.example.upscmate.ui.components.profile.StatCard
 import com.example.upscmate.ui.components.profile.StatusBadge
@@ -93,15 +100,8 @@ fun ProfileScreen(
     
     // Only trigger navigation once per onboarding state change
     DisposableEffect(onboardingState) {
-        if (onboardingState == OnboardingState.Required) {
-            // Allow user to view profile temporarily, but will show onboarding next time
-            /*
-            navController.navigate("profile/onboarding") {
-                launchSingleTop = true
-                // Don't pop up the profile screen so we can return to it
-                // popUpTo(Screen.Profile.route) { inclusive = true }
-            }
-            */
+        if (onboardingState == ProfileViewModel.OnboardingState.Required) {
+            Timber.d("Onboarding is required - showing prompt in UI")
         }
         onDispose { }
     }
@@ -171,14 +171,19 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(
+                androidx.compose.ui.unit.max(16.dp, 
+                    (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
+            )
         ) {
             // Profile Header with Streak
             item {
                 ProfileHeader(
                     userName = userProfile?.name ?: "User",
                     streakDays = studyStats?.streakDays ?: 0,
-                    modifier = Modifier
+                    modifier = Modifier,
+                    onRefresh = { viewModel.refreshData() },
+                    photoUrl = userProfile?.photoUrl
                 )
             }
 
@@ -282,43 +287,33 @@ fun ProfileScreen(
                 }
             }
 
-            // User UPSC Details
-            item {
-                ThemedCard(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+            // Show incomplete profile notification if needed
+            if (onboardingState == ProfileViewModel.OnboardingState.Required) {
+                item {
+                    ThemedCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = ThemeConfig.AppColors.important.copy(alpha = 0.1f)
                     ) {
-                        SectionHeader(
-                            title = "UPSC Details",
-                            color = ThemeConfig.AppColors.study
-                        )
-                        
-                        // Target exam and year
-                        ProfileDetailItem(
-                            label = "Target Exam",
-                            value = userProfile?.examType ?: "Not set"
-                        )
-                        ProfileDetailItem(
-                            label = "Exam Year",
-                            value = userProfile?.targetYear?.toString() ?: "Not set"
-                        )
-                        ProfileDetailItem(
-                            label = "Attempt Number",
-                            value = userProfile?.attemptNumber?.toString() ?: "Not set"
-                        )
-                        ProfileDetailItem(
-                            label = "Optional Subject",
-                            value = userProfile?.optionalSubject ?: "Not set"
-                        )
-                        ProfileDetailItem(
-                            label = "Preparation Stage",
-                            value = userProfile?.preparationStage ?: "Not set"
-                        )
-                        
-                        if (onboardingState == OnboardingState.Required) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Complete your UPSC profile",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ThemeConfig.AppColors.important,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Set your exam preferences, optional subject and study goals",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ThemeConfig.AppColors.textSecondary
+                            )
+                            Text(
+                                text = "To fully utilize the app, please set your exam type, target year, and optional subject",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ThemeConfig.AppColors.textSecondary
+                            )
                             Button(
                                 onClick = {
                                     navController.navigate("profile/onboarding") {
@@ -330,49 +325,9 @@ fun ProfileScreen(
                                     containerColor = ThemeConfig.AppColors.important
                                 )
                             ) {
-                                Text("Complete Profile Setup")
+                                Text("Complete Onboarding")
                             }
-                        } else {
-                            // Show edit button
-                            EditDetailsButton(onClick = {
-                                navController.navigate("profile/onboarding") {
-                                    launchSingleTop = true
-                                }
-                            })
                         }
-                    }
-                }
-            }
-
-            // Study Goals
-            item {
-                ThemedCard(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        SectionHeader(
-                            title = "Study Goals",
-                            color = ThemeConfig.AppColors.creativity
-                        )
-                        
-                        ProfileDetailItem(
-                            label = "Daily Target",
-                            value = formatStudyTime(userProfile?.dailyGoalMinutes ?: 0)
-                        )
-                        ProfileDetailItem(
-                            label = "Weekly Target",
-                            value = "${userProfile?.weeklyGoalHours ?: 0} hours"
-                        )
-                        
-                        // Show edit button
-                        EditDetailsButton(onClick = {
-                            navController.navigate("profile/onboarding") {
-                                launchSingleTop = true
-                            }
-                        })
                     }
                 }
             }
@@ -482,7 +437,9 @@ private fun ProfileInfoButton(
 private fun ProfileHeader(
     userName: String = "User", 
     streakDays: Int = 0,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRefresh: () -> Unit,
+    photoUrl: String? = null
 ) {
     val focusColor = ThemeConfig.AppColors.focus
     val successColor = ThemeConfig.AppColors.success
@@ -499,7 +456,8 @@ private fun ProfileHeader(
             ProfileAvatar(
                 modifier = Modifier.size(80.dp),
                 backgroundColor = focusColor.copy(alpha = 0.2f),
-                iconTint = focusColor
+                iconTint = focusColor,
+                photoUrl = photoUrl
             )
             
             Spacer(modifier = Modifier.height(8.dp))
@@ -518,6 +476,13 @@ private fun ProfileHeader(
                     color = successColor,
                     modifier = Modifier.padding(start = 8.dp)
                 )
+                IconButton(onClick = onRefresh) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Refresh",
+                        tint = focusColor
+                    )
+                }
             }
         }
     }
@@ -527,18 +492,33 @@ private fun ProfileHeader(
 private fun ProfileAvatar(
     modifier: Modifier = Modifier,
     backgroundColor: Color,
-    iconTint: Color
+    iconTint: Color,
+    photoUrl: String? = null
 ) {
     Surface(
-        modifier = modifier.clip(CircleShape),
+        modifier = modifier
+            .clip(CircleShape)
+            .border(width = 2.dp, color = ThemeConfig.AppColors.focus.copy(alpha = 0.3f), shape = CircleShape),
         color = backgroundColor
     ) {
-        Icon(
-            imageVector = Icons.Default.Person,
-            contentDescription = "Profile Picture",
-            modifier = Modifier.padding(16.dp),
-            tint = iconTint
-        )
+        if (photoUrl != null) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(photoUrl)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = "Profile Picture",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = "Profile Picture",
+                modifier = Modifier.padding(16.dp),
+                tint = iconTint
+            )
+        }
     }
 }
 

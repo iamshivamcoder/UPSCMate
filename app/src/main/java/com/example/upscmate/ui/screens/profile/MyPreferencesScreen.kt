@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Grade
 import androidx.compose.material.icons.outlined.Language
@@ -27,6 +27,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -63,6 +65,7 @@ fun MyPreferencesScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showExamTargetDialog by remember { mutableStateOf(false) }
     var showOptionalSubjectDialog by remember { mutableStateOf(false) }
+    var showStudyGoalsDialog by remember { mutableStateOf(false) }
     var showErrorDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
 
@@ -191,7 +194,7 @@ fun MyPreferencesScreen(
                         ListItemWithAction(
                             title = "Exam Target",
                             subtitle = uiState.examTarget,
-                            leadingIcon = Icons.Outlined.Assignment,
+                            leadingIcon = Icons.AutoMirrored.Outlined.Assignment,
                             iconTint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.analysis,
                             onClick = { showExamTargetDialog = true },
                             trailingContent = {
@@ -225,7 +228,7 @@ fun MyPreferencesScreen(
                             subtitle = "Daily study targets and reminders",
                             leadingIcon = Icons.Outlined.Grade,
                             iconTint = com.example.upscmate.ui.theme.ThemeConfig.AppColors.important,
-                            onClick = { /* Navigate to study goals screen */ },
+                            onClick = { showStudyGoalsDialog = true },
                             trailingContent = {
                                 Icon(
                                     Icons.Default.ChevronRight,
@@ -284,6 +287,17 @@ fun MyPreferencesScreen(
             onSubjectSelected = { 
                 viewModel.setOptionalSubject(it)
                 showOptionalSubjectDialog = false
+            }
+        )
+    }
+
+    // Study Goals Dialog
+    if (showStudyGoalsDialog) {
+        StudyGoalsDialog(
+            onDismiss = { showStudyGoalsDialog = false },
+            onStudyGoalsSelected = { dailyGoal, weeklyGoal -> 
+                viewModel.updateStudyGoals(dailyGoal, weeklyGoal)
+                showStudyGoalsDialog = false
             }
         )
     }
@@ -650,5 +664,107 @@ private fun OptionalSubjectOption(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
+    }
+}
+
+@Composable
+private fun StudyGoalsDialog(
+    onDismiss: () -> Unit,
+    onStudyGoalsSelected: (Int, Int) -> Unit
+) {
+    var dailyGoalMinutes by remember { mutableStateOf(120) } // Default 2 hours
+    var weeklyGoalHours by remember { mutableStateOf(14) }   // Default 14 hours/week
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { 
+            Text(
+                "Study Goals",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.important
+            )
+        },
+        text = { 
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    text = "Set your daily and weekly study targets",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                
+                // Daily Goal Slider
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Daily Study Goal: ${formatStudyGoal(dailyGoalMinutes)}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = ThemeConfig.AppColors.important
+                    )
+                    
+                    Slider(
+                        value = dailyGoalMinutes.toFloat(),
+                        onValueChange = { dailyGoalMinutes = it.toInt() },
+                        valueRange = 30f..480f, // 30 minutes to 8 hours
+                        steps = 14,
+                        colors = SliderDefaults.colors(
+                            thumbColor = ThemeConfig.AppColors.important,
+                            activeTrackColor = ThemeConfig.AppColors.important,
+                            inactiveTrackColor = ThemeConfig.AppColors.important.copy(alpha = 0.3f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                
+                // Weekly Goal Slider
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Weekly Study Goal: $weeklyGoalHours hours",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = ThemeConfig.AppColors.important
+                    )
+                    
+                    Slider(
+                        value = weeklyGoalHours.toFloat(),
+                        onValueChange = { weeklyGoalHours = it.toInt() },
+                        valueRange = 7f..56f, // 7 hours to 56 hours
+                        steps = 6,
+                        colors = SliderDefaults.colors(
+                            thumbColor = ThemeConfig.AppColors.important,
+                            activeTrackColor = ThemeConfig.AppColors.important,
+                            inactiveTrackColor = ThemeConfig.AppColors.important.copy(alpha = 0.3f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            SecondaryButton(
+                text = "Save",
+                onClick = { 
+                    onStudyGoalsSelected(dailyGoalMinutes, weeklyGoalHours)
+                    onDismiss()
+                },
+                color = ThemeConfig.AppColors.important
+            )
+        },
+        dismissButton = {
+            SecondaryButton(
+                text = "Cancel",
+                onClick = onDismiss,
+                color = ThemeConfig.AppColors.focus
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.large
+    )
+}
+
+private fun formatStudyGoal(minutes: Int): String {
+    val hours = minutes / 60
+    val remainingMinutes = minutes % 60
+    return if (hours > 0) {
+        "$hours hours ${remainingMinutes} minutes"
+    } else {
+        "$remainingMinutes minutes"
     }
 }

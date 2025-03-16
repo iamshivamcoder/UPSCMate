@@ -14,7 +14,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.upscmate.ui.screens.admin.AdminToolsScreen
 import com.example.upscmate.ui.screens.auth.AuthScreen
-import com.example.upscmate.ui.screens.debug.FirebaseDebugScreen
+import com.example.upscmate.ui.screens.debug.FirebaseDebugScreenFactory
 import com.example.upscmate.ui.screens.practice.PracticeScreen
 import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
 import com.example.upscmate.ui.screens.practice.daily.DailyChallengeScreen
@@ -62,6 +62,8 @@ import com.example.upscmate.ui.screens.syllabus.progress.SyllabusProgressScreen
 import com.example.upscmate.ui.screens.syllabus.topic.TopicDetailScreen
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
+import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
+import kotlinx.coroutines.delay
 import timber.log.Timber
 
 @Composable
@@ -130,7 +132,26 @@ fun AppNavigation(
             Timber.d("Profile route composable called - isAuthenticated: $isAuthenticated")
             if (isAuthenticated) {
                 Timber.d("Navigating to Profile Screen")
-                ProfileScreen(navController = navController)
+                val profileViewModel: ProfileViewModel = hiltViewModel()
+                val onboardingState = profileViewModel.onboardingState.collectAsState().value
+
+                LaunchedEffect(onboardingState) {
+                    if (onboardingState == ProfileViewModel.OnboardingState.Required) {
+                        val currentRoute = navController.currentBackStackEntry?.destination?.route
+                        if (currentRoute != "profile/onboarding") {
+                            Timber.d("Onboarding required, redirecting to onboarding screen")
+                            delay(500)
+                            navController.navigate("profile/onboarding") {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                }
+
+                ProfileScreen(
+                    navController = navController,
+                    viewModel = profileViewModel
+                )
             } else {
                 Timber.d("User not authenticated, redirecting from Profile to auth_graph")
                 LaunchedEffect(Unit) {
@@ -148,7 +169,7 @@ fun AppNavigation(
             profileScreens(navController)
             syllabusScreens(navController)
             composable("debug/firebase") {
-                FirebaseDebugScreen()
+                FirebaseDebugScreenFactory()
             }
         }
     }
@@ -386,16 +407,16 @@ private fun NavGraphBuilder.syllabusScreens(
         // Determine the subject type based on ID range and use the appropriate screen
         val subjectId = entry.arguments?.getLong("subjectId") ?: 1L
 
-        when {
-            // Preliminary subjects have IDs 1-10
-            subjectId in 1L..10L -> {
+        when (// Preliminary subjects have IDs 1-10
+            subjectId) {
+            in 1L..10L -> {
                 PreliminarySubjectScreen(
                     subjectId = subjectId,
                     navController = navController,
                 )
             }
             // Mains subjects have IDs 11-20
-            subjectId in 11L..20L -> {
+            in 11L..20L -> {
                 MainsSubjectScreen(
                     subjectId = subjectId,
                     navController = navController

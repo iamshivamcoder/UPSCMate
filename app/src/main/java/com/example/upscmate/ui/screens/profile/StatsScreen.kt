@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.screens.profile
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +42,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,7 +53,6 @@ import com.example.upscmate.data.repository.firestore.SessionStats
 import com.example.upscmate.ui.screens.study.StudySessionViewModel
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
-import com.example.upscmate.ui.viewmodel.profile.StudyStats
 import com.example.upscmate.util.Resource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -171,7 +172,7 @@ fun StatsScreen(
 private fun StatsContent(
     modifier: Modifier = Modifier,
     stats: SessionStats,
-    profileStats: StudyStats,
+    profileStats: ProfileViewModel.StudyStats,
     todaysSessions: Int
 ) {
     LazyColumn(
@@ -394,26 +395,25 @@ private fun TimeDistribution() {
             )
             Spacer(modifier = Modifier.height(8.dp))
             
-            SubjectTimeBar(
-                subject = "History",
-                progress = 0.3f,
-                color = ThemeConfig.AppColors.reading
+            val subjectDistribution = listOf(
+                Triple("History", 0.3f, ThemeConfig.AppColors.reading),
+                Triple("Geography", 0.25f, ThemeConfig.AppColors.writing),
+                Triple("Economy", 0.2f, ThemeConfig.AppColors.memory),
+                Triple("Polity", 0.25f, ThemeConfig.AppColors.problemSolving)
             )
-            SubjectTimeBar(
-                subject = "Geography",
-                progress = 0.25f,
-                color = ThemeConfig.AppColors.writing
-            )
-            SubjectTimeBar(
-                subject = "Economy",
-                progress = 0.2f,
-                color = ThemeConfig.AppColors.memory
-            )
-            SubjectTimeBar(
-                subject = "Polity",
-                progress = 0.25f,
-                color = ThemeConfig.AppColors.problemSolving
-            )
+            
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                subjectDistribution.forEach { (subject, progress, color) ->
+                    SubjectTimeBar(
+                        subject = subject,
+                        progress = progress,
+                        color = color
+                    )
+                }
+            }
         }
     }
 }
@@ -488,16 +488,55 @@ private fun WeeklyUsageTrends() {
             )
             Spacer(modifier = Modifier.height(8.dp))
             
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp),
-                contentAlignment = Alignment.Center
+                    .height(200.dp)
+                    .padding(vertical = 16.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
             ) {
-                Text(
-                    "Weekly usage graph will be implemented",
-                    color = ThemeConfig.AppColors.getTextColor(false)
+                val weekData = listOf(
+                    Pair("Mon", 1.5f),
+                    Pair("Tue", 2.3f),
+                    Pair("Wed", 3.7f),
+                    Pair("Thu", 2.0f),
+                    Pair("Fri", 0.5f),
+                    Pair("Sat", 4.5f),
+                    Pair("Sun", 2.8f)
                 )
+                
+                val maxValue = weekData.maxOf { it.second }
+                
+                weekData.forEach { (day, hours) ->
+                    val barHeight = (hours / maxValue) * 150f
+                    
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(30.dp)
+                                .height(barHeight.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .background(ThemeConfig.AppColors.highlight.copy(alpha = 0.7f))
+                        )
+                        
+                        Spacer(modifier = Modifier.height(4.dp))
+                        
+                        Text(
+                            text = day,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ThemeConfig.AppColors.textPrimary
+                        )
+                        
+                        Text(
+                            text = "${hours}h",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ThemeConfig.AppColors.textSecondary
+                        )
+                    }
+                }
             }
         }
     }
