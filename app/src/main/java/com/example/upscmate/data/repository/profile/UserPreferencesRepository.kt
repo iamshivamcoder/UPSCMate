@@ -6,6 +6,7 @@ import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
 import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.ui.theme.config.ThemeType
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -22,7 +23,8 @@ import javax.inject.Singleton
 class UserPreferencesRepository @Inject constructor(
     private val userPreferencesDao: UserPreferencesDao,
     private val profileRepository: ProfileRepository,
-    @Named("appPrefs") private val sharedPreferences: SharedPreferences
+    @Named("appPrefs") private val sharedPreferences: SharedPreferences,
+    private val auth: FirebaseAuth
 ) {
     companion object {
         // Categories
@@ -41,12 +43,22 @@ class UserPreferencesRepository @Inject constructor(
         const val KEY_INITIALIZATION = "initialization_complete"
         
         // Default values
-        const val DEFAULT_USER_ID = "current_user"
         const val DEFAULT_THEME = "system"
         const val DEFAULT_LANGUAGE = "English"
         const val DEFAULT_EYE_COMFORT = "false"
         const val DEFAULT_EXAM_TARGET = "UPSC CSE 2026"
         const val DEFAULT_OPTIONAL_SUBJECT = "Not Selected"
+    }
+    
+    /**
+     * Get the current user ID from Firebase Auth or use a fallback for local database
+     */
+    private fun getCurrentUserId(): String {
+        // Get the authenticated user ID if available
+        val firebaseUserId = auth.currentUser?.uid
+        
+        // Return the Firebase user ID if available, or use a fallback for local DB only
+        return firebaseUserId ?: "local_user"
     }
     
     init {
@@ -78,10 +90,13 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun initializeDefaultValues() {
         withContext(Dispatchers.IO) {
             try {
+                // Use the current user ID instead of a hardcoded constant
+                val userId = getCurrentUserId()
+                
                 // First, ensure a default user profile exists
                 profileRepository.createOrUpdateProfile(
                     UserProfileEntity(
-                        userId = DEFAULT_USER_ID,
+                        userId = userId,
                         name = "Default User",
                         email = "default@upscmate.app",
                         photoUrl = null
@@ -114,20 +129,23 @@ class UserPreferencesRepository @Inject constructor(
     
     // Database operations for persistent storage
     suspend fun setPreference(
-        userId: String = DEFAULT_USER_ID,
+        userId: String? = null,
         category: String,
         key: String,
         value: String
     ) = withContext(Dispatchers.IO) {
+        // Use provided user ID or get current user ID
+        val actualUserId = userId ?: getCurrentUserId()
+        
         try {
-            Timber.d("Saving preference: $category/$key = $value for user $userId")
+            Timber.d("Saving preference: $category/$key = $value for user $actualUserId")
             
             // Ensure user profile exists before adding preferences
-            val userExists = ensureUserExists(userId)
+            val userExists = ensureUserExists(actualUserId)
             if (userExists) {
-                userPreferencesDao.setPreference(userId, category, key, value)
+                userPreferencesDao.setPreference(actualUserId, category, key, value)
             } else {
-                Timber.w("Cannot save preference to database: user $userId doesn't exist")
+                Timber.w("Cannot save preference to database: user $actualUserId doesn't exist")
             }
             
             // Also cache in SharedPreferences for faster access
@@ -147,8 +165,8 @@ class UserPreferencesRepository @Inject constructor(
                 try {
                     delay(500)
                     // Make sure user exists before retry
-                    if (ensureUserExists(userId)) {
-                        userPreferencesDao.setPreference(userId, category, key, value)
+                    if (ensureUserExists(actualUserId)) {
+                        userPreferencesDao.setPreference(actualUserId, category, key, value)
                         Timber.d("Retry succeeded")
                     }
                 } catch (retryE: Exception) {
@@ -192,14 +210,17 @@ class UserPreferencesRepository @Inject constructor(
     }
     
     suspend fun getPreference(
-        userId: String = DEFAULT_USER_ID,
+        userId: String? = null,
         category: String,
         key: String,
         defaultValue: String
     ): String = withContext(Dispatchers.IO) {
+        // Use provided user ID or get current user ID
+        val actualUserId = userId ?: getCurrentUserId()
+        
         try {
             // Always get from database first to ensure latest value
-            val preference = userPreferencesDao.getPreference(userId, category, key)
+            val preference = userPreferencesDao.getPreference(actualUserId, category, key)
             val result = preference?.value ?: run {
                 // If no value in database, check SharedPreferences
                 val prefKey = "${category}_${key}"
@@ -207,11 +228,11 @@ class UserPreferencesRepository @Inject constructor(
                 
                 if (fromPrefs.isNotEmpty()) {
                     // If found in prefs but not in DB, sync back to DB
-                    setPreference(userId, category, key, fromPrefs)
+                    setPreference(actualUserId, category, key, fromPrefs)
                     fromPrefs
                 } else {
                     // If not found anywhere, use default and save it
-                    setPreference(userId, category, key, defaultValue)
+                    setPreference(actualUserId, category, key, defaultValue)
                     defaultValue
                 }
             }
@@ -230,15 +251,17 @@ class UserPreferencesRepository @Inject constructor(
         }
     }
     
-    fun getUserPreferences(userId: String = DEFAULT_USER_ID): Flow<List<UserPreferencesEntity>> {
-        return userPreferencesDao.getUserPreferences(userId)
+    fun getUserPreferences(userId: String? = null): Flow<List<UserPreferencesEntity>> {
+        val actualUserId = userId ?: getCurrentUserId()
+        return userPreferencesDao.getUserPreferences(actualUserId)
     }
     
     fun getPreferencesByCategory(
-        userId: String = DEFAULT_USER_ID,
+        userId: String? = null,
         category: String
     ): Flow<Map<String, String>> {
-        return userPreferencesDao.getPreferencesByCategory(userId, category)
+        val actualUserId = userId ?: getCurrentUserId()
+        return userPreferencesDao.getPreferencesByCategory(actualUserId, category)
             .map { preferences ->
                 preferences.associate { it.key to it.value }
             }

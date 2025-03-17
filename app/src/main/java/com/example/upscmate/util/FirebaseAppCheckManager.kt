@@ -4,7 +4,6 @@ import com.example.upscmate.BuildConfig
 import com.google.firebase.FirebaseException
 import com.google.firebase.appcheck.AppCheckTokenResult
 import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.appcheck.internal.DefaultAppCheckTokenResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +40,7 @@ class FirebaseAppCheckManager @Inject constructor(
     // Rate limiting parameters
     private val isRateLimited = AtomicBoolean(false)
     private val minRequestIntervalMs = 10000L // 10 seconds between requests
-    private val rateLimitedIntervalMs = 120000L // 2 minutes between requests when rate limited
+    private val rateLimitedIntervalMs = 60000L // 1 minute between requests when rate limited
     private var consecutiveFailures = 0
     private val maxConsecutiveFailures = 3
     
@@ -51,7 +50,6 @@ class FirebaseAppCheckManager @Inject constructor(
     
     // Offline operation support
     private val isOfflineMode = AtomicBoolean(false)
-    private val debugToken = if (BuildConfig.DEBUG) "debug-placeholder-token" else null
 
     /**
      * Gets an AppCheck token with proper rate limiting and retry logic
@@ -60,11 +58,10 @@ class FirebaseAppCheckManager @Inject constructor(
      */
     suspend fun getAppCheckToken(forceRefresh: Boolean = false): Result<AppCheckTokenResult> = withContext(Dispatchers.IO) {
         try {
-            // Check if we're in offline mode and provide a placeholder token
+            // Check if we're in offline mode
             if (isOfflineMode.get()) {
                 Timber.d("Operating in offline mode, returning placeholder token")
-                val placeholderToken = createPlaceholderToken()
-                return@withContext Result.success(placeholderToken)
+                return@withContext getFallbackResult()
             }
             
             // Check if API is marked as unavailable
@@ -72,19 +69,16 @@ class FirebaseAppCheckManager @Inject constructor(
             if (isApiUnavailable.get() && now < apiBackoffUntil) {
                 val waitTimeSeconds = (apiBackoffUntil - now) / 1000
                 Timber.d("API marked as unavailable, backing off for $waitTimeSeconds more seconds")
-                
-                // Return placeholder token while backing off from API issues
-                val placeholderToken = createPlaceholderToken()
-                return@withContext Result.success(placeholderToken)
+                return@withContext getFallbackResult()
             }
             
             mutex.withLock {
                 // Check if we should use cached token
                 cachedToken?.let { token ->
-                    val now = System.currentTimeMillis() / 1000
+                    val nowSeconds = System.currentTimeMillis() / 1000
                     // Use our cached expiration time
-                    if (!forceRefresh && cachedTokenExpiration > now + 300) { // Valid for at least 5 more minutes
-                        val expiresIn = cachedTokenExpiration - now
+                    if (!forceRefresh && cachedTokenExpiration > nowSeconds + 300) { // Valid for at least 5 more minutes
+                        val expiresIn = cachedTokenExpiration - nowSeconds
                         Timber.d("Using cached AppCheck token, expires in $expiresIn seconds")
                         return@withContext Result.success(token)
                     }
@@ -115,8 +109,7 @@ class FirebaseAppCheckManager @Inject constructor(
                     
                     // Otherwise provide a placeholder token while rate limited
                     Timber.d("Providing placeholder token during rate limiting period")
-                    val placeholderToken = createPlaceholderToken()
-                    return@withContext Result.success(placeholderToken)
+                    return@withContext getFallbackResult()
                 }
                 
                 // Start a new token request
@@ -172,8 +165,7 @@ class FirebaseAppCheckManager @Inject constructor(
                             
                             // Complete with exception but return placeholder token
                             tokenRequestDeferred?.completeExceptionally(e)
-                            val placeholderToken = createPlaceholderToken()
-                            return@withContext Result.success(placeholderToken)
+                            return@withContext getFallbackResult()
                         }
                         
                         // Check if we've been rate limited
@@ -191,8 +183,7 @@ class FirebaseAppCheckManager @Inject constructor(
                                 tokenRequestDeferred?.completeExceptionally(e)
                                 // Instead of failing, return a placeholder token
                                 Timber.d("Max attempts reached, returning placeholder token")
-                                val placeholderToken = createPlaceholderToken()
-                                return@withContext Result.success(placeholderToken)
+                                return@withContext getFallbackResult()
                             }
                             
                             // Use exponential backoff
@@ -207,8 +198,7 @@ class FirebaseAppCheckManager @Inject constructor(
                             tokenRequestDeferred?.completeExceptionally(e)
                             // For other errors, also use a placeholder token
                             Timber.d("Max attempts reached with other errors, returning placeholder token")
-                            val placeholderToken = createPlaceholderToken()
-                            return@withContext Result.success(placeholderToken)
+                            return@withContext getFallbackResult()
                         }
                         
                         // Simple retry with linear backoff
@@ -222,77 +212,18 @@ class FirebaseAppCheckManager @Inject constructor(
                 val error = FirebaseException("Failed to get AppCheck token after $maxAttempts attempts")
                 tokenRequestDeferred?.completeExceptionally(error)
                 // Return a placeholder token as a last resort
-                val placeholderToken = createPlaceholderToken()
-                Result.success(placeholderToken)
+                return@withContext getFallbackResult()
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Timber.e(e, "Error in getAppCheckToken")
             // Always return a placeholder token instead of failing
-            val placeholderToken = createPlaceholderToken()
-            Result.success(placeholderToken)
+            return@withContext getFallbackResult()
         }
     }
     
-    /**
-     * Creates a placeholder token for use when actual AppCheck tokens cannot be obtained
-     */
-    private fun createPlaceholderToken(): AppCheckTokenResult {
-        // Instead of creating our own implementation, get a token directly from Firebase
-        // and reuse it, even if it's expired - this way we avoid the instantiation issues
-        try {
-            // If we have a cached token, reuse it even if expired
-            if (cachedToken != null) {
-                Timber.d("Reusing cached token for placeholder")
-                return cachedToken!!
-            }
-            
-            // If we have no cached token and can't create an implementation,
-            // try to get a token from Firebase synchronously instead
-            val task = appCheck.getToken(false)
-            
-            // Wait a maximum of 500ms to get token, then give up
-            var waited = 0
-            val maxWait = 500
-            val increment = 10
-            
-            while (!task.isComplete && waited < maxWait) {
-                Thread.sleep(increment.toLong())
-                waited += increment
-            }
-            
-            if (task.isSuccessful && task.result != null) {
-                Timber.d("Got real token to use as placeholder")
-                return task.result
-            }
-            
-            // If we failed to get a real token, use a final fallback method
-            // This will cause a lint error but it's the only way if we can't create an implementation
-            Timber.w("Couldn't get AppCheck token, using fallback that might fail lint checks")
-            return getFallbackToken()
-        } catch (e: Exception) {
-            Timber.e(e, "Error creating placeholder token")
-            return getFallbackToken()
-        }
-    }
-    
-    // This will cause lint errors, but we use it only as a last resort
-    // and it will actually work at runtime even if lint complains
-    @Suppress("USELESS_CAST")
-    private fun getFallbackToken(): AppCheckTokenResult {
-        try {
-            // Try to generate our fallback using an anonymous object
-            // This should work for non-instantiation purposes
-            val klass = DefaultAppCheckTokenResult::class.java
-            val constructor = klass.getDeclaredConstructor(String::class.java, Exception::class.java)
-            constructor.isAccessible = true
-            return constructor.newInstance("fallback-token", null) as AppCheckTokenResult
-        } catch (e: Exception) {
-            Timber.e(e, "Fallback approach also failed")
-            
-            // This is truly our last resort - just throw Error if this fails
-            throw IllegalStateException("Cannot create AppCheckTokenResult", e)
-        }
+    private fun getFallbackResult(): Result<AppCheckTokenResult> {
+        return Result.failure(FirebaseException("Placeholder token requested - this is expected in some situations"))
     }
     
     /**

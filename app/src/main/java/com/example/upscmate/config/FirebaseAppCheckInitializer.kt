@@ -3,14 +3,20 @@ package com.example.upscmate.config
 import android.content.Context
 import com.example.upscmate.BuildConfig
 import com.example.upscmate.util.FirebaseAppCheckDebugHelper
+import com.example.upscmate.util.FirebaseAppCheckManager
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.ktx.appCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.ktx.Firebase
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,8 +27,11 @@ import javax.inject.Singleton
 @Singleton
 class FirebaseAppCheckInitializer @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val debugHelper: FirebaseAppCheckDebugHelper
+    private val debugHelper: FirebaseAppCheckDebugHelper,
+    private val appCheckManager: FirebaseAppCheckManager
 ) {
+    private val initScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     fun initialize() {
         try {
             val appCheck = Firebase.appCheck
@@ -43,23 +52,36 @@ class FirebaseAppCheckInitializer @Inject constructor(
             }
 
             // Force refresh token on startup to catch any configuration issues early
-            try {
-                appCheck.getToken(true)
-                    .addOnSuccessListener { tokenResult ->
-                        Timber.i("AppCheck initial token retrieved successfully: ${tokenResult.token != null}")
+            initScope.launch {
+                try {
+                    val tokenResult = appCheckManager.getAppCheckToken(true)
+                    if (tokenResult.isSuccess) {
+                        val token = tokenResult.getOrNull()
+                        Timber.i("AppCheck initial token retrieved successfully: ${token?.token != null}")
+                    } else {
+                        val error = tokenResult.exceptionOrNull()
+                        Timber.e(error, "AppCheck token retrieval failed")
                     }
-                    .addOnFailureListener { e ->
-                        Timber.e(e, "AppCheck token retrieval failed")
-                    }
-            } catch (e: SecurityException) {
-                Timber.e(e, "Security exception initializing App Check - possible package validation issue")
+                } catch (e: Exception) {
+                    Timber.e(e, "Error in token initialization")
+                }
             }
-                
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize Firebase AppCheck")
         }
     }
 
+    /**
+     * Handle security exceptions from Google Play Services
+     */
+    private fun handleSecurityException(e: SecurityException) {
+        if (e.message?.contains("Unknown calling package name") == true) {
+            Timber.w("Detected Google Play Services security issue, enabling offline mode")
+            // Enable offline mode in AppCheck manager to avoid continual errors
+            appCheckManager.setOfflineMode(true)
+        }
+    }
+    
     /**
      * Check if Google Play Services is available and updated
      */
@@ -69,6 +91,8 @@ class FirebaseAppCheckInitializer @Inject constructor(
         
         if (resultCode != ConnectionResult.SUCCESS) {
             Timber.w("Google Play Services not available (code $resultCode): ${googleApiAvailability.getErrorString(resultCode)}")
+            // Enable offline mode if Play Services is unavailable
+            appCheckManager.setOfflineMode(true)
             return false
         }
         return true
@@ -76,10 +100,8 @@ class FirebaseAppCheckInitializer @Inject constructor(
 
     private fun setupDebugMode(appCheck: FirebaseAppCheck) {
         try {
-            // Try to get debug provider via reflection
-            val debugProviderClass = Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
-            val getInstance = debugProviderClass.getMethod("getInstance")
-            val debugProvider = getInstance.invoke(null) as AppCheckProviderFactory
+            // Get the debug provider directly now that we have the dependency
+            val debugProvider = DebugAppCheckProviderFactory.getInstance()
             
             // Install debug provider
             appCheck.installAppCheckProviderFactory(debugProvider)
@@ -101,10 +123,16 @@ class FirebaseAppCheckInitializer @Inject constructor(
                     )
                 } else {
                     Timber.w("Cannot fall back to Play Integrity - Google Play Services unavailable")
+                    // Enable offline mode since we can't use either provider
+                    appCheckManager.setOfflineMode(true)
                 }
             }
         } catch (e: Exception) {
             Timber.w(e, "Failed to set up debug provider, falling back to Play Integrity")
+            
+            // Try to generate a debug token directly
+            val generatedToken = debugHelper.generateConsistentDebugToken()
+            Timber.d("Generated debug token: $generatedToken")
             
             // Only use Play Integrity if Google Play Services is available
             if (isGooglePlayServicesAvailable()) {
@@ -114,6 +142,8 @@ class FirebaseAppCheckInitializer @Inject constructor(
                 )
             } else {
                 Timber.w("Cannot fall back to Play Integrity - Google Play Services unavailable")
+                // Enable offline mode since we can't use either provider
+                appCheckManager.setOfflineMode(true)
             }
         }
     }

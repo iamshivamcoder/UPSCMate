@@ -19,22 +19,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.upscmate.BuildConfig
+import com.example.upscmate.util.FirebaseAppCheckDebugHelper
 import com.example.upscmate.util.FirebaseAppCheckDiagnostic
 import com.example.upscmate.util.FirebaseAppCheckManager
-import com.example.upscmate.util.FirebaseAppCheckDebugHelper
 import com.google.firebase.FirebaseApp
-import com.google.firebase.appcheck.AppCheckTokenResult
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import timber.log.Timber
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.upscmate.BuildConfig
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import kotlin.math.pow
 
 /**
@@ -178,9 +176,8 @@ fun FirebaseDebugScreen(
                         try {
                             tokenStatus = "Requesting token..."
                             withContext(Dispatchers.Default) {
-                                var tokenResult: AppCheckTokenResult? = null
                                 try {
-                                    tokenResult = FirebaseAppCheck.getInstance().getToken(false).await()
+                                    FirebaseAppCheck.getInstance().getToken(false).await()
                                     tokenStatus = "Token retrieved successfully"
                                     isRateLimited = false
                                     statusMessage = "AppCheck token test: SUCCESS"
@@ -199,7 +196,7 @@ fun FirebaseDebugScreen(
                             tokenStatus = "Token retrieved successfully"
                             isRateLimited = false
                             statusMessage = "AppCheck token test: SUCCESS\n" +
-                                        "Token retrieved successfully"
+                                        "Token successfully retrieved"
                         } catch (e: Exception) {
                             lastError = e
                             statusMessage = "Error testing AppCheck token: ${e.message}"
@@ -226,7 +223,6 @@ fun FirebaseDebugScreen(
                         val maxRetries = 3
                         var attempt = 0
                         var success = false
-                        var tokenResult: AppCheckTokenResult? = null
                         
                         while (attempt < maxRetries && !success) {
                             attempt++
@@ -241,9 +237,10 @@ fun FirebaseDebugScreen(
                                 }
                                 
                                 withContext(Dispatchers.IO) {
-                                    tokenResult = FirebaseAppCheck.getInstance().getToken(false).await()
+                                    val appCheck = FirebaseAppCheck.getInstance()
+                                    appCheck.getToken(false).await()
                                     statusMessage = "Token successfully retrieved on attempt $attempt\n" +
-                                                "Token retrieved successfully"
+                                                "Token successfully retrieved"
                                     isRateLimited = false
                                     success = true
                                 }

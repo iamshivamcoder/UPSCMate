@@ -13,6 +13,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
+import com.example.upscmate.util.FirestoreErrorHandler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.tasks.await
@@ -29,7 +30,8 @@ class FirebaseAuthRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val userProfileDao: UserProfileDao,
     private val profileDao: ProfileDao,
-    private val mapper: UserProfileMapper
+    private val mapper: UserProfileMapper,
+    private val firestoreErrorHandler: FirestoreErrorHandler
 ) : AuthRepository {
 
     // State for offline testing mode
@@ -200,6 +202,7 @@ class FirebaseAuthRepository @Inject constructor(
                 .document(user.uid)
                 .set(mapOf(
                     "userId" to userProfile.userId,
+                    "uid" to user.uid,
                     "name" to userProfile.name,
                     "email" to userProfile.email,
                     "photoUrl" to userProfile.photoUrl,
@@ -276,6 +279,7 @@ class FirebaseAuthRepository @Inject constructor(
                 Timber.d("User document doesn't exist, creating new document for ${userProfile.userId}")
                 val initialData = mapOf(
                     "userId" to userProfile.userId,
+                    "uid" to user.uid,
                     "name" to userProfile.name,
                     "email" to userProfile.email,
                     "photoUrl" to userProfile.photoUrl,
@@ -288,6 +292,7 @@ class FirebaseAuthRepository @Inject constructor(
                     Timber.d("Created initial user document for ${userProfile.userId}")
                 } catch (e: Exception) {
                     Timber.e(e, "Error creating user document, continuing with local update")
+                    firestoreErrorHandler.handleError(e)
                     // Don't throw - we'll still update local database even if Firebase fails
                 }
             }
@@ -298,6 +303,7 @@ class FirebaseAuthRepository @Inject constructor(
                     "name" to userProfile.name,
                     "photoUrl" to userProfile.photoUrl,
                     "lastActive" to startTime,
+                    "uid" to user.uid,
                     "examType" to userProfile.examType,
                     "targetYear" to userProfile.targetYear,
                     "attemptNumber" to userProfile.attemptNumber,
@@ -313,12 +319,16 @@ class FirebaseAuthRepository @Inject constructor(
                 
                 documentRef.update(updateData)
                     .addOnSuccessListener { Timber.d("Updated Firestore user document for ${userProfile.userId}") }
-                    .addOnFailureListener { e -> Timber.e(e, "Failed to update Firestore document") }
+                    .addOnFailureListener { e -> 
+                        Timber.e(e, "Failed to update Firestore document")
+                        firestoreErrorHandler.handleError(e)
+                    }
                     
                 // This allows the operation to succeed even if the user navigates away
                 // which is better UX than having to handle failures when the job is cancelled
             } catch (e: Exception) {
                 Timber.e(e, "Error updating Firestore document, continuing with local update")
+                firestoreErrorHandler.handleError(e)
                 // Don't throw - we'll still update local database even if Firebase fails
             }
             
@@ -338,6 +348,9 @@ class FirebaseAuthRepository @Inject constructor(
             }
             
             Timber.e(e, "Profile update failed: ${e.message}")
+            if (firestoreErrorHandler.handleError(e)) {
+                return Result.success(userProfile)
+            }
             Result.failure(Exception("Profile update failed: ${e.message}"))
         }
     }

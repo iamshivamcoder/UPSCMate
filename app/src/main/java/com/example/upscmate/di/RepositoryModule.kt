@@ -31,6 +31,7 @@ import com.example.upscmate.domain.mapper.practice.QuestionMapper
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.util.syllabus.SyllabusJsonLoader
+import com.google.firebase.auth.FirebaseAuth
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -105,7 +106,15 @@ interface RepositoryModule {
             userPreferencesDao: UserPreferencesDao,
             profileRepository: ProfileRepository,
             @Named("appPrefs") sharedPreferences: SharedPreferences
-        ): UserPreferencesRepository = UserPreferencesRepository(userPreferencesDao, profileRepository, sharedPreferences)
+        ): UserPreferencesRepository {
+           // Get FirebaseAuth from Android framework directly
+           return UserPreferencesRepository(
+               userPreferencesDao, 
+               profileRepository, 
+               sharedPreferences, 
+               FirebaseAuth.getInstance()
+           )
+        }
 
         @Provides
         @Singleton

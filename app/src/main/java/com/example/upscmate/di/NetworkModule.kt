@@ -2,6 +2,7 @@ package com.example.upscmate.di
 
 import com.example.upscmate.util.FirebaseAppCheckInterceptor
 import com.example.upscmate.util.FirebaseAppCheckManager
+import com.example.upscmate.util.FirebaseAppCheckDebugHelper
 import com.google.firebase.appcheck.FirebaseAppCheck
 import dagger.Module
 import dagger.Provides
@@ -28,17 +29,6 @@ annotation class FirebaseOkHttpClient
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-
-    /**
-     * Provides the AppCheck Interceptor
-     */
-    @Provides
-    @Singleton
-    fun provideAppCheckInterceptor(
-        appCheckManager: FirebaseAppCheckManager
-    ): FirebaseAppCheckInterceptor {
-        return FirebaseAppCheckInterceptor(appCheckManager)
-    }
 
     /**
      * Provides a Firebase-specific OkHttp client with custom timeout settings

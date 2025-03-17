@@ -7,6 +7,7 @@ import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.auth.FirebaseAuthRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.ui.auth.AuthContext
+import com.example.upscmate.util.FirestoreErrorHandler
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Module
@@ -19,22 +20,24 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object AuthModule {
-    
-    @Singleton
+
     @Provides
+    @Singleton
     fun provideAuthRepository(
-        firebaseAuth: FirebaseAuth,
+        auth: FirebaseAuth,
         firestore: FirebaseFirestore,
         userProfileDao: UserProfileDao,
         profileDao: ProfileDao,
-        userProfileMapper: UserProfileMapper
+        userProfileMapper: UserProfileMapper,
+        firestoreErrorHandler: FirestoreErrorHandler
     ): AuthRepository {
         return FirebaseAuthRepository(
-            firebaseAuth,
+            auth,
             firestore,
             userProfileDao,
             profileDao,
-            userProfileMapper
+            userProfileMapper,
+            firestoreErrorHandler
         )
     }
 

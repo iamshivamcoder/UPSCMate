@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow users to read and write their own profile
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Allow users to read public profiles
+    match /users/{userId} {
+      allow read: if request.auth != null;
+    }
+    
+    // Allow users to read their own data in collections
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Allow users to read any static data
+    match /syllabus/{document=**} {
+      allow read: if request.auth != null;
+    }
+    
+    match /questions/{document=**} {
+      allow read: if request.auth != null;
+    }
+    
+    match /subjects/{document=**} {
+      allow read: if request.auth != null;
+    }
+    
+    // Allow users to read global app configurations
+    match /config/{document} {
+      allow read: if request.auth != null;
+    }
+    
+    // For admin operations - restrict write access
+    match /{collection}/{document=**} {
+      allow write: if request.auth != null && 
+                     exists(/databases/$(database)/documents/admin_users/$(request.auth.uid));
+    }
+  }
+}
