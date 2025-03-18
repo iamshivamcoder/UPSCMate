@@ -5,9 +5,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.upscmate.data.database.AppDatabase
+import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.database.entity.study.StudySessionTopicCrossRef
-import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
@@ -59,6 +59,7 @@ class StudySessionDaoTest {
 
         // Create a test topic
         val topic = TopicEntity(
+            id = 0, 
             name = "Test Topic",
             description = "Test Description",
             subjectId = subjectId,
@@ -71,7 +72,8 @@ class StudySessionDaoTest {
         val session = StudySessionEntity(
             startTime = System.currentTimeMillis(),
             duration = 30 * 60 * 1000, // 30 minutes
-            sessionType = SessionType.FOCUS
+            sessionType = SessionType.FOCUS,
+            userId = 1L
         )
         val sessionId = studySessionDao.insertSession(session)
 
@@ -83,7 +85,7 @@ class StudySessionDaoTest {
         studySessionDao.insertSessionTopicRef(sessionTopicRef)
 
         // Verify session was inserted
-        val recentSessions = studySessionDao.getRecentSessions(1).first()
+        val recentSessions = studySessionDao.getRecentSessions(1, userId = 1L).first()
         assert(recentSessions.isNotEmpty())
         assert(recentSessions[0].sessionType == SessionType.FOCUS)
         assert(recentSessions[0].duration == 30 * 60 * 1000)
@@ -105,17 +107,20 @@ class StudySessionDaoTest {
             StudySessionEntity(
                 startTime = currentTime - oneDayMillis * 2, // 2 days ago
                 duration = 30 * 60 * 1000,
-                sessionType = SessionType.FOCUS
+                sessionType = SessionType.FOCUS,
+                userId = 1L
             ),
             StudySessionEntity(
                 startTime = currentTime - oneDayMillis, // 1 day ago
                 duration = 45 * 60 * 1000,
-                sessionType = SessionType.FOCUS
+                sessionType = SessionType.FOCUS,
+                userId = 1L
             ),
             StudySessionEntity(
                 startTime = currentTime, // today
                 duration = 60 * 60 * 1000,
-                sessionType = SessionType.FOCUS
+                sessionType = SessionType.FOCUS,
+                userId = 1L
             )
         )
 
@@ -124,7 +129,8 @@ class StudySessionDaoTest {
         // Test getting sessions for the last 2 days
         val recentSessions = studySessionDao.getSessionsBetweenDates(
             currentTime - oneDayMillis * 2,
-            currentTime
+            currentTime,
+            userId = 1L
         ).first()
 
         assert(recentSessions.size == 3)

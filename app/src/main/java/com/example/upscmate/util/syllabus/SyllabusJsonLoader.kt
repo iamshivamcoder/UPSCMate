@@ -72,6 +72,7 @@ object SyllabusIDUtil {
 class SyllabusJsonLoader @Inject constructor(
     private val context: Context,
     private val assetManager: SyllabusAssetManager,
+    private val syllabusValidator: SyllabusValidator,
     private val moshi: Moshi = Moshi.Builder()
         .add(KotlinJsonAdapterFactory())
         .build()
@@ -113,6 +114,13 @@ class SyllabusJsonLoader @Inject constructor(
                 val data = syllabusAdapter.fromJson(jsonString)
                 if (data != null) {
                     Timber.d("Successfully parsed syllabus data from $actualFileName: ${data.subjects?.size ?: 0} subjects")
+                    
+                    // Validate the parsed data
+                    val validationResult = syllabusValidator.validate(data)
+                    if (!validationResult.isValid) {
+                        validationResult.logErrors()
+                        Timber.w("Syllabus data from $actualFileName has validation errors, but will still be processed")
+                    }
                 } else {
                     Timber.e("Failed to parse syllabus data from $actualFileName - data is null")
                 }
@@ -135,6 +143,13 @@ class SyllabusJsonLoader @Inject constructor(
      */
     suspend fun convertToEntities(syllabusData: SyllabusData): Pair<List<SubjectEntity>, List<TopicEntity>> {
         return withContext(Dispatchers.Default) {
+            // Validate data before converting to entities
+            val validationResult = syllabusValidator.validate(syllabusData)
+            if (!validationResult.isValid) {
+                validationResult.logErrors()
+                Timber.w("Converting syllabus data with validation errors. Some content may be missing.")
+            }
+            
             val subjects = ArrayList<SubjectEntity>(syllabusData.subjects.size)
             val topics = ArrayList<TopicEntity>(syllabusData.subjects.size * 20) // Pre-allocate for better performance
             
@@ -374,6 +389,22 @@ class SyllabusJsonLoader @Inject constructor(
             }
         }
     }
+    
+    /**
+     * Validate a syllabus file against the schema
+     */
+    suspend fun validateSyllabusFile(fileName: String): SyllabusValidator.ValidationResult {
+        val syllabusData = loadSyllabusData(fileName)
+        return syllabusData?.let { syllabusValidator.validate(it) } ?: SyllabusValidator.ValidationResult.invalid(
+            listOf(
+                SyllabusValidator.ValidationError(
+                    message = "Failed to load syllabus data from $fileName",
+                    path = "root",
+                    errorType = SyllabusValidator.ValidationError.ErrorType.MISSING_REQUIRED_FIELD
+                )
+            )
+        )
+    }
 }
 
 /**
@@ -383,12 +414,14 @@ class SyllabusJsonLoader @Inject constructor(
 class SyllabusInitializer @Inject constructor(
     private val subjectRepository: SubjectRepository,
     private val topicRepository: TopicRepository,
+    private val syllabusJsonLoader: SyllabusJsonLoader,
     @Named("syllabusPrefs") private val syllabusPrefs: SharedPreferences
 ) {
     companion object {
         private const val TAG = "SyllabusInitializer"
         private const val KEY_SYLLABUS_VERSION = "syllabus_version"
         private const val KEY_SYLLABUS_INITIALIZED = "syllabus_initialized"
+        private const val KEY_SYLLABUS_VALIDATED = "syllabus_validated"
         private const val CURRENT_VERSION = "1.0.0"
         
         // Centralized list of syllabus files to avoid duplication
@@ -447,6 +480,19 @@ class SyllabusInitializer @Inject constructor(
                 Timber.d("Updating syllabus data from JSON...")
             }
 
+            // First validate all syllabus files
+            val validationResults = validateAllSyllabusFiles()
+            val allValid = validationResults.all { it.second.isValid }
+            
+            if (!allValid) {
+                Timber.w("Some syllabus files have validation errors. Please check the logs.")
+                // We'll continue anyway but log the errors
+                validationResults.filter { !it.second.isValid }.forEach { (fileName, result) ->
+                    Timber.w("File $fileName has ${result.errors.size} validation errors")
+                    result.logErrors()
+                }
+            }
+
             var totalLoaded = 0
 
             // Process each file
@@ -468,6 +514,7 @@ class SyllabusInitializer @Inject constructor(
             syllabusPrefs.edit()
                 .putBoolean(KEY_SYLLABUS_INITIALIZED, true)
                 .putString(KEY_SYLLABUS_VERSION, CURRENT_VERSION)
+                .putBoolean(KEY_SYLLABUS_VALIDATED, allValid)
                 .apply()
 
             Timber.d("Total subjects ${if (isUpdate) "updated" else "loaded"}: $totalLoaded")
@@ -486,6 +533,17 @@ class SyllabusInitializer @Inject constructor(
         var totalUpdated = 0
 
         try {
+            // Validate all files before updating
+            val validationResults = validateAllSyllabusFiles()
+            val allValid = validationResults.all { it.second.isValid }
+            
+            if (!allValid) {
+                Timber.w("Some syllabus files have validation errors. Updates may not be complete.")
+                validationResults.filter { !it.second.isValid }.forEach { (fileName, result) ->
+                    Timber.w("File $fileName has ${result.errors.size} validation errors")
+                }
+            }
+            
             // Use the centralized list of files for consistency
             for (fileName in SYLLABUS_FILES) {
                 try {
@@ -500,12 +558,47 @@ class SyllabusInitializer @Inject constructor(
             // Update version even if already initialized
             syllabusPrefs.edit()
                 .putString(KEY_SYLLABUS_VERSION, CURRENT_VERSION)
+                .putBoolean(KEY_SYLLABUS_VALIDATED, allValid)
                 .apply()
 
             return@withContext totalUpdated
         } catch (e: Exception) {
             Timber.e(e, "Error updating syllabus data")
             throw e
+        }
+    }
+    
+    /**
+     * Validates all syllabus files and returns the results
+     */
+    suspend fun validateAllSyllabusFiles(): List<Pair<String, SyllabusValidator.ValidationResult>> {
+        return withContext(Dispatchers.IO) {
+            val results = mutableListOf<Pair<String, SyllabusValidator.ValidationResult>>()
+            
+            for (fileName in SYLLABUS_FILES) {
+                try {
+                    Timber.d("Validating $fileName")
+                    val result = syllabusJsonLoader.validateSyllabusFile(fileName)
+                    results.add(fileName to result)
+                    
+                    if (!result.isValid) {
+                        Timber.w("$fileName has ${result.errors.size} validation errors")
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Error validating $fileName")
+                    results.add(fileName to SyllabusValidator.ValidationResult.invalid(
+                        listOf(
+                            SyllabusValidator.ValidationError(
+                                message = "Exception during validation: ${e.message}",
+                                path = "root",
+                                errorType = SyllabusValidator.ValidationError.ErrorType.INVALID_DATA_FORMAT
+                            )
+                        )
+                    ))
+                }
+            }
+            
+            results
         }
     }
 }

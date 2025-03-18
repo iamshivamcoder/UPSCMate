@@ -11,17 +11,17 @@ import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
-import org.junit.Assert.*
 
 @RunWith(AndroidJUnit4::class)
 class DatabaseTest {
     @get:Rule
-    val instantExecutorRule = InstantTaskExecutorRule()
+    val instantExecutorRule = androidx.arch.core.executor.testing.InstantTaskExecutorRule()
 
     private lateinit var db: AppDatabase
     private lateinit var noteDao: NoteDao
@@ -49,7 +49,7 @@ class DatabaseTest {
     fun testNoteCreationAndRetrieval() = runTest {
         // First create a topic
         val topic = TopicEntity(
-            topicId = 1,
+            id = 1,
             subjectId = 1,
             name = "Test Topic",
             description = "Test Description",
@@ -64,7 +64,7 @@ class DatabaseTest {
         val note = NoteEntity(
             title = "Test Note",
             content = "Test Content",
-            topicId = topic.topicId
+            topicId = topic.id
         )
         val noteId = noteDao.insertNote(note)
 
@@ -79,7 +79,7 @@ class DatabaseTest {
     fun testResourceCreationAndRetrieval() = runTest {
         // First create a topic
         val topic = TopicEntity(
-            topicId = 1,
+            id = 1,
             subjectId = 1,
             name = "Test Topic",
             description = "Test Description",
@@ -94,7 +94,7 @@ class DatabaseTest {
         val resource = ResourceEntity(
             title = "Test Resource",
             type = ResourceType.PDF,
-            topicId = topic.topicId
+            topicId = topic.id
         )
         val resourceId = resourceDao.insertResource(resource)
 
@@ -109,7 +109,7 @@ class DatabaseTest {
     fun testMindMapCreationAndRetrieval() = runTest {
         // First create a topic
         val topic = TopicEntity(
-            topicId = 1,
+            id = 1,
             subjectId = 1,
             name = "Test Topic",
             description = "Test Description",
@@ -124,7 +124,7 @@ class DatabaseTest {
         val mindMap = MindMapEntity(
             title = "Test Mind Map",
             description = "Test Description",
-            topicId = topic.topicId,
+            topicId = topic.id,
             nodes = listOf(
                 MindMapNode(
                     id = "1",
@@ -151,7 +151,7 @@ class DatabaseTest {
     fun testCascadeDelete() = runTest {
         // First create a topic
         val topic = TopicEntity(
-            topicId = 1,
+            id = 1,
             subjectId = 1,
             name = "Test Topic",
             description = "Test Description",
@@ -166,14 +166,14 @@ class DatabaseTest {
         val note = NoteEntity(
             title = "Test Note",
             content = "Test Content",
-            topicId = topic.topicId
+            topicId = topic.id
         )
         noteDao.insertNote(note)
 
         val resource = ResourceEntity(
             title = "Test Resource",
             type = ResourceType.PDF,
-            topicId = topic.topicId
+            topicId = topic.id
         )
         resourceDao.insertResource(resource)
 
@@ -189,7 +189,7 @@ class DatabaseTest {
     fun testTypeConverters() = runTest {
         // First create a topic
         val topic = TopicEntity(
-            topicId = 1,
+            id = 1,
             subjectId = 1,
             name = "Test Topic",
             description = "Test Description",
@@ -204,7 +204,7 @@ class DatabaseTest {
         val note = NoteEntity(
             title = "Test Note",
             content = "Test Content",
-            topicId = topic.topicId,
+            topicId = topic.id,
             tags = listOf("tag1", "tag2", "tag3")
         )
         val noteId = noteDao.insertNote(note)
@@ -216,7 +216,7 @@ class DatabaseTest {
         val resource = ResourceEntity(
             title = "Test Resource",
             type = ResourceType.PDF,
-            topicId = topic.topicId,
+            topicId = topic.id,
             downloadStatus = DownloadStatus.NOT_DOWNLOADED
         )
         val resourceId = resourceDao.insertResource(resource)

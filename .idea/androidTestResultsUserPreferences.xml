@@ -25,6 +25,20 @@
                   <entry key="INFINIX Infinix X6825" value="120" />
                   <entry key="OnePlus LE2121" value="120" />
                   <entry key="Tests" value="360" />
+                  <entry key="Xiaomi 23049PCD8I" value="120" />
+                </map>
+              </option>
+            </AndroidTestResultsTableState>
+          </value>
+        </entry>
+        <entry key="-307032075">
+          <value>
+            <AndroidTestResultsTableState>
+              <option name="preferredColumnWidths">
+                <map>
+                  <entry key="Duration" value="90" />
+                  <entry key="Tests" value="360" />
+                  <entry key="Xiaomi 23049PCD8I" value="120" />
                 </map>
               </option>
             </AndroidTestResultsTableState>

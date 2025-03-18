@@ -2,28 +2,22 @@
   "formatVersion": 1,
   "database": {
     "version": 24,
-    "identityHash": "ab6e6c66ba510c755e3b7283a444f2f2",
+    "identityHash": "e773d733425c20a20dd84cbae2931dd2",
     "entities": [
       {
         "tableName": "study_sessions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` TEXT NOT NULL, `type` TEXT NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER, `duration` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` INTEGER NOT NULL, `startTime` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `sessionType` TEXT NOT NULL, `progressPercentage` REAL NOT NULL, `completed` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "sessionId",
+            "columnName": "sessionId",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "userId",
             "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "type",
-            "columnName": "type",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -33,14 +27,32 @@
             "notNull": true
           },
           {
-            "fieldPath": "endTime",
-            "columnName": "endTime",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
             "fieldPath": "duration",
             "columnName": "duration",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionType",
+            "columnName": "sessionType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "progressPercentage",
+            "columnName": "progressPercentage",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completed",
+            "columnName": "completed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -48,22 +60,35 @@
         "primaryKey": {
           "autoGenerate": true,
           "columnNames": [
-            "id"
+            "sessionId"
           ]
         },
-        "indices": [],
+        "indices": [
+          {
+            "name": "index_study_sessions_startTime",
+            "unique": false,
+            "columnNames": [
+              "startTime"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_study_sessions_startTime` ON `${TABLE_NAME}` (`startTime`)"
+          },
+          {
+            "name": "index_study_sessions_userId",
+            "unique": false,
+            "columnNames": [
+              "userId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_study_sessions_userId` ON `${TABLE_NAME}` (`userId`)"
+          }
+        ],
         "foreignKeys": []
       },
       {
-        "tableName": "study_session_topic_refs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` INTEGER NOT NULL, `topicId` INTEGER NOT NULL, `timeSpent` INTEGER NOT NULL, `progress` REAL NOT NULL, `notes` TEXT, FOREIGN KEY(`sessionId`) REFERENCES `study_sessions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "tableName": "session_topic_refs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionId` INTEGER NOT NULL, `topicId` INTEGER NOT NULL, `timeSpent` INTEGER NOT NULL, `lastInteraction` INTEGER NOT NULL, PRIMARY KEY(`sessionId`, `topicId`), FOREIGN KEY(`sessionId`) REFERENCES `study_sessions`(`sessionId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`topicId`) REFERENCES `topics`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
           {
             "fieldPath": "sessionId",
             "columnName": "sessionId",
@@ -83,52 +108,37 @@
             "notNull": true
           },
           {
-            "fieldPath": "progress",
-            "columnName": "progress",
-            "affinity": "REAL",
+            "fieldPath": "lastInteraction",
+            "columnName": "lastInteraction",
+            "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "notes",
-            "columnName": "notes",
-            "affinity": "TEXT",
-            "notNull": false
           }
         ],
         "primaryKey": {
-          "autoGenerate": true,
+          "autoGenerate": false,
           "columnNames": [
-            "id"
+            "sessionId",
+            "topicId"
           ]
         },
         "indices": [
           {
-            "name": "index_study_session_topic_refs_sessionId",
+            "name": "index_session_topic_refs_sessionId",
             "unique": false,
             "columnNames": [
               "sessionId"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_study_session_topic_refs_sessionId` ON `${TABLE_NAME}` (`sessionId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_session_topic_refs_sessionId` ON `${TABLE_NAME}` (`sessionId`)"
           },
           {
-            "name": "index_study_session_topic_refs_topicId",
+            "name": "index_session_topic_refs_topicId",
             "unique": false,
             "columnNames": [
               "topicId"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_study_session_topic_refs_topicId` ON `${TABLE_NAME}` (`topicId`)"
-          },
-          {
-            "name": "index_study_session_topic_refs_sessionId_topicId",
-            "unique": true,
-            "columnNames": [
-              "sessionId",
-              "topicId"
-            ],
-            "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_study_session_topic_refs_sessionId_topicId` ON `${TABLE_NAME}` (`sessionId`, `topicId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_session_topic_refs_topicId` ON `${TABLE_NAME}` (`topicId`)"
           }
         ],
         "foreignKeys": [
@@ -140,6 +150,17 @@
               "sessionId"
             ],
             "referencedColumns": [
+              "sessionId"
+            ]
+          },
+          {
+            "table": "topics",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "topicId"
+            ],
+            "referencedColumns": [
               "id"
             ]
           }
@@ -147,43 +168,67 @@
       },
       {
         "tableName": "study_goals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` TEXT NOT NULL, `target` INTEGER NOT NULL, `current` INTEGER NOT NULL, `type` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`goalId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` INTEGER NOT NULL, `dailyTimeTarget` INTEGER NOT NULL, `weeklyTimeTarget` INTEGER NOT NULL, `startDate` INTEGER NOT NULL, `endDate` INTEGER, `isActive` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "goalId",
+            "columnName": "goalId",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "userId",
             "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "target",
-            "columnName": "target",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "current",
-            "columnName": "current",
+            "fieldPath": "dailyTimeTarget",
+            "columnName": "dailyTimeTarget",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "type",
-            "columnName": "type",
-            "affinity": "TEXT",
+            "fieldPath": "weeklyTimeTarget",
+            "columnName": "weeklyTimeTarget",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startDate",
+            "columnName": "startDate",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endDate",
+            "columnName": "endDate",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "isActive",
+            "columnName": "isActive",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
             "notNull": true
           }
         ],
         "primaryKey": {
           "autoGenerate": true,
           "columnNames": [
-            "id"
+            "goalId"
           ]
         },
         "indices": [],
@@ -191,7 +236,7 @@
       },
       {
         "tableName": "daily_progress",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`date` INTEGER NOT NULL, `userId` TEXT NOT NULL, `timeSpent` INTEGER NOT NULL, `topicsCompleted` INTEGER NOT NULL, `questionsAnswered` INTEGER NOT NULL, `flashcardsReviewed` INTEGER NOT NULL, PRIMARY KEY(`date`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`date` INTEGER NOT NULL, `userId` INTEGER NOT NULL, `totalStudyTime` INTEGER NOT NULL, `focusTime` INTEGER NOT NULL, `breakTime` INTEGER NOT NULL, `sessionsCompleted` INTEGER NOT NULL, `goalAchieved` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`date`, `userId`))",
         "fields": [
           {
             "fieldPath": "date",
@@ -202,30 +247,42 @@
           {
             "fieldPath": "userId",
             "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "timeSpent",
-            "columnName": "timeSpent",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "topicsCompleted",
-            "columnName": "topicsCompleted",
+            "fieldPath": "totalStudyTime",
+            "columnName": "totalStudyTime",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "questionsAnswered",
-            "columnName": "questionsAnswered",
+            "fieldPath": "focusTime",
+            "columnName": "focusTime",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "flashcardsReviewed",
-            "columnName": "flashcardsReviewed",
+            "fieldPath": "breakTime",
+            "columnName": "breakTime",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionsCompleted",
+            "columnName": "sessionsCompleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goalAchieved",
+            "columnName": "goalAchieved",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -233,31 +290,30 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "date"
+            "date",
+            "userId"
           ]
         },
-        "indices": [],
+        "indices": [
+          {
+            "name": "index_daily_progress_date",
+            "unique": false,
+            "columnNames": [
+              "date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_daily_progress_date` ON `${TABLE_NAME}` (`date`)"
+          }
+        ],
         "foreignKeys": []
       },
       {
         "tableName": "flashcards",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` TEXT NOT NULL, `topicId` INTEGER NOT NULL, `front` TEXT NOT NULL, `back` TEXT NOT NULL, `difficulty` INTEGER NOT NULL, `tags` TEXT NOT NULL, `intervalDays` INTEGER NOT NULL, `nextReviewDate` INTEGER, `repetitions` INTEGER NOT NULL, `easeFactor` REAL NOT NULL, `lastReviewDate` INTEGER, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `status` TEXT NOT NULL, `priority` INTEGER NOT NULL, `source` TEXT, `notes` TEXT, `isStarred` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `front` TEXT NOT NULL, `back` TEXT NOT NULL, `topic_id` INTEGER NOT NULL, `difficulty` TEXT NOT NULL, `next_review_date` INTEGER NOT NULL, `review_count` INTEGER NOT NULL, `last_reviewed` INTEGER, `confidence_level` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`topic_id`) REFERENCES `topics`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "topicId",
-            "columnName": "topicId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -274,86 +330,50 @@
             "notNull": true
           },
           {
-            "fieldPath": "difficulty",
-            "columnName": "difficulty",
+            "fieldPath": "topicId",
+            "columnName": "topic_id",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "tags",
-            "columnName": "tags",
+            "fieldPath": "difficulty",
+            "columnName": "difficulty",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "intervalDays",
-            "columnName": "intervalDays",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
             "fieldPath": "nextReviewDate",
-            "columnName": "nextReviewDate",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "repetitions",
-            "columnName": "repetitions",
+            "columnName": "next_review_date",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "easeFactor",
-            "columnName": "easeFactor",
-            "affinity": "REAL",
+            "fieldPath": "reviewCount",
+            "columnName": "review_count",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "lastReviewDate",
-            "columnName": "lastReviewDate",
+            "fieldPath": "lastReviewed",
+            "columnName": "last_reviewed",
             "affinity": "INTEGER",
             "notNull": false
+          },
+          {
+            "fieldPath": "confidenceLevel",
+            "columnName": "confidence_level",
+            "affinity": "INTEGER",
+            "notNull": true
           },
           {
             "fieldPath": "createdAt",
-            "columnName": "createdAt",
+            "columnName": "created_at",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "status",
-            "columnName": "status",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "priority",
-            "columnName": "priority",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "source",
-            "columnName": "source",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "notes",
-            "columnName": "notes",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "isStarred",
-            "columnName": "isStarred",
+            "columnName": "updated_at",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -364,28 +384,56 @@
             "id"
           ]
         },
-        "indices": [],
-        "foreignKeys": []
+        "indices": [
+          {
+            "name": "index_flashcards_topic_id",
+            "unique": false,
+            "columnNames": [
+              "topic_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_flashcards_topic_id` ON `${TABLE_NAME}` (`topic_id`)"
+          },
+          {
+            "name": "index_flashcards_next_review_date",
+            "unique": false,
+            "columnNames": [
+              "next_review_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_flashcards_next_review_date` ON `${TABLE_NAME}` (`next_review_date`)"
+          },
+          {
+            "name": "index_flashcards_created_at",
+            "unique": false,
+            "columnNames": [
+              "created_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_flashcards_created_at` ON `${TABLE_NAME}` (`created_at`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "topics",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "topic_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       },
       {
         "tableName": "notes",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` TEXT NOT NULL, `topicId` INTEGER NOT NULL, `title` TEXT NOT NULL, `content` TEXT NOT NULL, `format` TEXT NOT NULL, `tags` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `isPinned` INTEGER NOT NULL, `isArchived` INTEGER NOT NULL, `color` TEXT, `reminderDate` INTEGER, `category` TEXT, `priority` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `content` TEXT NOT NULL, `topic_id` INTEGER NOT NULL, `tags` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `is_favorite` INTEGER NOT NULL, `last_reviewed_at` INTEGER, `review_count` INTEGER NOT NULL, FOREIGN KEY(`topic_id`) REFERENCES `topics`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "topicId",
-            "columnName": "topicId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -402,9 +450,9 @@
             "notNull": true
           },
           {
-            "fieldPath": "format",
-            "columnName": "format",
-            "affinity": "TEXT",
+            "fieldPath": "topicId",
+            "columnName": "topic_id",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -415,49 +463,31 @@
           },
           {
             "fieldPath": "createdAt",
-            "columnName": "createdAt",
+            "columnName": "created_at",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "columnName": "updated_at",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "isPinned",
-            "columnName": "isPinned",
+            "fieldPath": "isFavorite",
+            "columnName": "is_favorite",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "isArchived",
-            "columnName": "isArchived",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "color",
-            "columnName": "color",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "reminderDate",
-            "columnName": "reminderDate",
+            "fieldPath": "lastReviewedAt",
+            "columnName": "last_reviewed_at",
             "affinity": "INTEGER",
             "notNull": false
           },
           {
-            "fieldPath": "category",
-            "columnName": "category",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "priority",
-            "columnName": "priority",
+            "fieldPath": "reviewCount",
+            "columnName": "review_count",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -468,28 +498,56 @@
             "id"
           ]
         },
-        "indices": [],
-        "foreignKeys": []
+        "indices": [
+          {
+            "name": "index_notes_topic_id",
+            "unique": false,
+            "columnNames": [
+              "topic_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notes_topic_id` ON `${TABLE_NAME}` (`topic_id`)"
+          },
+          {
+            "name": "index_notes_created_at",
+            "unique": false,
+            "columnNames": [
+              "created_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notes_created_at` ON `${TABLE_NAME}` (`created_at`)"
+          },
+          {
+            "name": "index_notes_updated_at",
+            "unique": false,
+            "columnNames": [
+              "updated_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notes_updated_at` ON `${TABLE_NAME}` (`updated_at`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "topics",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "topic_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       },
       {
         "tableName": "resources",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` TEXT NOT NULL, `topicId` INTEGER NOT NULL, `title` TEXT NOT NULL, `description` TEXT, `type` TEXT NOT NULL, `url` TEXT, `localPath` TEXT, `size` INTEGER, `duration` INTEGER, `author` TEXT, `source` TEXT, `tags` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `lastAccessed` INTEGER, `accessCount` INTEGER NOT NULL, `rating` REAL, `difficulty` INTEGER NOT NULL, `isDownloaded` INTEGER NOT NULL, `isBookmarked` INTEGER NOT NULL, `isPublic` INTEGER NOT NULL, `metadata` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `description` TEXT NOT NULL, `type` TEXT NOT NULL, `url` TEXT, `local_path` TEXT, `topic_id` INTEGER NOT NULL, `download_status` TEXT NOT NULL, `file_size` INTEGER, `mime_type` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `last_accessed_at` INTEGER, `access_count` INTEGER NOT NULL, `is_favorite` INTEGER NOT NULL, FOREIGN KEY(`topic_id`) REFERENCES `topics`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "topicId",
-            "columnName": "topicId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -503,7 +561,7 @@
             "fieldPath": "description",
             "columnName": "description",
             "affinity": "TEXT",
-            "notNull": false
+            "notNull": true
           },
           {
             "fieldPath": "type",
@@ -519,98 +577,62 @@
           },
           {
             "fieldPath": "localPath",
-            "columnName": "localPath",
+            "columnName": "local_path",
             "affinity": "TEXT",
             "notNull": false
           },
           {
-            "fieldPath": "size",
-            "columnName": "size",
+            "fieldPath": "topicId",
+            "columnName": "topic_id",
             "affinity": "INTEGER",
-            "notNull": false
+            "notNull": true
           },
           {
-            "fieldPath": "duration",
-            "columnName": "duration",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "author",
-            "columnName": "author",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "source",
-            "columnName": "source",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "tags",
-            "columnName": "tags",
+            "fieldPath": "downloadStatus",
+            "columnName": "download_status",
             "affinity": "TEXT",
             "notNull": true
           },
           {
+            "fieldPath": "fileSize",
+            "columnName": "file_size",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "mimeType",
+            "columnName": "mime_type",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
             "fieldPath": "createdAt",
-            "columnName": "createdAt",
+            "columnName": "created_at",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "columnName": "updated_at",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "lastAccessed",
-            "columnName": "lastAccessed",
+            "fieldPath": "lastAccessedAt",
+            "columnName": "last_accessed_at",
             "affinity": "INTEGER",
             "notNull": false
           },
           {
             "fieldPath": "accessCount",
-            "columnName": "accessCount",
+            "columnName": "access_count",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "rating",
-            "columnName": "rating",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "difficulty",
-            "columnName": "difficulty",
+            "fieldPath": "isFavorite",
+            "columnName": "is_favorite",
             "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isDownloaded",
-            "columnName": "isDownloaded",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isBookmarked",
-            "columnName": "isBookmarked",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isPublic",
-            "columnName": "isPublic",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "metadata",
-            "columnName": "metadata",
-            "affinity": "TEXT",
             "notNull": true
           }
         ],
@@ -620,28 +642,56 @@
             "id"
           ]
         },
-        "indices": [],
-        "foreignKeys": []
+        "indices": [
+          {
+            "name": "index_resources_topic_id",
+            "unique": false,
+            "columnNames": [
+              "topic_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_resources_topic_id` ON `${TABLE_NAME}` (`topic_id`)"
+          },
+          {
+            "name": "index_resources_created_at",
+            "unique": false,
+            "columnNames": [
+              "created_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_resources_created_at` ON `${TABLE_NAME}` (`created_at`)"
+          },
+          {
+            "name": "index_resources_type",
+            "unique": false,
+            "columnNames": [
+              "type"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_resources_type` ON `${TABLE_NAME}` (`type`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "topics",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "topic_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       },
       {
         "tableName": "mind_maps",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` TEXT NOT NULL, `topicId` INTEGER NOT NULL, `title` TEXT NOT NULL, `description` TEXT, `parentId` INTEGER, `orderIndex` INTEGER NOT NULL, `color` TEXT, `icon` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `isExpanded` INTEGER NOT NULL, `hasChildren` INTEGER NOT NULL, `depth` INTEGER NOT NULL, `path` TEXT NOT NULL, `tags` TEXT NOT NULL, `attributes` TEXT NOT NULL, `status` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `description` TEXT NOT NULL, `topic_id` INTEGER NOT NULL, `nodes` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `last_accessed_at` INTEGER, `is_favorite` INTEGER NOT NULL, `layout_type` TEXT NOT NULL, FOREIGN KEY(`topic_id`) REFERENCES `topics`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "topicId",
-            "columnName": "topicId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -655,182 +705,48 @@
             "fieldPath": "description",
             "columnName": "description",
             "affinity": "TEXT",
-            "notNull": false
+            "notNull": true
           },
           {
-            "fieldPath": "parentId",
-            "columnName": "parentId",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "orderIndex",
-            "columnName": "orderIndex",
+            "fieldPath": "topicId",
+            "columnName": "topic_id",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "color",
-            "columnName": "color",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "icon",
-            "columnName": "icon",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "createdAt",
-            "columnName": "createdAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isExpanded",
-            "columnName": "isExpanded",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "hasChildren",
-            "columnName": "hasChildren",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "depth",
-            "columnName": "depth",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "path",
-            "columnName": "path",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "tags",
-            "columnName": "tags",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "attributes",
-            "columnName": "attributes",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "status",
-            "columnName": "status",
-            "affinity": "TEXT",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [],
-        "foreignKeys": []
-      },
-      {
-        "tableName": "questions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `questionText` TEXT NOT NULL, `explanation` TEXT, `subject` TEXT NOT NULL, `topic` TEXT NOT NULL, `difficulty` INTEGER NOT NULL, `correctOption` INTEGER NOT NULL, `source` TEXT, `year` INTEGER, `tags` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `isVerified` INTEGER NOT NULL, `isMockSuitable` INTEGER NOT NULL)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "questionText",
-            "columnName": "questionText",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "explanation",
-            "columnName": "explanation",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "subject",
-            "columnName": "subject",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "topic",
-            "columnName": "topic",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "difficulty",
-            "columnName": "difficulty",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "correctOption",
-            "columnName": "correctOption",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "source",
-            "columnName": "source",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "year",
-            "columnName": "year",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "tags",
-            "columnName": "tags",
+            "fieldPath": "nodes",
+            "columnName": "nodes",
             "affinity": "TEXT",
             "notNull": true
           },
           {
             "fieldPath": "createdAt",
-            "columnName": "createdAt",
+            "columnName": "created_at",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "columnName": "updated_at",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "isVerified",
-            "columnName": "isVerified",
+            "fieldPath": "lastAccessedAt",
+            "columnName": "last_accessed_at",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "isFavorite",
+            "columnName": "is_favorite",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "isMockSuitable",
-            "columnName": "isMockSuitable",
-            "affinity": "INTEGER",
+            "fieldPath": "layoutType",
+            "columnName": "layout_type",
+            "affinity": "TEXT",
             "notNull": true
           }
         ],
@@ -842,22 +758,115 @@
         },
         "indices": [
           {
-            "name": "index_questions_subject",
+            "name": "index_mind_maps_topic_id",
             "unique": false,
             "columnNames": [
-              "subject"
+              "topic_id"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_questions_subject` ON `${TABLE_NAME}` (`subject`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mind_maps_topic_id` ON `${TABLE_NAME}` (`topic_id`)"
           },
           {
-            "name": "index_questions_topic",
+            "name": "index_mind_maps_created_at",
             "unique": false,
             "columnNames": [
-              "topic"
+              "created_at"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_questions_topic` ON `${TABLE_NAME}` (`topic`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mind_maps_created_at` ON `${TABLE_NAME}` (`created_at`)"
+          },
+          {
+            "name": "index_mind_maps_updated_at",
+            "unique": false,
+            "columnNames": [
+              "updated_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mind_maps_updated_at` ON `${TABLE_NAME}` (`updated_at`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "topics",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "topic_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "questions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`questionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `topic_id` INTEGER NOT NULL, `questionText` TEXT NOT NULL, `correctAnswer` TEXT NOT NULL, `explanation` TEXT, `difficulty` INTEGER NOT NULL, `marks` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`topic_id`) REFERENCES `topics`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "questionId",
+            "columnName": "questionId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "topic_id",
+            "columnName": "topic_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "questionText",
+            "columnName": "questionText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "correctAnswer",
+            "columnName": "correctAnswer",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "explanation",
+            "columnName": "explanation",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "difficulty",
+            "columnName": "difficulty",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "marks",
+            "columnName": "marks",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "questionId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_questions_topic_id",
+            "unique": false,
+            "columnNames": [
+              "topic_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_questions_topic_id` ON `${TABLE_NAME}` (`topic_id`)"
           },
           {
             "name": "index_questions_difficulty",
@@ -869,15 +878,27 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_questions_difficulty` ON `${TABLE_NAME}` (`difficulty`)"
           }
         ],
-        "foreignKeys": []
+        "foreignKeys": [
+          {
+            "table": "topics",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "topic_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       },
       {
         "tableName": "question_options",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `questionId` INTEGER NOT NULL, `optionText` TEXT NOT NULL, `isCorrect` INTEGER NOT NULL, `explanation` TEXT, `orderNumber` INTEGER NOT NULL, FOREIGN KEY(`questionId`) REFERENCES `questions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`optionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `questionId` INTEGER NOT NULL, `optionText` TEXT NOT NULL, `isCorrect` INTEGER NOT NULL, `orderIndex` INTEGER NOT NULL, FOREIGN KEY(`questionId`) REFERENCES `questions`(`questionId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "optionId",
+            "columnName": "optionId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -900,14 +921,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "explanation",
-            "columnName": "explanation",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "orderNumber",
-            "columnName": "orderNumber",
+            "fieldPath": "orderIndex",
+            "columnName": "orderIndex",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -915,7 +930,7 @@
         "primaryKey": {
           "autoGenerate": true,
           "columnNames": [
-            "id"
+            "optionId"
           ]
         },
         "indices": [
@@ -938,14 +953,14 @@
               "questionId"
             ],
             "referencedColumns": [
-              "id"
+              "questionId"
             ]
           }
         ]
       },
       {
-        "tableName": "attempts",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `questionId` INTEGER NOT NULL, `userId` TEXT NOT NULL, `selectedOption` INTEGER NOT NULL, `isCorrect` INTEGER NOT NULL, `timeSpent` INTEGER NOT NULL, `timestamp` INTEGER NOT NULL, `sessionId` INTEGER, `confidence` INTEGER, `notes` TEXT, FOREIGN KEY(`questionId`) REFERENCES `questions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "tableName": "question_attempts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `question_id` INTEGER NOT NULL, `selected_option` TEXT NOT NULL, `time_spent` INTEGER NOT NULL, `timestamp` INTEGER NOT NULL, FOREIGN KEY(`question_id`) REFERENCES `questions`(`questionId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -955,31 +970,19 @@
           },
           {
             "fieldPath": "questionId",
-            "columnName": "questionId",
+            "columnName": "question_id",
             "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
             "notNull": true
           },
           {
             "fieldPath": "selectedOption",
-            "columnName": "selectedOption",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isCorrect",
-            "columnName": "isCorrect",
-            "affinity": "INTEGER",
+            "columnName": "selected_option",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
             "fieldPath": "timeSpent",
-            "columnName": "timeSpent",
+            "columnName": "time_spent",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -988,24 +991,6 @@
             "columnName": "timestamp",
             "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "sessionId",
-            "columnName": "sessionId",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "confidence",
-            "columnName": "confidence",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "notes",
-            "columnName": "notes",
-            "affinity": "TEXT",
-            "notNull": false
           }
         ],
         "primaryKey": {
@@ -1016,22 +1001,13 @@
         },
         "indices": [
           {
-            "name": "index_attempts_questionId",
+            "name": "index_question_attempts_question_id",
             "unique": false,
             "columnNames": [
-              "questionId"
+              "question_id"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_attempts_questionId` ON `${TABLE_NAME}` (`questionId`)"
-          },
-          {
-            "name": "index_attempts_timestamp",
-            "unique": false,
-            "columnNames": [
-              "timestamp"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_attempts_timestamp` ON `${TABLE_NAME}` (`timestamp`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_question_attempts_question_id` ON `${TABLE_NAME}` (`question_id`)"
           }
         ],
         "foreignKeys": [
@@ -1040,10 +1016,10 @@
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
             "columns": [
-              "questionId"
+              "question_id"
             ],
             "referencedColumns": [
-              "id"
+              "questionId"
             ]
           }
         ]
@@ -1533,11 +1509,11 @@
       },
       {
         "tableName": "subjects",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `type` TEXT NOT NULL, `parentId` INTEGER, `orderNumber` INTEGER NOT NULL, `totalMarks` INTEGER, `timeAllocation` INTEGER, `importance` INTEGER NOT NULL, `difficulty` INTEGER NOT NULL, `status` TEXT NOT NULL, `progress` REAL NOT NULL, `lastStudied` INTEGER, `timeSpent` INTEGER NOT NULL, `completedSubtopics` INTEGER NOT NULL, `totalSubtopics` INTEGER NOT NULL, `revisionCount` INTEGER NOT NULL, `lastRevised` INTEGER, `nextRevisionDue` INTEGER, `revisionSuccess` REAL NOT NULL, `tags` TEXT NOT NULL, `resources` TEXT NOT NULL, `prerequisites` TEXT NOT NULL, `relatedTopics` TEXT NOT NULL, `attributes` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`subjectId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `type` TEXT NOT NULL, `iconUrl` TEXT, `totalTopics` INTEGER NOT NULL, `completedTopics` INTEGER NOT NULL, `orderIndex` INTEGER NOT NULL, `paperCode` TEXT, `examType` TEXT, `syllabus` TEXT, `totalSections` INTEGER, `completedSections` INTEGER, `totalMarks` INTEGER, `duration` INTEGER, `popularity` INTEGER NOT NULL, `difficulty` INTEGER NOT NULL, `paperOneSyllabus` TEXT, `paperTwoSyllabus` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "subjectId",
+            "columnName": "subjectId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -1560,16 +1536,58 @@
             "notNull": true
           },
           {
-            "fieldPath": "parentId",
-            "columnName": "parentId",
+            "fieldPath": "iconUrl",
+            "columnName": "iconUrl",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "totalTopics",
+            "columnName": "totalTopics",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completedTopics",
+            "columnName": "completedTopics",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orderIndex",
+            "columnName": "orderIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "paperCode",
+            "columnName": "paperCode",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "examType",
+            "columnName": "examType",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "syllabus",
+            "columnName": "syllabus",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "totalSections",
+            "columnName": "totalSections",
             "affinity": "INTEGER",
             "notNull": false
           },
           {
-            "fieldPath": "orderNumber",
-            "columnName": "orderNumber",
+            "fieldPath": "completedSections",
+            "columnName": "completedSections",
             "affinity": "INTEGER",
-            "notNull": true
+            "notNull": false
           },
           {
             "fieldPath": "totalMarks",
@@ -1578,14 +1596,14 @@
             "notNull": false
           },
           {
-            "fieldPath": "timeAllocation",
-            "columnName": "timeAllocation",
+            "fieldPath": "duration",
+            "columnName": "duration",
             "affinity": "INTEGER",
             "notNull": false
           },
           {
-            "fieldPath": "importance",
-            "columnName": "importance",
+            "fieldPath": "popularity",
+            "columnName": "popularity",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -1596,94 +1614,16 @@
             "notNull": true
           },
           {
-            "fieldPath": "status",
-            "columnName": "status",
+            "fieldPath": "paperOneSyllabus",
+            "columnName": "paperOneSyllabus",
             "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "progress",
-            "columnName": "progress",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lastStudied",
-            "columnName": "lastStudied",
-            "affinity": "INTEGER",
             "notNull": false
           },
           {
-            "fieldPath": "timeSpent",
-            "columnName": "timeSpent",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "completedSubtopics",
-            "columnName": "completedSubtopics",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "totalSubtopics",
-            "columnName": "totalSubtopics",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "revisionCount",
-            "columnName": "revisionCount",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lastRevised",
-            "columnName": "lastRevised",
-            "affinity": "INTEGER",
+            "fieldPath": "paperTwoSyllabus",
+            "columnName": "paperTwoSyllabus",
+            "affinity": "TEXT",
             "notNull": false
-          },
-          {
-            "fieldPath": "nextRevisionDue",
-            "columnName": "nextRevisionDue",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "revisionSuccess",
-            "columnName": "revisionSuccess",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "tags",
-            "columnName": "tags",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "resources",
-            "columnName": "resources",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "prerequisites",
-            "columnName": "prerequisites",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "relatedTopics",
-            "columnName": "relatedTopics",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "attributes",
-            "columnName": "attributes",
-            "affinity": "TEXT",
-            "notNull": true
           },
           {
             "fieldPath": "createdAt",
@@ -1701,15 +1641,52 @@
         "primaryKey": {
           "autoGenerate": true,
           "columnNames": [
-            "id"
+            "subjectId"
           ]
         },
-        "indices": [],
+        "indices": [
+          {
+            "name": "index_subjects_name",
+            "unique": true,
+            "columnNames": [
+              "name"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_subjects_name` ON `${TABLE_NAME}` (`name`)"
+          },
+          {
+            "name": "index_subjects_orderIndex",
+            "unique": false,
+            "columnNames": [
+              "orderIndex"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_subjects_orderIndex` ON `${TABLE_NAME}` (`orderIndex`)"
+          },
+          {
+            "name": "index_subjects_type",
+            "unique": false,
+            "columnNames": [
+              "type"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_subjects_type` ON `${TABLE_NAME}` (`type`)"
+          },
+          {
+            "name": "index_subjects_paperCode",
+            "unique": true,
+            "columnNames": [
+              "paperCode"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_subjects_paperCode` ON `${TABLE_NAME}` (`paperCode`)"
+          }
+        ],
         "foreignKeys": []
       },
       {
         "tableName": "topics",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `subjectId` INTEGER NOT NULL, `parentTopicId` INTEGER, `name` TEXT NOT NULL, `description` TEXT, `orderNumber` INTEGER NOT NULL, `status` TEXT NOT NULL, `progress` REAL NOT NULL, `timeSpent` INTEGER NOT NULL, `lastStudied` INTEGER, `importance` INTEGER NOT NULL, `difficulty` INTEGER NOT NULL, `questionsAttempted` INTEGER NOT NULL, `questionsCorrect` INTEGER NOT NULL, `studyCount` INTEGER NOT NULL, `averageAccuracy` REAL NOT NULL, `lastTestScore` REAL, `revisionsDue` INTEGER NOT NULL, `lastRevisionDate` INTEGER, `nextRevisionDate` INTEGER, `revisionLevel` INTEGER NOT NULL, `retentionScore` REAL NOT NULL, `tags` TEXT NOT NULL, `prerequisites` TEXT NOT NULL, `relatedTopics` TEXT NOT NULL, `resources` TEXT NOT NULL, `notes` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`subjectId`) REFERENCES `subjects`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `subjectId` INTEGER NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `importance` INTEGER NOT NULL, `status` TEXT NOT NULL DEFAULT 'NOT_STARTED', `last_studied` INTEGER, `revision_count` INTEGER NOT NULL, `prelims_progress` REAL NOT NULL, `mains_progress` REAL NOT NULL, `last_studied_for` TEXT, `prelims_revision_count` INTEGER NOT NULL, `mains_revision_count` INTEGER NOT NULL, `next_revision_due` INTEGER, `difficulty_level` INTEGER NOT NULL, `confidence_level` INTEGER NOT NULL, `avg_study_time` INTEGER NOT NULL, `is_flagged` INTEGER NOT NULL, `last_test_score` REAL, `parent_id` INTEGER, `level` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`subjectId`) REFERENCES `subjects`(`subjectId`) ON UPDATE CASCADE ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -1724,12 +1701,6 @@
             "notNull": true
           },
           {
-            "fieldPath": "parentTopicId",
-            "columnName": "parentTopicId",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
             "fieldPath": "name",
             "columnName": "name",
             "affinity": "TEXT",
@@ -1742,8 +1713,8 @@
             "notNull": false
           },
           {
-            "fieldPath": "orderNumber",
-            "columnName": "orderNumber",
+            "fieldPath": "importance",
+            "columnName": "importance",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -1751,127 +1722,265 @@
             "fieldPath": "status",
             "columnName": "status",
             "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "progress",
-            "columnName": "progress",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "timeSpent",
-            "columnName": "timeSpent",
-            "affinity": "INTEGER",
-            "notNull": true
+            "notNull": true,
+            "defaultValue": "'NOT_STARTED'"
           },
           {
             "fieldPath": "lastStudied",
-            "columnName": "lastStudied",
+            "columnName": "last_studied",
             "affinity": "INTEGER",
             "notNull": false
           },
           {
-            "fieldPath": "importance",
-            "columnName": "importance",
+            "fieldPath": "revisionCount",
+            "columnName": "revision_count",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "difficulty",
-            "columnName": "difficulty",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "questionsAttempted",
-            "columnName": "questionsAttempted",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "questionsCorrect",
-            "columnName": "questionsCorrect",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "studyCount",
-            "columnName": "studyCount",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "averageAccuracy",
-            "columnName": "averageAccuracy",
+            "fieldPath": "prelimsProgress",
+            "columnName": "prelims_progress",
             "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mainsProgress",
+            "columnName": "mains_progress",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastStudiedFor",
+            "columnName": "last_studied_for",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "prelimsRevisionCount",
+            "columnName": "prelims_revision_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mainsRevisionCount",
+            "columnName": "mains_revision_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nextRevisionDue",
+            "columnName": "next_revision_due",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "difficultyLevel",
+            "columnName": "difficulty_level",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "confidenceLevel",
+            "columnName": "confidence_level",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "avgStudyTime",
+            "columnName": "avg_study_time",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isFlagged",
+            "columnName": "is_flagged",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "lastTestScore",
-            "columnName": "lastTestScore",
+            "columnName": "last_test_score",
             "affinity": "REAL",
             "notNull": false
           },
           {
-            "fieldPath": "revisionsDue",
-            "columnName": "revisionsDue",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lastRevisionDate",
-            "columnName": "lastRevisionDate",
+            "fieldPath": "parentId",
+            "columnName": "parent_id",
             "affinity": "INTEGER",
             "notNull": false
           },
           {
-            "fieldPath": "nextRevisionDate",
-            "columnName": "nextRevisionDate",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "revisionLevel",
-            "columnName": "revisionLevel",
+            "fieldPath": "level",
+            "columnName": "level",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "retentionScore",
-            "columnName": "retentionScore",
-            "affinity": "REAL",
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "tags",
-            "columnName": "tags",
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_topics_subjectId_status_last_studied",
+            "unique": false,
+            "columnNames": [
+              "subjectId",
+              "status",
+              "last_studied"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_subjectId_status_last_studied` ON `${TABLE_NAME}` (`subjectId`, `status`, `last_studied`)"
+          },
+          {
+            "name": "index_topics_parent_id_level_subjectId",
+            "unique": false,
+            "columnNames": [
+              "parent_id",
+              "level",
+              "subjectId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_parent_id_level_subjectId` ON `${TABLE_NAME}` (`parent_id`, `level`, `subjectId`)"
+          },
+          {
+            "name": "index_topics_name_subjectId",
+            "unique": true,
+            "columnNames": [
+              "name",
+              "subjectId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_topics_name_subjectId` ON `${TABLE_NAME}` (`name`, `subjectId`)"
+          },
+          {
+            "name": "index_topics_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_topics_last_studied",
+            "unique": false,
+            "columnNames": [
+              "last_studied"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_last_studied` ON `${TABLE_NAME}` (`last_studied`)"
+          },
+          {
+            "name": "index_topics_prelims_progress",
+            "unique": false,
+            "columnNames": [
+              "prelims_progress"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_prelims_progress` ON `${TABLE_NAME}` (`prelims_progress`)"
+          },
+          {
+            "name": "index_topics_mains_progress",
+            "unique": false,
+            "columnNames": [
+              "mains_progress"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_mains_progress` ON `${TABLE_NAME}` (`mains_progress`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "subjects",
+            "onDelete": "CASCADE",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "subjectId"
+            ],
+            "referencedColumns": [
+              "subjectId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "preliminary_subjects",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`preliminarySubjectId` INTEGER NOT NULL, `name` TEXT NOT NULL, `paperCode` TEXT NOT NULL, `description` TEXT, `syllabus` TEXT, `iconUrl` TEXT, `totalTopics` INTEGER NOT NULL, `completedTopics` INTEGER NOT NULL, `orderIndex` INTEGER NOT NULL, `examType` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`preliminarySubjectId`))",
+        "fields": [
+          {
+            "fieldPath": "preliminarySubjectId",
+            "columnName": "preliminarySubjectId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "prerequisites",
-            "columnName": "prerequisites",
+            "fieldPath": "paperCode",
+            "columnName": "paperCode",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "relatedTopics",
-            "columnName": "relatedTopics",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "resources",
-            "columnName": "resources",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "notes",
-            "columnName": "notes",
+            "fieldPath": "description",
+            "columnName": "description",
             "affinity": "TEXT",
             "notNull": false
+          },
+          {
+            "fieldPath": "syllabus",
+            "columnName": "syllabus",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "iconUrl",
+            "columnName": "iconUrl",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "totalTopics",
+            "columnName": "totalTopics",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completedTopics",
+            "columnName": "completedTopics",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orderIndex",
+            "columnName": "orderIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "examType",
+            "columnName": "examType",
+            "affinity": "TEXT",
+            "notNull": true
           },
           {
             "fieldPath": "createdAt",
@@ -1887,61 +1996,49 @@
           }
         ],
         "primaryKey": {
-          "autoGenerate": true,
+          "autoGenerate": false,
           "columnNames": [
-            "id"
+            "preliminarySubjectId"
           ]
         },
         "indices": [
           {
-            "name": "index_topics_subjectId",
+            "name": "index_preliminary_subjects_name",
             "unique": false,
             "columnNames": [
-              "subjectId"
+              "name"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_subjectId` ON `${TABLE_NAME}` (`subjectId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_preliminary_subjects_name` ON `${TABLE_NAME}` (`name`)"
           },
           {
-            "name": "index_topics_parentTopicId",
+            "name": "index_preliminary_subjects_paperCode",
             "unique": false,
             "columnNames": [
-              "parentTopicId"
+              "paperCode"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_parentTopicId` ON `${TABLE_NAME}` (`parentTopicId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_preliminary_subjects_paperCode` ON `${TABLE_NAME}` (`paperCode`)"
           },
           {
-            "name": "index_topics_status",
+            "name": "index_preliminary_subjects_orderIndex",
             "unique": false,
             "columnNames": [
-              "status"
+              "orderIndex"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_topics_status` ON `${TABLE_NAME}` (`status`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_preliminary_subjects_orderIndex` ON `${TABLE_NAME}` (`orderIndex`)"
           }
         ],
-        "foreignKeys": [
-          {
-            "table": "subjects",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "subjectId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          }
-        ]
+        "foreignKeys": []
       },
       {
-        "tableName": "preliminary_subjects",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `orderNumber` INTEGER NOT NULL, `totalMarks` INTEGER NOT NULL, `questionCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+        "tableName": "mains_subjects",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mainsSubjectId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `paperCode` TEXT NOT NULL, `description` TEXT, `syllabus` TEXT, `iconUrl` TEXT, `totalSections` INTEGER NOT NULL, `completedSections` INTEGER NOT NULL, `totalMarks` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `orderIndex` INTEGER NOT NULL, `paperType` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "mainsSubjectId",
+            "columnName": "mainsSubjectId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -1952,14 +2049,38 @@
             "notNull": true
           },
           {
+            "fieldPath": "paperCode",
+            "columnName": "paperCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
             "fieldPath": "description",
             "columnName": "description",
             "affinity": "TEXT",
             "notNull": false
           },
           {
-            "fieldPath": "orderNumber",
-            "columnName": "orderNumber",
+            "fieldPath": "syllabus",
+            "columnName": "syllabus",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "iconUrl",
+            "columnName": "iconUrl",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "totalSections",
+            "columnName": "totalSections",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completedSections",
+            "columnName": "completedSections",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -1970,9 +2091,21 @@
             "notNull": true
           },
           {
-            "fieldPath": "questionCount",
-            "columnName": "questionCount",
+            "fieldPath": "duration",
+            "columnName": "duration",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orderIndex",
+            "columnName": "orderIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "paperType",
+            "columnName": "paperType",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
@@ -1991,22 +2124,44 @@
         "primaryKey": {
           "autoGenerate": true,
           "columnNames": [
-            "id"
+            "mainsSubjectId"
           ]
         },
-        "indices": [],
+        "indices": [
+          {
+            "name": "index_mains_subjects_name",
+            "unique": true,
+            "columnNames": [
+              "name"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_mains_subjects_name` ON `${TABLE_NAME}` (`name`)"
+          },
+          {
+            "name": "index_mains_subjects_paperCode",
+            "unique": true,
+            "columnNames": [
+              "paperCode"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_mains_subjects_paperCode` ON `${TABLE_NAME}` (`paperCode`)"
+          },
+          {
+            "name": "index_mains_subjects_orderIndex",
+            "unique": false,
+            "columnNames": [
+              "orderIndex"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mains_subjects_orderIndex` ON `${TABLE_NAME}` (`orderIndex`)"
+          }
+        ],
         "foreignKeys": []
       },
       {
-        "tableName": "mains_subjects",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sectionId` INTEGER NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `orderNumber` INTEGER NOT NULL, `isRequired` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`sectionId`) REFERENCES `mains_sections`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "tableName": "mains_sections",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sectionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `mainsSubjectId` INTEGER NOT NULL, `title` TEXT NOT NULL, `description` TEXT, `marksAllocation` INTEGER, `orderIndex` INTEGER NOT NULL, `status` TEXT NOT NULL, `completionPercentage` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`mainsSubjectId`) REFERENCES `mains_subjects`(`mainsSubjectId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
           {
             "fieldPath": "sectionId",
             "columnName": "sectionId",
@@ -2014,80 +2169,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "description",
-            "columnName": "description",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "orderNumber",
-            "columnName": "orderNumber",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isRequired",
-            "columnName": "isRequired",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "createdAt",
-            "columnName": "createdAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_mains_subjects_sectionId",
-            "unique": false,
-            "columnNames": [
-              "sectionId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_mains_subjects_sectionId` ON `${TABLE_NAME}` (`sectionId`)"
-          }
-        ],
-        "foreignKeys": [
-          {
-            "table": "mains_sections",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "sectionId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          }
-        ]
-      },
-      {
-        "tableName": "mains_sections",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `description` TEXT, `orderNumber` INTEGER NOT NULL, `totalMarks` INTEGER NOT NULL, `timeLimit` INTEGER NOT NULL, `wordLimit` INTEGER, `isRequired` INTEGER NOT NULL, `hasSubsections` INTEGER NOT NULL, `parentSectionId` INTEGER, `level` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "mainsSubjectId",
+            "columnName": "mainsSubjectId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -2104,51 +2187,27 @@
             "notNull": false
           },
           {
-            "fieldPath": "orderNumber",
-            "columnName": "orderNumber",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "totalMarks",
-            "columnName": "totalMarks",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "timeLimit",
-            "columnName": "timeLimit",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "wordLimit",
-            "columnName": "wordLimit",
+            "fieldPath": "marksAllocation",
+            "columnName": "marksAllocation",
             "affinity": "INTEGER",
             "notNull": false
           },
           {
-            "fieldPath": "isRequired",
-            "columnName": "isRequired",
+            "fieldPath": "orderIndex",
+            "columnName": "orderIndex",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "hasSubsections",
-            "columnName": "hasSubsections",
-            "affinity": "INTEGER",
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "parentSectionId",
-            "columnName": "parentSectionId",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "level",
-            "columnName": "level",
-            "affinity": "INTEGER",
+            "fieldPath": "completionPercentage",
+            "columnName": "completionPercentage",
+            "affinity": "REAL",
             "notNull": true
           },
           {
@@ -2167,19 +2226,60 @@
         "primaryKey": {
           "autoGenerate": true,
           "columnNames": [
-            "id"
+            "sectionId"
           ]
         },
-        "indices": [],
-        "foreignKeys": []
+        "indices": [
+          {
+            "name": "index_mains_sections_mainsSubjectId",
+            "unique": false,
+            "columnNames": [
+              "mainsSubjectId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mains_sections_mainsSubjectId` ON `${TABLE_NAME}` (`mainsSubjectId`)"
+          },
+          {
+            "name": "index_mains_sections_title",
+            "unique": false,
+            "columnNames": [
+              "title"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mains_sections_title` ON `${TABLE_NAME}` (`title`)"
+          },
+          {
+            "name": "index_mains_sections_mainsSubjectId_orderIndex",
+            "unique": false,
+            "columnNames": [
+              "mainsSubjectId",
+              "orderIndex"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mains_sections_mainsSubjectId_orderIndex` ON `${TABLE_NAME}` (`mainsSubjectId`, `orderIndex`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "mains_subjects",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "mainsSubjectId"
+            ],
+            "referencedColumns": [
+              "mainsSubjectId"
+            ]
+          }
+        ]
       },
       {
         "tableName": "optional_subjects",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `paper1Topics` TEXT NOT NULL, `paper2Topics` TEXT NOT NULL, `totalMarks` INTEGER NOT NULL, `complexity` INTEGER NOT NULL, `popularity` INTEGER NOT NULL, `recommendedFor` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`optionalSubjectId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `code` TEXT NOT NULL, `description` TEXT, `paperOneSyllabus` TEXT, `paperTwoSyllabus` TEXT, `iconUrl` TEXT, `totalTopics` INTEGER NOT NULL, `completedTopics` INTEGER NOT NULL, `popularity` INTEGER NOT NULL, `difficulty` INTEGER NOT NULL, `orderIndex` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "optionalSubjectId",
+            "columnName": "optionalSubjectId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -2190,32 +2290,44 @@
             "notNull": true
           },
           {
+            "fieldPath": "code",
+            "columnName": "code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
             "fieldPath": "description",
             "columnName": "description",
             "affinity": "TEXT",
             "notNull": false
           },
           {
-            "fieldPath": "paper1Topics",
-            "columnName": "paper1Topics",
+            "fieldPath": "paperOneSyllabus",
+            "columnName": "paperOneSyllabus",
             "affinity": "TEXT",
-            "notNull": true
+            "notNull": false
           },
           {
-            "fieldPath": "paper2Topics",
-            "columnName": "paper2Topics",
+            "fieldPath": "paperTwoSyllabus",
+            "columnName": "paperTwoSyllabus",
             "affinity": "TEXT",
-            "notNull": true
+            "notNull": false
           },
           {
-            "fieldPath": "totalMarks",
-            "columnName": "totalMarks",
+            "fieldPath": "iconUrl",
+            "columnName": "iconUrl",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "totalTopics",
+            "columnName": "totalTopics",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "complexity",
-            "columnName": "complexity",
+            "fieldPath": "completedTopics",
+            "columnName": "completedTopics",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -2226,9 +2338,111 @@
             "notNull": true
           },
           {
-            "fieldPath": "recommendedFor",
-            "columnName": "recommendedFor",
+            "fieldPath": "difficulty",
+            "columnName": "difficulty",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orderIndex",
+            "columnName": "orderIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "optionalSubjectId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_optional_subjects_name",
+            "unique": true,
+            "columnNames": [
+              "name"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_optional_subjects_name` ON `${TABLE_NAME}` (`name`)"
+          },
+          {
+            "name": "index_optional_subjects_code",
+            "unique": true,
+            "columnNames": [
+              "code"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_optional_subjects_code` ON `${TABLE_NAME}` (`code`)"
+          },
+          {
+            "name": "index_optional_subjects_orderIndex",
+            "unique": false,
+            "columnNames": [
+              "orderIndex"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_optional_subjects_orderIndex` ON `${TABLE_NAME}` (`orderIndex`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "revision_schedules",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `topic_id` INTEGER NOT NULL, `preparationType` TEXT NOT NULL, `lastStudied` INTEGER NOT NULL, `nextRevision` INTEGER NOT NULL, `revisionNumber` INTEGER NOT NULL, `confidence` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`topic_id`) REFERENCES `topics`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "topic_id",
+            "columnName": "topic_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "preparationType",
+            "columnName": "preparationType",
             "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastStudied",
+            "columnName": "lastStudied",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nextRevision",
+            "columnName": "nextRevision",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revisionNumber",
+            "columnName": "revisionNumber",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "confidence",
+            "columnName": "confidence",
+            "affinity": "REAL",
             "notNull": true
           },
           {
@@ -2250,104 +2464,44 @@
             "id"
           ]
         },
-        "indices": [],
-        "foreignKeys": []
-      },
-      {
-        "tableName": "revision_schedules",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` TEXT NOT NULL, `topicId` INTEGER NOT NULL, `scheduledDate` INTEGER NOT NULL, `revisedDate` INTEGER, `revisionNumber` INTEGER NOT NULL, `isCompleted` INTEGER NOT NULL, `confidenceLevel` INTEGER, `timeSpent` INTEGER, `notes` TEXT, `nextRevisionDate` INTEGER, `reminderSet` INTEGER NOT NULL, `importancePriority` INTEGER NOT NULL)",
-        "fields": [
+        "indices": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
+            "name": "index_revision_schedules_topic_id",
+            "unique": false,
+            "columnNames": [
+              "topic_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_revision_schedules_topic_id` ON `${TABLE_NAME}` (`topic_id`)"
           },
           {
-            "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "topicId",
-            "columnName": "topicId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "scheduledDate",
-            "columnName": "scheduledDate",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "revisedDate",
-            "columnName": "revisedDate",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "revisionNumber",
-            "columnName": "revisionNumber",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isCompleted",
-            "columnName": "isCompleted",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "confidenceLevel",
-            "columnName": "confidenceLevel",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "timeSpent",
-            "columnName": "timeSpent",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "notes",
-            "columnName": "notes",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "nextRevisionDate",
-            "columnName": "nextRevisionDate",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "reminderSet",
-            "columnName": "reminderSet",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "importancePriority",
-            "columnName": "importancePriority",
-            "affinity": "INTEGER",
-            "notNull": true
+            "name": "index_revision_schedules_topic_id_preparationType",
+            "unique": false,
+            "columnNames": [
+              "topic_id",
+              "preparationType"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_revision_schedules_topic_id_preparationType` ON `${TABLE_NAME}` (`topic_id`, `preparationType`)"
           }
         ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [],
-        "foreignKeys": []
+        "foreignKeys": [
+          {
+            "table": "topics",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "topic_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       },
       {
         "tableName": "user_profiles",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `name` TEXT NOT NULL, `email` TEXT NOT NULL, `photoUrl` TEXT, `createdAt` INTEGER NOT NULL, `lastActive` INTEGER NOT NULL, PRIMARY KEY(`userId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `name` TEXT NOT NULL, `email` TEXT NOT NULL, `photoUrl` TEXT, `joinDate` INTEGER NOT NULL, `lastActive` INTEGER NOT NULL, `examType` TEXT, `targetYear` INTEGER, `attemptNumber` INTEGER, `optionalSubject` TEXT, `preparationStage` TEXT, `dailyGoalMinutes` INTEGER NOT NULL, `weeklyGoalHours` INTEGER NOT NULL, `streakDays` INTEGER NOT NULL, `totalStudyHours` INTEGER NOT NULL, `questionsAttempted` INTEGER NOT NULL, `testsCompleted` INTEGER NOT NULL, `notificationsEnabled` INTEGER NOT NULL, `dailyReminderTime` TEXT, `weeklyReportEnabled` INTEGER NOT NULL, `darkModeEnabled` INTEGER NOT NULL, `appTheme` TEXT NOT NULL, PRIMARY KEY(`userId`))",
         "fields": [
           {
             "fieldPath": "userId",
@@ -2374,8 +2528,8 @@
             "notNull": false
           },
           {
-            "fieldPath": "createdAt",
-            "columnName": "createdAt",
+            "fieldPath": "joinDate",
+            "columnName": "joinDate",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -2384,30 +2538,70 @@
             "columnName": "lastActive",
             "affinity": "INTEGER",
             "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "userId"
-          ]
-        },
-        "indices": [],
-        "foreignKeys": []
-      },
-      {
-        "tableName": "user_preferences",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `darkMode` INTEGER NOT NULL, `notificationsEnabled` INTEGER NOT NULL, `dailyReminderTime` INTEGER, `studyTimeGoal` INTEGER NOT NULL, `preferredSubjects` TEXT NOT NULL, `difficultyPreference` TEXT NOT NULL, `soundEnabled` INTEGER NOT NULL, `autoPlayEnabled` INTEGER NOT NULL, `showExplanations` INTEGER NOT NULL, `language` TEXT NOT NULL, `fontSize` INTEGER NOT NULL, `accentColor` TEXT, `lastSync` INTEGER NOT NULL, PRIMARY KEY(`userId`))",
-        "fields": [
+          },
           {
-            "fieldPath": "userId",
-            "columnName": "userId",
+            "fieldPath": "examType",
+            "columnName": "examType",
             "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "targetYear",
+            "columnName": "targetYear",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "attemptNumber",
+            "columnName": "attemptNumber",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "optionalSubject",
+            "columnName": "optionalSubject",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "preparationStage",
+            "columnName": "preparationStage",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "dailyGoalMinutes",
+            "columnName": "dailyGoalMinutes",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "darkMode",
-            "columnName": "darkMode",
+            "fieldPath": "weeklyGoalHours",
+            "columnName": "weeklyGoalHours",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "streakDays",
+            "columnName": "streakDays",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalStudyHours",
+            "columnName": "totalStudyHours",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "questionsAttempted",
+            "columnName": "questionsAttempted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "testsCompleted",
+            "columnName": "testsCompleted",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -2420,67 +2614,25 @@
           {
             "fieldPath": "dailyReminderTime",
             "columnName": "dailyReminderTime",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "studyTimeGoal",
-            "columnName": "studyTimeGoal",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "preferredSubjects",
-            "columnName": "preferredSubjects",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "difficultyPreference",
-            "columnName": "difficultyPreference",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "soundEnabled",
-            "columnName": "soundEnabled",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "autoPlayEnabled",
-            "columnName": "autoPlayEnabled",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "showExplanations",
-            "columnName": "showExplanations",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "language",
-            "columnName": "language",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "fontSize",
-            "columnName": "fontSize",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "accentColor",
-            "columnName": "accentColor",
             "affinity": "TEXT",
             "notNull": false
           },
           {
-            "fieldPath": "lastSync",
-            "columnName": "lastSync",
+            "fieldPath": "weeklyReportEnabled",
+            "columnName": "weeklyReportEnabled",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "darkModeEnabled",
+            "columnName": "darkModeEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appTheme",
+            "columnName": "appTheme",
+            "affinity": "TEXT",
             "notNull": true
           }
         ],
@@ -2490,14 +2642,106 @@
             "userId"
           ]
         },
-        "indices": [],
+        "indices": [
+          {
+            "name": "index_user_profiles_email",
+            "unique": true,
+            "columnNames": [
+              "email"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_user_profiles_email` ON `${TABLE_NAME}` (`email`)"
+          }
+        ],
         "foreignKeys": []
+      },
+      {
+        "tableName": "user_preferences",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`prefId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` TEXT NOT NULL, `category` TEXT NOT NULL, `prefKey` TEXT NOT NULL, `value` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`userId`) REFERENCES `user_profiles`(`userId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "prefId",
+            "columnName": "prefId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "userId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "key",
+            "columnName": "prefKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "prefId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_user_preferences_userId",
+            "unique": false,
+            "columnNames": [
+              "userId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_user_preferences_userId` ON `${TABLE_NAME}` (`userId`)"
+          },
+          {
+            "name": "index_user_preferences_category_prefKey",
+            "unique": false,
+            "columnNames": [
+              "category",
+              "prefKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_user_preferences_category_prefKey` ON `${TABLE_NAME}` (`category`, `prefKey`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "user_profiles",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "userId"
+            ],
+            "referencedColumns": [
+              "userId"
+            ]
+          }
+        ]
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ab6e6c66ba510c755e3b7283a444f2f2')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e773d733425c20a20dd84cbae2931dd2')"
     ]
   }
 }

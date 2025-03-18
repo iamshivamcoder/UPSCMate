@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.upscmate.data.database.converter.BasicConverters
 import com.example.upscmate.data.database.converter.PracticeConverters
 import com.example.upscmate.data.database.converter.StudyConverters
@@ -52,6 +54,7 @@ import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 @Database(
     entities = [
@@ -88,7 +91,7 @@ import kotlinx.coroutines.withContext
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 23, // Updated version - will trigger destructive rebuild via fallbackToDestructiveMigration()
+    version = 23,
     exportSchema = true 
 )
 @TypeConverters(
@@ -143,8 +146,81 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
+            .addMigrations(MIGRATION_13_14)
             .fallbackToDestructiveMigration() // Always rebuild database on schema changes
             .build()
+        }
+        
+        /**
+         * Migration from database version 13 to 14
+         * Changes:
+         * 1. Renames mock_tests table to mock_tests_new with updated column names
+         * 2. Creates revision_schedule table
+         */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Create the new mock_tests table with updated column names
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS mock_tests_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        description TEXT,
+                        duration INTEGER NOT NULL,
+                        totalQuestions INTEGER NOT NULL,
+                        marksPerQuestion INTEGER NOT NULL,
+                        negativeMarking REAL NOT NULL,
+                        difficulty TEXT NOT NULL,
+                        instructionsHtml TEXT,
+                        completedAt INTEGER,
+                        score INTEGER,
+                        created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                
+                // Copy data from old table to new table
+                database.execSQL("""
+                    INSERT INTO mock_tests_new (
+                        id, title, description, duration, totalQuestions,
+                        marksPerQuestion, negativeMarking, difficulty, 
+                        instructionsHtml, completedAt, score,
+                        created_at, updated_at
+                    )
+                    SELECT 
+                        id, title, description, duration, total_questions,
+                        marks_per_question, negative_marking, difficulty,
+                        instructions_html, completed_at, score,
+                        created_at, updated_at
+                    FROM mock_tests
+                """.trimIndent())
+                
+                // Drop the old table
+                database.execSQL("DROP TABLE IF EXISTS mock_tests")
+                
+                // Create revision schedule table
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS revision_schedule (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        topic_id INTEGER NOT NULL,
+                        scheduled_date INTEGER NOT NULL,
+                        revision_count INTEGER NOT NULL DEFAULT 0,
+                        last_revised_at INTEGER,
+                        created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL,
+                        FOREIGN KEY (topic_id) REFERENCES topics (id) ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                
+                // Create index on topic_id for better performance
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_revision_schedule_topic_id ON revision_schedule (topic_id)"
+                )
+                
+                // Create index on scheduled_date for better queries
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_revision_schedule_date ON revision_schedule (scheduled_date)"
+                )
+            }
         }
         
         /**
@@ -165,10 +241,10 @@ abstract class AppDatabase : RoomDatabase() {
                     db.mainsSubjectDao().deleteAllMainsSubjects()
                     db.optionalSubjectDao().deleteAllOptionalSubjects()
                     db.topicDao().deleteAllTopics()
-                    
-                    android.util.Log.d("AppDatabase", "Cleared all syllabus data")
+
+                    Timber.tag("AppDatabase").d("Cleared all syllabus data")
                 } catch (e: Exception) {
-                    android.util.Log.e("AppDatabase", "Error clearing syllabus data: ${e.message}")
+                    Timber.tag("AppDatabase").e("Error clearing syllabus data: ${e.message}")
                 } finally {
                     db.close()
                 }

@@ -7,13 +7,15 @@ import com.example.upscmate.data.database.AppDatabase
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
+import com.example.upscmate.data.model.syllabus.SubjectType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.Assert.*
 
 class TopicDaoTest {
     @get:Rule
@@ -27,12 +29,13 @@ class TopicDaoTest {
         subjectId = 1,
         name = "Test Subject",
         description = "Test Description",
+        type = SubjectType.PRELIMINARY,
         iconUrl = null,
         orderIndex = 1
     )
 
     private val testTopic = TopicEntity(
-        topicId = 1,
+        id = 1,
         subjectId = 1,
         name = "Test Topic",
         description = "Test Description",
@@ -67,10 +70,10 @@ class TopicDaoTest {
         val progress = 0.5f
 
         // When
-        topicDao.updatePrelimsProgress(testTopic.topicId, progress)
+        topicDao.updatePrelimsProgress(testTopic.id, progress)
 
         // Then
-        val updatedTopic = topicDao.getTopicById(testTopic.topicId)
+        val updatedTopic = topicDao.getTopicById(testTopic.id)
         assertEquals(progress, updatedTopic?.prelimsProgress)
         assertEquals(PreparationType.PRELIMS, updatedTopic?.lastStudiedFor)
         assertEquals(1, updatedTopic?.prelimsRevisionCount)
@@ -82,10 +85,10 @@ class TopicDaoTest {
         val progress = 0.7f
 
         // When
-        topicDao.updateMainsProgress(testTopic.topicId, progress)
+        topicDao.updateMainsProgress(testTopic.id, progress)
 
         // Then
-        val updatedTopic = topicDao.getTopicById(testTopic.topicId)
+        val updatedTopic = topicDao.getTopicById(testTopic.id)
         assertEquals(progress, updatedTopic?.mainsProgress)
         assertEquals(PreparationType.MAINS, updatedTopic?.lastStudiedFor)
         assertEquals(1, updatedTopic?.mainsRevisionCount)
@@ -97,10 +100,10 @@ class TopicDaoTest {
         val progress = 0.8f
 
         // When
-        topicDao.updateBothProgress(testTopic.topicId, progress)
+        topicDao.updateBothProgress(testTopic.id, progress)
 
         // Then
-        val updatedTopic = topicDao.getTopicById(testTopic.topicId)
+        val updatedTopic = topicDao.getTopicById(testTopic.id)
         assertEquals(progress, updatedTopic?.prelimsProgress)
         assertEquals(progress, updatedTopic?.mainsProgress)
         assertEquals(PreparationType.BOTH, updatedTopic?.lastStudiedFor)
@@ -111,29 +114,29 @@ class TopicDaoTest {
     @Test
     fun getStudiedTopics_returnsOnlyStudiedTopics() = runTest {
         // Given
-        val topic2 = testTopic.copy(topicId = 2)
-        val topic3 = testTopic.copy(topicId = 3)
+        val topic2 = testTopic.copy(id = 2)
+        val topic3 = testTopic.copy(id = 3)
         topicDao.insertTopic(topic2)
         topicDao.insertTopic(topic3)
 
         // When
-        topicDao.updatePrelimsProgress(topic2.topicId, 0.5f)
-        topicDao.updateMainsProgress(topic3.topicId, 0.7f)
+        topicDao.updatePrelimsProgress(topic2.id, 0.5f)
+        topicDao.updateMainsProgress(topic3.id, 0.7f)
 
         // Then
         val studiedTopics = topicDao.getStudiedTopics(testSubject.subjectId).first()
         assertEquals(2, studiedTopics.size)
-        assertTrue(studiedTopics.any { it.topicId == topic2.topicId })
-        assertTrue(studiedTopics.any { it.topicId == topic3.topicId })
+        assertTrue(studiedTopics.any { it.id == topic2.id })
+        assertTrue(studiedTopics.any { it.id == topic3.id })
     }
 
     @Test
     fun getTopicsByPreparationType_returnsCorrectTopics() = runTest {
         // Given
-        val topic2 = testTopic.copy(topicId = 2)
+        val topic2 = testTopic.copy(id = 2)
         topicDao.insertTopic(topic2)
-        topicDao.updatePrelimsProgress(testTopic.topicId, 0.5f)
-        topicDao.updateMainsProgress(topic2.topicId, 0.7f)
+        topicDao.updatePrelimsProgress(testTopic.id, 0.5f)
+        topicDao.updateMainsProgress(topic2.id, 0.7f)
 
         // When
         val prelimsTopics = topicDao.getTopicsByPreparationType(
@@ -147,8 +150,8 @@ class TopicDaoTest {
 
         // Then
         assertEquals(1, prelimsTopics.size)
-        assertEquals(testTopic.topicId, prelimsTopics[0].topicId)
+        assertEquals(testTopic.id, prelimsTopics[0].id)
         assertEquals(1, mainsTopics.size)
-        assertEquals(topic2.topicId, mainsTopics[0].topicId)
+        assertEquals(topic2.id, mainsTopics[0].id)
     }
 }

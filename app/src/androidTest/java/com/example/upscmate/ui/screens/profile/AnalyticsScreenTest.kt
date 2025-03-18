@@ -1,16 +1,13 @@
 package com.example.upscmate.ui.screens.profile
 
-import androidx.compose.ui.test.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.upscmate.MainActivity
-import com.example.upscmate.ui.viewmodel.profile.AnalyticsUiState
-import com.example.upscmate.ui.viewmodel.profile.ExtendedStudyStats
-import com.example.upscmate.ui.viewmodel.profile.StudyGoal
-import com.example.upscmate.ui.viewmodel.profile.StudyMethodStats
-import com.example.upscmate.ui.viewmodel.profile.SubjectProgress
-import com.example.upscmate.ui.viewmodel.profile.TimePeriod
+import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +30,7 @@ class AnalyticsScreenTest {
     private lateinit var navController: TestNavHostController
     
     // Mock view model
-    private lateinit var mockViewModel: com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
+    private lateinit var mockViewModel: AnalyticsViewModel
 
     @Before
     fun setUp() {
@@ -42,17 +39,17 @@ class AnalyticsScreenTest {
         // Set up the navController
         composeTestRule.setContent {
             navController = TestNavHostController(LocalContext.current)
-            navController.navigatorProvider.addNavigator(androidx.navigation.NavHostController.OnBackPressedDispatcherOwner.createFixedStateNavigator())
+            navController.navigatorProvider.addNavigator(ComposeNavigator())
         }
         
         // Initialize mock view model
-        mockViewModel = Mockito.mock(com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel::class.java)
+        mockViewModel = Mockito.mock(AnalyticsViewModel::class.java)
         
         // Configure mock behavior
-        Mockito.`when`(mockViewModel.uiState).thenReturn(MutableStateFlow(AnalyticsUiState.Success))
-        Mockito.`when`(mockViewModel.selectedTimePeriod).thenReturn(MutableStateFlow(TimePeriod.WEEK))
+        Mockito.`when`(mockViewModel.uiState).thenReturn(MutableStateFlow(AnalyticsViewModel.AnalyticsUiState.Success))
+        Mockito.`when`(mockViewModel.selectedTimePeriod).thenReturn(MutableStateFlow(AnalyticsViewModel.TimePeriod.WEEK))
         Mockito.`when`(mockViewModel.studyTimeStats).thenReturn(MutableStateFlow(
-            ExtendedStudyStats(
+            AnalyticsViewModel.ExtendedStudyStats(
                 totalSessions = 14,
                 totalFocusTime = (23.5f * 60 * 60).toInt(),
                 averageSessionDuration = 100 * 60,
@@ -74,21 +71,21 @@ class AnalyticsScreenTest {
         ))
         Mockito.`when`(mockViewModel.subjectProgress).thenReturn(MutableStateFlow(
             listOf(
-                SubjectProgress("History", 0.8f),
-                SubjectProgress("Geography", 0.6f),
-                SubjectProgress("Economy", 0.4f),
-                SubjectProgress("Polity", 0.7f)
+                AnalyticsViewModel.SubjectProgress("History", 0.8f),
+                AnalyticsViewModel.SubjectProgress("Geography", 0.6f),
+                AnalyticsViewModel.SubjectProgress("Economy", 0.4f),
+                AnalyticsViewModel.SubjectProgress("Polity", 0.7f)
             )
         ))
         Mockito.`when`(mockViewModel.studyGoals).thenReturn(MutableStateFlow(
             listOf(
-                StudyGoal("Study 30 hours this week", 0.6f),
-                StudyGoal("Complete Indian Polity by Friday", 0.8f),
-                StudyGoal("Revise Modern History today", 0.3f)
+                AnalyticsViewModel.StudyGoal("Study 30 hours this week", 0.6f),
+                AnalyticsViewModel.StudyGoal("Complete Indian Polity by Friday", 0.8f),
+                AnalyticsViewModel.StudyGoal("Revise Modern History today", 0.3f)
             )
         ))
         Mockito.`when`(mockViewModel.studyMethodStats).thenReturn(MutableStateFlow(
-            StudyMethodStats(
+            AnalyticsViewModel.StudyMethodStats(
                 activeRecallPerformance = "80% correct in last practice",
                 spacedRepetitionStatus = "5 topics revised, 3 pending",
                 flashcardCompletion = "20 cards completed today"
@@ -101,7 +98,7 @@ class AnalyticsScreenTest {
     @Test
     fun testLoadingState() {
         // Configure view model for loading state
-        Mockito.`when`(mockViewModel.uiState).thenReturn(MutableStateFlow(AnalyticsUiState.Loading))
+        Mockito.`when`(mockViewModel.uiState).thenReturn(MutableStateFlow(AnalyticsViewModel.AnalyticsUiState.Loading))
         
         composeTestRule.setContent {
             AnalyticsScreen(
@@ -117,7 +114,7 @@ class AnalyticsScreenTest {
     @Test
     fun testSuccessState() {
         // Configure view model for success state
-        Mockito.`when`(mockViewModel.uiState).thenReturn(MutableStateFlow(AnalyticsUiState.Success))
+        Mockito.`when`(mockViewModel.uiState).thenReturn(MutableStateFlow(AnalyticsViewModel.AnalyticsUiState.Success))
         
         composeTestRule.setContent {
             AnalyticsScreen(
@@ -145,7 +142,7 @@ class AnalyticsScreenTest {
     fun testErrorState() {
         val errorMessage = "Failed to load analytics data"
         // Configure view model for error state
-        Mockito.`when`(mockViewModel.uiState).thenReturn(MutableStateFlow(AnalyticsUiState.Error(errorMessage)))
+        Mockito.`when`(mockViewModel.uiState).thenReturn(MutableStateFlow(AnalyticsViewModel.AnalyticsUiState.Error(errorMessage)))
         
         composeTestRule.setContent {
             AnalyticsScreen(

@@ -2,6 +2,7 @@ package com.example.upscmate.ui.components.syllabus
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,14 +13,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,10 +49,10 @@ import com.example.upscmate.ui.components.content.ContentInteraction
 import com.example.upscmate.ui.components.content.ContentRendererFactory
 import com.example.upscmate.ui.components.content.ContentSection
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.syllabus.SyllabusHelper
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
 import com.example.upscmate.util.syllabus.ContentBlock
+import com.example.upscmate.util.syllabus.ProgressUtil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -70,7 +79,7 @@ private val PROGRESS_OPTIONS = listOf(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopicProgressTrackerWithViewModel(
+fun TopicProgressTracker(
    topicName: String,
    currentProgress: Float,
    viewModel: SyllabusViewModel?,
@@ -83,29 +92,21 @@ fun TopicProgressTrackerWithViewModel(
        currentProgress = currentProgress,
        onProgressSelected = { progress ->
            viewModel?.let { vm ->
-               SyllabusHelper.updateTopicProgress(
+               ProgressUtil.updateTopicProgress(
                    viewModel = vm,
-                   topicName = topicName,
+                   topicIdOrName = topicName,
                    progress = progress,
-                   scope = scope
-               )
-               
-               // Debug only logging for database verification
-               if (BuildConfig.DEBUG) {
-                   try {
-                       scope.launch {
-                           delay(1500) // Wait to give time for database update
-                           val topic = vm.getTopicByName(topicName)
-                           if (topic != null) {
-                               Timber.d("✅ Database verification: Topic '$topicName' " +
-                                     "current progress: prelims=${topic.prelimsProgress}, " +
-                                     "mains=${topic.mainsProgress}")
+                   scope = scope,
+                   callback = { success ->
+                       if (BuildConfig.DEBUG) {
+                           if (success) {
+                               Timber.d("✅ Progress update succeeded for '$topicName': $progress")
+                           } else {
+                               Timber.w("⚠️ Progress update may not have completed for '$topicName'")
                            }
                        }
-                   } catch (e: Exception) {
-                       Timber.e(e, "❌ Error verifying progress: ${e.message}")
                    }
-               }
+               )
            }
        },
        onDismiss = onDismiss
@@ -245,13 +246,13 @@ fun TopicProgressTrackerWithCallback(
 // Backward compatibility functions that call the new implementations
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopicProgressTracker(
+fun TopicProgressTrackerWithViewModel(
    topicName: String,
    currentProgress: Float,
    viewModel: SyllabusViewModel?,
    onDismiss: () -> Unit
 ) {
-   TopicProgressTrackerWithViewModel(
+   TopicProgressTracker(
        topicName = topicName,
        currentProgress = currentProgress,
        viewModel = viewModel,
@@ -320,6 +321,112 @@ fun TopicContentRenderer(
                 onInteraction = onInteraction
             )
         }
+    }
+}
+
+/**
+ * A search bar component for filtering topics
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TopicSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        placeholder = { Text("Search topics...") },
+        leadingIcon = { 
+            Icon(
+                imageVector = Icons.Default.Search, 
+                contentDescription = "Search",
+                tint = ThemeConfig.AppColors.study
+            )
+        },
+        singleLine = true,
+        colors = TextFieldDefaults.textFieldColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
+        ),
+        shape = RoundedCornerShape(24.dp)
+    )
+}
+
+/**
+ * Displays a hierarchical list of topics with search functionality
+ */
+@Composable
+fun TopicHierarchyListWithSearch(
+    topics: List<TopicWithProgress>,
+    subjectColor: Color,
+    onTopicClick: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    
+    // Filter topics based on search query
+    val filteredTopics = remember(searchQuery, topics) {
+        if (searchQuery.isBlank()) {
+            topics
+        } else {
+            val lowercaseQuery = searchQuery.trim().lowercase()
+            topics.filter { 
+                it.topic.name.lowercase().contains(lowercaseQuery) ||
+                it.topic.description?.lowercase()?.contains(lowercaseQuery) == true
+            }
+        }
+    }
+    
+    Column(modifier = modifier) {
+        // Search bar
+        TopicSearchBar(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it }
+        )
+        
+        // Show search results count if searching
+        if (searchQuery.isNotBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Found ${filteredTopics.size} result${if (filteredTopics.size != 1) "s" else ""}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                
+                Spacer(modifier = Modifier.weight(1f))
+                
+                if (searchQuery.isNotBlank()) {
+                    Text(
+                        text = "Clear",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                        color = ThemeConfig.AppColors.study,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable { searchQuery = "" }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+        
+        // Topic list
+        TopicHierarchyList(
+            topics = filteredTopics,
+            subjectColor = subjectColor,
+            onTopicClick = onTopicClick,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -425,7 +532,7 @@ fun TopicHierarchyList(
           Timber.d("Topics with null parentId: $topLevelCount")
           Timber.d("Topics with level=1: $level1Count")
           
-          // Log potential issues
+          // Potential issues
           if (topLevelCount != level1Count) {
               Timber.e("⚠️ HIERARCHY ISSUE: Not all level 1 topics have null parentId!")
               
@@ -445,96 +552,128 @@ fun TopicHierarchyList(
       }
   }
   
-  Column(modifier = modifier) {
-      val topLevelTopics = topicHierarchy.first
-      val topicChildrenMap = topicHierarchy.second
-      
+  val listState = rememberLazyListState()
+  val topLevelTopics = topicHierarchy.first
+  val topicChildrenMap = topicHierarchy.second
+  
+  // Group top-level topics by their first letter for sticky headers (outside LazyColumn)
+  val groupedTopics = remember(topLevelTopics) {
+      topLevelTopics.groupBy { it.nameFirstLetter() }
+  }
+  
+  LazyColumn(
+      state = listState,
+      modifier = modifier
+  ) {
       if (topLevelTopics.isEmpty()) {
           // If no top-level topics found, display an error message
-          Text(
-              text = "No top-level chapters found. Please check hierarchy.",
-              style = MaterialTheme.typography.bodyLarge,
-              color = MaterialTheme.colorScheme.error,
-              modifier = Modifier.padding(16.dp)
-          )
-          
-          // As a fallback, try to show topics by level instead
-          val level1Topics = topics.filter { it.topic.level == 1 }
-          if (level1Topics.isNotEmpty()) {
+          item {
               Text(
-                  text = "Showing level 1 topics as fallback:",
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.onSurface,
-                  modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                  text = "No top-level chapters found. Please check hierarchy.",
+                  style = MaterialTheme.typography.bodyLarge,
+                  color = MaterialTheme.colorScheme.error,
+                  modifier = Modifier.padding(16.dp)
               )
               
-              level1Topics.forEach { topLevel ->
-                  TopicHierarchyCard(
-                      level = 1,
-                      topic = topLevel,
-                      subjectColor = subjectColor.copy(alpha = 0.7f),  // Dimmed to indicate fallback
-                      onClick = { onTopicClick(topLevel.topic.id) }
+              // As a fallback, try to show topics by level instead
+              val level1Topics = topics.filter { it.topic.level == 1 }
+              if (level1Topics.isNotEmpty()) {
+                  Text(
+                      text = "Showing level 1 topics as fallback:",
+                      style = MaterialTheme.typography.bodyMedium,
+                      color = MaterialTheme.colorScheme.onSurface,
+                      modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                   )
+                  
+                  level1Topics.forEach { topLevel ->
+                      TopicHierarchyCard(
+                          level = 1,
+                          topic = topLevel,
+                          subjectColor = subjectColor.copy(alpha = 0.7f),  // Dimmed to indicate fallback
+                          onClick = { onTopicClick(topLevel.topic.id) }
+                      )
+                  }
               }
           }
-          return@Column
-      }
-
-      // Render the topic hierarchy efficiently using our recursive function
-      topLevelTopics.forEach { topicItem ->
-          TopicHierarchyCard(
-              level = 1,
-              topic = topicItem,
-              subjectColor = subjectColor,
-              onClick = { onTopicClick(topicItem.topic.id) }
-          )
-          
-          // Render children recursively if they exist
-          RenderTopicChildren(
-              parentId = topicItem.topic.id,
-              level = 2, 
-              topicChildrenMap = topicChildrenMap,
-              subjectColor = subjectColor,
-              onTopicClick = onTopicClick
-          )
+      } else {
+          // For each letter group, add a sticky header and its topics
+          groupedTopics.forEach { (letter, topicsInGroup) ->
+              // Add sticky header for this letter
+              item(key = "header_$letter") {
+                  Box(
+                      modifier = Modifier
+                          .fillMaxWidth()
+                          .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
+                          .padding(horizontal = 16.dp, vertical = 8.dp)
+                  ) {
+                      Text(
+                          text = letter,
+                          style = MaterialTheme.typography.titleMedium,
+                          fontWeight = FontWeight.Bold,
+                          color = subjectColor
+                      )
+                  }
+              }
+              
+              // Add topics that start with this letter
+              items(
+                  items = topicsInGroup,
+                  key = { it.topic.id }
+              ) { topicItem ->
+                  TopicHierarchyCard(
+                      level = 1,
+                      topic = topicItem,
+                      subjectColor = subjectColor,
+                      onClick = { onTopicClick(topicItem.topic.id) }
+                  )
+                  
+                  // Render children recursively if they exist
+                  val children = topicChildrenMap[topicItem.topic.id] ?: emptyList()
+                  if (children.isNotEmpty()) {
+                      RenderTopicChildrenInList(
+                          children = children,
+                          level = 2,
+                          topicChildrenMap = topicChildrenMap,
+                          subjectColor = subjectColor,
+                          onTopicClick = onTopicClick
+                      )
+                  }
+              }
+          }
       }
   }
 }
 
-/**
-* Helper composable to render topic children recursively
-* This avoids the @Composable invocation errors in the recursive approach
-*/
 @Composable
-private fun RenderTopicChildren(
-   parentId: Long,
-   level: Int,
-   topicChildrenMap: Map<Long, List<TopicWithProgress>>,
-   subjectColor: Color,
-   onTopicClick: (Long) -> Unit
+private fun RenderTopicChildrenInList(
+    children: List<TopicWithProgress>,
+    level: Int,
+    topicChildrenMap: Map<Long, List<TopicWithProgress>>,
+    subjectColor: Color,
+    onTopicClick: (Long) -> Unit
 ) {
-   // Get children at this level
-   val children = topicChildrenMap[parentId] ?: return
-   
-   // Render each child
-   children.forEach { childTopic ->
-       // Render the child topic card
-       TopicHierarchyCard(
-           level = level,
-           topic = childTopic,
-           subjectColor = subjectColor.copy(alpha = if (level == 1) 1f else 0.8f), 
-           onClick = { onTopicClick(childTopic.topic.id) }
-       )
-       
-       // Recursively render its children (if any)
-       RenderTopicChildren(
-           parentId = childTopic.topic.id,
-           level = level + 1,
-           topicChildrenMap = topicChildrenMap,
-           subjectColor = subjectColor,
-           onTopicClick = onTopicClick
-       )
-   }
+    Column {
+        children.forEach { childTopic ->
+            TopicHierarchyCard(
+                level = level,
+                topic = childTopic,
+                subjectColor = subjectColor.copy(alpha = if (level == 1) 1f else 0.8f), 
+                onClick = { onTopicClick(childTopic.topic.id) }
+            )
+            
+            // Recursively render its children (if any)
+            val grandchildren = topicChildrenMap[childTopic.topic.id] ?: emptyList()
+            if (grandchildren.isNotEmpty()) {
+                RenderTopicChildrenInList(
+                    children = grandchildren,
+                    level = level + 1,
+                    topicChildrenMap = topicChildrenMap,
+                    subjectColor = subjectColor,
+                    onTopicClick = onTopicClick
+                )
+            }
+        }
+    }
 }
 
 /**
@@ -551,4 +690,17 @@ private fun buildTopicHierarchy(topics: List<TopicWithProgress>): Pair<List<Topi
        .groupBy { it.topic.parentId!! }       // Group by parent ID
   
   return Pair(topLevelTopics, childrenMap)
+}
+
+/**
+ * Extension function to efficiently extract topic name
+ * This helps reduce allocations for repeated string operations
+ */
+private fun TopicWithProgress.nameFirstLetter(): String {
+    val name = this.topic.name
+    return if (name.isNotEmpty()) {
+        name.first().uppercase()
+    } else {
+        "#"
+    }
 }

@@ -16,10 +16,10 @@
       <SelectionState runConfigName="StudyScreenTest">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
-      <SelectionState runConfigName="RevisionTrackingRepositoryTest">
+      <SelectionState runConfigName="TopicDaoTest">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
-      <SelectionState runConfigName="TopicDaoTest">
+      <SelectionState runConfigName="SyllabusSchemaValidatorTest">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
     </selectionStates>

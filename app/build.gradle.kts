@@ -30,6 +30,11 @@ android {
             execution = "ANDROIDX_TEST_ORCHESTRATOR"
             animationsDisabled = true
         }
+        
+        // Configure ADB options for test installations
+        adbOptions {
+            installOptions("-g") // Grant all runtime permissions
+        }
     }
 
     ksp {
@@ -67,7 +72,7 @@ android {
 
     hilt {
         enableAggregatingTask = true
-        enableTransformForLocalTests = true
+        enableTransformForLocalTests = true  // Deprecated but still kept for compatibility
     }
 
     buildFeatures {
@@ -92,6 +97,9 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/LICENSE.md"
+            excludes += "/META-INF/LICENSE-notice.md"
+            excludes += "/META-INF/INDEX.LIST"
         }
     }
 }
