@@ -49,6 +49,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -223,15 +224,19 @@ fun ChapterSection(
 
                                 // Refresh topics to ensure UI is updated with the latest progress
                                 vm.onEvent(SyllabusEvent.RefreshTopics)
+
+                                // Delay before dismissing dialog to ensure database update completes
+                                delay(1000)
+                                selectedSubtopic = null
+                                selectedTopicId = null
                             } catch (e: Exception) {
                                 Timber.e("Error updating topic: ${e.message}")
+                                selectedSubtopic = null
+                                selectedTopicId = null
                             }
                         }
                     }
                 }
-
-                selectedSubtopic = null
-                selectedTopicId = null
             }
         )
     }

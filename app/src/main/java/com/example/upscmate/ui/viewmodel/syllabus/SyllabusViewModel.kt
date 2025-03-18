@@ -144,13 +144,31 @@ class SyllabusViewModel @Inject constructor(
                         progress = progress
                     )
                     
-                    updateTopicProgressUseCase(params)
+                    val updateSuccess = updateTopicProgressUseCase(params)
+                    
+                    // Verify the update by checking the database directly
+                    if (updateSuccess) {
+                        // Give database a moment to complete the transaction
+                        kotlinx.coroutines.delay(200)
+                        
+                        // Double-check that the update was actually applied
+                        val updatedTopic = getTopicByName(topicName)
+                        val actualProgress = updatedTopic?.prelimsProgress ?: 0f
+                        
+                        if (Math.abs(actualProgress - progress) > 0.01f) {
+                            Timber.tag("SyllabusViewModel").w("❗ Progress verification failed - Expected: $progress, Actual: $actualProgress")
+                        } else {
+                            Timber.tag("SyllabusViewModel").d("✅ Progress verified for $topicName ($progress)")
+                        }
+                    }
+                    
+                    if (updateSuccess) {
+                        Timber.tag("SyllabusViewModel").d("✅ Progress update for $topicName successfully completed")
+                        topicManager.removeFromCache(topicName)
+                    }
                     
                     // Request debounced refresh
                     debouncedRefreshTopics()
-                    
-                    // Clear cache for this topic to ensure fresh data next lookup
-                    topicManager.removeFromCache(topicName)
                 } else {
                     Timber.tag("SyllabusViewModel").w("⚠️ Topic not found for progress update: $topicName")
                 }
@@ -217,7 +235,7 @@ class SyllabusViewModel @Inject constructor(
         
         // Schedule a new refresh with delay
         refreshJob = viewModelScope.launch {
-            delay(REFRESH_DEBOUNCE_MS)
+            delay(REFRESH_DEBOUNCE_MS * 2)
             refreshTopics()
             lastRefreshTime = System.currentTimeMillis()
         }

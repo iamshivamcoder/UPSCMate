@@ -7,13 +7,13 @@ import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.model.profile.UserProfile
+import com.example.upscmate.util.FirestoreErrorHandler
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
-import com.example.upscmate.util.FirestoreErrorHandler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.tasks.await
@@ -128,7 +128,7 @@ class FirebaseAuthRepository @Inject constructor(
             profileDao.insertProfile(testProfileEntity)
         } catch (e: Exception) {
             // Log but don't rethrow - we still want offline mode to work even if test data can't be created
-            android.util.Log.e("FirebaseAuthRepository", "Error creating offline test data", e)
+            Timber.tag("FirebaseAuthRepository").e(e, "Error creating offline test data")
         }
     }
 

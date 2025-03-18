@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -108,20 +109,20 @@ class AnalyticsViewModel @Inject constructor(
                  is Result.Success -> {
                      val stats = result.data
                      _studyTimeStats.value = buildExtendedStats(stats)
-                     android.util.Log.d("AnalyticsViewModel", "Loaded real study stats: $stats")
+                     Timber.d("Loaded real study stats: $stats")
                      true
                  }
                  is Result.Error -> {
                      // Use placeholder data as fallback
                      _studyTimeStats.value = getPlaceholderStudyStats()
-                     android.util.Log.d("AnalyticsViewModel", "Using placeholder study stats: ${result.exception.message}")
+                     Timber.d("Using placeholder study stats: ${result.exception.message}")
                      true
                  }
                  is Result.Loading -> false
              }
          }
      } catch (e: Exception) {
-         android.util.Log.e("AnalyticsViewModel", "Error loading study stats", e)
+         Timber.e("Error loading study stats", e)
          if (_studyTimeStats.value.totalSessions == 0) {
              // If we haven't loaded any data yet, use placeholder
              _studyTimeStats.value = getPlaceholderStudyStats()
@@ -197,22 +198,22 @@ class AnalyticsViewModel @Inject constructor(
                      
                      val progress = if (totalCount > 0) completedCount.toFloat() / totalCount else 0f
                      subjects.add(SubjectProgress(subject, progress))
-                     android.util.Log.d("AnalyticsViewModel", "Subject $subject: $completedCount/$totalCount = $progress")
+                     Timber.d("Subject $subject: $completedCount/$totalCount = $progress")
                  }
              } catch (e: Exception) {
-                 android.util.Log.e("AnalyticsViewModel", "Error calculating progress for $subject", e)
+                 Timber.e("Error calculating progress for $subject", e)
              }
          }
          if (subjects.isNotEmpty()) {
              _subjectProgress.value = subjects
-             android.util.Log.d("AnalyticsViewModel", "Using real subject progress data")
+             Timber.d("Using real subject progress data")
          } else {
              // Fallback to placeholder data if no subjects found
              usePlaceholderSubjectData()
-             android.util.Log.d("AnalyticsViewModel", "No subjects found, using placeholder data")
+             Timber.d("No subjects found, using placeholder data")
          }
      } catch (e: Exception) {
-         android.util.Log.e("AnalyticsViewModel", "Error loading subjects", e)
+         Timber.e("Error loading subjects", e)
          usePlaceholderSubjectData()
      }
  }
@@ -232,7 +233,7 @@ class AnalyticsViewModel @Inject constructor(
      try {
          // Try to get recent study sessions
          val recentSessionsResult = studyRepository.getRecentSessions(5).first()
-         android.util.Log.d("AnalyticsViewModel", "Fetched recent sessions: $recentSessionsResult")
+         Timber.d("Fetched recent sessions: $recentSessionsResult")
          
          val goals = mutableListOf<StudyGoal>()
          
@@ -244,7 +245,7 @@ class AnalyticsViewModel @Inject constructor(
                  val progress = if (session.completed) 1.0f else session.progressPercentage
                  goals.add(StudyGoal("${session.sessionType} session", progress))
              }
-             android.util.Log.d("AnalyticsViewModel", "Created ${goals.size} goals from sessions")
+             Timber.d("Created ${goals.size} goals from sessions")
          }
          
          // Add any pending topics as goals if we have less than 3
@@ -258,19 +259,19 @@ class AnalyticsViewModel @Inject constructor(
                      goals.add(StudyGoal("Complete ${topic.name}", progress))
                  }
              } catch (e: Exception) {
-                 android.util.Log.e("AnalyticsViewModel", "Error loading pending topics", e)
+                 Timber.e("Error loading pending topics", e)
              }
          }
          
          // If we have goals, use them, otherwise fallback to placeholders
          if (goals.isNotEmpty()) {
              _studyGoals.value = goals
-             android.util.Log.d("AnalyticsViewModel", "Using real study goals data")
+             Timber.d("Using real study goals data")
          } else {
              usePlaceholderGoals()
          }
      } catch (e: Exception) {
-         android.util.Log.e("AnalyticsViewModel", "Error loading study goals", e)
+         Timber.e("Error loading study goals", e)
          usePlaceholderGoals()
      }
  }
@@ -282,7 +283,7 @@ class AnalyticsViewModel @Inject constructor(
          StudyGoal("Complete Indian Polity by Friday", 0.8f),
          StudyGoal("Revise Modern History today", 0.3f)
      )
-     android.util.Log.d("AnalyticsViewModel", "Using placeholder study goals")
+     Timber.d("Using placeholder study goals")
  }
  
  // Load study method stats with database-first approach
@@ -303,7 +304,7 @@ class AnalyticsViewModel @Inject constructor(
                      activeRecallMsg = "$accuracy% correct in ${data.questionsAttempted} questions"
                  }
              }
-             else -> android.util.Log.d("AnalyticsViewModel", "No practice stats available")
+             else -> Timber.d("No practice stats available")
          }
          
          // Try to get topic revision data
@@ -321,7 +322,7 @@ class AnalyticsViewModel @Inject constructor(
              flashcardCompletion = "20 cards completed today" // Could be enhanced in future
          )
      } catch (e: Exception) {
-         android.util.Log.e("AnalyticsViewModel", "Error loading study method stats", e)
+         Timber.e("Error loading study method stats", e)
          // Fallback to placeholder data
          _studyMethodStats.value = StudyMethodStats(
              activeRecallPerformance = "80% correct in last practice",
@@ -345,7 +346,7 @@ class AnalyticsViewModel @Inject constructor(
                  // studyRepository.updateStudyGoal(goalId, progress)
              }
          } catch (e: Exception) {
-             android.util.Log.e("AnalyticsViewModel", "Error updating goal completion", e)
+             Timber.e("Error updating goal completion", e)
          }
      }
  }
@@ -410,4 +411,5 @@ data class ExtendedStudyStats(
   // Extended fields for analytics
   val dailyStats: Map<String, Float> = emptyMap(),
   val growthPercentage: Int = 0
-)} 
+)
+}

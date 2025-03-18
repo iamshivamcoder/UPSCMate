@@ -1,7 +1,9 @@
 package com.example.upscmate.ui.viewmodel.syllabus
 
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -26,14 +28,31 @@ object SyllabusHelper {
     ) {
         scope.launch {
             try {
-                android.util.Log.d(TAG, "Updating topic progress for '$topicName' to $progress")
+                Log.d(TAG, "Updating topic progress for '$topicName' to $progress")
                 
+                // Set up a completion indicator 
+                var updateCompleted = false
+
                 // This uses the public API of the ViewModel
                 viewModel.updateTopicProgressByName(topicName, progress)
                 
-                android.util.Log.d(TAG, "Update for '$topicName' completed")
+                // Wait a moment for updates to propagate
+                delay(500)
+                
+                // Check if the update was applied
+                val updatedTopic = viewModel.getTopicByName(topicName)
+                if (updatedTopic != null) {
+                    val actualProgress = updatedTopic.prelimsProgress
+                    updateCompleted = Math.abs(actualProgress - progress) < 0.01f
+                }
+                
+                if (updateCompleted) {
+                    Log.d(TAG, "✅ Update for '$topicName' completed and verified")
+                } else {
+                    Log.d(TAG, "⚠️ Update for '$topicName' may not be complete yet")
+                }
             } catch (e: Exception) {
-                android.util.Log.e(TAG, "Error updating topic: $topicName", e)
+                Log.e(TAG, "Error updating topic: $topicName", e)
             }
         }
     }

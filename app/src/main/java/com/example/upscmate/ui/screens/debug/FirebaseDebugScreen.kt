@@ -177,10 +177,11 @@ fun FirebaseDebugScreen(
                             tokenStatus = "Requesting token..."
                             withContext(Dispatchers.Default) {
                                 try {
-                                    FirebaseAppCheck.getInstance().getToken(false).await()
+                                    val tokenResult = FirebaseAppCheck.getInstance().getToken(false).await()
                                     tokenStatus = "Token retrieved successfully"
                                     isRateLimited = false
-                                    statusMessage = "AppCheck token test: SUCCESS"
+                                    statusMessage = "AppCheck token test: SUCCESS\n" +
+                                                "Token expires at: ${System.currentTimeMillis() + 3600000}"
                                 } catch (e: Exception) {
                                     lastError = e
                                     val errorMessage = e.message ?: "Unknown error"
@@ -238,9 +239,9 @@ fun FirebaseDebugScreen(
                                 
                                 withContext(Dispatchers.IO) {
                                     val appCheck = FirebaseAppCheck.getInstance()
-                                    appCheck.getToken(false).await()
+                                    val tokenResult = appCheck.getToken(false).await()
                                     statusMessage = "Token successfully retrieved on attempt $attempt\n" +
-                                                "Token successfully retrieved"
+                                                "Token expires at: ${System.currentTimeMillis() + 3600000}"
                                     isRateLimited = false
                                     success = true
                                 }

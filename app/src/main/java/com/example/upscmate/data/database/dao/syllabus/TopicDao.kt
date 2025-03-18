@@ -11,6 +11,7 @@ import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import kotlinx.coroutines.flow.Flow
+import timber.log.Timber
 
 @Dao
 interface TopicDao {
@@ -147,7 +148,13 @@ interface TopicDao {
                 }
             }
             val updatedTopic = getTopicById(topicId) ?: return false
-            return updatedTopic.prelimsProgress == progress
+            // Verify the update succeeded with a tolerance for floating point comparison
+            val success = Math.abs(updatedTopic.prelimsProgress - progress) < 0.01f
+            if (!success) {
+                Timber.tag("TopicDao")
+                    .w("Progress verification failed - Expected: $progress, Actual: ${updatedTopic.prelimsProgress}")
+            }
+            return success
         }
         return false
     }

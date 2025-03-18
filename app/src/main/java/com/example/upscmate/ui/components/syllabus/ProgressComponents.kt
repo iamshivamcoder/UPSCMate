@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.components.syllabus
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -27,8 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -73,7 +73,7 @@ fun CircularProgressWithLabel(
         contentAlignment = Alignment.Center
     ) {
         CircularProgressIndicator(
-            progress = progress,
+            progress = { progress },
             modifier = Modifier.fillMaxWidth(),
             color = progressColor,
             trackColor = progressColor.copy(alpha = 0.1f),
@@ -96,6 +96,7 @@ fun ProgressOption(
     progress: Float,
     label: String,
     isSelected: Boolean,
+    isDisabled: Boolean = false,
     onClick: () -> Unit
 ) {
     val color = getProgressColor(progress)
@@ -105,7 +106,7 @@ fun ProgressOption(
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .background(if (isSelected) color.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onClick)
+            .clickable(enabled = !isDisabled, onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -113,7 +114,7 @@ fun ProgressOption(
             modifier = Modifier
                 .size(24.dp)
                 .clip(CircleShape)
-                .background(color.copy(alpha = if (isSelected) 1f else 0.2f)),
+                .background(color.copy(alpha = if (isDisabled) 0.1f else if (isSelected) 1f else 0.2f)),
             contentAlignment = Alignment.Center
         ) {
             if (isSelected) {
@@ -133,18 +134,23 @@ fun ProgressOption(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                color = if (isSelected) color else MaterialTheme.colorScheme.onSurface
+                color = when {
+                    isDisabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    isSelected -> color
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
             )
             
             Text(
                 text = "${(progress * 100).toInt()}% Complete",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (isDisabled) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                       else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
-    
-    Divider(
+
+    HorizontalDivider(
         modifier = Modifier.padding(horizontal = 8.dp),
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
     )
@@ -166,7 +172,7 @@ fun ProgressBarRow(
     progress: Float,
     progressColor: Color = MaterialTheme.colorScheme.primary,
     showPercentage: Boolean = true,
-    modifier: Modifier = Modifier
+    @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -252,32 +258,15 @@ fun SimpleProgressBar(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        Box(
+        LinearProgressIndicator(
+            progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(color.copy(alpha = 0.1f))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(progress)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                color,
-                                color.copy(alpha = 0.8f),
-                                color.copy(alpha = 0.9f),
-                                color
-                            ),
-                            startX = 0f,
-                            endX = 300f
-                        )
-                    )
-            )
-        }
+                .clip(RoundedCornerShape(4.dp)),
+            color = color,
+            trackColor = color.copy(alpha = 0.1f)
+        )
     }
 }
 
@@ -327,7 +316,6 @@ private fun ProgressMetricItem(
  * An enhanced version of the OverallProgressCard with more visual information
  * and a better breakdown of progress metrics.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OverallProgressCard(
     prelimsProgress: Float, // 0.0f to 1.0f
@@ -451,10 +439,10 @@ fun OverallProgressCard(
                     ) {
                         // Background track
                         CircularProgressIndicator(
-                            progress = 1f,
+                            progress = { 1f },
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.surfaceVariant,
-                            strokeWidth = 12.dp
+                            strokeWidth = 12.dp,
                         )
 
                         // Progress indicator

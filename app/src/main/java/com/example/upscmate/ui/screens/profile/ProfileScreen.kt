@@ -1,7 +1,7 @@
 package com.example.upscmate.ui.screens.profile
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,15 +57,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.example.upscmate.ui.components.common.TextIconButton
-import com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget
 import com.example.upscmate.ui.components.profile.SectionHeader
 import com.example.upscmate.ui.components.profile.StatCard
 import com.example.upscmate.ui.components.profile.StatusBadge
 import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
 import timber.log.Timber
@@ -217,14 +214,6 @@ fun ProfileScreen(
                 }
             }
 
-            // Progress Overview Widget
-            item {
-                com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget(
-                    onViewDetailsClick = { navController.navigate("syllabus_progress") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
             // Profile Options
             item {
                 ThemedCard(
@@ -249,7 +238,8 @@ fun ProfileScreen(
                             icon = Icons.Default.Analytics,
                             text = "Performance Analytics",
                             color = ThemeConfig.AppColors.analysis,
-                            onClick = { navController.navigate(Screen.Analytics.route) }
+                            onClick = { navController.navigate(Screen.Analytics.route) },
+                            description = "View your progress, stats and analytics"
                         )
                         ProfileOptionButton(
                             icon = Icons.Default.Edit,
@@ -394,16 +384,42 @@ private fun ProfileOptionButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     text: String,
     color: androidx.compose.ui.graphics.Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    description: String? = null
 ) {
-    TextIconButton(
-        text = text,
-        icon = icon,
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        color = color,
-        isOutlined = true
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = color
+        )
+        Column {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = color.copy(alpha = 0.7f)
+            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color.copy(alpha = 0.5f)
+                )
+            }
+        }
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = color.copy(alpha = 0.5f)
+        )
+    }
 }
 
 @Composable
@@ -519,58 +535,5 @@ private fun ProfileAvatar(
                 tint = iconTint
             )
         }
-    }
-}
-
-@Composable
-fun ProfileDetailItem(
-    label: String,
-    value: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
-fun EditDetailsButton(
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Text(
-            text = "Edit Details",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onPrimary
-        )
-    }
-}
-
-fun formatStudyTime(minutes: Int): String {
-    val hours = minutes / 60
-    val remainingMinutes = minutes % 60
-    return if (hours > 0) {
-        "$hours hours ${remainingMinutes} minutes"
-    } else {
-        "$remainingMinutes minutes"
     }
 }

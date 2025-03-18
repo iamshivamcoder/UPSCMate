@@ -1,5 +1,9 @@
 package com.example.upscmate.ui.screens.profile
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,8 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -47,23 +49,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.upscmate.ui.components.profile.FieldType
+import com.example.upscmate.ui.components.profile.ProfileEditField
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,6 +79,11 @@ fun EditProfileScreen(
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var photoUrl by remember { mutableStateOf<String?>(null) }
+    var examType by remember { mutableStateOf("") }
+    var targetYear by remember { mutableStateOf("") }
+    var attemptNumber by remember { mutableStateOf("") }
+    var optionalSubject by remember { mutableStateOf("") }
+    var preparationStage by remember { mutableStateOf("") }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
 
     // SnackBar state for error messages
@@ -103,6 +107,11 @@ fun EditProfileScreen(
             name = it.name
             email = it.email
             photoUrl = it.photoUrl
+            examType = it.examType ?: ""
+            targetYear = it.targetYear?.toString() ?: ""
+            attemptNumber = it.attemptNumber?.toString() ?: ""
+            optionalSubject = it.optionalSubject ?: ""
+            preparationStage = it.preparationStage ?: ""
         }
     }
 
@@ -249,47 +258,20 @@ fun EditProfileScreen(
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
 
-                // Name Edit
-                OutlinedTextField(
+                // Name Edit Field
+                ProfileEditField(
+                    label = "Name",
                     value = name,
-                    onValueChange = { name = it },
-                    label = { 
-                        Text(
-                            "Name",
-                            color = ThemeConfig.AppColors.textSecondary
-                        ) 
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        cursorColor = ThemeConfig.AppColors.focus,
-                        focusedBorderColor = ThemeConfig.AppColors.focus,
-                        unfocusedBorderColor = ThemeConfig.AppColors.border
-                    )
+                    onValueChange = { name = it }
                 )
+                
+                Spacer(modifier = Modifier.height(8.dp))
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                OutlinedTextField(
+                // Email Edit Field
+                ProfileEditField(
+                    label = "Email",
                     value = email,
-                    onValueChange = { email = it },
-                    label = { 
-                        Text(
-                            "Email",
-                            color = ThemeConfig.AppColors.textSecondary
-                        ) 
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        cursorColor = ThemeConfig.AppColors.focus,
-                        focusedBorderColor = ThemeConfig.AppColors.focus,
-                        unfocusedBorderColor = ThemeConfig.AppColors.border
-                    )
+                    onValueChange = { email = it }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -302,212 +284,144 @@ fun EditProfileScreen(
                 )
 
                 // Target Exam
-                OutlinedTextField(
-                    value = userProfile?.examType ?: "Not set",
-                    onValueChange = { /* Will be implemented through profile onboarding */ },
-                    label = { 
-                        Text(
-                            "Target Exam",
-                            color = ThemeConfig.AppColors.textSecondary
-                        ) 
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            scope.launch {
-                                navController.navigate("profile/onboarding")
-                            }
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Edit",
-                                tint = ThemeConfig.AppColors.study
+                ProfileEditField(
+                    label = "Target Exam",
+                    value = examType,
+                    placeholder = "Not set",
+                    onValueChange = { 
+                        examType = it
+                        userProfile?.let { profile ->
+                            viewModel.completeOnboarding(
+                                examType = it,
+                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
+                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
+                                optionalSubject = profile.optionalSubject ?: "Not Selected",
+                                preparationStage = profile.preparationStage ?: "Beginner",
+                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
+                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
                     },
-                    readOnly = true,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        cursorColor = ThemeConfig.AppColors.study,
-                        focusedBorderColor = ThemeConfig.AppColors.study,
-                        unfocusedBorderColor = ThemeConfig.AppColors.border
-                    )
+                    options = listOf("Civil Services Exam", "IFS Exam", "Other UPSC Exam")
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Target Year
-                OutlinedTextField(
-                    value = userProfile?.targetYear?.toString() ?: "Not set",
-                    onValueChange = { /* Will be implemented through profile onboarding */ },
-                    label = { 
-                        Text(
-                            "Exam Year",
-                            color = ThemeConfig.AppColors.textSecondary
-                        ) 
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            scope.launch {
-                                navController.navigate("profile/onboarding")
-                            }
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Edit",
-                                tint = ThemeConfig.AppColors.study
+                ProfileEditField(
+                    label = "Exam Year",
+                    value = targetYear,
+                    placeholder = "Not set",
+                    fieldType = FieldType.NUMBER,
+                    onValueChange = { 
+                        targetYear = it
+                        userProfile?.let { profile ->
+                            viewModel.completeOnboarding(
+                                examType = profile.examType ?: "Civil Services Exam",
+                                targetYear = it.toIntOrNull() ?: 2025,
+                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
+                                optionalSubject = profile.optionalSubject ?: "Not Selected",
+                                preparationStage = profile.preparationStage ?: "Beginner",
+                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
+                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
-                    },
-                    readOnly = true,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        cursorColor = ThemeConfig.AppColors.study,
-                        focusedBorderColor = ThemeConfig.AppColors.study,
-                        unfocusedBorderColor = ThemeConfig.AppColors.border
-                    )
+                    }
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Exam Attempt Count
-                OutlinedTextField(
-                    value = userProfile?.attemptNumber?.toString() ?: "",
-                    onValueChange = { /* Will be implemented through profile onboarding */ },
-                    label = { 
-                        Text(
-                            "Exam Attempt Count",
-                            color = ThemeConfig.AppColors.textSecondary
-                        ) 
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            scope.launch {
-                                navController.navigate("profile/onboarding")
-                            }
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Edit",
-                                tint = ThemeConfig.AppColors.study
+                ProfileEditField(
+                    label = "Exam Attempt Count",
+                    value = attemptNumber,
+                    placeholder = "Not set",
+                    fieldType = FieldType.NUMBER,
+                    onValueChange = { 
+                        attemptNumber = it
+                        userProfile?.let { profile ->
+                            viewModel.completeOnboarding(
+                                examType = profile.examType ?: "Civil Services Exam",
+                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
+                                attemptNumber = it.toIntOrNull() ?: 1,
+                                optionalSubject = profile.optionalSubject ?: "Not Selected",
+                                preparationStage = profile.preparationStage ?: "Beginner",
+                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
+                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
-                    },
-                    readOnly = true,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        cursorColor = ThemeConfig.AppColors.study,
-                        focusedBorderColor = ThemeConfig.AppColors.study,
-                        unfocusedBorderColor = ThemeConfig.AppColors.border
-                    )
+                    }
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Optional Subject
-                OutlinedTextField(
-                    value = userProfile?.optionalSubject ?: "Not set",
-                    onValueChange = { /* Will be implemented through profile onboarding */ },
-                    label = { 
-                        Text(
-                            "Optional Subject",
-                            color = ThemeConfig.AppColors.textSecondary
-                        ) 
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            scope.launch {
-                                navController.navigate("profile/onboarding")
-                            }
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Edit",
-                                tint = ThemeConfig.AppColors.study
+                val optionalSubjects = listOf(
+                    "Agriculture", "Animal Husbandry and Veterinary Science", 
+                    "Anthropology", "Botany", "Chemistry", "Civil Engineering",
+                    "Commerce and Accountancy", "Economics", "Electrical Engineering",
+                    "Geography", "Geology", "History", "Law", "Management",
+                    "Mathematics", "Mechanical Engineering", "Medical Science",
+                    "Philosophy", "Physics", "Political Science and International Relations",
+                    "Psychology", "Public Administration", "Sociology", "Statistics",
+                    "Zoology"
+                )
+                
+                ProfileEditField(
+                    label = "Optional Subject",
+                    value = optionalSubject,
+                    placeholder = "Not set",
+                    onValueChange = { 
+                        optionalSubject = it
+                        userProfile?.let { profile ->
+                            viewModel.completeOnboarding(
+                                examType = profile.examType ?: "Civil Services Exam",
+                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
+                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
+                                optionalSubject = it,
+                                preparationStage = profile.preparationStage ?: "Beginner",
+                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
+                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
                     },
-                    readOnly = true,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        cursorColor = ThemeConfig.AppColors.study,
-                        focusedBorderColor = ThemeConfig.AppColors.study,
-                        unfocusedBorderColor = ThemeConfig.AppColors.border
-                    )
+                    options = optionalSubjects
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Preparation Stage
-                OutlinedTextField(
-                    value = userProfile?.preparationStage ?: "Not set",
-                    onValueChange = { /* Will be implemented through profile onboarding */ },
-                    label = { 
-                        Text(
-                            "Preparation Stage",
-                            color = ThemeConfig.AppColors.textSecondary
-                        ) 
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            scope.launch {
-                                navController.navigate("profile/onboarding")
-                            }
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Edit",
-                                tint = ThemeConfig.AppColors.study
+                val preparationStages = listOf(
+                    "Beginner", "Intermediate", "Advanced", "Revision", "Test Series"
+                )
+                
+                ProfileEditField(
+                    label = "Preparation Stage",
+                    value = preparationStage,
+                    placeholder = "Not set",
+                    onValueChange = { 
+                        preparationStage = it
+                        userProfile?.let { profile ->
+                            viewModel.completeOnboarding(
+                                examType = profile.examType ?: "Civil Services Exam",
+                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
+                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
+                                optionalSubject = profile.optionalSubject ?: "Not Selected",
+                                preparationStage = it,
+                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
+                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
                     },
-                    readOnly = true,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        cursorColor = ThemeConfig.AppColors.study,
-                        focusedBorderColor = ThemeConfig.AppColors.study,
-                        unfocusedBorderColor = ThemeConfig.AppColors.border
-                    )
+                    options = preparationStages
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
-
-                // Complete UPSC Profile button
-                Button(
-                    onClick = {
-                        navController.navigate("profile/onboarding") {
-                            launchSingleTop = true
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ThemeConfig.AppColors.study,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Text("Complete UPSC Profile")
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
 
                 // Save Button
                 Button(
                     onClick = { 
-                        if (name.isNullOrBlank()) {
+                        if (name.isBlank()) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(
                                     message = "Name cannot be empty",
@@ -552,16 +466,5 @@ fun EditProfileScreen(
                 }
             }
         }
-    }
-}
-
-// Helper function to format minutes in a readable format
-fun formatStudyMinutes(minutes: Int): String {
-    val hours = minutes / 60
-    val remainingMinutes = minutes % 60
-    return if (hours > 0) {
-        "$hours hour${if (hours > 1) "s" else ""} $remainingMinutes minute${if (remainingMinutes != 1) "s" else ""}"
-    } else {
-        "$remainingMinutes minute${if (remainingMinutes != 1) "s" else ""}"
     }
 }

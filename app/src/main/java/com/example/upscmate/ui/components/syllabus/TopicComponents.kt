@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -126,6 +127,7 @@ fun TopicProgressTrackerWithCallback(
    val scope = rememberCoroutineScope()
    val sheetState = rememberModalBottomSheetState()
    var currentSelection by remember { mutableStateOf(currentProgress) }
+   var isUpdating by remember { mutableStateOf(false) }
    
    // Reuse the constant list of progress options
    val progressOptions = remember { PROGRESS_OPTIONS }
@@ -180,7 +182,10 @@ fun TopicProgressTrackerWithCallback(
                    progress = progress,
                    label = label,
                    isSelected = progress == currentSelection,
+                   isDisabled = isUpdating,
                    onClick = {
+                       if (isUpdating) return@ProgressOption // Prevent multiple clicks
+                       isUpdating = true
                        currentSelection = progress
                        
                        // Log the update only in debug builds
@@ -194,7 +199,9 @@ fun TopicProgressTrackerWithCallback(
                        // Close sheet after a delay
                        scope.launch {
                            // Small delay to show the selection
-                           delay(300)
+                           Timber.d("Waiting for progress update to complete...")
+                           delay(1000)
+                           isUpdating = false
                            sheetState.hide()
                            onDismiss()
                        }
@@ -203,6 +210,28 @@ fun TopicProgressTrackerWithCallback(
            }
            
            Spacer(modifier = Modifier.height(24.dp))
+           
+           // Show loading indicator when updating
+           if (isUpdating) {
+               Row(
+                   modifier = Modifier.fillMaxWidth(),
+                   horizontalArrangement = Arrangement.Center,
+                   verticalAlignment = Alignment.CenterVertically
+               ) {
+                   androidx.compose.material3.CircularProgressIndicator(
+                       modifier = Modifier.size(24.dp),
+                       color = ThemeConfig.AppColors.study,
+                       strokeWidth = 2.dp
+                   )
+                   Spacer(modifier = Modifier.width(8.dp))
+                   Text(
+                       text = "Saving progress...",
+                       style = MaterialTheme.typography.bodyMedium,
+                       color = ThemeConfig.AppColors.study
+                   )
+               }
+               Spacer(modifier = Modifier.height(16.dp))
+           }
            
            Text(
                text = "This will update your progress for this topic",

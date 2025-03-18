@@ -160,7 +160,18 @@ class TopicRepositoryImpl @Inject constructor(
                
                 // Log success
                 topicDao.getTopicById(topicId)?.let {
-                    Timber.d("Progress update successful - Topic: ${it.name}, Type: $preparationType, Progress: $progress")
+                    val actualProgress = when (preparationType) {
+                        PreparationType.PRELIMS -> it.prelimsProgress
+                        PreparationType.MAINS -> it.mainsProgress
+                        PreparationType.BOTH -> it.prelimsProgress // Check at least one of them
+                    }
+                    val isSuccessful = Math.abs(actualProgress - progress) < 0.01f
+                    if (isSuccessful) {
+                        Timber.d("Progress update successful - Topic: ${it.name}, Type: $preparationType, Progress: $progress")
+                    } else {
+                        Timber.w("Progress update verification failed - Expected: $progress, Actual: $actualProgress")
+                        return false
+                    }
                 }
                 true
             } else {
