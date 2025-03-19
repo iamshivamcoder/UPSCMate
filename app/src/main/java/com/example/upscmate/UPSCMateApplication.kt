@@ -7,6 +7,7 @@ import com.example.upscmate.BuildConfig
 import com.example.upscmate.data.util.UPSCSampleDataLoader
 import com.example.upscmate.util.FirebaseAppCheckDiagnostic
 import com.example.upscmate.config.FirebaseAppCheckInitializer
+import com.example.upscmate.data.repository.syllabus.MainsSubjectRepository
 import com.example.upscmate.util.syllabus.SyllabusInitializer
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.ktx.firestore
@@ -43,6 +44,9 @@ class UPSCMateApplication : Application() {
 
     @Inject
     lateinit var firebaseAppCheckInitializer: FirebaseAppCheckInitializer
+
+    @Inject
+    lateinit var mainsSubjectRepository: MainsSubjectRepository
 
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Timber.e(throwable, "Coroutine exception: ${throwable.message}")
@@ -105,6 +109,10 @@ class UPSCMateApplication : Application() {
 
             while (!initialized && retryCount < MAX_INIT_RETRIES) {
                 try {
+                    // Verify database is correctly set up first
+                    verifyDatabaseSetup()
+                    
+                    // Then proceed with regular initialization
                     initializeSampleData()
                     initialized = true
                 } catch (e: Exception) {
@@ -121,6 +129,24 @@ class UPSCMateApplication : Application() {
             }
         }
     }
+    
+    /**
+     * Verifies that the database is set up correctly
+     * This ensures that critical tables like subjects are created and populated
+     */
+    private suspend fun verifyDatabaseSetup() {
+        withContext(Dispatchers.IO) {
+            Timber.d("Verifying database setup...")
+            
+            try {
+                // First ensure all required mains subjects exist
+                mainsSubjectRepository.ensureMainsSubjectsExist()
+                Timber.d("Required mains subjects verified")
+            } catch (e: Exception) {
+                Timber.e(e, "Error ensuring mains subjects: ${e.message}")
+            }
+        }
+    }
 
     private suspend fun initializeSampleData() {
         if (dataInitPrefs.getBoolean(KEY_DATA_INITIALIZED, false)) {
@@ -130,6 +156,14 @@ class UPSCMateApplication : Application() {
 
         withContext(Dispatchers.IO) {
             try {
+                // Ensure all required mains subjects exist
+                try {
+                    mainsSubjectRepository.ensureMainsSubjectsExist()
+                    Timber.d("Verified mains subjects exist in database")
+                } catch (e: Exception) {
+                    Timber.e(e, "Error ensuring mains subjects: ${e.message}")
+                }
+                
                 // Load sample UPSC questions with progress tracking
                 sampleDataLoader.loadSampleUPSCQuestions()
                 Timber.d("Loaded medium difficulty sample questions")

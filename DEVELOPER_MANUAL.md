@@ -42,7 +42,7 @@ UPSCMate is a comprehensive UPSC preparation app designed to help aspirants prep
 ### 1. Study Flow
 
 **Pomodoro Timer**
-1. User selects study topic
+1. User studies 
 2. Configures timer (duration, breaks)
 3. Starts focused study session
 4. App tracks session time

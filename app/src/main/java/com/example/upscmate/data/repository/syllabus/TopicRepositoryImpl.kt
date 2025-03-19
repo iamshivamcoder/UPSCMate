@@ -10,9 +10,9 @@ import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.model.syllabus.SubjectType
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.onStart
 import timber.log.Timber
@@ -108,8 +108,99 @@ class TopicRepositoryImpl @Inject constructor(
     override suspend fun getTopicsBySubjectSync(subjectId: Long): List<TopicEntity> =
         topicDao.getTopicsBySubjectSync(subjectId)
 
-    override suspend fun getTopicByName(name: String): TopicEntity? =
-        topicDao.getTopicByName(name)
+    /**
+     * Enhanced getTopicByName that tries multiple matching strategies
+     * This is critical for topic progress tracking to properly work
+     */
+    override suspend fun getTopicByName(name: String): TopicEntity? {
+        try {
+            // Try direct lookup first for best performance
+            val exactMatch = topicDao.getTopicByName(name)
+            if (exactMatch != null) {
+                Timber.d("Found exact topic match for: $name")
+                return exactMatch
+            }
+            
+            Timber.d("Direct match not found for '$name', trying fuzzy matching...")
+            
+            // Try fuzzy matching as a fallback
+            return findTopicWithFuzzyMatching(name)
+        } catch (e: Exception) {
+            Timber.e(e, "Error finding topic by name: ${e.message}")
+            return null
+        }
+    }
+
+    /**
+     * Helper method for fuzzy topic name matching
+     * Uses progressive matching strategies from most to least precise
+     */
+    private suspend fun findTopicWithFuzzyMatching(name: String): TopicEntity? {
+        val normalizedName = name.trim().lowercase()
+        Timber.d("Trying fuzzy matching for: $normalizedName")
+        
+        try {
+            // Get all topics for matching
+            val allTopics = topicDao.getAllTopicsSync()
+            Timber.d("Searching among ${allTopics.size} topics")
+            
+            // Strategy 1: Case-insensitive exact match
+            val caseInsensitiveMatch = allTopics.find { topic -> 
+                topic.name.trim().lowercase() == normalizedName 
+            }
+            
+            if (caseInsensitiveMatch != null) {
+                Timber.d("Found case-insensitive match: ${caseInsensitiveMatch.name}")
+                return caseInsensitiveMatch
+            }
+            
+            // Strategy 2: Either string contains the other
+            val partialMatch = allTopics.find { topic ->
+                val topicLower = topic.name.trim().lowercase()
+                topicLower.contains(normalizedName) || normalizedName.contains(topicLower)
+            }
+            
+            if (partialMatch != null) {
+                Timber.d("Found partial match: ${partialMatch.name} for query: $name")
+                return partialMatch
+            }
+            
+            // Strategy 3: Word-by-word matching for multi-word topics
+            if (normalizedName.contains(" ")) {
+                val keywords = normalizedName.split(" ")
+                    .filter { it.length > 3 }  // Only meaningful words
+                    .toSet()
+                    
+                if (keywords.isNotEmpty()) {
+                    Timber.d("Trying keyword matching with: ${keywords.joinToString()}")
+                    
+                    val bestMatches = allTopics
+                        .map { topic ->
+                            val topicName = topic.name.trim().lowercase()
+                            val matchCount = keywords.count { keyword ->
+                                topicName.contains(keyword)
+                            }
+                            Pair(topic, matchCount)
+                        }
+                        .filter { it.second > 0 }
+                        .sortedByDescending { it.second }
+                    
+                    if (bestMatches.isNotEmpty()) {
+                        val bestMatch = bestMatches.first()
+                        Timber.d("Found keyword match: ${bestMatch.first.name} with ${bestMatch.second} keywords")
+                        return bestMatch.first
+                    }
+                }
+            }
+            
+            // No match found
+            Timber.d("No topic match found for: $name using any strategy")
+            return null
+        } catch (e: Exception) {
+            Timber.e(e, "Error in fuzzy matching: ${e.message}")
+            return null
+        }
+    }
 
     override suspend fun getTopicBySubjectAndName(subjectId: Long, name: String): TopicEntity? =
         topicDao.getTopicBySubjectAndName(subjectId, name)
@@ -583,6 +674,205 @@ class TopicRepositoryImpl @Inject constructor(
                     val id = subjectDao.insertSubject(subject)
                     Timber.d("Added preliminary subject to main table: $name with ID $id")
                 }
+            }
+            
+            // CRITICAL FIX: After ensuring main table has entries, make sure specialized tables also have them
+            Timber.d("Ensuring specialized subject tables are populated...")
+            
+            // Create missing optional subjects directly to avoid dependency issues
+            Timber.d("Checking for optional subjects in their dedicated table...")
+            try {
+                // List of required optional subjects
+                val requiredOptionalSubjects = listOf(
+                    com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity(
+                        optionalSubjectId = 21L,
+                        name = "Psychology Paper I",
+                        description = "Foundations of Psychology",
+                        code = "PSY-1",
+                        difficulty = 3,
+                        popularity = 0,
+                        paperOneSyllabus = null,
+                        paperTwoSyllabus = null,
+                        iconUrl = null,
+                        totalTopics = 0,
+                        completedTopics = 0,
+                        orderIndex = 1
+                    ),
+                    com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity(
+                        optionalSubjectId = 22L,
+                        name = "Psychology Paper II",
+                        description = "Psychology: Applications and Issues",
+                        code = "PSY-2",
+                        difficulty = 3,
+                        popularity = 0,
+                        paperOneSyllabus = null,
+                        paperTwoSyllabus = null,
+                        iconUrl = null,
+                        totalTopics = 0,
+                        completedTopics = 0,
+                        orderIndex = 2
+                    )
+                )
+                
+                // Get all existing optional subjects
+                val existingOptionalSubjects = optionalDao.getAllOptionalSubjects().first()
+                val existingIds = existingOptionalSubjects.map { it.optionalSubjectId }
+                
+                // Insert any missing subjects
+                for (subject in requiredOptionalSubjects) {
+                    if (subject.optionalSubjectId !in existingIds) {
+                        try {
+                            optionalDao.insertOptionalSubject(subject)
+                            Timber.d("Created missing optional subject: ${subject.name} with ID ${subject.optionalSubjectId}")
+                        } catch (e: Exception) {
+                            Timber.e(e, "Failed to create optional subject ${subject.name}: ${e.message}")
+                        }
+                    } else {
+                        Timber.d("Optional subject already exists in specialized table: ${subject.name}")
+                    }
+                }
+                
+                Timber.d("Optional subjects verification complete")
+            } catch (e: Exception) {
+                Timber.e(e, "Error verifying optional subjects: ${e.message}")
+            }
+            
+            // CRITICAL FIX: Ensure all required mains subjects exist in their dedicated table
+            Timber.d("Checking for mains subjects in their dedicated table...")
+            try {
+                // List of required mains subjects
+                val requiredMainsSubjects = listOf(
+                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                        mainsSubjectId = 11L,
+                        name = "General Studies Paper I",
+                        description = "Indian Heritage & Culture, History and Geography",
+                        paperCode = "GS-M1",
+                        paperType = "GS",
+                        syllabus = null,
+                        iconUrl = null,
+                        totalSections = 0,
+                        completedSections = 0,
+                        orderIndex = 1,
+                        totalMarks = 250,
+                        duration = 180
+                    ),
+                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                        mainsSubjectId = 12L,
+                        name = "General Studies Paper II",
+                        description = "Governance, Constitution & Polity",
+                        paperCode = "GS-M2",
+                        paperType = "GS",
+                        syllabus = null,
+                        iconUrl = null,
+                        totalSections = 0,
+                        completedSections = 0,
+                        orderIndex = 2,
+                        totalMarks = 250,
+                        duration = 180
+                    ),
+                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                        mainsSubjectId = 13L,
+                        name = "General Studies Paper III",
+                        description = "Technology, Economic Development, Bio-diversity, Security and Disaster Management",
+                        paperCode = "GS-M3",
+                        paperType = "GS",
+                        syllabus = null,
+                        iconUrl = null,
+                        totalSections = 0,
+                        completedSections = 0,
+                        orderIndex = 3,
+                        totalMarks = 250,
+                        duration = 180
+                    ),
+                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                        mainsSubjectId = 14L,
+                        name = "General Studies Paper IV",
+                        description = "Ethics, Integrity and Aptitude",
+                        paperCode = "GS-M4",
+                        paperType = "GS",
+                        syllabus = null,
+                        iconUrl = null,
+                        totalSections = 0,
+                        completedSections = 0,
+                        orderIndex = 4,
+                        totalMarks = 250,
+                        duration = 180
+                    ),
+                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                        mainsSubjectId = 15L,
+                        name = "Essay Paper",
+                        description = "Essay Writing",
+                        paperCode = "ESSAY",
+                        paperType = "ESSAY",
+                        syllabus = null,
+                        iconUrl = null,
+                        totalSections = 0,
+                        completedSections = 0,
+                        orderIndex = 5,
+                        totalMarks = 250,
+                        duration = 180
+                    )
+                )
+                
+                // Get all existing mains subjects
+                val existingMainsSubjects = mainsDao.getAllMainsSubjects().first()
+                val existingIds = existingMainsSubjects.map { it.mainsSubjectId }
+                
+                // Insert any missing subjects
+                for (subject in requiredMainsSubjects) {
+                    if (subject.mainsSubjectId !in existingIds) {
+                        try {
+                            mainsDao.insertMainsSubject(subject)
+                            Timber.d("Created missing mains subject: ${subject.name} with ID ${subject.mainsSubjectId}")
+                        } catch (e: Exception) {
+                            Timber.e(e, "Failed to create mains subject ${subject.name}: ${e.message}")
+                        }
+                    } else {
+                        Timber.d("Mains subject already exists in specialized table: ${subject.name}")
+                    }
+                }
+                
+                Timber.d("Mains subjects verification complete")
+            } catch (e: Exception) {
+                Timber.e(e, "Error verifying mains subjects: ${e.message}")
+            }
+            
+            // CRITICAL FIX: Check for subject ID 16 which is causing foreign key constraint failures
+            val subjectId16Exists = subjectDao.getSubjectById(16L) != null
+            if (!subjectId16Exists) {
+                // Create subject ID 16 in the main subjects table
+                val subject16 = SubjectEntity(
+                    subjectId = 16L,
+                    name = "Advanced GS Topics",
+                    description = "Advanced General Studies Topics",
+                    type = SubjectType.MAINS,
+                    iconUrl = null,
+                    totalTopics = 0,
+                    completedTopics = 0,
+                    orderIndex = 6,
+                    paperCode = "GS-ADV",
+                    examType = "GS"
+                )
+                val id = subjectDao.insertSubject(subject16)
+                Timber.d("Added missing subject ID 16 to main table: Advanced GS Topics with ID $id")
+                
+                // Also add to mains subjects table
+                val mainsSubject16 = com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                    mainsSubjectId = 16L,
+                    name = "Advanced GS Topics",
+                    description = "Advanced General Studies Topics",
+                    paperCode = "GS-ADV",
+                    paperType = "GS",
+                    syllabus = null,
+                    iconUrl = null,
+                    totalSections = 0,
+                    completedSections = 0,
+                    orderIndex = 6,
+                    totalMarks = 250,
+                    duration = 180
+                )
+                mainsDao.insertMainsSubject(mainsSubject16)
+                Timber.d("Added subject ID 16 to mains subjects table")
             }
             
             Timber.d("Successfully synced all subjects to the main table")

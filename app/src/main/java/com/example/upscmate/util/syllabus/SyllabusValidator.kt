@@ -19,13 +19,16 @@ class SyllabusValidator @Inject constructor() {
         companion object {
             fun valid() = ValidationResult(true)
             fun invalid(errors: List<ValidationError>) = ValidationResult(false, errors)
+            
+            // Tag for consistent logging
+            private const val TAG = "SyllabusValidationResult"
         }
 
         fun logErrors() {
             if (!isValid) {
-                Timber.e("Syllabus validation failed with ${errors.size} errors")
+                Timber.tag(TAG).e("Syllabus validation failed with ${errors.size} errors")
                 errors.forEachIndexed { index, error ->
-                    Timber.e("Error #${index + 1}: ${error.message} - ${error.path}")
+                    Timber.tag(TAG).e("Error #${index + 1}: ${error.message} - ${error.path}")
                 }
             }
         }

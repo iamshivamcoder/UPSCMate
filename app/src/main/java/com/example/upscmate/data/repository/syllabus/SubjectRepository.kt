@@ -27,6 +27,17 @@ interface SubjectRepository {
     suspend fun populateMainsSyllabus()
     suspend fun populateOptionalSyllabus()
     suspend fun populateMainsGSISyllabus()
+    /**
+    * Ensures that all required optional subjects exist in the database
+    * This is a safeguard method to prevent NullPointerExceptions
+    */
+    suspend fun ensureOptionalSubjectsExist()
+    
+    /**
+    * Ensures that all required mains subjects exist in the database
+    * This is a safeguard method to prevent NullPointerExceptions
+    */
+    suspend fun ensureMainsSubjectsExist()
     
     /**
     * Loads syllabus content from JSON files and stores it in the database

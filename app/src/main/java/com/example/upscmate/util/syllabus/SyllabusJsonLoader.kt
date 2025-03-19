@@ -89,50 +89,56 @@ class SyllabusJsonLoader @Inject constructor(
      */
     suspend fun loadSyllabusData(fileName: String): SyllabusData? {
         return withContext(Dispatchers.IO) {
+            val TAG = "SyllabusJsonLoader"
             try {
-                // Find the correct path to the file, searching in subdirectories if needed
-                val filePath = assetManager.findSyllabusFile(fileName)
-
+                Timber.tag(TAG).d("Loading syllabus data from file: $fileName")
+                
+                // Clean up the file path - remove "assets/" prefix if present
+                val normalizedPath = fileName.let {
+                    if (it.startsWith("assets/")) it.substring("assets/".length) else it
+                }
+                
+                // Try to find the file using the asset manager
+                val filePath = assetManager.findSyllabusFile(normalizedPath)
                 if (filePath == null) {
-                    Timber.e("File not found: $fileName")
+                    Timber.tag(TAG).e("Failed to find syllabus file: $fileName")
                     return@withContext null
                 }
-
-                Timber.d("Loading syllabus data from syllabus/$filePath")
-                val actualFileName = if (fileName.startsWith("syllabus/")) {
-                    fileName.substring("syllabus/".length)
-                } else {
-                    fileName // Keep subdirectory structure like "preliminary/history_syllabus.json"
-                }
-               
-                // Use buffered reader for efficiency and proper stream handling
-                val jsonString = context.assets.open("syllabus/$actualFileName").bufferedReader().use { it.readText() }
-
-                Timber.d("Parsing JSON data from $actualFileName, length: ${jsonString.length}")
-
-                // Use our cached adapter for better performance
-                val data = syllabusAdapter.fromJson(jsonString)
-                if (data != null) {
-                    Timber.d("Successfully parsed syllabus data from $actualFileName: ${data.subjects?.size ?: 0} subjects")
-                    
-                    // Validate the parsed data
-                    val validationResult = syllabusValidator.validate(data)
-                    if (!validationResult.isValid) {
-                        validationResult.logErrors()
-                        Timber.w("Syllabus data from $actualFileName has validation errors, but will still be processed")
+                
+                try {
+                    // Read the file content
+                    val jsonString = context.assets.open(filePath).bufferedReader().use { it.readText() }
+                    Timber.tag(TAG).d("Successfully read syllabus data from $filePath (${jsonString.length} bytes)")
+    
+                    try {
+                        // Use our cached adapter for better performance
+                        val data = syllabusAdapter.fromJson(jsonString)
+                        if (data != null) {
+                            Timber.tag(TAG).d("Parsed syllabus data: ${data.subjects?.size ?: 0} subjects")
+                            
+                            // Validate the parsed data
+                            val validationResult = syllabusValidator.validate(data)
+                            if (!validationResult.isValid) {
+                                validationResult.logErrors()
+                                Timber.tag(TAG).w("Syllabus data from $filePath has validation errors, but will still be processed")
+                            }
+                            
+                            return@withContext data
+                        } else {
+                            Timber.tag(TAG).e("Failed to parse syllabus data from $filePath - result is null")
+                            return@withContext null
+                        }
+                    } catch (e: JsonDataException) {
+                        // Handle JSON parsing error at the individual file level
+                        Timber.tag(TAG).e(e, "JSON parsing error in syllabus data from $filePath: ${e.message}")
+                        return@withContext null
                     }
-                } else {
-                    Timber.e("Failed to parse syllabus data from $actualFileName - data is null")
+                } catch (e: IOException) {
+                    Timber.tag(TAG).e(e, "IO Error loading syllabus data from $filePath")
+                    return@withContext null
                 }
-                return@withContext data
-            } catch (e: IOException) {
-                Timber.e(e, "IO Error loading syllabus data from $fileName")
-                return@withContext null
-            } catch (e: JsonDataException) {
-                Timber.e(e, "JSON parsing error in syllabus data from $fileName")
-                return@withContext null
             } catch (e: Exception) {
-                Timber.e(e, "Error parsing syllabus data from $fileName")
+                Timber.tag(TAG).e(e, "Error processing syllabus data from $fileName: ${e.message}")
                 return@withContext null
             }
         }
@@ -425,25 +431,7 @@ class SyllabusInitializer @Inject constructor(
         private const val CURRENT_VERSION = "1.0.0"
         
         // Centralized list of syllabus files to avoid duplication
-        val SYLLABUS_FILES = listOf(
-            "history_syllabus.json",
-            "geography_syllabus.json",
-            "polity_syllabus.json",
-            "economy_syllabus.json",
-            "environment_syllabus.json",
-            "science_tech_syllabus.json",
-            "prelims_gs_syllabus.json",
-            "csat_syllabus.json",
-            "gs_paper1_syllabus.json",
-            "gs_paper2_syllabus.json",
-            "gs_paper3_syllabus.json",
-            "gs_paper4_syllabus.json",
-            "essay_syllabus.json",
-            "governance_syllabus.json",  
-            "optional_subjects_syllabus.json",
-            "psychology_paper1_syllabus.json",
-            "psychology_paper2_syllabus.json"
-        )
+        val SYLLABUS_FILES = SyllabusConstants.ALL_SYLLABUS_FILES
     }
 
     /**

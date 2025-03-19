@@ -2,9 +2,33 @@ package com.example.upscmate.ui.viewmodel.syllabus
 
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
-import com.example.upscmate.domain.model.syllabus.Topic
+import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
-import com.example.upscmate.domain.model.Topic as DomainTopic
+import java.util.Date
+
+/**
+ * UI model for Topic
+ */
+data class Topic(
+    val id: Long,
+    val subjectId: Long,
+    val name: String,
+    val description: String?,
+    val importance: Int,
+    val status: com.example.upscmate.data.database.entity.syllabus.TopicStatus,
+    val prelimsProgress: Float,
+    val mainsProgress: Float,
+    val lastStudiedFor: PreparationType?,
+    val prelimsRevisionCount: Int,
+    val mainsRevisionCount: Int,
+    val lastStudied: Date?,
+    val createdAt: Date,
+    val updatedAt: Date,
+    val parentId: Long? = null,
+    val level: Int = 1,
+    val subSubtopics: List<com.example.upscmate.domain.model.syllabus.SubSubTopic>? = null,
+    val content: String? = null
+)
 
 /**
  * Represents the UI state for the syllabus screen
@@ -53,9 +77,13 @@ data class TopicWithProgress(
                 lastStudiedFor = domainTopic.lastStudiedFor,
                 prelimsRevisionCount = domainTopic.prelimsRevisionCount,
                 mainsRevisionCount = domainTopic.mainsRevisionCount,
-                lastStudied = domainTopic.lastStudied?.let { java.util.Date(it) },
-                createdAt = java.util.Date(domainTopic.createdAt),
-                updatedAt = java.util.Date(domainTopic.updatedAt)
+                lastStudied = domainTopic.lastStudied,
+                createdAt = domainTopic.createdAt,
+                updatedAt = domainTopic.updatedAt,
+                parentId = domainTopic.parentId,
+                level = domainTopic.level,
+                subSubtopics = domainTopic.subSubtopics,
+                content = domainTopic.content
             )
             
             return TopicWithProgress(

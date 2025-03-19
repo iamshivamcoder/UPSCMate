@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import timber.log.Timber
 import javax.inject.Inject
 import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
+import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
 
 /**
  * Coordinator class that orchestrates interactions between various Syllabus manager classes.
@@ -243,7 +244,7 @@ class SyllabusCoordinator @Inject constructor(
     /**
      * Find topic in current UI state with efficient matching
      */
-    private fun findTopicInState(topicName: String): com.example.upscmate.domain.model.syllabus.Topic? {
+    private fun findTopicInState(topicName: String): UiTopic? {
         return topicManager.findTopicInTopics(topicName, uiState.value.topics)
     }
     

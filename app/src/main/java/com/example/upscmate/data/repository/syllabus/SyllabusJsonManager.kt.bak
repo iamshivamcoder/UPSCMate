@@ -1,0 +1,522 @@
+
+import com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity
+import com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity
+import com.example.upscmate.data.database.entity.syllabus.PreliminarySubjectEntity
+import com.example.upscmate.data.model.syllabus.SubjectType
+import com.example.upscmate.data.repository.syllabus.OptionalSubjectRepository
+import com.example.upscmate.data.repository.syllabus.PreliminarySubjectRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepository
+import com.example.upscmate.util.syllabus.SyllabusJsonLoader
+import timber.log.Timber
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Repository class for handling syllabus JSON operations
+ */
+@Singleton
+class SyllabusJsonManager @Inject constructor(
+    private val syllabusJsonLoader: SyllabusJsonLoader,
+    private val preliminarySubjectRepository: PreliminarySubjectRepository,
+    private val mainsSubjectRepository: MainsSubjectRepository,
+    private val optionalSubjectRepository: OptionalSubjectRepository,
+    private val topicRepository: TopicRepository
+) {
+    // List of syllabus JSON files to load/update
+    private val fileNames = listOf(
+        "preliminary/history_syllabus.json",
+        "preliminary/geography_syllabus.json",
+        "preliminary/polity_syllabus.json",
+        "preliminary/economy_syllabus.json",
+        "preliminary/environment_syllabus.json",
+        "preliminary/science_tech_syllabus.json",
+        "mains/gs_paper1_syllabus.json",
+        "mains/gs_paper2_syllabus.json",
+        "mains/gs_paper3_syllabus.json",
+        "mains/gs_paper4_syllabus.json",
+        "mains/essay_syllabus.json",
+        "governance_syllabus.json", // Added governance syllabus
+        "optionals/optional_subjects_syllabus.json",
+        "optionals/psychology_paper1_syllabus.json",
+        "optionals/psychology_paper2_syllabus.json",
+        "preliminary/csat_syllabus.json",
+        "preliminary/prelims_gs_syllabus.json"
+    )
+
+    /**
+     * Load syllabus content from JSON files and store in the database
+     * @param fileName Name of the JSON file to load
+     * @return Number of subjects loaded
+     */
+    suspend fun loadSyllabusFromJson(fileName: String): Int {
+        try {
+            // First check if we already have subjects in the database
+            val hasExistingSubjects = try {
+                val preliminaryCount = preliminarySubjectRepository.getAllPreliminarySubjects().size
+                val mainsCount = mainsSubjectRepository.getAllMainsSubjects().size
+                val optionalCount = optionalSubjectRepository.getAllOptionalSubjects().size
+                
+                preliminaryCount > 0 || mainsCount > 0 || optionalCount > 0
+            } catch (e: Exception) {
+                Timber.e(e, "Error checking for existing subjects: ${e.message}")
+                false
+            }
+            
+            // Skip loading from JSON if we already have data
+            if (hasExistingSubjects) {
+                Timber.d("Database already contains subjects, skipping JSON load")
+                return 0
+            }
+            
+            Timber.d("Loading syllabus data from JSON: $fileName")
+            
+            // Load the syllabus data from JSON
+            val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName) ?: return 0
+            
+            // Convert to database entities
+            val (subjects, topics) = syllabusJsonLoader.convertToEntities(syllabusData)
+            
+            // Store subjects in database - guarantee unique IDs
+            var insertedCount = 0
+            subjects.forEach { subject ->
+                try {
+                    // Check if subject already exists
+                    var subjectExists = false
+                    when(subject.type) {
+                        SubjectType.PRELIMINARY -> {
+                            subjectExists = preliminarySubjectRepository.subjectExists(subject.subjectId)
+                        }
+                        SubjectType.MAINS -> {
+                            subjectExists = mainsSubjectRepository.subjectExists(subject.subjectId)
+                        }
+                        SubjectType.OPTIONAL -> {
+                            subjectExists = optionalSubjectRepository.subjectExists(subject.subjectId)
+                        }
+                    }
+                    
+                    if (!subjectExists) {
+                        // Insert new subject based on type
+                        try {
+                            when(subject.type) {
+                                SubjectType.PRELIMINARY -> {
+                                    // Create preliminary subject entity
+                                    val prelimSubject = PreliminarySubjectEntity(
+                                        preliminarySubjectId = subject.subjectId,
+                                        name = subject.name,
+                                        description = subject.description,
+                                        paperCode = subject.paperCode ?: "GS-P1-${subject.name.take(3).uppercase()}",
+                                        examType = subject.examType ?: "GS",
+                                        syllabus = null,
+                                        iconUrl = subject.iconUrl,
+                                        totalTopics = subject.totalTopics,
+                                        completedTopics = subject.completedTopics,
+                                        orderIndex = subject.orderIndex
+                                    )
+                                    preliminarySubjectRepository.insertSubject(prelimSubject)
+                                    Timber.d("Inserted prelim subject: ${prelimSubject.name} with ID ${prelimSubject.preliminarySubjectId}")
+                                }
+                                SubjectType.MAINS -> {
+                                    // Create mains subject entity
+                                    val mainsSubject = MainsSubjectEntity(
+                                        mainsSubjectId = subject.subjectId,
+                                        name = subject.name,
+                                        description = subject.description,
+                                        paperCode = subject.paperCode ?: "GS-M1",
+                                        paperType = subject.examType ?: "GS",
+                                        syllabus = null,
+                                        iconUrl = subject.iconUrl,
+                                        totalSections = subject.totalTopics,
+                                        completedSections = subject.completedTopics,
+                                        orderIndex = subject.orderIndex,
+                                        totalMarks = subject.totalMarks ?: 0,
+                                        duration = subject.duration ?: 0
+                                    )
+                                    mainsSubjectRepository.insertSubject(mainsSubject)
+                                    Timber.d("Inserted mains subject: ${mainsSubject.name} with ID ${mainsSubject.mainsSubjectId}")
+                                }
+                                SubjectType.OPTIONAL -> {
+                                    // Create optional subject entity
+                                    val optionalSubject = OptionalSubjectEntity(
+                                        optionalSubjectId = subject.subjectId,
+                                        name = subject.name,
+                                        description = subject.description,
+                                        code = subject.paperCode ?: "${subject.name.take(3).uppercase()}-1",
+                                        difficulty = subject.difficulty,
+                                        popularity = subject.popularity,
+                                        paperOneSyllabus = null,
+                                        paperTwoSyllabus = null,
+                                        iconUrl = subject.iconUrl,
+                                        totalTopics = subject.totalTopics,
+                                        completedTopics = subject.completedTopics,
+                                        orderIndex = subject.orderIndex
+                                    )
+                                    optionalSubjectRepository.insertSubject(optionalSubject)
+                                    Timber.d("Inserted optional subject: ${optionalSubject.name} with ID ${optionalSubject.optionalSubjectId}")
+                                }
+                            }
+                            insertedCount++
+                            Timber.d("Inserted subject from JSON: ${subject.name}")
+                        } catch (e: Exception) {
+                            Timber.e(e, "Error inserting subject ${subject.name}: ${e.message}")
+                        }
+                    } else {
+                        Timber.d("Subject already exists: ${subject.name}")
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Error inserting subject ${subject.name}: ${e.message}")
+                }
+            }
+            
+            // Store topics in database
+            topics.forEach { topic ->
+                try {
+                    topicRepository.insertTopic(topic)
+                    Timber.d("Inserted topic from JSON: ${topic.name}")
+                } catch (e: Exception) {
+                    Timber.e(e, "Error inserting topic ${topic.name}: ${e.message}")
+                }
+            }
+            
+            return insertedCount
+        } catch (e: Exception) {
+            Timber.e(e, "Error loading syllabus from JSON: ${e.message}")
+            return 0
+        }
+    }
+
+    /**
+     * Updates existing syllabus with content from JSON
+     * @param fileName Name of the JSON file to update from
+     * @return Number of entities updated
+     */
+    suspend fun updateSyllabusFromJson(fileName: String): Int {
+        try {
+            // Load the syllabus data from JSON
+            val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName) ?: return 0
+            
+            // Convert to database entities and handle null results
+            val convertResult = syllabusJsonLoader.convertToEntities(syllabusData)
+            val subjects = convertResult.first
+            val topics = convertResult.second
+            
+            if (subjects.isEmpty()) {
+                return 0
+            }
+            
+            var updatedCount = 0
+            
+            // Update existing subjects
+            subjects.forEach { subject ->
+                try {
+                    // Check if subject exists
+                    var subjectExists = false
+                    when(subject.type) {
+                        SubjectType.PRELIMINARY -> {
+                            subjectExists = preliminarySubjectRepository.subjectExists(subject.subjectId)
+                        }
+                        SubjectType.MAINS -> {
+                            subjectExists = mainsSubjectRepository.subjectExists(subject.subjectId)
+                        }
+                        SubjectType.OPTIONAL -> {
+                            subjectExists = optionalSubjectRepository.subjectExists(subject.subjectId)
+                        }
+                    }
+                    
+                    if (subjectExists) {
+                        // Update existing subject based on type
+                        when(subject.type) {
+                            SubjectType.PRELIMINARY -> {
+                                val updatedSubject = PreliminarySubjectEntity(
+                                    preliminarySubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    paperCode = subject.paperCode ?: "GS-P1-${subject.name.take(3).uppercase()}",
+                                    examType = subject.examType ?: "GS",
+                                    syllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalTopics = subject.totalTopics,
+                                    completedTopics = subject.completedTopics,
+                                    orderIndex = subject.orderIndex
+                                )
+                                preliminarySubjectRepository.updateSubject(updatedSubject)
+                                updatedCount++
+                            }
+                            SubjectType.MAINS -> {
+                                val updatedSubject = MainsSubjectEntity(
+                                    mainsSubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    paperCode = subject.paperCode ?: "GS-M1",
+                                    paperType = subject.examType ?: "GS",
+                                    syllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalSections = subject.totalTopics,
+                                    completedSections = subject.completedTopics,
+                                    orderIndex = subject.orderIndex,
+                                    totalMarks = subject.totalMarks ?: 0,
+                                    duration = subject.duration ?: 0
+                                )
+                                mainsSubjectRepository.updateSubject(updatedSubject)
+                                updatedCount++
+                            }
+                            SubjectType.OPTIONAL -> {
+                                val updatedSubject = OptionalSubjectEntity(
+                                    optionalSubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    code = subject.paperCode ?: "${subject.name.take(3).uppercase()}-1",
+                                    difficulty = subject.difficulty,
+                                    popularity = subject.popularity,
+                                    paperOneSyllabus = null,
+                                    paperTwoSyllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalTopics = subject.totalTopics,
+                                    completedTopics = subject.completedTopics,
+                                    orderIndex = subject.orderIndex
+                                )
+                                optionalSubjectRepository.updateSubject(updatedSubject)
+                                updatedCount++
+                            }
+                        }
+                    } else {
+                        // Subject doesn't exist, insert it as new
+                        when(subject.type) {
+                            SubjectType.PRELIMINARY -> {
+                                val prelimSubject = PreliminarySubjectEntity(
+                                    preliminarySubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    paperCode = subject.paperCode ?: "GS-P1-${subject.name.take(3).uppercase()}",
+                                    examType = subject.examType ?: "GS",
+                                    syllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalTopics = subject.totalTopics,
+                                    completedTopics = subject.completedTopics,
+                                    orderIndex = subject.orderIndex
+                                )
+                                preliminarySubjectRepository.insertSubject(prelimSubject)
+                                Timber.d("Inserted new preliminary subject: ${subject.name} with ID ${subject.subjectId}")
+                                updatedCount++
+                            }
+                            SubjectType.MAINS -> {
+                                val mainsSubject = MainsSubjectEntity(
+                                    mainsSubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    paperCode = subject.paperCode ?: "GS-M1",
+                                    paperType = subject.examType ?: "GS",
+                                    syllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalSections = subject.totalTopics,
+                                    completedSections = subject.completedTopics,
+                                    orderIndex = subject.orderIndex,
+                                    totalMarks = subject.totalMarks ?: 0,
+                                    duration = subject.duration ?: 0
+                                )
+                                mainsSubjectRepository.insertSubject(mainsSubject)
+                                Timber.d("Inserted new mains subject: ${subject.name} with ID ${subject.subjectId}")
+                                updatedCount++
+                            }
+                            SubjectType.OPTIONAL -> {
+                                val optionalSubject = OptionalSubjectEntity(
+                                    optionalSubjectId = subject.subjectId,
+                                    name = subject.name,
+                                    description = subject.description,
+                                    code = subject.paperCode ?: "${subject.name.take(3).uppercase()}-1",
+                                    difficulty = subject.difficulty,
+                                    popularity = subject.popularity,
+                                    paperOneSyllabus = null,
+                                    paperTwoSyllabus = null,
+                                    iconUrl = subject.iconUrl,
+                                    totalTopics = subject.totalTopics,
+                                    completedTopics = subject.completedTopics,
+                                    orderIndex = subject.orderIndex
+                                )
+                                optionalSubjectRepository.insertSubject(optionalSubject)
+                                Timber.d("Inserted new optional subject: ${subject.name} with ID ${subject.subjectId}")
+                                updatedCount++
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Error updating subject ${subject.name}: ${e.message}")
+                }
+            }
+            
+            // Update existing topics or insert new ones
+            topics.forEach { topic ->
+                try {
+                    val existingTopic = topicRepository.getTopicById(topic.id)
+                    if (existingTopic != null) {
+                        // Update existing topic but preserve progress and other user data
+                        val updatedTopic = topic.copy(
+                            prelimsProgress = existingTopic.prelimsProgress,
+                            mainsProgress = existingTopic.mainsProgress,
+                            status = existingTopic.status,
+                            lastStudied = existingTopic.lastStudied,
+                            lastStudiedFor = existingTopic.lastStudiedFor,
+                            prelimsRevisionCount = existingTopic.prelimsRevisionCount,
+                            mainsRevisionCount = existingTopic.mainsRevisionCount
+                        )
+                        topicRepository.updateTopic(updatedTopic)
+                        updatedCount++
+                        Timber.d("Updated existing topic: ${topic.name} (ID: ${topic.id})")
+                    } else {
+                        // Insert new topic
+                        topicRepository.insertTopic(topic)
+                        updatedCount++
+                        Timber.d("Inserted new topic: ${topic.name} (ID: ${topic.id})")
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Error updating topic ${topic.name}: ${e.message}")
+                }
+            }
+            
+            return updatedCount
+        } catch (e: Exception) {
+            Timber.e(e, "Error updating syllabus from JSON: ${e.message}")
+            throw e
+        }
+    }
+    
+    /**
+     * Updates syllabus data specifically for a given subject ID
+     * @param subjectId The ID of the subject to update
+     * @return The number of entries updated
+     */
+    suspend fun updateSyllabusFromJsonForSubject(subjectId: Long): Int {
+        Timber.d("⭐ Starting targeted syllabus update for subject ID: $subjectId")
+        
+        if (subjectId == 21L) {
+            Timber.d("📋 Updating Psychology Paper 1 syllabus from JSON")
+            val count = updateSyllabusFromJson("optionals/psychology_paper1_syllabus.json")
+            Timber.d("✅ Updated $count entries for Psychology Paper 1")
+            return count
+        } else if (subjectId == 22L) {
+            Timber.d("📋 Updating Psychology Paper 2 syllabus from JSON")
+            val count = updateSyllabusFromJson("optionals/psychology_paper2_syllabus.json")
+            Timber.d("✅ Updated $count entries for Psychology Paper 2")
+            return count
+        } else if (subjectId == 13L) {
+            Timber.d("📋 Updating GS Paper III syllabus from JSON")
+            val count = updateSyllabusFromJson("mains/gs_paper3_syllabus.json")
+            Timber.d("✅ Updated $count entries for GS Paper III")
+            return count
+        } else {
+            val fileName = when (subjectId) {
+                1L -> "preliminary/history_syllabus.json"
+                2L -> "preliminary/geography_syllabus.json"
+                3L -> "preliminary/polity_syllabus.json"
+                4L -> "preliminary/economy_syllabus.json"
+                5L -> "preliminary/environment_syllabus.json"
+                6L -> "preliminary/science_tech_syllabus.json"
+                11L -> "mains/gs_paper1_syllabus.json"
+                12L -> "mains/gs_paper2_syllabus.json"
+                14L -> "mains/gs_paper4_syllabus.json"
+                15L -> "mains/essay_syllabus.json"
+                else -> null
+            }
+            
+            return if (fileName != null) {
+                Timber.d("📋 Updating subject $subjectId from JSON file: $fileName")
+                val count = updateSyllabusFromJson(fileName)
+                Timber.d("✅ Updated $count entries from $fileName for subject $subjectId")
+                count
+            } else {
+                Timber.e("❌ No matching file found for subject ID: $subjectId")
+                0
+            }
+        }
+    }
+    
+    /**
+     * Force updates syllabus data from JSON files
+     * This will load new topics that have been added to the JSON files
+     * @return Pair<Int, Long> containing the number of updates and execution time
+     */
+    suspend fun updateSyllabusFromJson(): Pair<Int, Long> {
+        Timber.d("⭐ Starting syllabus update from JSON")
+        val startTime = System.currentTimeMillis()
+        
+        var totalUpdated = 0
+        
+        try {
+            Timber.d("📖 Updating from optionals/psychology_paper1_syllabus.json")
+            val psychCount = updateSyllabusFromJson("optionals/psychology_paper1_syllabus.json")
+            Timber.d("✅ Updated $psychCount entries from psychology_paper1_syllabus.json")
+            totalUpdated += psychCount
+        } catch (e: Exception) {
+            Timber.e(e, "❌ Error updating from psychology_paper1_syllabus.json: ${e.message}")
+        }
+        
+        try {
+            Timber.d("📖 Updating from mains/gs_paper3_syllabus.json")
+            val gsPaper3Count = updateSyllabusFromJson("mains/gs_paper3_syllabus.json")
+            Timber.d("✅ Updated $gsPaper3Count entries from gs_paper3_syllabus.json")
+            totalUpdated += gsPaper3Count
+        } catch (e: Exception) {
+            Timber.e(e, "❌ Error updating from gs_paper3_syllabus.json: ${e.message}")
+        }
+        
+        for (fileName in fileNames) {
+            if (fileName == "optionals/psychology_paper1_syllabus.json" || fileName == "mains/gs_paper3_syllabus.json") continue
+            
+            try {
+                Timber.d("📖 Updating from $fileName")
+                val count = updateSyllabusFromJson(fileName)
+                Timber.d("✅ Updated $count entries from $fileName")
+                totalUpdated += count
+            } catch (e: Exception) {
+                Timber.e(e, "❌ Error updating from $fileName: ${e.message}")
+            }
+        }
+        
+        val endTime = System.currentTimeMillis()
+        val elapsedTime = endTime - startTime
+        Timber.d("⚡ Syllabus update completed with $totalUpdated changes in ${elapsedTime}ms")
+        
+        return Pair(totalUpdated, elapsedTime)
+    }
+    
+    /**
+     * Force fetch GS Paper III syllabus data from JSON
+     * @return Number of entities updated
+     */
+    suspend fun forceFetchGsPaper3Syllabus(): Int {
+        try {
+            Timber.d("📋 Forcibly updating GS Paper III syllabus from JSON")
+            
+            // Check if GS Paper III subject exists
+            val gsPaper3SubjectId = 13L
+            val gsPaper3SubjectExists = mainsSubjectRepository.subjectExists(gsPaper3SubjectId)
+            
+            if (!gsPaper3SubjectExists) {
+                // If subject does not exist, create it
+                val gsPaper3Subject = MainsSubjectEntity(
+                    mainsSubjectId = gsPaper3SubjectId,
+                    name = "GS Paper III",
+                    description = "GS Paper III syllabus",
+                    paperCode = "GS-M3",
+                    paperType = "GS",
+                    syllabus = null,
+                    iconUrl = null,
+                    totalSections = 0,
+                    completedSections = 0,
+                    orderIndex = 3,
+                    totalMarks = 250,
+                    duration = 180
+                )
+                mainsSubjectRepository.insertSubject(gsPaper3Subject)
+                Timber.d("Inserted new GS Paper III subject with ID $gsPaper3SubjectId")
+            }
+            
+            // Load topics from JSON
+            val count = updateSyllabusFromJson("mains/gs_paper3_syllabus.json")
+            Timber.d("✅ Updated $count entries for GS Paper III")
+            return count
+        } catch (e: Exception) {
+            Timber.e(e, "❌ Error forcibly updating GS Paper III syllabus: ${e.message}")
+            return 0
+        }
+    }
+}

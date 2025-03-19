@@ -2,8 +2,10 @@ package com.example.upscmate.ui.viewmodel.syllabus
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
+import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.model.syllabus.Topic
@@ -37,7 +39,8 @@ class SyllabusViewModel @Inject constructor(
     private val getStudiedTopicsUseCase: GetStudiedTopicsUseCase,
     private val topicMapper: TopicMapper,
     private val topicRepository: TopicRepository,
-    private val subjectRepository: SubjectRepository
+    private val subjectRepository: SubjectRepository,
+    private val syllabusJsonManager: SyllabusJsonManager
 ) : ViewModel() {
 
     // UI state manager for handling UI state updates
@@ -58,9 +61,10 @@ class SyllabusViewModel @Inject constructor(
         topicRepository,
         topicMapper,
         getTopicsBySubjectUseCase,
+        syllabusJsonManager,
         topicManager
     )
-
+    
     // Expose UI state from the state manager
     val uiState = stateManager.uiState
     
@@ -80,7 +84,37 @@ class SyllabusViewModel @Inject constructor(
 
     fun onEvent(event: SyllabusEvent) {
         when (event) {
-            is SyllabusEvent.UpdateProgress -> updateTopicProgress(event.topicId, event.progress)
+            is SyllabusEvent.UpdateProgress -> {
+                logDebug("Received UpdateProgress event for topic ${event.topicId} with progress ${event.progress} for ${event.preparationType}")
+                viewModelScope.launch {
+                    try {
+                        // Update progress with proper preparation type
+                        val success = progressManager.updateProgress(
+                            topicId = event.topicId,
+                            preparationType = event.preparationType,
+                            progress = event.progress
+                        )
+                        
+                        if (success) {
+                            // Update UI state
+                            stateManager.updateTopicProgress(
+                                topicId = event.topicId,
+                                progress = event.progress,
+                                preparationType = event.preparationType
+                            )
+                            
+                            // Force immediate refresh
+                            debouncedRefreshTopics()
+                            logDebug("Progress updated to ${event.progress} for topic ${event.topicId}")
+                        } else {
+                            stateManager.setError("Failed to update progress. Please try again.")
+                        }
+                    } catch (e: Exception) {
+                        logError("Error handling UpdateProgress event: ${e.message}", e)
+                        stateManager.setError("Failed to update progress: ${e.message}")
+                    }
+                }
+            }
             is SyllabusEvent.SelectSubject -> setCurrentSubject(event.subjectId)
             SyllabusEvent.RefreshTopics -> debouncedRefreshTopics()
             SyllabusEvent.ClearError -> stateManager.clearError()
@@ -95,7 +129,7 @@ class SyllabusViewModel @Inject constructor(
     }
 
     // Get topic by name with caching
-    suspend fun getTopicByName(topicName: String): com.example.upscmate.domain.model.syllabus.Topic? {
+    suspend fun getTopicByName(topicName: String): Topic? {
         val topic = topicManager.getTopicByName(topicName)
         
         // If not found in database, try in UI state
@@ -103,15 +137,41 @@ class SyllabusViewModel @Inject constructor(
             val foundInState = findTopicInState(topicName)
             if (foundInState != null) {
                 Timber.tag("SyllabusViewModel").d("🧠 Found topic in UI state: $topicName with ID ${foundInState.id}")
-                return topicManager.toDomainTopic(foundInState)
+                return convertUiTopicToDomainTopic(foundInState)
             }
         }
         
         return topic
     }
     
+    /**
+     * Helper method to convert UI Topic to Domain Topic
+     */
+    private fun convertUiTopicToDomainTopic(uiTopic: com.example.upscmate.ui.viewmodel.syllabus.Topic): Topic {
+        return Topic(
+            id = uiTopic.id,
+            subjectId = uiTopic.subjectId,
+            name = uiTopic.name,
+            description = uiTopic.description,
+            importance = uiTopic.importance,
+            status = uiTopic.status,
+            prelimsProgress = uiTopic.prelimsProgress,
+            mainsProgress = uiTopic.mainsProgress,
+            lastStudiedFor = uiTopic.lastStudiedFor,
+            prelimsRevisionCount = uiTopic.prelimsRevisionCount,
+            mainsRevisionCount = uiTopic.mainsRevisionCount,
+            lastStudied = uiTopic.lastStudied,
+            createdAt = uiTopic.createdAt,
+            updatedAt = uiTopic.updatedAt,
+            parentId = uiTopic.parentId,
+            level = uiTopic.level,
+            subSubtopics = uiTopic.subSubtopics,
+            content = uiTopic.content
+        )
+    }
+    
     // Find topic in UI state with efficient matching
-    private fun findTopicInState(topicName: String): Topic? {
+    private fun findTopicInState(topicName: String): com.example.upscmate.ui.viewmodel.syllabus.Topic? {
         return topicManager.findTopicInTopics(topicName, uiState.value.topics)
     }
 
@@ -127,20 +187,22 @@ class SyllabusViewModel @Inject constructor(
                     // Update local state immediately for responsive UI
                     progressManager.updateLocalProgress(topic.id, progress)
                     
+                    // Get the current preparation type from the UI state
+                    val preparationType = uiState.value.selectedType
+                    
                     // Update the UI state
                     stateManager.updateTopicProgress(
                         topicId = topic.id,
                         progress = progress,
-                        preparationType = uiState.value.selectedType
+                        preparationType = preparationType
                     )
                     
                     // Update database without waiting for completion
-                    val currentType = uiState.value.selectedType
-                    Timber.tag("SyllabusViewModel").d(" Updating progress in database for topic ${topic.id} ($topicName)")
+                    Timber.tag("SyllabusViewModel").d("Updating progress in database for topic ${topic.id} ($topicName) with preparation type $preparationType")
                     
                     val params = UpdateTopicProgressParams(
                         topicId = topic.id,
-                        preparationType = currentType,
+                        preparationType = preparationType,
                         progress = progress
                     )
                     
@@ -153,17 +215,23 @@ class SyllabusViewModel @Inject constructor(
                         
                         // Double-check that the update was actually applied
                         val updatedTopic = getTopicByName(topicName)
-                        val actualProgress = updatedTopic?.prelimsProgress ?: 0f
+                        // Check the correct progress field based on preparation type
+                        val actualProgress = when(preparationType) {
+                            PreparationType.PRELIMS -> updatedTopic?.prelimsProgress
+                            PreparationType.MAINS -> updatedTopic?.mainsProgress
+                            PreparationType.BOTH -> (updatedTopic?.prelimsProgress?.plus(updatedTopic.mainsProgress) ?: 0f) / 2f
+                            else -> 0f // Add exhaustive else branch
+                        } ?: 0f
                         
                         if (Math.abs(actualProgress - progress) > 0.01f) {
-                            Timber.tag("SyllabusViewModel").w("❗ Progress verification failed - Expected: $progress, Actual: $actualProgress")
+                            Timber.tag("SyllabusViewModel").w("❗ Progress verification failed for $preparationType - Expected: $progress, Actual: $actualProgress")
                         } else {
-                            Timber.tag("SyllabusViewModel").d("✅ Progress verified for $topicName ($progress)")
+                            Timber.tag("SyllabusViewModel").d("✅ Progress verified for $topicName ($preparationType: $progress)")
                         }
                     }
                     
                     if (updateSuccess) {
-                        Timber.tag("SyllabusViewModel").d("✅ Progress update for $topicName successfully completed")
+                        Timber.tag("SyllabusViewModel").d("✅ Progress update for $topicName ($preparationType) successfully completed")
                         topicManager.removeFromCache(topicName)
                     }
                     
@@ -189,8 +257,9 @@ class SyllabusViewModel @Inject constructor(
                     return@launch
                 }
               
+                // Get the current preparation type from the UI state
                 val preparationType = uiState.value.selectedType
-              
+               
                 // Update database using progress manager
                 val success = progressManager.updateProgress(
                   topicId = topicId,
@@ -209,7 +278,7 @@ class SyllabusViewModel @Inject constructor(
                   // Force immediate refresh
                   refreshTopics()
                   
-                  logDebug("💾 Progress updated to $progress for topic $topicId")
+                  logDebug("💾 Progress updated to $progress for topic $topicId with preparation type $preparationType")
               } else {
                   stateManager.setError("Failed to update progress. Please try again.")
               }
@@ -357,39 +426,37 @@ class SyllabusViewModel @Inject constructor(
                 val startTime = System.currentTimeMillis()
                 stateManager.setLoading(true, "Initializing syllabus...")
                 
-                // Delegate to data manager for initializing syllabus
-                val initialized = dataManager.initializeSyllabus()
+                // Use the unified approach with isInitialLoad=true
+                val (updatedCount, elapsedTime, errorMessage) = dataManager.manageSyllabusData(
+                    isInitialLoad = true
+                )
                 
-                if (initialized) {
-                    val existingSubjects = subjectRepository.getAllSubjects().first()
+                // Load all subjects after initialization, regardless of error message
+                val existingSubjects = dataManager.getAllSubjects()
+                
+                if (existingSubjects.isNotEmpty()) {
+                    val (topics, message, error) = dataManager.loadTopicsForExistingSubjects(existingSubjects)
                     
-                    if (existingSubjects.isNotEmpty()) {
-                        val (topics, message, error) = dataManager.loadTopicsForExistingSubjects(existingSubjects)
-                        
-                        // Update UI state with loaded topics
-                        stateManager.updateState { it -> 
-                            it.copy(
-                                topics = topics,
-                                message = message,
-                                error = error,
-                                isLoading = false
-                            ) 
-                        }
-                        
-                        hasInitializedSyllabus = true
-                        val endTime = System.currentTimeMillis()
-                        logDebug("⚡ Initialization completed in ${endTime - startTime}ms with ${topics.size} topics")
-                    } else {
-                        stateManager.updateState { it -> 
-                            it.copy(
-                                error = "No subjects found after initialization",
-                                isLoading = false
-                            )
-                        }
+                    // Update UI state with loaded topics
+                    stateManager.updateState { it -> 
+                        it.copy(
+                            topics = topics,
+                            message = message,
+                            // Only set error if there's an actual problem with loading topics
+                            error = error,
+                            isLoading = false
+                        ) 
                     }
+                    
+                    hasInitializedSyllabus = true
+                    logDebug("⚡ Initialization completed in ${elapsedTime}ms with ${topics.size} topics")
                 } else {
-                    stateManager.setError("Failed to initialize syllabus. Please try again.")
-                    stateManager.setLoading(false)
+                    stateManager.updateState { it -> 
+                        it.copy(
+                            error = "No subjects found after initialization",
+                            isLoading = false
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 logError("❌ Error initializing syllabus: ${e.message}")
@@ -431,17 +498,23 @@ class SyllabusViewModel @Inject constructor(
                 topicManager.clearCache()
                 stateManager.setLoading(true, "Updating syllabus from JSON...")
                 
-                // Delegate to data manager for JSON update
-                val (totalUpdated, elapsedTime) = dataManager.updateSyllabusFromJson()
+                // Use the unified approach with forceRefresh=true
+                val (updatedCount, elapsedTime, errorMessage) = dataManager.manageSyllabusData(
+                    forceRefresh = true
+                )
                 
-                // Reload all subjects after update
-                val updatedSubjects = subjectRepository.getAllSubjects().first()
-                loadTopicsForExistingSubjects(updatedSubjects)
+                if (errorMessage == null) {
+                    // Reload all subjects after update
+                    val updatedSubjects = dataManager.getAllSubjects()
+                    loadTopicsForExistingSubjects(updatedSubjects)
+                    
+                    stateManager.setMessage("Syllabus updated with $updatedCount changes in ${elapsedTime}ms")
+                } else {
+                    stateManager.setError("Failed to update syllabus: $errorMessage")
+                }
                 
-                stateManager.setMessage("Syllabus updated with $totalUpdated changes in ${elapsedTime}ms")
                 stateManager.setLoading(false)
-                
-                logDebug("⚡ Syllabus update completed with $totalUpdated changes")
+                logDebug("⚡ Syllabus update completed with $updatedCount changes")
             } catch (e: Exception) {
                 logError("❌ Error updating syllabus: ${e.message}")
                 stateManager.setError("Failed to update syllabus: ${e.message}")
@@ -462,10 +535,13 @@ class SyllabusViewModel @Inject constructor(
                 // Clear cache to ensure fresh data is loaded
                 topicManager.clearCache()
                 
-                // Delegate to data manager
-                val updatedCount = dataManager.updateSyllabusFromJsonForSubject(subjectId)
+                // Use the unified approach with subjectId and forceRefresh=true
+                val (updatedCount, elapsedTime, errorMessage) = dataManager.manageSyllabusData(
+                    forceRefresh = true,
+                    subjectId = subjectId
+                )
                 
-                if (updatedCount > 0) {
+                if (errorMessage == null && updatedCount > 0) {
                     // Ensure we're still focusing on this subject
                     setCurrentSubject(subjectId)
                     
@@ -476,6 +552,9 @@ class SyllabusViewModel @Inject constructor(
                     refreshTopics()
                     
                     stateManager.setMessage("Updated $updatedCount entries for this subject")
+                } else if (errorMessage != null) {
+                    stateManager.setError(errorMessage)
+                    stateManager.setLoading(false)
                 } else {
                     stateManager.setError("No updates found for this subject")
                     stateManager.setLoading(false)

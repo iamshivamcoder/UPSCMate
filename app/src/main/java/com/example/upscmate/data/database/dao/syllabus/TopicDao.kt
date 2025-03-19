@@ -290,4 +290,10 @@ interface TopicDao {
 
     @Query("SELECT COUNT(*) FROM topics WHERE status = 'COMPLETED'")
     suspend fun getTotalCompletedTopicsCount(): Int
+
+    /**
+     * Gets all topics to support advanced topic matching
+     */
+    @Query("SELECT * FROM topics")
+    suspend fun getAllTopicsSync(): List<TopicEntity>
 }

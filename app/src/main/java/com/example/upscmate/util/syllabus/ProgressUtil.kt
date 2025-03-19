@@ -1,7 +1,8 @@
 package com.example.upscmate.util.syllabus
 
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.domain.model.syllabus.Topic
+import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
+import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
 import kotlinx.coroutines.CoroutineScope
@@ -107,7 +108,7 @@ object ProgressUtil {
     ): Boolean {
         try {
             // Get current topic based on ID or name
-            val topic = when (topicIdOrName) {
+            val topic: Any? = when (topicIdOrName) {
                 is Long -> {
                     val topics = viewModel.uiState.value.topics
                     topics.find { it.topic.id == topicIdOrName }?.topic
@@ -117,10 +118,22 @@ object ProgressUtil {
             } ?: return false
             
             // Get the current progress based on preparation type
-            val currentProgress = if (viewModel.uiState.value.selectedType == PreparationType.PRELIMS) {
-                topic.prelimsProgress
-            } else {
-                topic.mainsProgress
+            val currentProgress = when (topic) {
+                is UiTopic -> {
+                    if (viewModel.uiState.value.selectedType == PreparationType.PRELIMS) {
+                        topic.prelimsProgress
+                    } else {
+                        topic.mainsProgress
+                    }
+                }
+                is DomainTopic -> {
+                    if (viewModel.uiState.value.selectedType == PreparationType.PRELIMS) {
+                        topic.prelimsProgress
+                    } else {
+                        topic.mainsProgress
+                    }
+                }
+                else -> return false
             }
             
             // Check if the progress matches (with a small tolerance for floating point issues)

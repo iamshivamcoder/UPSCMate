@@ -3,11 +3,12 @@ package com.example.upscmate.ui.viewmodel.syllabus
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
-import com.example.upscmate.domain.model.syllabus.Topic
+import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
+import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
+import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
 import timber.log.Timber
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
-import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
 
 /**
  * Manager class that handles topic-related operations,
@@ -18,7 +19,7 @@ class SyllabusTopicManager(
     private val topicRepository: TopicRepository
 ) {
     // Cache to avoid redundant topic lookups
-    private val topicCache = ConcurrentHashMap<String, Topic>()
+    private val topicCache = ConcurrentHashMap<String, UiTopic>()
     
     private val TAG = "SyllabusTopicManager"
     
@@ -61,9 +62,17 @@ class SyllabusTopicManager(
      * @param topics List of topics to search in
      * @return The found Topic or null
      */
-    fun findTopicInTopics(topicName: String, topics: List<TopicWithProgress>): Topic? {
+    fun findTopicInTopics(topicName: String, topics: List<TopicWithProgress>): UiTopic? {
+        if (topicName.isBlank() || topics.isEmpty()) {
+            logWarning("❗ Empty topic name or empty topics list")
+            return null
+        }
+        
+        logDebug("🔍 Searching for topic: '$topicName' among ${topics.size} topics")
+        
         // Quick exact match first
         topics.find { it.topic.name == topicName }?.let {
+            logDebug("✅ Found exact match for: $topicName")
             return it.topic
         }
         
@@ -71,44 +80,56 @@ class SyllabusTopicManager(
         topics.find { 
             it.topic.name.equals(topicName, ignoreCase = true) 
         }?.let {
+            logDebug("✅ Found case-insensitive match for: $topicName")
             return it.topic
         }
         
+        // Normalize names for better matching
+        val normalizedTopicName = topicName.trim().lowercase()
+        
         // Partial match as fallback
         topics.find { 
-            it.topic.name.contains(topicName, ignoreCase = true) || 
-            topicName.contains(it.topic.name, ignoreCase = true) 
+            val normalizedName = it.topic.name.trim().lowercase()
+            normalizedName.contains(normalizedTopicName) || 
+            normalizedTopicName.contains(normalizedName)
         }?.let {
+            logDebug("✅ Found partial match: '${it.topic.name}' for query: '$topicName'")
             return it.topic
         }
         
         // Keyword matching for multi-word topics
-        if (topicName.contains(" ")) {
-            val keywords = topicName.split(" ")
+        if (normalizedTopicName.contains(" ")) {
+            val keywords = normalizedTopicName.split(" ")
                 .filter { it.length > 3 }
                 .toSet()
                 
             if (keywords.isNotEmpty()) {
+                logDebug("🔍 Trying keyword matching with: ${keywords.joinToString()}")
                 val bestMatch = topics
                     .mapNotNull { topic ->
+                        val normalizedName = topic.topic.name.trim().lowercase()
                         val matchCount = keywords.count { keyword ->
-                            topic.topic.name.contains(keyword, ignoreCase = true)
+                            normalizedName.contains(keyword)
                         }
                         if (matchCount > 0) Pair(topic, matchCount) else null
                     }
                     .maxByOrNull { it.second }
                 
-                return bestMatch?.first?.topic
+                bestMatch?.first?.topic?.let {
+                    logDebug("✅ Found keyword match: '${it.name}' with ${bestMatch.second} keywords")
+                    return it
+                }
             }
         }
         
+        logDebug("❌ No matching topic found for: $topicName")
         return null
     }
     
     /**
      * Convert UI topic to domain topic
      */
-    fun toDomainTopic(topic: Topic): DomainTopic {
+    fun toDomainTopic(topic: UiTopic): DomainTopic {
         return DomainTopic(
             id = topic.id,
             subjectId = topic.subjectId,
@@ -133,10 +154,29 @@ class SyllabusTopicManager(
     fun createTopicFromDomain(
         domainTopic: DomainTopic,
         topicEntity: TopicEntity? = null
-    ): Topic {
-        return topicEntity?.let {
-            topicMapper.mapToDomain(it)
-        } ?: Topic(
+    ): UiTopic {
+        return topicEntity?.let { entity ->
+            // Convert TopicEntity to DomainTopic first using mapper
+            val mappedDomain = topicMapper.mapToDomain(entity)
+            
+            // Then manually convert DomainTopic to UiTopic
+            UiTopic(
+                id = mappedDomain.id,
+                subjectId = mappedDomain.subjectId,
+                name = mappedDomain.name,
+                description = mappedDomain.description,
+                importance = mappedDomain.importance,
+                status = mappedDomain.status,
+                prelimsProgress = mappedDomain.prelimsProgress,
+                mainsProgress = mappedDomain.mainsProgress,
+                lastStudiedFor = mappedDomain.lastStudiedFor,
+                prelimsRevisionCount = mappedDomain.prelimsRevisionCount,
+                mainsRevisionCount = mappedDomain.mainsRevisionCount,
+                lastStudied = mappedDomain.lastStudied,
+                createdAt = mappedDomain.createdAt,
+                updatedAt = mappedDomain.updatedAt
+            )
+        } ?: UiTopic(
             id = domainTopic.id,
             subjectId = domainTopic.subjectId,
             name = domainTopic.name,

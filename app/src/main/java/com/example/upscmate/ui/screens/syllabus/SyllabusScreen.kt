@@ -50,9 +50,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
+import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.PrimaryButton
 import com.example.upscmate.ui.components.common.SecondaryButton
-import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
 import com.example.upscmate.ui.components.syllabus.OverallProgressCard
@@ -263,19 +264,25 @@ fun SyllabusScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     
+    val previousState = remember { mutableStateOf(uiState) }
+    
     LaunchedEffect(uiState) {
-        Timber.d("""
-            UI State updated:
-            - Loading: ${uiState.isLoading}
-            - Error: ${uiState.error}
-            - SubjectId: ${uiState.subjectId}
-            - Total topics: ${uiState.topics.size}
-            - Message: ${uiState.message}
-        """.trimIndent())
-        
-        // Show toast when syllabus is updated
-        if (uiState.message?.contains("Syllabus updated") == true) {
-            Toast.makeText(context, uiState.message, Toast.LENGTH_LONG).show()
+        if (uiState != previousState.value) {
+            Timber.tag("SyllabusScreen").d("""
+                UI State updated:
+                - Loading: ${uiState.isLoading}
+                - Error: ${uiState.error}
+                - SubjectId: ${uiState.subjectId}
+                - Total topics: ${uiState.topics.size}
+                - Message: ${uiState.message}
+            """.trimIndent())
+            
+            previousState.value = uiState
+            
+            // Show toast when syllabus is updated
+            if (uiState.message?.contains("Syllabus updated") == true) {
+                Toast.makeText(context, uiState.message, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -468,7 +475,27 @@ fun SyllabusScreen(
                     isExpanded = isPreliminaryExpanded,
                     onToggle = { isPreliminaryExpanded = !isPreliminaryExpanded },
                     progress = prelimsProgress,
-                    onHeaderClick = { navController.navigate(Screen.Preliminary.route) }
+                    onHeaderClick = { 
+                        try {
+                            // First clear any selected subject to ensure full listing of prelims subjects
+                            viewModel.onEvent(SyllabusEvent.SelectSubject(null))
+                            // Set the preparation type to PRELIMS
+                            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.PRELIMS))
+                            // Navigate to the Preliminary screen
+                            navController.navigate(Screen.Preliminary.route)
+                            Timber.d("Navigating to Preliminary screen")
+                        } catch (e: IllegalArgumentException) {
+                            Timber.e(e, "Error navigating to Preliminary screen")
+                            // Fallback - expand the section on error
+                            isPreliminaryExpanded = !isPreliminaryExpanded
+                        } catch (e: Exception) {
+                            Timber.e(e, "Unexpected error navigating to Preliminary screen")
+                            // Clear any existing errors
+                            viewModel.onEvent(SyllabusEvent.ClearError)
+                            // Fallback - expand the section
+                            isPreliminaryExpanded = !isPreliminaryExpanded
+                        }
+                    }
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 8.dp),
@@ -542,7 +569,27 @@ fun SyllabusScreen(
                     isExpanded = isMainsExpanded,
                     onToggle = { isMainsExpanded = !isMainsExpanded },
                     progress = mainsProgress,
-                    onHeaderClick = { navController.navigate(Screen.Mains.route) }
+                    onHeaderClick = { 
+                        try {
+                            // First clear any selected subject to ensure full listing of mains subjects
+                            viewModel.onEvent(SyllabusEvent.SelectSubject(null))
+                            // Set the preparation type to MAINS
+                            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+                            // Navigate to the Mains screen
+                            navController.navigate(Screen.Mains.route)
+                            Timber.d("Navigating to Mains screen")
+                        } catch (e: IllegalArgumentException) {
+                            Timber.e(e, "Error navigating to Mains screen")
+                            // Fallback - expand the section on error
+                            isMainsExpanded = !isMainsExpanded
+                        } catch (e: Exception) {
+                            Timber.e(e, "Unexpected error navigating to Mains screen")
+                            // Clear any existing errors
+                            viewModel.onEvent(SyllabusEvent.ClearError)
+                            // Fallback - expand the section
+                            isMainsExpanded = !isMainsExpanded
+                        }
+                    }
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 8.dp),
@@ -587,7 +634,27 @@ fun SyllabusScreen(
                     isExpanded = isOptionalExpanded,
                     onToggle = { isOptionalExpanded = !isOptionalExpanded },
                     progress = optionalProgress,
-                    onHeaderClick = { navController.navigate(Screen.Optional.route) }
+                    onHeaderClick = { 
+                        try {
+                            // First clear any selected subject to ensure full listing of optional subjects
+                            viewModel.onEvent(SyllabusEvent.SelectSubject(null))
+                            // Set the preparation type to MAINS (optional subjects use MAINS)
+                            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+                            // Navigate to the Optional screen
+                            navController.navigate(Screen.Optional.route)
+                            Timber.d("Navigating to Optional screen")
+                        } catch (e: IllegalArgumentException) {
+                            Timber.e(e, "Error navigating to Optional screen")
+                            // Fallback - expand the section on error
+                            isOptionalExpanded = !isOptionalExpanded
+                        } catch (e: Exception) {
+                            Timber.e(e, "Unexpected error navigating to Optional screen")
+                            // Clear any existing errors
+                            viewModel.onEvent(SyllabusEvent.ClearError)
+                            // Fallback - expand the section
+                            isOptionalExpanded = !isOptionalExpanded
+                        }
+                    }
                 ) {
                     Column(
                         modifier = Modifier.padding(top = 8.dp),

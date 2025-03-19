@@ -70,7 +70,9 @@ fun MainsScreen(
       fallbackPapers
   }
   
-  Timber.d("Displaying ${papers.size} mains papers")
+  if (hasInitialized.value) {
+    Timber.d("Displaying ${papers.size} mains papers")
+  }
 
   CommonSubjectOverviewScreen(
       navController = navController,
