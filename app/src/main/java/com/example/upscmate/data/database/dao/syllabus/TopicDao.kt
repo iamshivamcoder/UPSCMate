@@ -282,6 +282,18 @@ interface TopicDao {
    """)
     fun getChildrenForParent(parentId: Long): Flow<List<TopicEntity>>
 
+    /**
+     * Gets all direct children for a parent topic (synchronous version)
+     */
+    @Query(
+        """
+       SELECT * FROM topics
+       WHERE parent_id = :parentId
+       ORDER BY name
+   """
+    )
+    suspend fun getTopicsByParentIdSync(parentId: Long): List<TopicEntity>
+
     @Query("DELETE FROM topics")
     suspend fun deleteAllTopics()
 

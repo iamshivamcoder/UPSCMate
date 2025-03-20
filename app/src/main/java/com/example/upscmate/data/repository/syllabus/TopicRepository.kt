@@ -64,6 +64,11 @@ interface TopicRepository {
     fun getChildrenForParent(parentId: Long): Flow<List<TopicEntity>>
     suspend fun getChildCountForParent(parentId: Long): Int
 
+    // Methods for paginated topic loading
+    suspend fun getTopLevelTopicsBySubjectSync(subjectId: Long): List<TopicEntity>
+    suspend fun getChildTopicsByParentIdSync(parentId: Long): List<TopicEntity>
+    suspend fun getTopLevelTopicCountBySubject(subjectId: Long): Int
+
     // New method to ensure subjects exist in the main table
     suspend fun ensureSubjectsInMainTable()
 }

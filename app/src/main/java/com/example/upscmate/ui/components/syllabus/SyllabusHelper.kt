@@ -15,6 +15,25 @@ import timber.log.Timber
  * Helper class for working with the SyllabusViewModel and topics
  */
 object SyllabusHelper {
+    // Cache for processed hierarchical sections to avoid redundant processing
+    private val sectionCache = mutableMapOf<Long, List<SectionData>>()
+    private val sectionCacheTimestamps = mutableMapOf<Long, Long>()
+    private const val SECTION_CACHE_TTL = 30000L // 30 seconds TTL for section cache
+    
+    // Clear all caches - useful when data is refreshed
+    fun clearAllCaches() {
+        sectionCache.clear()
+        sectionCacheTimestamps.clear()
+        Timber.d("All section caches cleared")
+    }
+    
+    // Check if cached sections for a subject are still valid
+    private fun isCacheValid(subjectId: Long): Boolean {
+        val timestamp = sectionCacheTimestamps[subjectId] ?: return false
+        val now = System.currentTimeMillis()
+        return (now - timestamp < SECTION_CACHE_TTL)
+    }
+
     /**
      * Helper method to get a topic's ID safely regardless of the model
      * @param topic Can be Topic, TopicEntity, or another model with ID
@@ -127,6 +146,15 @@ object SyllabusHelper {
         topics: List<TopicWithProgress>,
         subjectId: Long
     ): List<SectionData> {
+        // Check cache first for better performance
+        if (isCacheValid(subjectId) && sectionCache.containsKey(subjectId)) {
+            val cachedSections = sectionCache[subjectId]
+            if (cachedSections != null && cachedSections.isNotEmpty()) {
+                Timber.d("Using cached hierarchical sections for subject $subjectId")
+                return cachedSections
+            }
+        }
+    
         // Log the topics we're working with
         Timber.d("Building sections from ${topics.size} topics for subject $subjectId")
         val allTopicIds = topics.map { it.topic.id }
@@ -135,11 +163,27 @@ object SyllabusHelper {
         if (subjectId == 1L) {
             // History subject has special handling
             Timber.d("Using special handling for History subject")
-            return buildHistorySections(topics, subjectId)
+            val sections = buildHistorySections(topics, subjectId)
+            // Cache the result
+            sectionCache[subjectId] = sections
+            sectionCacheTimestamps[subjectId] = System.currentTimeMillis()
+            return sections
         } else if (subjectId == 21L || subjectId == 22L) {
             // Psychology Papers have special handling for chapter organization
             Timber.d("Using special handling for Psychology Paper ${subjectId - 20}")
-            return buildPsychologyTopics(topics, subjectId)
+            val sections = buildPsychologyTopics(topics, subjectId)
+            // Cache the result
+            sectionCache[subjectId] = sections
+            sectionCacheTimestamps[subjectId] = System.currentTimeMillis()
+            return sections
+        } else if (subjectId in 11L..15L) {
+            // GS Papers also need special handling
+            Timber.d("Using special handling for GS Paper ${subjectId - 10}")
+            val sections = buildGSPaperTopics(topics, subjectId)
+            // Cache the result
+            sectionCache[subjectId] = sections
+            sectionCacheTimestamps[subjectId] = System.currentTimeMillis()
+            return sections
         }
         
         // Standard processing for other subjects
@@ -160,7 +204,7 @@ object SyllabusHelper {
             
             if (alternativeChapterIds.isNotEmpty()) {
                 Timber.d("Using alternative chapter IDs: $alternativeChapterIds")
-                return alternativeChapterIds.mapNotNull { chapterId ->
+                val result = alternativeChapterIds.mapNotNull { chapterId ->
                     // Find the chapter topic
                     val chapterTopic = topics.find { it.topic.id == chapterId }
                         ?: return@mapNotNull null
@@ -202,6 +246,10 @@ object SyllabusHelper {
                         }
                     )
                 }
+                // Cache the result before returning
+                sectionCache[subjectId] = result
+                sectionCacheTimestamps[subjectId] = System.currentTimeMillis()
+                return result
             }
             
             // If still no chapters found, group by ID patterns
@@ -212,7 +260,7 @@ object SyllabusHelper {
                 .groupBy { it.topic.id.toString()[0] }
                 .mapValues { (_, topics) -> topics.sortedBy { it.topic.id } }
             
-            return idGroups.map { (groupKey, groupTopics) ->
+            val result = idGroups.map { (groupKey, groupTopics) ->
                 // First topic in group becomes the section title
                 val firstTopic = groupTopics.firstOrNull()
                 
@@ -226,10 +274,14 @@ object SyllabusHelper {
                     }
                 )
             }.filterNotNull()
+            // Cache the result before returning
+            sectionCache[subjectId] = result
+            sectionCacheTimestamps[subjectId] = System.currentTimeMillis()
+            return result
         }
         
         // Map each chapter ID to a section using the standard hierarchical structure
-        return chapterIds.mapNotNull { chapterId ->
+        val result = chapterIds.mapNotNull { chapterId ->
             // Find the chapter topic
             val chapterTopic = topics.find { it.topic.id == chapterId }
                 ?: return@mapNotNull null
@@ -267,6 +319,10 @@ object SyllabusHelper {
                 }
             )
         }
+        // Cache the result before returning
+        sectionCache[subjectId] = result
+        sectionCacheTimestamps[subjectId] = System.currentTimeMillis()
+        return result
     }
 
     /**
@@ -546,6 +602,122 @@ object SyllabusHelper {
                     }.map { it.topic.name }
 
                     createTopicData(topicWithProgress, subtopics)
+                }
+            )
+        }
+    }
+
+    /**
+     * Special handling for GS Papers (Paper I-IV and Essay)
+     * This solves the issue of showing chapters inside chapters
+     */
+    private fun buildGSPaperTopics(
+        topics: List<TopicWithProgress>,
+        subjectId: Long
+    ): List<SectionData> {
+        Timber.d("Building GS Paper sections with ${topics.size} topics for subject $subjectId")
+
+        // Find all top-level chapters
+        val chapterTopics = topics.filter { topic ->
+            // Look for level 1 topics with no parent ID
+            topic.topic.level == 1 && topic.topic.parentId == null
+        }.distinctBy { it.topic.id }.sortedBy { it.topic.id }
+
+        Timber.d("Found ${chapterTopics.size} chapter topics for GS Paper")
+
+        if (chapterTopics.isEmpty()) {
+            // Fallback if no chapters found: group by topic name patterns
+            Timber.d("No chapters found with standard patterns, using name-based grouping")
+
+            // Group topics by common theme words in their names
+            val commonThemes = mapOf(
+                "Indian Culture" to listOf("culture", "art", "heritage", "literature"),
+                "Indian History" to listOf("history", "historical", "freedom", "colonial"),
+                "Geography" to listOf("geography", "physical", "climate", "ocean"),
+                "Society" to listOf("society", "social", "community", "population"),
+                "Governance" to listOf("governance", "constitution", "rights", "policy"),
+                "Economy" to listOf("economy", "economic", "finance", "market"),
+                "Technology" to listOf("technology", "tech", "science", "scientific"),
+                "Environment" to listOf("environment", "ecology", "biodiversity", "conservation"),
+                "Security" to listOf("security", "defense", "terrorism", "conflict"),
+                "Ethics" to listOf("ethics", "moral", "values", "integrity")
+            )
+
+            val groupedTopics = mutableMapOf<String, MutableList<TopicWithProgress>>()
+            val assignedTopics = mutableSetOf<Long>()
+
+            // First pass: assign topics to theme groups
+            topics.forEach { topic ->
+                if (topic.topic.id in assignedTopics) return@forEach
+
+                val name = topic.topic.name.lowercase()
+                for ((theme, keywords) in commonThemes) {
+                    if (keywords.any { name.contains(it) }) {
+                        groupedTopics.getOrPut(theme) { mutableListOf() }.add(topic)
+                        assignedTopics.add(topic.topic.id)
+                        break
+                    }
+                }
+            }
+
+            // Second pass: assign remaining topics to "Other Topics"
+            val unassignedTopics = topics.filter { it.topic.id !in assignedTopics }
+            if (unassignedTopics.isNotEmpty()) {
+                groupedTopics["Other Topics"] = unassignedTopics.toMutableList()
+            }
+
+            // Create sections from the grouped topics
+            return groupedTopics.map { (theme, themeTopics) ->
+                SectionData(
+                    title = theme,
+                    topics = themeTopics.map { topicWithProgress ->
+                        createTopicData(topicWithProgress)
+                    }
+                )
+            }
+        }
+
+        // For each identified chapter, create a section
+        return chapterTopics.map { chapterTopic ->
+            val chapterId = chapterTopic.topic.id
+
+            // Find topics that belong to this chapter
+            val topicsForChapter = topics.filter { topic ->
+                topic.topic.id != chapterId && (
+                        // Direct parent-child relationship
+                        topic.topic.parentId == chapterId ||
+                                // Level relationship is more reliable than ID patterns
+                                (topic.topic.level == 2 && topic.topic.parentId == null)
+                        )
+            }.distinctBy { it.topic.id }.sortedBy { it.topic.id }
+
+            Timber.d("Found ${topicsForChapter.size} topics for chapter '${chapterTopic.topic.name}'")
+
+            SectionData(
+                title = chapterTopic.topic.name,
+                topics = topicsForChapter.map { topicWithProgress ->
+                    // For each topic, find its subtopics
+                    val subtopics = topics.filter { subtopic ->
+                        subtopic.topic.id != topicWithProgress.topic.id && (
+                                // Direct parent-child relationship
+                                subtopic.topic.parentId == topicWithProgress.topic.id ||
+                                        // Level relationship (topic is level 2, subtopics are level 3)
+                                        (subtopic.topic.level == 3 && topicWithProgress.topic.level == 2) ||
+                                        // ID-based relationship for subtopics
+                                        (subtopic.topic.id > topicWithProgress.topic.id &&
+                                                subtopic.topic.id < topicWithProgress.topic.id + 10)
+                                )
+                    }.map { it.topic.name }
+
+                    // If no subtopics found, try using the description
+                    val finalSubtopics =
+                        if (subtopics.isEmpty() && topicWithProgress.topic.description?.isNotEmpty() == true) {
+                            listOf(topicWithProgress.topic.description)
+                        } else {
+                            subtopics
+                        }
+
+                    createTopicData(topicWithProgress, finalSubtopics)
                 }
             )
         }

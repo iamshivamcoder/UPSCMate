@@ -506,12 +506,57 @@ class TopicRepositoryImpl @Inject constructor(
 
     override suspend fun getChildCountForParent(parentId: Long): Int =
         topicDao.getChildCountForParent(parentId)
-    
+
+    /**
+     * Get top-level topics for a subject (those with no parent ID)
+     * @param subjectId The subject ID
+     * @return List of top-level topic entities
+     */
+    override suspend fun getTopLevelTopicsBySubjectSync(subjectId: Long): List<TopicEntity> {
+        return try {
+            Timber.d("Getting top-level topics for subject: $subjectId")
+            topicDao.getTopicsBySubjectSync(subjectId).filter { it.parentId == null }
+        } catch (e: Exception) {
+            Timber.e("Error getting top-level topics for subject $subjectId: ${e.message}")
+            emptyList()
+        }
+    }
+
+    /**
+     * Get child topics for a parent topic
+     * @param parentId The parent topic ID
+     * @return List of child topic entities
+     */
+    override suspend fun getChildTopicsByParentIdSync(parentId: Long): List<TopicEntity> {
+        return try {
+            Timber.d("Getting child topics for parent: $parentId")
+            topicDao.getTopicsByParentIdSync(parentId)
+        } catch (e: Exception) {
+            Timber.e("Error getting child topics for parent $parentId: ${e.message}")
+            emptyList()
+        }
+    }
+
+    /**
+     * Get the count of top-level topics for a subject
+     * @param subjectId The subject ID
+     * @return Count of top-level topics
+     */
+    override suspend fun getTopLevelTopicCountBySubject(subjectId: Long): Int {
+        return try {
+            val topLevelTopics = getTopLevelTopicsBySubjectSync(subjectId)
+            topLevelTopics.size
+        } catch (e: Exception) {
+            Timber.e("Error counting top-level topics for subject $subjectId: ${e.message}")
+            0
+        }
+    }
+
     // Add diagnostic method to check topic hierarchy
     suspend fun logTopicHierarchy(subjectId: Long) {
         try {
             val topics = topicDao.getTopicsBySubjectSync(subjectId)
-            Timber.d("📊 TOPIC HIERARCHY DIAGNOSTIC FOR SUBJECT $subjectId 📊")
+            Timber.d(" TOPIC HIERARCHY DIAGNOSTIC FOR SUBJECT $subjectId ")
             Timber.d("Total topics: ${topics.size}")
             
             // Count by level

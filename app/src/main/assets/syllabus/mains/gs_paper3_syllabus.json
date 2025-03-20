@@ -40,21 +40,27 @@
                   "name": "Liberalization",
                   "description": "Trade and investment liberalization policies and their outcomes",
                   "importance": 4,
-                  "content": "Liberalization involved reducing trade barriers, allowing easier foreign investment, and removing industrial licensing requirements. Key policies included reduction in import tariffs, removal of quantitative restrictions, and opening previously restricted sectors to private players."
+                  "content": [
+                    "Liberalization involved reducing trade barriers, allowing easier foreign investment, and removing industrial licensing requirements. Key policies included reduction in import tariffs, removal of quantitative restrictions, and opening previously restricted sectors to private players."
+                  ]
                 },
                 {
                   "id": "privatization",
                   "name": "Privatization",
                   "description": "Disinvestment of public sector enterprises and role of private sector",
                   "importance": 4,
-                  "content": "The process included reducing government stakes in PSUs, strategic sales, and allowing private participation in previously government-dominated sectors. Notable examples include banking, insurance, and telecommunications."
+                  "content": [
+                    "The process included reducing government stakes in PSUs, strategic sales, and allowing private participation in previously government-dominated sectors. Notable examples include banking, insurance, and telecommunications."
+                  ]
                 },
                 {
                   "id": "globalization",
                   "name": "Globalization",
                   "description": "Integration of Indian economy with the global economy and its consequences",
                   "importance": 5,
-                  "content": "India's participation in WTO, various trade agreements, and exposure to global supply chains. This increased foreign trade as a percentage of GDP, facilitated technology transfer, and integrated Indian businesses into global value chains."
+                  "content": [
+                    "India's participation in WTO, various trade agreements, and exposure to global supply chains. This increased foreign trade as a percentage of GDP, facilitated technology transfer, and integrated Indian businesses into global value chains."
+                  ]
                 }
               ]
             },
@@ -70,14 +76,18 @@
                   "name": "Poverty Alleviation Programs",
                   "description": "Various government initiatives to reduce poverty and their effectiveness",
                   "importance": 5,
-                  "content": "Key programs include MGNREGA, National Rural Livelihoods Mission (NRLM), Pradhan Mantri Jan Dhan Yojana (PMJDY), Direct Benefit Transfer (DBT), and Pradhan Mantri Garib Kalyan Yojana (PMGKY). Success metrics include employment generation, financial inclusion statistics, and poverty reduction rates."
+                  "content": [
+                    "Key programs include MGNREGA, National Rural Livelihoods Mission (NRLM), Pradhan Mantri Jan Dhan Yojana (PMJDY), Direct Benefit Transfer (DBT), and Pradhan Mantri Garib Kalyan Yojana (PMGKY). Success metrics include employment generation, financial inclusion statistics, and poverty reduction rates."
+                  ]
                 },
                 {
                   "id": "regional_disparities",
                   "name": "Regional Disparities",
                   "description": "Economic inequality between states and regions within India",
                   "importance": 4,
-                  "content": "Causes include historical factors, natural resource distribution, policy focus, infrastructure differences, and varying governance quality. Policy approaches include targeted development programs, special category status for certain states, and decentralization initiatives."
+                  "content": [
+                    "Causes include historical factors, natural resource distribution, policy focus, infrastructure differences, and varying governance quality. Policy approaches include targeted development programs, special category status for certain states, and decentralization initiatives."
+                  ]
                 }
               ]
             },
@@ -93,14 +103,18 @@
                   "name": "Fiscal Responsibility and Budget Management",
                   "description": "FRBM Act and fiscal consolidation measures",
                   "importance": 4,
-                  "content": "The FRBM Act aims to ensure fiscal discipline by setting targets for fiscal indicators. It requires the government to limit fiscal deficit to 3% of GDP and eliminate revenue deficit. Recent amendments include the introduction of debt targets and 'escape clauses' for flexibility during economic stress."
+                  "content": [
+                    "The FRBM Act aims to ensure fiscal discipline by setting targets for fiscal indicators. It requires the government to limit fiscal deficit to 3% of GDP and eliminate revenue deficit. Recent amendments include the introduction of debt targets and 'escape clauses' for flexibility during economic stress."
+                  ]
                 },
                 {
                   "id": "gst_reforms",
                   "name": "GST and Tax Reforms",
                   "description": "Implementation of Goods and Services Tax and other tax reforms",
                   "importance": 5,
-                  "content": "GST replaced multiple indirect taxes with a unified tax structure. It features a multi-tier rate structure, input tax credit mechanism, and technology-driven compliance system. Impacts include simplified taxation, reduced cascading effect, expanded tax base, and creation of a common national market."
+                  "content": [
+                    "GST replaced multiple indirect taxes with a unified tax structure. It features a multi-tier rate structure, input tax credit mechanism, and technology-driven compliance system. Impacts include simplified taxation, reduced cascading effect, expanded tax base, and creation of a common national market."
+                  ]
                 }
               ]
             }
@@ -125,14 +139,18 @@
                   "name": "Green Revolution and Beyond",
                   "description": "Impact of Green Revolution and subsequent developments",
                   "importance": 5,
-                  "content": "The Green Revolution introduced high-yielding variety seeds, irrigation facilities, pesticides, and fertilizers, significantly increasing food grain production. Post-Green Revolution initiatives include diversification towards horticulture, animal husbandry, and organic farming to address sustainability concerns and nutritional security."
+                  "content": [
+                    "The Green Revolution introduced high-yielding variety seeds, irrigation facilities, pesticides, and fertilizers, significantly increasing food grain production. Post-Green Revolution initiatives include diversification towards horticulture, animal husbandry, and organic farming to address sustainability concerns and nutritional security."
+                  ]
                 },
                 {
                   "id": "agri_marketing",
                   "name": "Agricultural Pricing and Marketing",
                   "description": "MSP system, agricultural marketing reforms, and e-NAM",
                   "importance": 5,
-                  "content": "Minimum Support Price (MSP) provides price guarantees for major crops. Agricultural market reforms aim to create unified national markets, improve supply chains, and increase farmer income. Electronic National Agriculture Market (e-NAM) integrates physical markets through an online platform for better price discovery and transparency."
+                  "content": [
+                    "Minimum Support Price (MSP) provides price guarantees for major crops. Agricultural market reforms aim to create unified national markets, improve supply chains, and increase farmer income. Electronic National Agriculture Market (e-NAM) integrates physical markets through an online platform for better price discovery and transparency."
+                  ]
                 }
               ]
             },
@@ -148,14 +166,18 @@
                   "name": "National Food Security Act",
                   "description": "Provisions, implementation, and challenges of NFSA",
                   "importance": 5,
-                  "content": "The NFSA (2013) provides subsidized food grains to approximately two-thirds of India's population. It guarantees 5kg of food grains per person per month at subsidized rates. Key challenges include targeting errors, leakages, quality of food grains, and fiscal sustainability."
+                  "content": [
+                    "The NFSA (2013) provides subsidized food grains to approximately two-thirds of India's population. It guarantees 5kg of food grains per person per month at subsidized rates. Key challenges include targeting errors, leakages, quality of food grains, and fiscal sustainability."
+                  ]
                 },
                 {
                   "id": "pds_reforms",
                   "name": "PDS Reforms",
                   "description": "Reforms in the Public Distribution System",
                   "importance": 4,
-                  "content": "Major reforms include digitization through ePoS devices, Aadhaar seeding to remove ghost beneficiaries, direct benefit transfers, and diversification of food basket. The One Nation One Ration Card scheme allows beneficiaries to access PDS benefits across states."
+                  "content": [
+                    "Major reforms include digitization through ePoS devices, Aadhaar seeding to remove ghost beneficiaries, direct benefit transfers, and diversification of food basket. The One Nation One Ration Card scheme allows beneficiaries to access PDS benefits across states."
+                  ]
                 }
               ]
             }
@@ -180,14 +202,18 @@
                   "name": "Transport Infrastructure",
                   "description": "Roads, railways, ports, and airports development",
                   "importance": 4,
-                  "content": "Key initiatives include Bharatmala Pariyojana for highways, Dedicated Freight Corridors for railways, Sagarmala for port-led development, and UDAN scheme for affordable air connectivity. PPP models are extensively used in infrastructure financing along with government expenditure and multilateral funding."
+                  "content": [
+                    "Key initiatives include Bharatmala Pariyojana for highways, Dedicated Freight Corridors for railways, Sagarmala for port-led development, and UDAN scheme for affordable air connectivity. PPP models are extensively used in infrastructure financing along with government expenditure and multilateral funding."
+                  ]
                 },
                 {
                   "id": "energy_infra",
                   "name": "Energy Infrastructure",
                   "description": "Power generation, transmission, and distribution",
                   "importance": 5,
-                  "content": "India's energy mix is diversifying with greater focus on renewable energy (solar, wind) while maintaining conventional sources (coal, natural gas). Key initiatives include the National Solar Mission, Ultra Mega Power Projects, and UDAY scheme for financial turnaround of power distribution companies."
+                  "content": [
+                    "India's energy mix is diversifying with greater focus on renewable energy (solar, wind) while maintaining conventional sources (coal, natural gas). Key initiatives include the National Solar Mission, Ultra Mega Power Projects, and UDAY scheme for financial turnaround of power distribution companies."
+                  ]
                 }
               ]
             },
@@ -203,14 +229,18 @@
                   "name": "Public-Private Partnerships",
                   "description": "PPP models, challenges, and success stories",
                   "importance": 4,
-                  "content": "Common PPP models include Build-Operate-Transfer (BOT), Build-Own-Operate (BOO), and Hybrid Annuity Model (HAM). Major challenges include risk allocation, contract enforcement, financing constraints, and regulatory issues. The National Infrastructure Pipeline envisions significant private sector participation."
+                  "content": [
+                    "Common PPP models include Build-Operate-Transfer (BOT), Build-Own-Operate (BOO), and Hybrid Annuity Model (HAM). Major challenges include risk allocation, contract enforcement, financing constraints, and regulatory issues. The National Infrastructure Pipeline envisions significant private sector participation."
+                  ]
                 },
                 {
                   "id": "fdi",
                   "name": "Foreign Direct Investment",
                   "description": "FDI policies and its role in infrastructure development",
                   "importance": 4,
-                  "content": "Sectors like roads, railways, and renewable energy have seen progressive liberalization of FDI norms. 100% FDI is permitted in many infrastructure sectors through automatic route. The impact includes increased capital availability, technology transfer, and management expertise."
+                  "content": [
+                    "Sectors like roads, railways, and renewable energy have seen progressive liberalization of FDI norms. 100% FDI is permitted in many infrastructure sectors through automatic route. The impact includes increased capital availability, technology transfer, and management expertise."
+                  ]
                 }
               ]
             }
@@ -235,14 +265,18 @@
                   "name": "ISRO's Achievements",
                   "description": "Major missions and accomplishments of ISRO",
                   "importance": 5,
-                  "content": "Key achievements include Chandrayaan missions for lunar exploration, Mars Orbiter Mission (Mangalyaan), PSLV and GSLV launch vehicles, and satellite constellations like INSAT and IRS. Recent developments include the Gaganyaan human spaceflight program, Aditya L1 solar mission, and private sector participation in space activities."
+                  "content": [
+                    "Key achievements include Chandrayaan missions for lunar exploration, Mars Orbiter Mission (Mangalyaan), PSLV and GSLV launch vehicles, and satellite constellations like INSAT and IRS. Recent developments include the Gaganyaan human spaceflight program, Aditya L1 solar mission, and private sector participation in space activities."
+                  ]
                 },
                 {
                   "id": "space_applications",
                   "name": "Applications of Space Technology",
                   "description": "Communication, remote sensing, navigation, and disaster management",
                   "importance": 4,
-                  "content": "Space technology applications include satellite communications for connectivity, remote sensing for resource mapping and agriculture, NavIC for indigenous navigation, and disaster management support through real-time monitoring. These technologies contribute to weather forecasting, urban planning, and natural resource management."
+                  "content": [
+                    "Space technology applications include satellite communications for connectivity, remote sensing for resource mapping and agriculture, NavIC for indigenous navigation, and disaster management support through real-time monitoring. These technologies contribute to weather forecasting, urban planning, and natural resource management."
+                  ]
                 }
               ]
             },
@@ -258,14 +292,18 @@
                   "name": "GM Crops",
                   "description": "Status, regulations, and controversies of GM crops in India",
                   "importance": 4,
-                  "content": "GM crop regulation involves the Genetic Engineering Appraisal Committee (GEAC) for environmental clearance. Currently, Bt Cotton is the only commercially approved GM crop in India. Controversies include biosafety concerns, ecological impacts, and socioeconomic effects on farmers."
+                  "content": [
+                    "GM crop regulation involves the Genetic Engineering Appraisal Committee (GEAC) for environmental clearance. Currently, Bt Cotton is the only commercially approved GM crop in India. Controversies include biosafety concerns, ecological impacts, and socioeconomic effects on farmers."
+                  ]
                 },
                 {
                   "id": "med_biotech",
                   "name": "Medical Biotechnology",
                   "description": "Vaccines, diagnostics, and therapeutics development",
                   "importance": 4,
-                  "content": "India has emerged as a major vaccine manufacturer globally. Indigenous vaccine development for COVID-19 (Covaxin) demonstrated capabilities in R&D. The biotechnology sector is growing in areas like biosimilars, molecular diagnostics, and personalized medicine."
+                  "content": [
+                    "India has emerged as a major vaccine manufacturer globally. Indigenous vaccine development for COVID-19 (Covaxin) demonstrated capabilities in R&D. The biotechnology sector is growing in areas like biosimilars, molecular diagnostics, and personalized medicine."
+                  ]
                 }
               ]
             }
@@ -290,14 +328,18 @@
                   "name": "India's Climate Action",
                   "description": "India's climate policies and commitments",
                   "importance": 5,
-                  "content": "India's climate commitments include Nationally Determined Contributions (NDCs) under the Paris Agreement, targets for renewable energy capacity (500 GW by 2030), and carbon intensity reduction goals. The National Action Plan on Climate Change includes missions on solar energy, energy efficiency, and sustainable agriculture."
+                  "content": [
+                    "India's climate commitments include Nationally Determined Contributions (NDCs) under the Paris Agreement, targets for renewable energy capacity (500 GW by 2030), and carbon intensity reduction goals. The National Action Plan on Climate Change includes missions on solar energy, energy efficiency, and sustainable agriculture."
+                  ]
                 },
                 {
                   "id": "climate_finance",
                   "name": "Climate Finance",
                   "description": "Financing climate change adaptation and mitigation",
                   "importance": 4,
-                  "content": "India has established the National Adaptation Fund for Climate Change and emphasized the principle of 'Common but Differentiated Responsibilities' in international negotiations. Green bonds and carbon markets are emerging financial instruments for climate action."
+                  "content": [
+                    "India has established the National Adaptation Fund for Climate Change and emphasized the principle of 'Common but Differentiated Responsibilities' in international negotiations. Green bonds and carbon markets are emerging financial instruments for climate action."
+                  ]
                 }
               ]
             },
@@ -313,14 +355,18 @@
                   "name": "Protected Area Network",
                   "description": "Wildlife sanctuaries, national parks, and conservation reserves",
                   "importance": 4,
-                  "content": "India's protected area network covers approximately 5% of the geographical area, including 106 National Parks, 565 Wildlife Sanctuaries, and 100 Conservation Reserves. Key challenges include habitat fragmentation, human-wildlife conflict, and balancing conservation with development needs."
+                  "content": [
+                    "India's protected area network covers approximately 5% of the geographical area, including 106 National Parks, 565 Wildlife Sanctuaries, and 100 Conservation Reserves. Key challenges include habitat fragmentation, human-wildlife conflict, and balancing conservation with development needs."
+                  ]
                 },
                 {
                   "id": "biodiv_legislation",
                   "name": "Biodiversity Legislation",
                   "description": "Legal framework for biodiversity protection",
                   "importance": 3,
-                  "content": "The Biological Diversity Act, 2002 regulates access to biological resources and associated knowledge. The Wildlife Protection Act provides for protected species and areas. The Forest Conservation Act regulates forest land diversion for non-forest purposes."
+                  "content": [
+                    "The Biological Diversity Act, 2002 regulates access to biological resources and associated knowledge. The Wildlife Protection Act provides for protected species and areas. The Forest Conservation Act regulates forest land diversion for non-forest purposes."
+                  ]
                 }
               ]
             }
@@ -345,14 +391,18 @@
                   "name": "Left-Wing Extremism",
                   "description": "Naxalism, affected regions, and government response",
                   "importance": 4,
-                  "content": "Left-Wing Extremism primarily affects states in the 'Red Corridor', including Chhattisgarh, Jharkhand, Odisha, and parts of Andhra Pradesh and Maharashtra. The multi-pronged strategy includes security operations, development initiatives, ensuring rights of local communities, and improved governance."
+                  "content": [
+                    "Left-Wing Extremism primarily affects states in the 'Red Corridor', including Chhattisgarh, Jharkhand, Odisha, and parts of Andhra Pradesh and Maharashtra. The multi-pronged strategy includes security operations, development initiatives, ensuring rights of local communities, and improved governance."
+                  ]
                 },
                 {
                   "id": "terrorism",
                   "name": "Terrorism and Border Security",
                   "description": "Cross-border terrorism and border management",
                   "importance": 5,
-                  "content": "Counter-terrorism strategy involves intelligence sharing, modernization of security forces, and international cooperation. Border management includes physical barriers, surveillance technology, and coordinated patrolling. The National Investigation Agency specializes in investigating terrorism-related cases."
+                  "content": [
+                    "Counter-terrorism strategy involves intelligence sharing, modernization of security forces, and international cooperation. Border management includes physical barriers, surveillance technology, and coordinated patrolling. The National Investigation Agency specializes in investigating terrorism-related cases."
+                  ]
                 }
               ]
             },
@@ -368,14 +418,18 @@
                   "name": "Disaster Management Framework",
                   "description": "Legal and institutional framework for disaster management",
                   "importance": 4,
-                  "content": "The Disaster Management Act (2005) established the National Disaster Management Authority (NDMA) at the national level, State Disaster Management Authorities at state levels, and District Disaster Management Authorities at district levels. The approach has shifted from response-centric to prevention, mitigation, and preparedness."
+                  "content": [
+                    "The Disaster Management Act (2005) established the National Disaster Management Authority (NDMA) at the national level, State Disaster Management Authorities at state levels, and District Disaster Management Authorities at district levels. The approach has shifted from response-centric to prevention, mitigation, and preparedness."
+                  ]
                 },
                 {
                   "id": "disaster_risk_red",
                   "name": "Disaster Risk Reduction",
                   "description": "Strategies for reducing disaster risks and building resilience",
                   "importance": 4,
-                  "content": "India has aligned its disaster risk reduction strategies with the Sendai Framework. Key components include early warning systems, community-based disaster preparedness, mainstreaming disaster risk reduction in development planning, and climate change adaptation integration."
+                  "content": [
+                    "India has aligned its disaster risk reduction strategies with the Sendai Framework. Key components include early warning systems, community-based disaster preparedness, mainstreaming disaster risk reduction in development planning, and climate change adaptation integration."
+                  ]
                 }
               ]
             }

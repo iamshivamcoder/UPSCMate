@@ -5,8 +5,6 @@ import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.usecase.syllabus.GetTopicsBySubjectUseCase
-import com.example.upscmate.ui.viewmodel.syllabus.SyllabusTopicManager
-import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
 import com.example.upscmate.util.syllabus.SyllabusConstants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -338,7 +336,167 @@ class SyllabusDataManager @Inject constructor(
                 }
         }
     }
-    
+
+    /**
+     * Load topics for a specific subject with pagination
+     * @param subjectId The subject ID to load topics for
+     * @param pageSize The number of topics to load per page
+     * @param page The page number to load (0-based)
+     * @return List of processed TopicWithProgress objects for the requested page
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    suspend fun loadTopicsForSubjectPaginated(
+        subjectId: Long,
+        pageSize: Int = 20,
+        page: Int = 0
+    ): List<TopicWithProgress> {
+        logDebug("Loading paginated topics for subject ID: $subjectId, page: $page, pageSize: $pageSize")
+
+        // Get subject from cache if available
+        val subject = subjectCache[subjectId] ?: getSubjectWithTopicCount(subjectId)
+
+        if (subject == null) {
+            logError("Subject with ID $subjectId not found in database or cache")
+            return emptyList()
+        }
+
+        try {
+            // Calculate start and end indices for pagination
+            val startIndex = page * pageSize
+
+            // First load all top-level topics (chapters) for this subject
+            // These are always needed regardless of pagination to maintain hierarchy
+            val allChapters = withContext(Dispatchers.IO) {
+                topicRepository.getTopLevelTopicsBySubjectSync(subjectId)
+                    .map { topicMapper.mapToDomain(it) }
+            }
+
+            if (allChapters.isEmpty()) {
+                logDebug("No chapters found for subject $subjectId")
+                return emptyList()
+            }
+
+            // Select chapters for this page
+            val paginatedChapters = if (pageSize >= allChapters.size) {
+                // If pageSize is larger than all chapters, return all chapters
+                allChapters
+            } else {
+                // Otherwise, return only the requested page of chapters
+                val endIndex = minOf(startIndex + pageSize, allChapters.size)
+                if (startIndex >= allChapters.size) {
+                    logDebug("Requested page $page exceeds available chapters")
+                    emptyList()
+                } else {
+                    allChapters.subList(startIndex, endIndex)
+                }
+            }
+
+            logDebug("Selected ${paginatedChapters.size} chapters for page $page")
+
+            // For each chapter in this page, load its topics and subtopics
+            val result = mutableListOf<TopicWithProgress>()
+
+            // First add all chapters as top-level items
+            val chapterTopics = paginatedChapters.map { createTopicWithProgress(it) }
+            result.addAll(chapterTopics)
+
+            // Then for each chapter, load its direct children
+            for (chapter in paginatedChapters) {
+                val chapterTopics = withContext(Dispatchers.IO) {
+                    topicRepository.getChildTopicsByParentIdSync(chapter.id)
+                        .map { topicMapper.mapToDomain(it) }
+                }
+
+                // Add these topics to the result
+                result.addAll(chapterTopics.map { createTopicWithProgress(it) })
+
+                // For GS Papers, Psychology and potentially large subjects, we'll lazy load subtopics
+                // For smaller subjects, we can load the entire hierarchy at once
+                val isLargeSubject =
+                    subjectId in 11L..15L || subjectId == 1L || subjectId in 21L..22L
+
+                if (!isLargeSubject) {
+                    // For each topic, load its subtopics
+                    for (topic in chapterTopics) {
+                        val subtopics = withContext(Dispatchers.IO) {
+                            topicRepository.getChildTopicsByParentIdSync(topic.id)
+                                .map { topicMapper.mapToDomain(it) }
+                        }
+                        result.addAll(subtopics.map { createTopicWithProgress(it) })
+                    }
+                }
+            }
+
+            logDebug("Loaded total of ${result.size} topics for subject $subjectId page $page")
+            return result
+
+        } catch (e: Exception) {
+            logError("Error loading topics for subject $subjectId: ${e.message}", e)
+            return emptyList()
+        }
+    }
+
+    /**
+     * Fetch additional topics for a specific parent topic
+     * This is used for lazy loading subtopics when expanding a topic
+     * @param parentTopicId The ID of the parent topic to load children for
+     * @return List of child topics with progress information
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    suspend fun fetchChildTopics(parentTopicId: Long): List<TopicWithProgress> {
+        logDebug("Fetching child topics for parent ID: $parentTopicId")
+
+        try {
+            val childTopics = withContext(Dispatchers.IO) {
+                topicRepository.getChildTopicsByParentIdSync(parentTopicId)
+                    .map { topicMapper.mapToDomain(it) }
+            }
+
+            if (childTopics.isEmpty()) {
+                logDebug("No child topics found for parent $parentTopicId")
+                return emptyList()
+            }
+
+            logDebug("Found ${childTopics.size} child topics for parent $parentTopicId")
+
+            return childTopics.map { createTopicWithProgress(it) }
+
+        } catch (e: Exception) {
+            logError("Error fetching child topics for parent $parentTopicId: ${e.message}", e)
+            return emptyList()
+        }
+    }
+
+    /**
+     * Get the total number of pages for a subject with a given page size
+     * @param subjectId The subject ID
+     * @param pageSize The number of items per page
+     * @return The total number of pages
+     */
+    suspend fun getTopicPageCount(subjectId: Long, pageSize: Int = 20): Int {
+        try {
+            // Get subject from cache if available
+            val subject = subjectCache[subjectId] ?: getSubjectWithTopicCount(subjectId)
+
+            if (subject == null) {
+                logError("Subject with ID $subjectId not found in database or cache")
+                return 0
+            }
+
+            // Count top-level topics (chapters) for this subject
+            val chapterCount = withContext(Dispatchers.IO) {
+                topicRepository.getTopLevelTopicCountBySubject(subjectId)
+            }
+
+            // Calculate total pages based on chapter count
+            return (chapterCount + pageSize - 1) / pageSize  // Ceiling division
+
+        } catch (e: Exception) {
+            logError("Error getting topic page count: ${e.message}", e)
+            return 0
+        }
+    }
+
     /**
      * Helper function to load all topics for a list of subjects
      * @param subjects List of subjects to load topics for
