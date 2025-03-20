@@ -181,7 +181,7 @@ class SyllabusDataManager @Inject constructor(
                 // Initial load - check if subjects exist first
                 val existingSubjects = subjectRepository.getAllSubjects().first()
                 
-                if (existingSubjects.isEmpty()) {
+                if (existingSubjects.isEmpty() || forceRefresh) {
                     // Delegate to SyllabusJsonManager for full initialization
                     val result = syllabusJsonManager.updateSyllabusFromJson()
                     totalUpdated = result.first

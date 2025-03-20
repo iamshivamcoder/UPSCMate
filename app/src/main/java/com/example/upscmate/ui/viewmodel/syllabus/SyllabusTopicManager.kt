@@ -3,12 +3,12 @@ package com.example.upscmate.ui.viewmodel.syllabus
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
-import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
-import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
-import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
+import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
+import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
 
 /**
  * Manager class that handles topic-related operations,
@@ -36,19 +36,30 @@ class SyllabusTopicManager(
                 return toDomainTopic(it)
             }
             
-            // Try repository only once per request
-            val entity = topicRepository.getTopicByName(topicName)
-            if (entity != null) {
-                val topic = topicMapper.mapToDomain(entity)
-                logDebug("📂 Found topic in database: $topicName with ID ${topic.id}")
-                // Cache for future lookups
-                val mappedTopic = createTopicFromDomain(topic)
-                topicCache[topicName] = mappedTopic
-                return topic
+            try {
+                // Try repository only once per request
+                val entity = topicRepository.getTopicByName(topicName)
+                if (entity != null) {
+                    val topic = topicMapper.mapToDomain(entity)
+                    logDebug("📂 Found topic in database: $topicName with ID ${topic.id}")
+                    // Cache for future lookups
+                    val mappedTopic = createTopicFromDomain(topic)
+                    topicCache[topicName] = mappedTopic
+                    return topic
+                }
+            } catch (e: CancellationException) {
+                logWarning("Coroutine cancelled during topic lookup for: $topicName")
+                return null
+            } catch (e: Exception) {
+                logError("❌ Error finding topic: ${e.message}", e)
+                return null
             }
 
             // Not found
             logWarning("❓ Topic not found: $topicName")
+            return null
+        } catch (e: CancellationException) {
+            logWarning("Coroutine cancelled during topic lookup for: $topicName")
             return null
         } catch (e: Exception) {
             logError("❌ Error finding topic: ${e.message}", e)
@@ -68,62 +79,70 @@ class SyllabusTopicManager(
             return null
         }
         
-        logDebug("🔍 Searching for topic: '$topicName' among ${topics.size} topics")
-        
-        // Quick exact match first
-        topics.find { it.topic.name == topicName }?.let {
-            logDebug("✅ Found exact match for: $topicName")
-            return it.topic
-        }
-        
-        // Case-insensitive match
-        topics.find { 
-            it.topic.name.equals(topicName, ignoreCase = true) 
-        }?.let {
-            logDebug("✅ Found case-insensitive match for: $topicName")
-            return it.topic
-        }
-        
-        // Normalize names for better matching
-        val normalizedTopicName = topicName.trim().lowercase()
-        
-        // Partial match as fallback
-        topics.find { 
-            val normalizedName = it.topic.name.trim().lowercase()
-            normalizedName.contains(normalizedTopicName) || 
-            normalizedTopicName.contains(normalizedName)
-        }?.let {
-            logDebug("✅ Found partial match: '${it.topic.name}' for query: '$topicName'")
-            return it.topic
-        }
-        
-        // Keyword matching for multi-word topics
-        if (normalizedTopicName.contains(" ")) {
-            val keywords = normalizedTopicName.split(" ")
-                .filter { it.length > 3 }
-                .toSet()
-                
-            if (keywords.isNotEmpty()) {
-                logDebug("🔍 Trying keyword matching with: ${keywords.joinToString()}")
-                val bestMatch = topics
-                    .mapNotNull { topic ->
-                        val normalizedName = topic.topic.name.trim().lowercase()
-                        val matchCount = keywords.count { keyword ->
-                            normalizedName.contains(keyword)
+        try {
+            logDebug("🔍 Searching for topic: '$topicName' among ${topics.size} topics")
+            
+            // Quick exact match first
+            topics.find { it.topic.name == topicName }?.let {
+                logDebug("✅ Found exact match for: $topicName")
+                return it.topic
+            }
+            
+            // Case-insensitive match
+            topics.find { 
+                it.topic.name.equals(topicName, ignoreCase = true) 
+            }?.let {
+                logDebug("✅ Found case-insensitive match for: $topicName")
+                return it.topic
+            }
+            
+            // Normalize names for better matching
+            val normalizedTopicName = topicName.trim().lowercase()
+            
+            // Partial match as fallback
+            topics.find { 
+                val normalizedName = it.topic.name.trim().lowercase()
+                normalizedName.contains(normalizedTopicName) || 
+                normalizedTopicName.contains(normalizedName)
+            }?.let {
+                logDebug("✅ Found partial match: '${it.topic.name}' for query: '$topicName'")
+                return it.topic
+            }
+            
+            // Keyword matching for multi-word topics
+            if (normalizedTopicName.contains(" ")) {
+                val keywords = normalizedTopicName.split(" ")
+                    .filter { it.length > 3 }
+                    .toSet()
+                    
+                if (keywords.isNotEmpty()) {
+                    logDebug("🔍 Trying keyword matching with: ${keywords.joinToString()}")
+                    val bestMatch = topics
+                        .mapNotNull { topic ->
+                            val normalizedName = topic.topic.name.trim().lowercase()
+                            val matchCount = keywords.count { keyword ->
+                                normalizedName.contains(keyword)
+                            }
+                            if (matchCount > 0) Pair(topic, matchCount) else null
                         }
-                        if (matchCount > 0) Pair(topic, matchCount) else null
+                        .maxByOrNull { it.second }
+                    
+                    bestMatch?.first?.topic?.let {
+                        logDebug("✅ Found keyword match: '${it.name}' with ${bestMatch.second} keywords")
+                        return it
                     }
-                    .maxByOrNull { it.second }
-                
-                bestMatch?.first?.topic?.let {
-                    logDebug("✅ Found keyword match: '${it.name}' with ${bestMatch.second} keywords")
-                    return it
                 }
             }
+            
+            logDebug("❌ No matching topic found for: $topicName")
+            return null
+        } catch (e: CancellationException) {
+            logWarning("Coroutine cancelled during topic search for: $topicName")
+            return null
+        } catch (e: Exception) {
+            logError("❌ Error searching for topic: ${e.message}", e)
+            return null
         }
-        
-        logDebug("❌ No matching topic found for: $topicName")
-        return null
     }
     
     /**
@@ -198,16 +217,24 @@ class SyllabusTopicManager(
      * Helper function to create TopicWithProgress from a domain topic
      */
     suspend fun createTopicWithProgress(domainTopic: DomainTopic): TopicWithProgress {
-        val topicEntity = topicRepository.getTopicById(domainTopic.id)
-        val syllabusTopicData = createTopicFromDomain(domainTopic, topicEntity)
+        try {
+            val topicEntity = topicRepository.getTopicById(domainTopic.id)
+            val syllabusTopicData = createTopicFromDomain(domainTopic, topicEntity)
 
-        return TopicWithProgress(
-            topic = syllabusTopicData,
-            prelimsProgress = domainTopic.prelimsProgress,
-            mainsProgress = domainTopic.mainsProgress,
-            lastStudiedFor = domainTopic.lastStudiedFor,
-            revisionsDue = false
-        )
+            return TopicWithProgress(
+                topic = syllabusTopicData,
+                prelimsProgress = domainTopic.prelimsProgress,
+                mainsProgress = domainTopic.mainsProgress,
+                lastStudiedFor = domainTopic.lastStudiedFor,
+                revisionsDue = false
+            )
+        } catch (e: CancellationException) {
+            logWarning("Coroutine cancelled while creating topic with progress")
+            throw e
+        } catch (e: Exception) {
+            logError("Error creating topic with progress: ${e.message}", e)
+            throw e
+        }
     }
     
     /**

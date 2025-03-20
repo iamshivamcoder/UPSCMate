@@ -82,6 +82,10 @@ class SyllabusJsonLoader @Inject constructor(
         moshi.adapter(SyllabusData::class.java)
     }
    
+    companion object {
+        private const val TAG = "SyllabusJsonLoader"
+    }
+
     /**
      * Load syllabus data from JSON file
      * @param fileName Name of the JSON file in assets/syllabus directory
@@ -89,7 +93,6 @@ class SyllabusJsonLoader @Inject constructor(
      */
     suspend fun loadSyllabusData(fileName: String): SyllabusData? {
         return withContext(Dispatchers.IO) {
-            val TAG = "SyllabusJsonLoader"
             try {
                 Timber.tag(TAG).d("Loading syllabus data from file: $fileName")
                 
@@ -99,9 +102,10 @@ class SyllabusJsonLoader @Inject constructor(
                 }
                 
                 // Try to find the file using the asset manager
-                val filePath = assetManager.findSyllabusFile(normalizedPath)
+                val filePath = assetManager.findSyllabusFile(normalizedPath) 
+                
                 if (filePath == null) {
-                    Timber.tag(TAG).e("Failed to find syllabus file: $fileName")
+                    Timber.tag(TAG).e("Failed to find syllabus file: $normalizedPath")
                     return@withContext null
                 }
                 

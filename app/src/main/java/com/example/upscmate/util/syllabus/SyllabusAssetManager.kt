@@ -128,26 +128,40 @@ class SyllabusAssetManager @Inject constructor(
         val normalizedPath = normalizePath(fileName)
         Timber.d("Finding syllabus file for: $normalizedPath")
 
+        // Check direct paths first
         if (syllabusFileExists(normalizedPath)) {
+            Timber.d("Found file at normalized path: $normalizedPath")
             return normalizedPath
         }
 
         val fullPath = ensureFullPath(normalizedPath)
         if (syllabusFileExists(fullPath)) {
+            Timber.d("Found file at full path: $fullPath")
             return fullPath
         }
         
-        // Special case for syllabus subdirectories
+        // Special case for syllabus subdirectories - try more paths
         val subdirectories = listOf("preliminary", "mains", "optionals")
         for (subdir in subdirectories) {
-            // Try paths with explicit subdirectory
-            val subdirPath = "$BASE_SYLLABUS_PATH/$subdir/${normalizedPath.substringAfterLast("/")}"
-            if (syllabusFileExists(subdirPath)) {
-                Timber.d("Found file in subdirectory: $subdirPath")
-                return subdirPath
+            // Try various path combinations
+            val paths = listOf(
+                // Direct path in subdirectory
+                "$BASE_SYLLABUS_PATH/$subdir/${normalizedPath.substringAfterLast("/")}",
+                // With syllabus prefix
+                "$BASE_SYLLABUS_PATH/$subdir/${normalizedPath.substringAfterLast("/syllabus/")}",
+                // Direct file name only
+                "$BASE_SYLLABUS_PATH/$subdir/${normalizedPath.substringAfterLast("/")}"
+            )
+            
+            for (path in paths) {
+                if (syllabusFileExists(path)) {
+                    Timber.d("Found file in subdirectory path: $path")
+                    return path
+                }
             }
         }
 
+        // Try to find in available files
         val result = availableFiles.firstOrNull { 
             it.endsWith("/" + normalizedPath.substringAfterLast("/")) || 
             it == normalizedPath || 
@@ -155,23 +169,18 @@ class SyllabusAssetManager @Inject constructor(
         }
 
         if (result != null) {
-            return "$BASE_SYLLABUS_PATH/$result"
+            val resultPath = "$BASE_SYLLABUS_PATH/$result"
+            Timber.d("Found file in available files: $resultPath")
+            return resultPath
         }
 
-        // Try alternative paths with different structures
-        val alternativePaths = listOf(
-            normalizedPath,
-            fullPath,
-            "syllabus/$normalizedPath",
-            "$normalizedPath.json",
-            "$BASE_SYLLABUS_PATH/$normalizedPath",
-            normalizedPath.substringAfterLast("/")
-        )
-        
-        for (path in alternativePaths) {
-            if (syllabusFileExists(path)) {
-                return path
-            }
+        // Final attempt - look for file by just the name without directories
+        @Suppress("NAME_SHADOWING") val fileName = normalizedPath.substringAfterLast("/")
+        val foundFile = availableFiles.firstOrNull { it.endsWith("/$fileName") }
+        if (foundFile != null) {
+            val finalPath = "$BASE_SYLLABUS_PATH/$foundFile"
+            Timber.d("Found file by name match: $finalPath")
+            return finalPath
         }
 
         Timber.e("Syllabus file not found: $normalizedPath")

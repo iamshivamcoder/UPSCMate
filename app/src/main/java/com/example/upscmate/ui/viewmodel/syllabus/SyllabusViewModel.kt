@@ -40,34 +40,20 @@ class SyllabusViewModel @Inject constructor(
     private val topicMapper: TopicMapper,
     private val topicRepository: TopicRepository,
     private val subjectRepository: SubjectRepository,
-    private val syllabusJsonManager: SyllabusJsonManager
+    private val syllabusJsonManager: SyllabusJsonManager,
+    private val stateManager: SyllabusUiStateManager,
+    private val topicManager: SyllabusTopicManager,
+    private val progressManager: SyllabusProgressManager,
+    private val dataManager: SyllabusDataManager
 ) : ViewModel() {
 
-    // UI state manager for handling UI state updates
-    private val stateManager = SyllabusUiStateManager()
-    
-    // Topic manager for handling topic operations
-    private val topicManager = SyllabusTopicManager(topicMapper, topicRepository)
-    
-    // Progress manager for handling topic progress
-    private val progressManager = SyllabusProgressManager(
-        updateTopicProgressUseCase,
-        topicManager
-    )
+    init {
+        Timber.tag("SyllabusViewModel").d("SyllabusViewModel initialized with injected managers")
+    }
 
-    // Data manager for handling syllabus data operations
-    private val dataManager = SyllabusDataManager(
-        subjectRepository,
-        topicRepository,
-        topicMapper,
-        getTopicsBySubjectUseCase,
-        syllabusJsonManager,
-        topicManager
-    )
-    
     // Expose UI state from the state manager
     val uiState = stateManager.uiState
-    
+
     // Expose progress map from progress manager
     val topicProgressMap = progressManager.topicProgressMap
 

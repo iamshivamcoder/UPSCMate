@@ -43,9 +43,9 @@ fun MainsScreen(
   // Filter for Mains subjects (IDs 11-15)
   val mainsPapers = remember(uiState.topics) {
       uiState.topics
-          .filter { it.topic.id in 11L..15L || it.topic.subjectId in 11L..15L }
-          .distinctBy { it.topic.id }
-          .sortedBy { it.topic.id }
+          .filter { it.topic.subjectId in 11L..15L }
+          .distinctBy { it.topic.subjectId }
+          .sortedBy { it.topic.subjectId }
   }
   
   // Fallback if no subjects found in database
@@ -61,7 +61,7 @@ fun MainsScreen(
   val papers = if (mainsPapers.isNotEmpty()) {
       mainsPapers.map { topic ->
           Triple(
-              topic.topic.id,
+              topic.topic.subjectId,
               topic.topic.name,
               topic.topic.description ?: "UPSC Mains paper"
           )
@@ -92,7 +92,7 @@ fun MainsScreen(
               SyllabusCard(
                   title = title,
                   subtitle = subtitle,
-                  progress = mainsPapers.find { it.topic.id == subjectId }?.mainsProgress ?: 0f,
+                  progress = mainsPapers.find { it.topic.subjectId == subjectId }?.mainsProgress ?: 0f,
                   onClick = {
                       // Navigate using subject_detail route with appropriate ID
                       if (subjectId != null) {
@@ -145,7 +145,7 @@ fun MainsSubjectScreen(
        viewModel = viewModel,
        getSubjectName = { id ->
            // Try to find subject information from uiState.topics
-           val topic = uiState.topics.firstOrNull { it.topic.id == id || it.topic.subjectId == id }
+           val topic = uiState.topics.firstOrNull { it.topic.subjectId == id }
            if (topic != null) {
                topic.topic.name
            } else {

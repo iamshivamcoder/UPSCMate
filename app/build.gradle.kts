@@ -72,7 +72,7 @@ android {
 
     hilt {
         enableAggregatingTask = true
-        enableTransformForLocalTests = true  // Deprecated but still kept for compatibility
+        enableTransformForLocalTests = true
     }
 
     buildFeatures {

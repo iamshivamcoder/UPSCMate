@@ -121,8 +121,7 @@ fun OptionalScreen(
        derivedStateOf {
            // Filter for optional subject type (IDs 21-30)
            val optionalTopics = uiState.topics.filter { 
-               it.topic.id in 21L..30L || 
-               (it.topic.subjectId in 21L..30L)
+               it.topic.subjectId in 21L..30L
            }
            
            // Group by subject ID

@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.screens.practice
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.AccountBalance
@@ -55,23 +57,31 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.example.upscmate.ui.components.common.ActionCardSkeleton
+import com.example.upscmate.ui.components.common.CollapsibleSection
+import com.example.upscmate.ui.components.common.LearningMethodItemSkeleton
+import com.example.upscmate.ui.components.common.PerformanceOverviewSkeleton
 import com.example.upscmate.ui.components.common.PrimaryButton
 import com.example.upscmate.ui.components.common.SecondaryButton
-import com.example.upscmate.ui.components.common.TextIconButton
-import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.SectionHeader
+import com.example.upscmate.ui.components.common.SubjectPerformanceGridSkeleton
+import com.example.upscmate.ui.components.common.TextIconButton
 import com.example.upscmate.ui.components.common.feedback.LinearProgressWithLabel
 import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
 import com.example.upscmate.ui.components.practice.PracticeSearchAndFilterBar
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.example.upscmate.ui.viewmodel.practice.ErrorSource
+import com.example.upscmate.ui.viewmodel.practice.PracticeEvent
+import com.example.upscmate.ui.viewmodel.practice.PracticeViewModel
 
 data class PracticeStats(
     val dailyStreak: Int = 3,
@@ -87,26 +97,21 @@ data class PracticeStats(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PracticeScreen(navController: NavController) {
+fun PracticeScreen(
+    navController: NavController,
+    viewModel: PracticeViewModel = hiltViewModel()
+) {
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showDifficultyDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    @Suppress("UNUSED_VARIABLE")
-    var scope = rememberCoroutineScope()
-    
-    // Search and filter states
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedFilters by remember { mutableStateOf(setOf<String>()) }
-    var isSearchLoading by remember { mutableStateOf(false) }
-    var searchErrorMessage by remember { mutableStateOf<String?>(null) }
-  
-    // Mock stats - In real app, this would come from ViewModel
-    val practiceStats = remember { PracticeStats() }
+    val scope = rememberCoroutineScope()
+
+    // Get state from ViewModel
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
+    val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
 
     // Using our psychological colors
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)
-    @Suppress("UNUSED_VARIABLE")
-    val cardColor = ThemeConfig.AppColors.getSurfaceColor(1)
 
     Scaffold(
         topBar = {
@@ -146,187 +151,258 @@ fun PracticeScreen(navController: NavController) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Performance Overview
-                item {
-                    PerformanceOverviewCard(stats = practiceStats)
-                }
+                // Show loading UI when loading
+                if (uiState.isLoading) {
+                    // Performance Overview Skeleton
+                    item {
+                        PerformanceOverviewSkeleton()
+                    }
 
-                // Search and Filter Bar
-                item {
-                    PracticeSearchAndFilterBar(
-                        searchQuery = searchQuery,
-                        onSearchQueryChange = { 
-                            searchQuery = it 
-                            // Here you would typically trigger a search in your ViewModel
-                            isSearchLoading = true
-                            scope.launch {
-                                try {
-                                    // Simulate API call or database search
-                                    delay(500)
-                                    searchErrorMessage = null
-                                } catch (e: Exception) {
-                                    searchErrorMessage = "Failed to search: ${e.message}"
-                                } finally {
-                                    isSearchLoading = false
-                                }
-                            }
-                        },
-                        selectedFilters = selectedFilters,
-                        onFilterChange = { filter ->
-                            selectedFilters = if (selectedFilters.contains(filter)) {
-                                selectedFilters - filter
-                            } else {
-                                selectedFilters + filter
-                            }
-                        },
-                        onClearFilters = { selectedFilters = emptySet() },
-                        isLoading = isSearchLoading,
-                        errorMessage = searchErrorMessage,
-                        onRetry = {
-                            searchErrorMessage = null
-                            // Retry search logic here
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                // Quick Actions Header
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SectionHeader(
-                            title = "Quick Actions",
-                            color = ThemeConfig.AppColors.practice,
-                            modifier = Modifier.weight(1f)
+                    // Search Bar Placeholder
+                    item {
+                        Spacer(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                         )
-                        
+                    }
+
+                    // Quick Actions Header
+                    item {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TextIconButton(
-                                text = "Filter",
-                                icon = Icons.Default.FilterList,
-                                onClick = { /* Show filter options */ },
+                            Spacer(
+                                modifier = Modifier
+                                    .width(120.dp)
+                                    .height(24.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                            )
+
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+
+                    // Action Card Skeletons
+                    item { ActionCardSkeleton() }
+                    item { ActionCardSkeleton() }
+                    item { ActionCardSkeleton() }
+                    item { ActionCardSkeleton() }
+
+                    // Subject Performance Section Skeleton
+                    item { SubjectPerformanceGridSkeleton() }
+
+                    // Learning Methods Section Skeleton
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // Section header
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Spacer(
+                                    modifier = Modifier
+                                        .width(150.dp)
+                                        .height(24.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                )
+
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+
+                            // Learning method items
+                            repeat(3) {
+                                LearningMethodItemSkeleton()
+                            }
+                        }
+                    }
+                } else {
+                    // Performance Overview
+                    item {
+                        PerformanceOverviewCard(
+                            stats = PracticeStats(
+                                dailyStreak = uiState.dailyStreak,
+                                questionsAnswered = uiState.questionsAnswered,
+                                accuracy = uiState.accuracy,
+                                subjectPerformance = uiState.subjectPerformances
+                            )
+                        )
+                    }
+
+                    // Search and Filter Bar
+                    item {
+                        PracticeSearchAndFilterBar(
+                            searchQuery = uiState.searchQuery,
+                            onSearchQueryChange = { query ->
+                                viewModel.onEvent(PracticeEvent.UpdateSearchQuery(query))
+                            },
+                            selectedFilters = uiState.selectedFilters,
+                            onFilterChange = { filter ->
+                                val updatedFilters = if (uiState.selectedFilters.contains(filter)) {
+                                    uiState.selectedFilters - filter
+                                } else {
+                                    uiState.selectedFilters + filter
+                                }
+                                viewModel.onEvent(PracticeEvent.UpdateFilters(updatedFilters))
+                            },
+                            onClearFilters = {
+                                viewModel.onEvent(PracticeEvent.ClearFilters)
+                            },
+                            isLoading = uiState.isLoading && uiState.errorSource == ErrorSource.SEARCH,
+                            errorMessage = if (uiState.errorSource == ErrorSource.SEARCH) uiState.error else null,
+                            onRetry = {
+                                viewModel.onEvent(PracticeEvent.RetryOperation(ErrorSource.SEARCH))
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    // Quick Actions Header
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SectionHeader(
+                                title = "Quick Actions",
                                 color = ThemeConfig.AppColors.practice,
-                                isOutlined = true,
-                                modifier = Modifier.height(36.dp)
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TextIconButton(
+                                    text = "Filter",
+                                    icon = Icons.Default.FilterList,
+                                    onClick = { /* Show filter options */ },
+                                    color = ThemeConfig.AppColors.practice,
+                                    isOutlined = true,
+                                    modifier = Modifier.height(36.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Daily Challenge with Stats
+                    item {
+                        EnhancedActionCard(
+                            title = "Daily Challenge",
+                            description = "Build your daily learning streak",
+                            stats = "${uiState.dailyStreak} day streak",
+                            icon = Icons.Default.EmojiEvents,
+                            onClick = { navController.navigate(Screen.DailyChallenge.route) },
+                            color = ThemeConfig.AppColors.memory,
+                            progress = uiState.accuracy
+                        )
+                    }
+
+                    // Focused Practice
+                    item {
+                        EnhancedActionCard(
+                            title = "Focused Practice",
+                            description = "Targeted learning on specific topics",
+                            stats = "${uiState.questionsAnswered} questions completed",
+                            icon = Icons.Default.Edit,
+                            onClick = { navController.navigate(Screen.CustomPractice.route) },
+                            color = ThemeConfig.AppColors.practice,
+                            progress = uiState.accuracy
+                        )
+                    }
+
+                    // Mock Test
+                    item {
+                        EnhancedActionCard(
+                            title = "Mock Test",
+                            description = "Full-length exam simulation",
+                            stats = "75% completion rate",
+                            icon = Icons.AutoMirrored.Filled.Assignment,
+                            onClick = { showDifficultyDialog = true },
+                            color = ThemeConfig.AppColors.analysis,
+                            progress = 0.75f
+                        )
+                    }
+
+                    // Add Question Card
+                    item {
+                        EnhancedActionCard(
+                            title = "Add Question",
+                            description = "Contribute questions to the database",
+                            stats = "Create your own questions",
+                            icon = Icons.Default.Create,
+                            onClick = { navController.navigate(Screen.AddQuestion.route) },
+                            color = ThemeConfig.AppColors.practice,
+                            progress = 1.0f
+                        )
+                    }
+
+                    // Subject Performance Header
+                    item {
+                        var isPerformanceExpanded by remember { mutableStateOf(true) }
+
+                        CollapsibleSection(
+                            title = "Subject Performance",
+                            icon = Icons.Default.Analytics,
+                            color = ThemeConfig.AppColors.practice,
+                            isExpanded = isPerformanceExpanded,
+                            onToggle = { isPerformanceExpanded = !isPerformanceExpanded }
+                        ) {
+                            SubjectPerformanceGrid(
+                                performances = uiState.subjectPerformances
                             )
                         }
                     }
-                }
 
-                // Daily Challenge with Stats
-                item {
-                    EnhancedActionCard(
-                        title = "Daily Challenge",
-                        description = "Build your daily learning streak",
-                        stats = "${practiceStats.dailyStreak} day streak",
-                        icon = Icons.Default.EmojiEvents,
-                        onClick = { navController.navigate(Screen.DailyChallenge.route) },
-                        color = ThemeConfig.AppColors.memory,
-                        progress = practiceStats.accuracy
-                    )
-                }
-
-                // Focused Practice
-                item {
-                    EnhancedActionCard(
-                        title = "Focused Practice",
-                        description = "Targeted learning on specific topics",
-                        stats = "${practiceStats.questionsAnswered} questions completed",
-                        icon = Icons.Default.Edit,
-                        onClick = { navController.navigate(Screen.CustomPractice.route) },
-                        color = ThemeConfig.AppColors.practice,
-                        progress = practiceStats.accuracy
-                    )
-                }
-
-                // Mock Test
-                item {
-                    EnhancedActionCard(
-                        title = "Mock Test",
-                        description = "Full-length exam simulation",
-                        stats = "75% completion rate",
-                        icon = Icons.AutoMirrored.Filled.Assignment,
-                        onClick = { showDifficultyDialog = true },
-                        color = ThemeConfig.AppColors.analysis,
-                        progress = 0.75f
-                    )
-                }
-                
-                // Add Question Card
-                item {
-                    EnhancedActionCard(
-                        title = "Add Question",
-                        description = "Contribute questions to the database",
-                        stats = "Create your own questions",
-                        icon = Icons.Default.Create,
-                        onClick = { navController.navigate(Screen.AddQuestion.route) },
-                        color = ThemeConfig.AppColors.practice,
-                        progress = 1.0f
-                    )
-                }
-
-                // Subject Performance Header
-                item {
-                    var isPerformanceExpanded by remember { mutableStateOf(true) }
-                    
-                    CollapsibleSection(
-                        title = "Subject Performance",
-                        icon = Icons.Default.Analytics,
-                        color = ThemeConfig.AppColors.practice,
-                        isExpanded = isPerformanceExpanded,
-                        onToggle = { isPerformanceExpanded = !isPerformanceExpanded }
-                    ) {
-                        SubjectPerformanceGrid(
-                            performances = practiceStats.subjectPerformance
-                        )
-                    }
-                }
-
-                // Enhanced Learning Methods Section
-                item {
-                    var isLearningMethodsExpanded by remember { mutableStateOf(true) }
-                    CollapsibleSection(
-                        title = "Learning Methods",
-                        icon = Icons.Default.Psychology,
-                        color = ThemeConfig.AppColors.practice,
-                        isExpanded = isLearningMethodsExpanded,
-                        onToggle = { isLearningMethodsExpanded = !isLearningMethodsExpanded }
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(top = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                    // Enhanced Learning Methods Section
+                    item {
+                        var isLearningMethodsExpanded by remember { mutableStateOf(true) }
+                        CollapsibleSection(
+                            title = "Learning Methods",
+                            icon = Icons.Default.Psychology,
+                            color = ThemeConfig.AppColors.practice,
+                            isExpanded = isLearningMethodsExpanded,
+                            onToggle = { isLearningMethodsExpanded = !isLearningMethodsExpanded }
                         ) {
-                            EnhancedLearningMethodItem(
-                                title = "Active Recall",
-                                description = "Strengthen your memory",
-                                stats = "85% retention rate",
-                                icon = Icons.Default.Psychology,
-                                color = ThemeConfig.AppColors.memory,
-                                onClick = { navController.navigate(Screen.ActiveRecall.route) }
-                            )
-                            
-                            EnhancedLearningMethodItem(
-                                title = "Spaced Repetition",
-                                description = "Optimize your learning",
-                                stats = "4 day streak",
-                                icon = Icons.Default.Timer,
-                                color = ThemeConfig.AppColors.focus,
-                                onClick = { navController.navigate(Screen.SpacedRepetition.route) }
-                            )
-                            
-                            EnhancedLearningMethodItem(
-                                title = "Previous Year Papers",
-                                description = "Learn from past questions",
-                                stats = "50 papers solved",
-                                icon = Icons.AutoMirrored.Filled.Assignment,
-                                color = ThemeConfig.AppColors.analysis,
-                                onClick = { navController.navigate(Screen.PYQ.route) }
-                            )
+                            Column(
+                                modifier = Modifier.padding(top = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                EnhancedLearningMethodItem(
+                                    title = "Active Recall",
+                                    description = "Strengthen your memory",
+                                    stats = "85% retention rate",
+                                    icon = Icons.Default.Psychology,
+                                    color = ThemeConfig.AppColors.memory,
+                                    onClick = { navController.navigate(Screen.ActiveRecall.route) }
+                                )
+
+                                EnhancedLearningMethodItem(
+                                    title = "Spaced Repetition",
+                                    description = "Optimize your learning",
+                                    stats = "4 day streak",
+                                    icon = Icons.Default.Timer,
+                                    color = ThemeConfig.AppColors.focus,
+                                    onClick = { navController.navigate(Screen.SpacedRepetition.route) }
+                                )
+
+                                EnhancedLearningMethodItem(
+                                    title = "Previous Year Papers",
+                                    description = "Learn from past questions",
+                                    stats = "50 papers solved",
+                                    icon = Icons.AutoMirrored.Filled.Assignment,
+                                    color = ThemeConfig.AppColors.analysis,
+                                    onClick = { navController.navigate(Screen.PYQ.route) }
+                                )
+                            }
                         }
                     }
                 }

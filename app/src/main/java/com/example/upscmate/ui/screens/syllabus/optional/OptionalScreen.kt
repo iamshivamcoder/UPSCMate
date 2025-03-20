@@ -48,14 +48,16 @@ fun OptionalScreenContent(
     // Initialize syllabus data if needed - using more forceful initialization
     LaunchedEffect(Unit) {
         Timber.d("Initializing Optional screen - Forcing data refresh")
+
+        // Clear any existing errors
+        viewModel.onEvent(SyllabusEvent.ClearError)
+        
         // First set preparation type to ensure proper filtering
         viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))  // Optional papers use MAINS preparation type
         // Then clear any existing selection to ensure we get all optional subjects
         viewModel.onEvent(SyllabusEvent.SelectSubject(null))
         // Then request an initial data load if needed
-        if (!hasInitialized.value || uiState.topics.isEmpty()) {
-            viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-        }
+        viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
         // Always refresh topics after initialization
         viewModel.onEvent(SyllabusEvent.RefreshTopics)
         hasInitialized.value = true

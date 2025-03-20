@@ -3,7 +3,12 @@ package com.example.upscmate.data.repository.syllabus
 import com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.PreliminarySubjectEntity
+import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.model.syllabus.SubjectType
+import com.example.upscmate.data.repository.syllabus.MainsSubjectRepository
+import com.example.upscmate.data.repository.syllabus.OptionalSubjectRepository
+import com.example.upscmate.data.repository.syllabus.PreliminarySubjectRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.util.syllabus.SyllabusConstants
 import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import timber.log.Timber
@@ -52,6 +57,9 @@ class SyllabusJsonManager @Inject constructor(
             topicRepository.ensureSubjectsInMainTable()
 
             var updatedCount = 0
+
+            // Ensure correct subject list loads
+            ensureCorrectSubjectList(subjects)
 
             // Update existing subjects
             subjects.forEach { subject ->
@@ -251,6 +259,9 @@ class SyllabusJsonManager @Inject constructor(
 
             var loadedCount = 0
 
+            // Ensure correct subject list loads
+            ensureCorrectSubjectList(subjects)
+
             // Insert subjects
             subjects.forEach { subject ->
                 try {
@@ -395,7 +406,7 @@ class SyllabusJsonManager @Inject constructor(
      */
     suspend fun forceUpdateGsPaper3Syllabus(): Int {
         // Simply use the dedicated method with the known subject ID
-        return updateSyllabusFromJsonForSubject(13L)
+        return updateGsPaper3SyllabusDirectly()
     }
 
     /**
@@ -404,7 +415,7 @@ class SyllabusJsonManager @Inject constructor(
      * @return Number of entities updated
      */
     suspend fun updateGsPaper3SyllabusDirectly(): Int {
-        // Direct reference to gs_paper3_syllabus.json regardless of path structure
+        // Direct reference to gs_paper3_syllabus.json with explicit path
         val directPath = "syllabus/mains/gs_paper3_syllabus.json"
         try {
             Timber.d("📋 Directly updating GS Paper III from $directPath")
@@ -428,42 +439,36 @@ class SyllabusJsonManager @Inject constructor(
 
         var totalUpdated = 0
 
-        // First update important subjects directly through their IDs
+        // First update GS Paper III directly using the direct file path method
         try {
-            // Update GS Paper III (key subject) first
-            val gsPaper3Count = updateSyllabusFromJsonForSubject(13L)
-            Timber.d("✅ Updated $gsPaper3Count entries for GS Paper III")
+            val gsPaper3Count = updateGsPaper3SyllabusDirectly()
+            Timber.d("✅ Updated $gsPaper3Count entries for GS Paper III using direct path")
             totalUpdated += gsPaper3Count
-
-            // Update psychology papers
-            val psychPaper1Count = updateSyllabusFromJsonForSubject(21L)
-            Timber.d("✅ Updated $psychPaper1Count entries for Psychology Paper I")
-            totalUpdated += psychPaper1Count
-
-            val psychPaper2Count = updateSyllabusFromJsonForSubject(22L)
-            Timber.d("✅ Updated $psychPaper2Count entries for Psychology Paper II")
-            totalUpdated += psychPaper2Count
         } catch (e: Exception) {
-            Timber.e(e, "❌ Error updating priority subjects: ${e.message}")
+            Timber.e(e, "❌ Error updating GS Paper III: ${e.message}")
         }
 
-        // Update remaining files
-        for (fileName in fileNames) {
-            // Skip files we've already processed through subject IDs
-            val skipFile = SUBJECT_FILE_MAP.values.any { it == fileName }
-            if (skipFile) {
-                Timber.d("⏩ Skipping $fileName (already processed via subject ID)")
-                continue
+        // Update remaining files with explicit paths
+        try {
+            val explicitFiles = listOf(
+                "syllabus/mains/gs_paper1_syllabus.json",
+                "syllabus/mains/gs_paper2_syllabus.json",
+                "syllabus/mains/gs_paper4_syllabus.json",
+                "syllabus/mains/essay_syllabus.json"
+            )
+            
+            for (filePath in explicitFiles) {
+                try {
+                    Timber.d("📖 Updating from $filePath")
+                    val count = updateSyllabusFromJson(filePath)
+                    Timber.d("✅ Updated $count entries from $filePath")
+                    totalUpdated += count
+                } catch (e: Exception) {
+                    Timber.e(e, "❌ Error updating from $filePath: ${e.message}")
+                }
             }
-
-            try {
-                Timber.d("📖 Updating from $fileName")
-                val count = updateSyllabusFromJson(fileName)
-                Timber.d("✅ Updated $count entries from $fileName")
-                totalUpdated += count
-            } catch (e: Exception) {
-                Timber.e(e, "❌ Error updating from $fileName: ${e.message}")
-            }
+        } catch (e: Exception) {
+            Timber.e(e, "❌ Error updating mains subjects: ${e.message}")
         }
 
         val endTime = System.currentTimeMillis()
@@ -473,4 +478,26 @@ class SyllabusJsonManager @Inject constructor(
         return Pair(totalUpdated, elapsedTime)
     }
 
+    // Ensure correct subject list loads
+    private suspend fun ensureCorrectSubjectList(subjects: List<SubjectEntity>) {
+        subjects.forEach { subject ->
+            when (subject.type) {
+                SubjectType.PRELIMINARY -> {
+                    if (!preliminarySubjectRepository.subjectExists(subject.subjectId)) {
+                        preliminarySubjectRepository.insertSubject(subject as PreliminarySubjectEntity)
+                    }
+                }
+                SubjectType.MAINS -> {
+                    if (!mainsSubjectRepository.subjectExists(subject.subjectId)) {
+                        mainsSubjectRepository.insertSubject(subject as MainsSubjectEntity)
+                    }
+                }
+                SubjectType.OPTIONAL -> {
+                    if (!optionalSubjectRepository.subjectExists(subject.subjectId)) {
+                        optionalSubjectRepository.insertSubject(subject as OptionalSubjectEntity)
+                    }
+                }
+            }
+        }
+    }
 }

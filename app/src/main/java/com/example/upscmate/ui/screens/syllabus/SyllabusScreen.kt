@@ -225,6 +225,8 @@ fun SyllabusScreen(
     // Add LaunchedEffect to initialize syllabus when screen is shown
     LaunchedEffect(Unit) {
         Timber.d("SyllabusScreen launched")
+        // Clear any errors before starting
+        viewModel.onEvent(SyllabusEvent.ClearError)
         // Clear any selected subject when returning to the main syllabus screen
         viewModel.onEvent(SyllabusEvent.SelectSubject(null))
         // Always initialize syllabus to ensure new content is loaded
@@ -476,25 +478,10 @@ fun SyllabusScreen(
                     onToggle = { isPreliminaryExpanded = !isPreliminaryExpanded },
                     progress = prelimsProgress,
                     onHeaderClick = { 
-                        try {
-                            // First clear any selected subject to ensure full listing of prelims subjects
-                            viewModel.onEvent(SyllabusEvent.SelectSubject(null))
-                            // Set the preparation type to PRELIMS
-                            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.PRELIMS))
-                            // Navigate to the Preliminary screen
-                            navController.navigate(Screen.Preliminary.route)
-                            Timber.d("Navigating to Preliminary screen")
-                        } catch (e: IllegalArgumentException) {
-                            Timber.e(e, "Error navigating to Preliminary screen")
-                            // Fallback - expand the section on error
-                            isPreliminaryExpanded = !isPreliminaryExpanded
-                        } catch (e: Exception) {
-                            Timber.e(e, "Unexpected error navigating to Preliminary screen")
-                            // Clear any existing errors
-                            viewModel.onEvent(SyllabusEvent.ClearError)
-                            // Fallback - expand the section
-                            isPreliminaryExpanded = !isPreliminaryExpanded
-                        }
+                        Timber.d("Navigating to Preliminary screen")
+                        viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.PRELIMS))
+                        viewModel.onEvent(SyllabusEvent.SelectSubject(null))
+                        navController.navigate(Screen.Preliminary.route)
                     }
                 ) {
                     Column(
@@ -570,25 +557,10 @@ fun SyllabusScreen(
                     onToggle = { isMainsExpanded = !isMainsExpanded },
                     progress = mainsProgress,
                     onHeaderClick = { 
-                        try {
-                            // First clear any selected subject to ensure full listing of mains subjects
-                            viewModel.onEvent(SyllabusEvent.SelectSubject(null))
-                            // Set the preparation type to MAINS
-                            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-                            // Navigate to the Mains screen
-                            navController.navigate(Screen.Mains.route)
-                            Timber.d("Navigating to Mains screen")
-                        } catch (e: IllegalArgumentException) {
-                            Timber.e(e, "Error navigating to Mains screen")
-                            // Fallback - expand the section on error
-                            isMainsExpanded = !isMainsExpanded
-                        } catch (e: Exception) {
-                            Timber.e(e, "Unexpected error navigating to Mains screen")
-                            // Clear any existing errors
-                            viewModel.onEvent(SyllabusEvent.ClearError)
-                            // Fallback - expand the section
-                            isMainsExpanded = !isMainsExpanded
-                        }
+                        Timber.d("Navigating to Mains screen")
+                        viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+                        viewModel.onEvent(SyllabusEvent.SelectSubject(null))
+                        navController.navigate(Screen.Mains.route)
                     }
                 ) {
                     Column(
@@ -635,25 +607,10 @@ fun SyllabusScreen(
                     onToggle = { isOptionalExpanded = !isOptionalExpanded },
                     progress = optionalProgress,
                     onHeaderClick = { 
-                        try {
-                            // First clear any selected subject to ensure full listing of optional subjects
-                            viewModel.onEvent(SyllabusEvent.SelectSubject(null))
-                            // Set the preparation type to MAINS (optional subjects use MAINS)
-                            viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-                            // Navigate to the Optional screen
-                            navController.navigate(Screen.Optional.route)
-                            Timber.d("Navigating to Optional screen")
-                        } catch (e: IllegalArgumentException) {
-                            Timber.e(e, "Error navigating to Optional screen")
-                            // Fallback - expand the section on error
-                            isOptionalExpanded = !isOptionalExpanded
-                        } catch (e: Exception) {
-                            Timber.e(e, "Unexpected error navigating to Optional screen")
-                            // Clear any existing errors
-                            viewModel.onEvent(SyllabusEvent.ClearError)
-                            // Fallback - expand the section
-                            isOptionalExpanded = !isOptionalExpanded
-                        }
+                        Timber.d("Navigating to Optional screen")
+                        viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+                        viewModel.onEvent(SyllabusEvent.SelectSubject(null))
+                        navController.navigate(Screen.Optional.route)
                     }
                 ) {
                     Column(
