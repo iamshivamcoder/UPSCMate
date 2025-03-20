@@ -81,7 +81,8 @@ fun ChapterSection(
                 if (topic != null) {
                     val progress = topicProgressMap[topic.id] ?: 0f
                     subtopics.forEach { subtopic ->
-                        subtopicProgress[subtopic] = progress
+                        val subtopicKey = "$topicName:$subtopic"
+                        subtopicProgress[subtopicKey] = progress
                     }
                 }
             }
@@ -185,7 +186,7 @@ fun ChapterSection(
                                 if (onSubtopicClick != null) {
                                     onSubtopicClick(topic, subtopic)
                                 } else {
-                                    selectedSubtopic = subtopic
+                                    selectedSubtopic = "$topic:$subtopic"
                                     selectedTopicId = topicId
                                 }
                             },
@@ -202,37 +203,44 @@ fun ChapterSection(
     if (onSubtopicClick == null && selectedSubtopic != null && selectedTopicId != null) {
         val currentProgress = subtopicProgress[selectedSubtopic] ?: 0f
 
+        // Extract the actual topic name and subtopic name from the combined key
+        val parts = selectedSubtopic!!.split(":")
+        val displayName = if (parts.size > 1) parts[1] else selectedSubtopic!!
+
         TopicProgressTracker(
-            topicName = selectedSubtopic!!,
+            topicName = displayName,
             currentProgress = currentProgress,
             onDismiss = {
                 selectedSubtopic = null
                 selectedTopicId = null
             },
             onProgressSelected = { progress: Float ->
+                // Update progress for this specific subtopic
                 subtopicProgress[selectedSubtopic!!] = progress
 
                 viewModel?.let { vm ->
                     selectedTopicId?.let { _ ->
-                        val mainTopic = selectedSubtopic!!.substringBefore(':')
+                        val mainTopic =
+                            if (parts.size > 1) parts[0] else selectedSubtopic!!.substringBefore(':')
 
                         coroutineScope.launch {
                             try {
                                 // Get topic by name and update progress
-                                vm.getTopicByName(mainTopic)
-                                vm.updateTopicProgressByName(mainTopic, progress)
+                                val topic = vm.getTopicByName(mainTopic)
+                                if (topic != null) {
+                                    // Update in database
+                                    vm.updateTopicProgressByName(mainTopic, progress)
 
-                                // Refresh topics to ensure UI is updated with the latest progress
-                                vm.onEvent(SyllabusEvent.RefreshTopics)
+                                    // Update local state for both the main topic and the subtopic
+                                    subtopicProgress[selectedSubtopic!!] = progress
 
-                                // Delay before dismissing dialog to ensure database update completes
-                                delay(1000)
-                                selectedSubtopic = null
-                                selectedTopicId = null
+                                    // Log the update for debugging
+                                    Timber.d("✅ Updated progress for $mainTopic ($selectedSubtopic): $progress")
+                                } else {
+                                    Timber.e("❌ Failed to find topic: $mainTopic")
+                                }
                             } catch (e: Exception) {
                                 Timber.e("Error updating topic: ${e.message}")
-                                selectedSubtopic = null
-                                selectedTopicId = null
                             }
                         }
                     }
@@ -251,7 +259,7 @@ fun TopicGroup(
     viewModel: SyllabusViewModel? = null,
     coroutineScope: CoroutineScope
 ) {
-    var isExpanded by remember { mutableStateOf(true) }
+    var isExpanded by remember { mutableStateOf(false) }
     val topicProgressMap by viewModel?.topicProgressMap?.collectAsState() ?: remember { mutableStateOf(emptyMap<Long, Float>()) }
     var topic by remember { mutableStateOf<Topic?>(null) }
     val topicId = remember(topic) { topic?.id ?: topicName.hashCode().toLong() }
@@ -360,7 +368,7 @@ fun TopicGroup(
 
                     SubtopicProgressItem(
                         subtopicName = subtopic,
-                        progress = subtopicProgress[subtopic] ?: topicProgress,
+                        progress = subtopicProgress["$topicName:$subtopic"] ?: topicProgress,
                         onClick = { onSubtopicClick(subtopic, topicId) },
                         isBookmarked = bookmarkedSubtopics[subtopic] ?: false,
                         onBookmarkToggle = {

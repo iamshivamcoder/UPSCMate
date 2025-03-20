@@ -182,7 +182,26 @@ class SyllabusViewModel @Inject constructor(
                         progress = progress,
                         preparationType = preparationType
                     )
-                    
+
+                    // Notify any listeners about the progress change
+                    val updatedTopics = uiState.value.topics.map { topicWithProgress ->
+                        if (topicWithProgress.topic.id == topic.id) {
+                            // Create a new copy with updated progress
+                            when (preparationType) {
+                                PreparationType.PRELIMS ->
+                                    topicWithProgress.copy(prelimsProgress = progress)
+
+                                PreparationType.MAINS ->
+                                    topicWithProgress.copy(mainsProgress = progress)
+
+                                else -> topicWithProgress
+                            }
+                        } else {
+                            topicWithProgress
+                        }
+                    }
+                    stateManager.setTopics(updatedTopics)
+
                     // Update database without waiting for completion
                     Timber.tag("SyllabusViewModel").d("Updating progress in database for topic ${topic.id} ($topicName) with preparation type $preparationType")
                     
@@ -220,9 +239,6 @@ class SyllabusViewModel @Inject constructor(
                         Timber.tag("SyllabusViewModel").d("✅ Progress update for $topicName ($preparationType) successfully completed")
                         topicManager.removeFromCache(topicName)
                     }
-                    
-                    // Request debounced refresh
-                    debouncedRefreshTopics()
                 } else {
                     Timber.tag("SyllabusViewModel").w("⚠️ Topic not found for progress update: $topicName")
                 }

@@ -617,8 +617,12 @@ object SyllabusHelper {
     ): List<SectionData> {
         Timber.d("Building GS Paper sections with ${topics.size} topics for subject $subjectId")
 
-        // Find all top-level chapters
-        val chapterTopics = topics.filter { topic ->
+        // CRITICAL FIX: First filter the topics to include only those for the selected subject ID
+        val subjectTopics = topics.filter { it.topic.subjectId == subjectId }
+        Timber.d("Filtered to ${subjectTopics.size} topics for subject ID $subjectId")
+
+        // Find all top-level chapters for this specific subject
+        val chapterTopics = subjectTopics.filter { topic ->
             // Look for level 1 topics with no parent ID
             topic.topic.level == 1 && topic.topic.parentId == null
         }.distinctBy { it.topic.id }.sortedBy { it.topic.id }
@@ -647,7 +651,7 @@ object SyllabusHelper {
             val assignedTopics = mutableSetOf<Long>()
 
             // First pass: assign topics to theme groups
-            topics.forEach { topic ->
+            subjectTopics.forEach { topic ->
                 if (topic.topic.id in assignedTopics) return@forEach
 
                 val name = topic.topic.name.lowercase()
@@ -661,7 +665,7 @@ object SyllabusHelper {
             }
 
             // Second pass: assign remaining topics to "Other Topics"
-            val unassignedTopics = topics.filter { it.topic.id !in assignedTopics }
+            val unassignedTopics = subjectTopics.filter { it.topic.id !in assignedTopics }
             if (unassignedTopics.isNotEmpty()) {
                 groupedTopics["Other Topics"] = unassignedTopics.toMutableList()
             }
@@ -681,14 +685,10 @@ object SyllabusHelper {
         return chapterTopics.map { chapterTopic ->
             val chapterId = chapterTopic.topic.id
 
-            // Find topics that belong to this chapter
-            val topicsForChapter = topics.filter { topic ->
-                topic.topic.id != chapterId && (
-                        // Direct parent-child relationship
-                        topic.topic.parentId == chapterId ||
-                                // Level relationship is more reliable than ID patterns
-                                (topic.topic.level == 2 && topic.topic.parentId == null)
-                        )
+            // Find topics that belong to this chapter - use parentId relationship primarily
+            val topicsForChapter = subjectTopics.filter { topic ->
+                topic.topic.id != chapterId &&
+                        topic.topic.parentId == chapterId
             }.distinctBy { it.topic.id }.sortedBy { it.topic.id }
 
             Timber.d("Found ${topicsForChapter.size} topics for chapter '${chapterTopic.topic.name}'")
@@ -696,28 +696,30 @@ object SyllabusHelper {
             SectionData(
                 title = chapterTopic.topic.name,
                 topics = topicsForChapter.map { topicWithProgress ->
-                    // For each topic, find its subtopics
-                    val subtopics = topics.filter { subtopic ->
-                        subtopic.topic.id != topicWithProgress.topic.id && (
-                                // Direct parent-child relationship
-                                subtopic.topic.parentId == topicWithProgress.topic.id ||
-                                        // Level relationship (topic is level 2, subtopics are level 3)
-                                        (subtopic.topic.level == 3 && topicWithProgress.topic.level == 2) ||
-                                        // ID-based relationship for subtopics
-                                        (subtopic.topic.id > topicWithProgress.topic.id &&
-                                                subtopic.topic.id < topicWithProgress.topic.id + 10)
-                                )
+                    // For each topic, find its subtopics - use parentId relationship to ensure correct hierarchy
+                    val subtopics = subjectTopics.filter { subtopic ->
+                        subtopic.topic.id != topicWithProgress.topic.id &&
+                                subtopic.topic.parentId == topicWithProgress.topic.id
                     }.map { it.topic.name }
 
-                    // If no subtopics found, try using the description
-                    val finalSubtopics =
-                        if (subtopics.isEmpty() && topicWithProgress.topic.description?.isNotEmpty() == true) {
+                    // Log what we're doing for debugging
+                    if (subtopics.isNotEmpty()) {
+                        Timber.d("Topic ${topicWithProgress.topic.name} has ${subtopics.size} subtopics: ${subtopics.joinToString()}")
+                    } else {
+                        Timber.d("Topic ${topicWithProgress.topic.name} has no specific subtopics")
+                    }
+
+                    // Create topic data with proper subtopics
+                    createTopicData(
+                        topicWithProgress = topicWithProgress,
+                        subtopicNames = if (subtopics.isNotEmpty()) {
+                            subtopics
+                        } else if (topicWithProgress.topic.description?.isNotEmpty() == true) {
                             listOf(topicWithProgress.topic.description)
                         } else {
-                            subtopics
+                            listOf("No additional details available")
                         }
-
-                    createTopicData(topicWithProgress, finalSubtopics)
+                    )
                 }
             )
         }

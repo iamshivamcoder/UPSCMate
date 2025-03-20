@@ -196,15 +196,15 @@ fun TopicProgressTrackerWithCallback(
                        
                        // Update via callback
                        onProgressSelected(progress)
-                       
-                       // Close sheet after a delay
+
+                       // Update local state but DON'T dismiss the dialog
                        scope.launch {
-                           // Small delay to show the selection
+                           // Small delay to show the selection is being processed
                            Timber.d("Waiting for progress update to complete...")
                            delay(1000)
                            isUpdating = false
-                           sheetState.hide()
-                           onDismiss()
+                           // Don't hide the sheet or call onDismiss here
+                           // This allows the user to stay in the context and make multiple updates
                        }
                    }
                )

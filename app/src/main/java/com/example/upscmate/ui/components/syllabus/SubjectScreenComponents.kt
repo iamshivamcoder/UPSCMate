@@ -278,18 +278,7 @@ private fun SubjectDetailContent(
     viewModel: SyllabusViewModel,
     modifier: Modifier = Modifier
 ) {
-    // State for pagination
-    val itemsPerPage = 3
-    val (currentPage, setCurrentPage) = remember { mutableStateOf(0) }
-    val totalPages = (sections.size + itemsPerPage - 1) / itemsPerPage
-    
-    // Calculate which sections to show on current page
-    val currentSections = remember(sections, currentPage, itemsPerPage) {
-        val startIndex = currentPage * itemsPerPage
-        val endIndex = minOf(startIndex + itemsPerPage, sections.size)
-        sections.subList(startIndex, endIndex)
-    }
-
+    // Show all sections without pagination to improve user experience
     Column(modifier = modifier.fillMaxSize()) {
         // Main content in LazyColumn
         LazyColumn(
@@ -310,9 +299,9 @@ private fun SubjectDetailContent(
                 }
             }
 
-            // Display each section using key for better performance
+            // Display all sections at once using key for better performance
             items(
-                currentSections,
+                sections,
                 key = { section -> section.title }
             ) { section ->
                 ChapterSection(
@@ -325,46 +314,6 @@ private fun SubjectDetailContent(
                     onSubtopicClick = null
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-        
-        // Pagination controls
-        if (totalPages > 1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = { if (currentPage > 0) setCurrentPage(currentPage - 1) },
-                    enabled = currentPage > 0
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowBack,
-                        contentDescription = "Previous page",
-                        tint = if (currentPage > 0) MaterialTheme.colorScheme.primary 
-                               else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                    )
-                }
-                
-                Text(
-                    text = "Page ${currentPage + 1} of $totalPages",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                
-                IconButton(
-                    onClick = { if (currentPage < totalPages - 1) setCurrentPage(currentPage + 1) },
-                    enabled = currentPage < totalPages - 1
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowForward,
-                        contentDescription = "Next page",
-                        tint = if (currentPage < totalPages - 1) MaterialTheme.colorScheme.primary 
-                               else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                    )
-                }
             }
         }
     }
