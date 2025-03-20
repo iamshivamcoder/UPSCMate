@@ -225,48 +225,71 @@ class TopicRepositoryImpl @Inject constructor(
         progress: Float
     ): Boolean {
         return try {
-            // Try to update progress
+            // First, get the topic to make sure it exists before attempting update
+            val topic = topicDao.getTopicById(topicId)
+            if (topic == null) {
+                Timber.e("Cannot update progress - Topic with ID $topicId not found")
+                return false
+            }
+
+            Timber.d("Updating progress for topic '${topic.name}' (ID: $topicId, Type: $preparationType, Progress: $progress)")
+
+            // Get existing progress value for comparison
+            val existingProgress = when (preparationType) {
+                PreparationType.PRELIMS -> topic.prelimsProgress
+                PreparationType.MAINS -> topic.mainsProgress
+                PreparationType.BOTH -> (topic.prelimsProgress + topic.mainsProgress) / 2f
+            }
+
+            Timber.d("Current progress for topic '${topic.name}': $existingProgress → $progress")
+
+            // Update progress in database using the appropriate DAO method
             val result = when (preparationType) {
                 PreparationType.PRELIMS -> topicDao.updatePrelimsProgress(topicId, progress)
                 PreparationType.MAINS -> topicDao.updateMainsProgress(topicId, progress)
                 PreparationType.BOTH -> topicDao.updateBothProgress(topicId, progress)
             }
-           
+
             if (result) {
-                // Update status based on progress
-                if (progress >= 1.0f) {
+                // Get the updated topic to verify our changes
+                val updatedTopic = topicDao.getTopicById(topicId)
+
+                if (updatedTopic == null) {
+                    Timber.e("Topic disappeared after update - ID: $topicId")
+                    return false
+                }
+
+                // Update status based on the actual progress in the database
+                val actualProgress = when (preparationType) {
+                    PreparationType.PRELIMS -> updatedTopic.prelimsProgress
+                    PreparationType.MAINS -> updatedTopic.mainsProgress
+                    PreparationType.BOTH -> (updatedTopic.prelimsProgress + updatedTopic.mainsProgress) / 2f
+                }
+
+                // Use the actual database value for decision making
+                if (actualProgress >= 1.0f) {
                     updateTopicStatus(topicId, TopicStatus.COMPLETED)
-                    
-                    // Get the topic to update parent subject progress
-                    val topic = topicDao.getTopicById(topicId)
-                    if (topic != null) {
-                        Timber.d("Updating parent subject progress for topic ${topic.name} with ID $topicId")
-                        updateSubjectProgress(topic.subjectId)
-                        notifyProgressUpdate(topicId)
-                    }
-                } else if (progress > 0f) {
+                    Timber.d("Topic '${updatedTopic.name}' marked as COMPLETED")
+                    updateSubjectProgress(updatedTopic.subjectId)
+                } else if (actualProgress > 0f) {
                     updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
-                    notifyProgressUpdate(topicId)
+                    Timber.d("Topic '${updatedTopic.name}' marked as IN_PROGRESS")
                 }
-               
-                // Log success
-                topicDao.getTopicById(topicId)?.let {
-                    val actualProgress = when (preparationType) {
-                        PreparationType.PRELIMS -> it.prelimsProgress
-                        PreparationType.MAINS -> it.mainsProgress
-                        PreparationType.BOTH -> it.prelimsProgress // Check at least one of them
-                    }
-                    val isSuccessful = Math.abs(actualProgress - progress) < 0.01f
-                    if (isSuccessful) {
-                        Timber.d("Progress update successful - Topic: ${it.name}, Type: $preparationType, Progress: $progress")
-                    } else {
-                        Timber.w("Progress update verification failed - Expected: $progress, Actual: $actualProgress")
-                        return false
-                    }
+
+                // Notify about the update
+                notifyProgressUpdate(topicId)
+
+                // Verify the update was successful by comparing expected vs. actual progress
+                val isSuccessful = Math.abs(actualProgress - progress) < 0.01f
+                if (isSuccessful) {
+                    Timber.d("✅ Progress update successful - Topic: ${updatedTopic.name}, Type: $preparationType, Progress: $progress")
+                    true
+                } else {
+                    Timber.w("⚠️ Progress update verification failed - Expected: $progress, Actual: $actualProgress")
+                    false
                 }
-                true
             } else {
-                Timber.e("Failed to update progress in database")
+                Timber.e("❌ Failed to update progress in database for topic '${topic.name}'")
                 false
             }
         } catch (e: Exception) {
@@ -344,21 +367,32 @@ class TopicRepositoryImpl @Inject constructor(
         timestamp: Long
     ): Boolean {
         return try {
+            // Get the topic first to ensure we can update subject progress later
+            val topic = topicDao.getTopicById(topicId)
+            if (topic == null) {
+                Timber.e("Topic with ID $topicId not found")
+                return false
+            }
+
             val result = topicDao.updatePrelimsProgress(topicId, progress, timestamp)
            
             if (result) {
-                // Update status based on progress
-                if (progress >= 1.0f) {
+                // Get the updated topic after progress change
+                // This ensures we're looking at the most current data
+                val updatedTopic = topicDao.getTopicById(topicId)
+                if (updatedTopic == null) {
+                    Timber.e("Updated topic with ID $topicId not found after progress update")
+                    return true // Still return true since database update succeeded
+                }
+
+                // Instead of checking just the new progress value, check the topic's actual progress
+                // This ensures we're working with the database's state, not just the requested change
+                if (updatedTopic.prelimsProgress >= 1.0f) {
                     updateTopicStatus(topicId, TopicStatus.COMPLETED)
-                    
-                    // Get the topic to update parent subject progress
-                    val topic = topicDao.getTopicById(topicId)
-                    if (topic != null) {
-                        Timber.d("Updating parent subject progress for topic ${topic.name} when prelims progress reached 100%")
-                        updateSubjectProgress(topic.subjectId)
-                        notifyProgressUpdate(topicId)
-                    }
-                } else if (progress > 0f) {
+                    Timber.d("Updating parent subject progress for topic ${updatedTopic.name} when prelims progress reached 100%")
+                    updateSubjectProgress(updatedTopic.subjectId)
+                    notifyProgressUpdate(topicId)
+                } else if (updatedTopic.prelimsProgress > 0f) {
                     updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
                     notifyProgressUpdate(topicId)
                 }
@@ -381,21 +415,32 @@ class TopicRepositoryImpl @Inject constructor(
         timestamp: Long
     ): Boolean {
         return try {
+            // Get the topic first to ensure we can update subject progress later
+            val topic = topicDao.getTopicById(topicId)
+            if (topic == null) {
+                Timber.e("Topic with ID $topicId not found")
+                return false
+            }
+
             val result = topicDao.updateMainsProgress(topicId, progress, timestamp)
            
             if (result) {
-                // Update status based on progress
-                if (progress >= 1.0f) {
+                // Get the updated topic after progress change
+                // This ensures we're looking at the most current data
+                val updatedTopic = topicDao.getTopicById(topicId)
+                if (updatedTopic == null) {
+                    Timber.e("Updated topic with ID $topicId not found after progress update")
+                    return true // Still return true since database update succeeded
+                }
+
+                // Instead of checking just the new progress value, check the topic's actual progress
+                // This ensures we're working with the database's state, not just the requested change
+                if (updatedTopic.mainsProgress >= 1.0f) {
                     updateTopicStatus(topicId, TopicStatus.COMPLETED)
-                    
-                    // Get the topic to update parent subject progress
-                    val topic = topicDao.getTopicById(topicId)
-                    if (topic != null) {
-                        Timber.d("Updating parent subject progress for topic ${topic.name} when mains progress reached 100%")
-                        updateSubjectProgress(topic.subjectId)
-                        notifyProgressUpdate(topicId)
-                    }
-                } else if (progress > 0f) {
+                    Timber.d("Updating parent subject progress for topic ${updatedTopic.name} when mains progress reached 100%")
+                    updateSubjectProgress(updatedTopic.subjectId)
+                    notifyProgressUpdate(topicId)
+                } else if (updatedTopic.mainsProgress > 0f) {
                     updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
                     notifyProgressUpdate(topicId)
                 }
@@ -418,21 +463,33 @@ class TopicRepositoryImpl @Inject constructor(
         timestamp: Long
     ): Boolean {
         return try {
+            // Get the topic first to ensure we can update subject progress later
+            val topic = topicDao.getTopicById(topicId)
+            if (topic == null) {
+                Timber.e("Topic with ID $topicId not found")
+                return false
+            }
+
             val result = topicDao.updateBothProgress(topicId, progress, timestamp)
            
             if (result) {
-                // Update status based on progress
-                if (progress >= 1.0f) {
+                // Get the updated topic after progress change
+                // This ensures we're looking at the most current data
+                val updatedTopic = topicDao.getTopicById(topicId)
+                if (updatedTopic == null) {
+                    Timber.e("Updated topic with ID $topicId not found after progress update")
+                    return true // Still return true since database update succeeded
+                }
+
+                // Instead of checking just the new progress value, check the topic's actual progress
+                // This ensures we're working with the database's state, not just the requested change
+                // For both progress, we check both prelims and mains progress
+                if (updatedTopic.prelimsProgress >= 1.0f && updatedTopic.mainsProgress >= 1.0f) {
                     updateTopicStatus(topicId, TopicStatus.COMPLETED)
-                    
-                    // Get the topic to update parent subject progress
-                    val topic = topicDao.getTopicById(topicId)
-                    if (topic != null) {
-                        Timber.d("Updating parent subject progress for topic ${topic.name} when both progress reached 100%")
-                        updateSubjectProgress(topic.subjectId)
-                        notifyProgressUpdate(topicId)
-                    }
-                } else if (progress > 0f) {
+                    Timber.d("Updating parent subject progress for topic ${updatedTopic.name} when both progress reached 100%")
+                    updateSubjectProgress(updatedTopic.subjectId)
+                    notifyProgressUpdate(topicId)
+                } else if (updatedTopic.prelimsProgress > 0f || updatedTopic.mainsProgress > 0f) {
                     updateTopicStatus(topicId, TopicStatus.IN_PROGRESS)
                     notifyProgressUpdate(topicId)
                 }
@@ -960,9 +1017,9 @@ class TopicRepositoryImpl @Inject constructor(
                     optionalDao.updateCompletedTopicsCount(subjectId, completedCount)
                     Timber.d("Updated optional subject $subjectId completion count to $completedCount")
                 }
+            } else {
+                Timber.w("Could not find subject with ID $subjectId in any table")
             }
-            
-            Timber.w("Could not find subject with ID $subjectId in any table")
         } catch (e: Exception) {
             Timber.e(e, "Error updating subject progress: ${e.message}")
         }

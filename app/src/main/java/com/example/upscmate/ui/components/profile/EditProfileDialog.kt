@@ -131,54 +131,52 @@ fun EditProfileDialog(
                         }
                     }
                     FieldType.DROPDOWN -> {
-                        // Dropdown implementation
-                        DropdownMenu(
-                            expanded = isDropdownExpanded, 
-                            onDismissRequest = { isDropdownExpanded = false }
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            options.forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(option) },
-                                    onClick = { 
-                                        value = option 
-                                        isDropdownExpanded = false
-                                    }
+                            OutlinedTextField(
+                                value = value,
+                                onValueChange = { /* Read only for dropdowns */ },
+                                label = { Text(fieldName) },
+                                singleLine = true,
+                                readOnly = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = ThemeConfig.AppColors.textPrimary,
+                                    unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
+                                    cursorColor = ThemeConfig.AppColors.focus,
+                                    focusedBorderColor = ThemeConfig.AppColors.focus,
+                                    unfocusedBorderColor = ThemeConfig.AppColors.border
                                 )
+                            )
+
+                            Button(
+                                onClick = { isDropdownExpanded = !isDropdownExpanded },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ThemeConfig.AppColors.focus
+                                )
+                            ) {
+                                Text("Select from options")
                             }
-                        }
-                        OutlinedTextField(
-                            value = value,
-                            onValueChange = { value = it },
-                            label = { Text(fieldName) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            trailingIcon = {
-                                Button(
-                                    onClick = { isDropdownExpanded = !isDropdownExpanded },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = ThemeConfig.AppColors.getSurfaceColor(2)
+
+                            DropdownMenu(
+                                expanded = isDropdownExpanded,
+                                onDismissRequest = { isDropdownExpanded = false },
+                                modifier = Modifier.fillMaxWidth(0.9f) // Make dropdown wider
+                            ) {
+                                options.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option) },
+                                        onClick = {
+                                            value = option
+                                            isDropdownExpanded = false
+                                        }
                                     )
-                                ) {
-                                    Text("Select")
                                 }
-                            },
-                            isError = errorMessage.isNotEmpty(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                                unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                                cursorColor = ThemeConfig.AppColors.focus,
-                                focusedBorderColor = ThemeConfig.AppColors.focus,
-                                unfocusedBorderColor = ThemeConfig.AppColors.border
-                            )
-                        )
-                        
-                        if (errorMessage.isNotEmpty()) {
-                            Text(
-                                text = errorMessage,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
+                            }
                         }
                     }
                 }

@@ -33,10 +33,14 @@ fun ProfileEditField(
     placeholder: String = "Not set",
     onValueChange: (String) -> Unit,
     fieldType: FieldType = FieldType.TEXT,
-    options: List<String> = emptyList()
+    options: List<String> = emptyList(),
+    isEditable: Boolean = true
 ) {
     var showDialog by remember { mutableStateOf(false) }
-    
+
+    // Determine the actual field type based on options provided
+    val effectiveFieldType = if (options.isNotEmpty()) FieldType.DROPDOWN else fieldType
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -60,7 +64,7 @@ fun ProfileEditField(
                     color = ThemeConfig.AppColors.border,
                     shape = RoundedCornerShape(8.dp)
                 )
-                .clickable { showDialog = true }
+                .then(if (isEditable) Modifier.clickable { showDialog = true } else Modifier)
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -70,15 +74,17 @@ fun ProfileEditField(
                 color = if (value.isEmpty()) ThemeConfig.AppColors.textSecondary else ThemeConfig.AppColors.textPrimary,
                 modifier = Modifier.weight(1f)
             )
-            
-            Icon(
-                imageVector = Icons.Default.Edit,
-                contentDescription = "Edit $label",
-                tint = ThemeConfig.AppColors.focus
-            )
+
+            if (isEditable) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit $label",
+                    tint = ThemeConfig.AppColors.focus
+                )
+            }
         }
-        
-        if (showDialog) {
+
+        if (showDialog && isEditable) {
             EditProfileDialog(
                 fieldName = label,
                 currentValue = value,
@@ -87,7 +93,7 @@ fun ProfileEditField(
                     onValueChange(it)
                     showDialog = false
                 },
-                fieldType = fieldType,
+                fieldType = effectiveFieldType,
                 options = options
             )
         }

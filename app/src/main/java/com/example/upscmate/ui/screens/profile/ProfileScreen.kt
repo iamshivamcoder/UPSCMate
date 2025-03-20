@@ -41,6 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -94,7 +95,26 @@ fun ProfileScreen(
     } else {
         null
     }
-    
+
+    // Refresh data automatically when the screen is displayed
+    DisposableEffect(Unit) {
+        // Refresh data when the screen is shown
+        viewModel.refreshData()
+
+        onDispose { }
+    }
+
+    // Also refresh when we return to this screen from another screen
+    LaunchedEffect(Unit) {
+        val navBackStackEntry = navController.currentBackStackEntry
+        navBackStackEntry?.savedStateHandle?.get<Boolean>("refresh_profile")?.let {
+            if (it) {
+                viewModel.refreshData()
+                navBackStackEntry.savedStateHandle.remove<Boolean>("refresh_profile")
+            }
+        }
+    }
+
     // Only trigger navigation once per onboarding state change
     DisposableEffect(onboardingState) {
         if (onboardingState == ProfileViewModel.OnboardingState.Required) {
@@ -514,7 +534,11 @@ private fun ProfileAvatar(
     Surface(
         modifier = modifier
             .clip(CircleShape)
-            .border(width = 2.dp, color = ThemeConfig.AppColors.focus.copy(alpha = 0.3f), shape = CircleShape),
+            .border(
+                width = 2.dp,
+                color = ThemeConfig.AppColors.focus.copy(alpha = 0.3f),
+                shape = CircleShape
+            ),
         color = backgroundColor
     ) {
         if (photoUrl != null) {

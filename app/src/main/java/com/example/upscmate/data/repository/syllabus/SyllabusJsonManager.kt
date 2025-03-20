@@ -41,15 +41,24 @@ class SyllabusJsonManager @Inject constructor(
      */
     suspend fun updateSyllabusFromJson(fileName: String): Int {
         try {
+            Timber.d("🔄 Updating syllabus from JSON: $fileName")
+
             // Load the syllabus data from JSON
-            val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName) ?: return 0
+            val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName)
+            if (syllabusData == null) {
+                Timber.e("❌ Failed to load syllabus data from $fileName - file missing or invalid format")
+                return 0
+            }
 
             // Convert to database entities and handle null results
             val convertResult = syllabusJsonLoader.convertToEntities(syllabusData)
             val subjects = convertResult.first
             val topics = convertResult.second
 
+            Timber.d("📊 Parsed ${subjects.size} subjects and ${topics.size} topics from $fileName")
+
             if (subjects.isEmpty()) {
+                Timber.w("⚠️ No subjects found in $fileName")
                 return 0
             }
             
@@ -242,15 +251,24 @@ class SyllabusJsonManager @Inject constructor(
      */
     suspend fun loadSyllabusFromJson(fileName: String): Int {
         try {
+            Timber.d("🚀 Loading syllabus from JSON: $fileName")
+
             // Load the syllabus data from JSON
-            val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName) ?: return 0
+            val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName)
+            if (syllabusData == null) {
+                Timber.e("❌ Failed to load syllabus data from $fileName - file missing or invalid format")
+                return 0
+            }
 
             // Convert to database entities and handle null results
             val convertResult = syllabusJsonLoader.convertToEntities(syllabusData)
             val subjects = convertResult.first
             val topics = convertResult.second
 
+            Timber.d("📊 Parsed ${subjects.size} subjects and ${topics.size} topics from $fileName")
+
             if (subjects.isEmpty()) {
+                Timber.w("⚠️ No subjects found in $fileName")
                 return 0
             }
             
@@ -438,43 +456,60 @@ class SyllabusJsonManager @Inject constructor(
         val startTime = System.currentTimeMillis()
 
         var totalUpdated = 0
+        var successfulFiles = 0
+        var failedFiles = 0
 
         // First update GS Paper III directly using the direct file path method
         try {
             val gsPaper3Count = updateGsPaper3SyllabusDirectly()
-            Timber.d("✅ Updated $gsPaper3Count entries for GS Paper III using direct path")
-            totalUpdated += gsPaper3Count
+            if (gsPaper3Count > 0) {
+                Timber.d("✅ Updated $gsPaper3Count entries for GS Paper III using direct path")
+                totalUpdated += gsPaper3Count
+                successfulFiles++
+            } else {
+                Timber.d("ℹ️ No updates needed for GS Paper III")
+                successfulFiles++ // Still count as successful even if no updates needed
+            }
         } catch (e: Exception) {
             Timber.e(e, "❌ Error updating GS Paper III: ${e.message}")
+            failedFiles++
         }
 
         // Update remaining files with explicit paths
-        try {
-            val explicitFiles = listOf(
-                "syllabus/mains/gs_paper1_syllabus.json",
-                "syllabus/mains/gs_paper2_syllabus.json",
-                "syllabus/mains/gs_paper4_syllabus.json",
-                "syllabus/mains/essay_syllabus.json"
-            )
-            
-            for (filePath in explicitFiles) {
-                try {
-                    Timber.d("📖 Updating from $filePath")
-                    val count = updateSyllabusFromJson(filePath)
+        val explicitFiles = listOf(
+            "syllabus/mains/gs_paper1_syllabus.json",
+            "syllabus/mains/gs_paper2_syllabus.json",
+            "syllabus/mains/gs_paper4_syllabus.json",
+            "syllabus/mains/essay_syllabus.json"
+        )
+
+        for (filePath in explicitFiles) {
+            try {
+                Timber.d("📖 Updating from $filePath")
+                val count = updateSyllabusFromJson(filePath)
+                if (count > 0) {
                     Timber.d("✅ Updated $count entries from $filePath")
                     totalUpdated += count
-                } catch (e: Exception) {
-                    Timber.e(e, "❌ Error updating from $filePath: ${e.message}")
+                } else {
+                    Timber.d("ℹ️ No updates needed from $filePath")
                 }
+                successfulFiles++
+            } catch (e: Exception) {
+                Timber.e(e, "❌ Error updating from $filePath: ${e.message}")
+                failedFiles++
             }
-        } catch (e: Exception) {
-            Timber.e(e, "❌ Error updating mains subjects: ${e.message}")
         }
 
         val endTime = System.currentTimeMillis()
         val elapsedTime = endTime - startTime
-        Timber.d("⚡ Syllabus update completed with $totalUpdated changes in ${elapsedTime}ms")
 
+        val message = if (failedFiles > 0) {
+            "⚠️ Syllabus update completed with $totalUpdated changes. $successfulFiles files processed successfully, $failedFiles files failed."
+        } else {
+            "⚡ Syllabus update completed with $totalUpdated changes across $successfulFiles files."
+        }
+
+        Timber.d("$message (${elapsedTime}ms)")
         return Pair(totalUpdated, elapsedTime)
     }
 

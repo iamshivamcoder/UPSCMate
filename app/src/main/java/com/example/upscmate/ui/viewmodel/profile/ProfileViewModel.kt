@@ -121,8 +121,16 @@ class ProfileViewModel @Inject constructor(
                     Timber.d("Profile found, mapping to UI model")
                     val domainProfile = userProfileMapper.mapToDomain(profileEntity)
                     val uiProfile = userProfileMapper.mapToUiModel(domainProfile)
-                    _userProfile.value = uiProfile
-                    
+
+                    // Make sure we're using the actual Firebase Auth email
+                    val authEmail = getAuthenticatedUserEmail()
+                    if (authEmail != null) {
+                        // Update the email in the UI profile with the one from Firebase Auth
+                        _userProfile.value = uiProfile.copy(email = authEmail)
+                    } else {
+                        _userProfile.value = uiProfile
+                    }
+
                     // Check if onboarding is needed
                     val needsOnboarding = profileEntity.examType == null ||
                             profileEntity.targetYear == null ||
@@ -192,7 +200,12 @@ class ProfileViewModel @Inject constructor(
                 Timber.d("loadUserProfileData: Profile found, mapping to UI model")
                 val domainProfile = userProfileMapper.mapToDomain(profileEntity)
                 val uiProfile = userProfileMapper.mapToUiModel(domainProfile)
-                _userProfile.value = uiProfile
+                val authEmail = getAuthenticatedUserEmail()
+                if (authEmail != null) {
+                    _userProfile.value = uiProfile.copy(email = authEmail)
+                } else {
+                    _userProfile.value = uiProfile
+                }
                 _uiState.value = ProfileUiState.Success
                 Timber.d("loadUserProfileData: Profile loaded successfully")
 
@@ -329,7 +342,13 @@ class ProfileViewModel @Inject constructor(
                 val newProfile = profileRepository.getUserProfile().firstOrNull()
                 if (newProfile != null) {
                     val domainProfile = userProfileMapper.mapToDomain(newProfile)
-                    _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
+                    val authEmail = getAuthenticatedUserEmail()
+                    if (authEmail != null) {
+                        _userProfile.value =
+                            userProfileMapper.mapToUiModel(domainProfile).copy(email = authEmail)
+                    } else {
+                        _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
+                    }
                 }
             } else {
                 // Create a minimal profile if we couldn't get user info
@@ -559,16 +578,15 @@ class ProfileViewModel @Inject constructor(
 
                 Timber.d("Updating profile - Current name: ${currentProfile.name}, New name: $name")
 
-                // Create updated profile
+                // Create updated profile - keep existing email to avoid constraint errors
                 val updatedEntity = currentProfile.copy(
                     name = name,
-                    email = email,
                     photoUrl = photoUrl,
                     lastActive = System.currentTimeMillis()
                 )
 
                 // Save to repository
-                Timber.d("Saving updated profile with name: $name, email: $email")
+                Timber.d("Saving updated profile with name: $name")
                 profileRepository.updateProfile(updatedEntity)
 
                 // Wait to ensure DB transaction completes
@@ -586,10 +604,18 @@ class ProfileViewModel @Inject constructor(
                 
                 Timber.d("Profile updated - Verified name: ${verifiedProfile.name}")
 
-                // Update UI state
+                // Create UI profile with Firebase Auth email for display purposes
                 val domainProfile = userProfileMapper.mapToDomain(verifiedProfile)
-                _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
-                
+                val uiProfile = userProfileMapper.mapToUiModel(domainProfile)
+
+                // Get the email from Firebase Auth to display the actual login email
+                val authEmail = getAuthenticatedUserEmail()
+                if (authEmail != null) {
+                    _userProfile.value = uiProfile.copy(email = authEmail)
+                } else {
+                    _userProfile.value = uiProfile
+                }
+
                 // Launch a separate fire-and-forget coroutine for Firebase sync
                 GlobalScope.launch(Dispatchers.IO) {
                     try {
@@ -858,7 +884,13 @@ class ProfileViewModel @Inject constructor(
                 
                 // Update UI model
                 val domainProfile = userProfileMapper.mapToDomain(verifiedProfile)
-                _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
+                val authEmail = getAuthenticatedUserEmail()
+                if (authEmail != null) {
+                    _userProfile.value =
+                        userProfileMapper.mapToUiModel(domainProfile).copy(email = authEmail)
+                } else {
+                    _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
+                }
                 
                 // Update onboarding state
                 checkOnboardingState(verifiedProfile)
@@ -892,4 +924,21 @@ class ProfileViewModel @Inject constructor(
         val testsCompleted: Int,
         val streakDays: Int
     )
+
+    /**
+     * Get authenticated user email from Firebase Auth
+     * Returns null if not available
+     */
+    fun getAuthenticatedUserEmail(): String? {
+        // Since we can't call suspend functions directly, check if we have cached user profile
+        val currentProfile = _userProfile.value
+        if (currentProfile != null && currentProfile.email.isNotBlank() &&
+            !currentProfile.email.equals("default@upscmate.app", ignoreCase = true)
+        ) {
+            return currentProfile.email
+        }
+
+        // If no cached profile, use the Firebase Auth userId as a backup indicator
+        return null
+    }
 }

@@ -115,22 +115,35 @@ class ProfileRepository @Inject constructor(
                     Timber.d("Updating existing profile")
                     Timber.d("Existing profile data: examType=${existingProfile.examType}, targetYear=${existingProfile.targetYear}, optionalSubject=${existingProfile.optionalSubject}")
                     Timber.d("New profile data: examType=${profile.examType}, targetYear=${profile.targetYear}, optionalSubject=${profile.optionalSubject}")
-                    profileDao.updateProfile(profile)
+
+                    // Create a merged profile that keeps the same email to avoid unique constraint issue
+                    val mergedProfile = profile.copy(email = existingProfile.email)
+                    profileDao.updateProfile(mergedProfile)
+
+                    // Update cache with merged profile
+                    cachedProfile.value = mergedProfile
                 }
-                
-                // Update cache immediately to avoid a delay
-                cachedProfile.value = profile
+
+                // Update cache flag
                 cacheValid.value = true
                 Timber.d("Profile updated successfully - cache updated")
             }.onFailure { e ->
                 Timber.e(e, "Transaction failed during profile update")
                 // If transaction fails, try simple update without verification
                 try {
-                    profileDao.updateProfile(profile)
-                    // Update cache immediately to avoid a delay
-                    cachedProfile.value = profile
-                    cacheValid.value = true
-                    Timber.d("Profile updated successfully with fallback method")
+                    // Get existing profile again to ensure we have its email
+                    val retryExistingProfile = profileDao.getUserProfileDirect()
+                    if (retryExistingProfile != null) {
+                        // Use the existing email to avoid unique constraint error
+                        val updatedProfile = profile.copy(email = retryExistingProfile.email)
+                        profileDao.updateProfile(updatedProfile)
+                        // Update cache immediately to avoid a delay
+                        cachedProfile.value = updatedProfile
+                        cacheValid.value = true
+                        Timber.d("Profile updated successfully with fallback method")
+                    } else {
+                        throw Exception("Cannot update profile - existing profile not found")
+                    }
                 } catch (fallbackE: Exception) {
                     Timber.e(fallbackE, "Fallback profile update failed")
                     throw fallbackE

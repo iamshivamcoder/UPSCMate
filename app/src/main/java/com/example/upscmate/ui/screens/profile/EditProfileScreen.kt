@@ -63,6 +63,7 @@ import com.example.upscmate.ui.components.profile.ProfileEditField
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,7 +106,9 @@ fun EditProfileScreen(
     LaunchedEffect(userProfile) {
         userProfile?.let {
             name = it.name
-            email = it.email
+            // Get the actual email from authentication if possible
+            val authUser = viewModel.getAuthenticatedUserEmail()
+            email = if (!authUser.isNullOrEmpty()) authUser else it.email
             photoUrl = it.photoUrl
             examType = it.examType ?: ""
             targetYear = it.targetYear?.toString() ?: ""
@@ -126,6 +129,12 @@ fun EditProfileScreen(
                         duration = SnackbarDuration.Short
                     )
                 }
+                // Set a short delay so the snackbar is visible before returning
+                delay(1500)
+                // Set flag to refresh profile screen when we return to it
+                navController.previousBackStackEntry?.savedStateHandle?.set("refresh_profile", true)
+                // Navigate back to the profile screen
+                navController.navigateUp()
             }
             is ProfileUiState.Error -> {
                 // Show error message
@@ -199,12 +208,14 @@ fun EditProfileScreen(
                 ) {
                     Card(
                         shape = CircleShape,
-                        modifier = Modifier.sizeIn(
-                            minWidth = 100.dp, 
-                            maxWidth = 140.dp, 
-                            minHeight = 100.dp, 
-                            maxHeight = 140.dp
-                        ).clip(CircleShape),
+                        modifier = Modifier
+                            .sizeIn(
+                                minWidth = 100.dp,
+                                maxWidth = 140.dp,
+                                minHeight = 100.dp,
+                                maxHeight = 140.dp
+                            )
+                            .clip(CircleShape),
                         colors = CardDefaults.cardColors(
                             containerColor = ThemeConfig.AppColors.focus.copy(alpha = 0.1f)
                         )
@@ -267,11 +278,12 @@ fun EditProfileScreen(
                 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Email Edit Field
+                // Email Edit Field - non-editable, shows actual Firebase Auth email
                 ProfileEditField(
                     label = "Email",
                     value = email,
-                    onValueChange = { email = it }
+                    onValueChange = { /* Do nothing */ },
+                    isEditable = false
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -307,12 +319,12 @@ fun EditProfileScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Target Year
+                // Target Year - Use dropdown for years 2023-2030
                 ProfileEditField(
                     label = "Exam Year",
                     value = targetYear,
                     placeholder = "Not set",
-                    fieldType = FieldType.NUMBER,
+                    fieldType = FieldType.DROPDOWN,
                     onValueChange = { 
                         targetYear = it
                         userProfile?.let { profile ->
@@ -326,17 +338,18 @@ fun EditProfileScreen(
                                 weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
-                    }
+                    },
+                    options = listOf("2023", "2024", "2025", "2026", "2027", "2028", "2029", "2030")
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Exam Attempt Count
+                // Exam Attempt Count - Use dropdown for 1-10 attempts
                 ProfileEditField(
                     label = "Exam Attempt Count",
                     value = attemptNumber,
                     placeholder = "Not set",
-                    fieldType = FieldType.NUMBER,
+                    fieldType = FieldType.DROPDOWN,
                     onValueChange = { 
                         attemptNumber = it
                         userProfile?.let { profile ->
@@ -350,7 +363,8 @@ fun EditProfileScreen(
                                 weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
-                    }
+                    },
+                    options = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10")
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
