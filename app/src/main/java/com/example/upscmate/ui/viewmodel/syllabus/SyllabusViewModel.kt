@@ -305,17 +305,11 @@ class SyllabusViewModel @Inject constructor(
             stateManager.setSubjectId(null)
             return
         }
-
-        // Make a defensive copy to avoid concurrent modification issues
-        val currentUiState = uiState.value
-
-        // Check if this is the same subject and we already have topics for it
-        val hasSameSubjectWithTopics = currentUiState.subjectId == subjectId &&
-                currentUiState.topics.isNotEmpty() &&
-                // Properly check for topics belonging to this subject, not just the first topic
-                currentUiState.topics.any { it.topic.subjectId == subjectId }
-
-        if (hasSameSubjectWithTopics) {
+        
+       // Check if this is the same subject and we already have topics for it
+       if (uiState.value.subjectId == subjectId &&
+           uiState.value.topics.isNotEmpty() &&
+           uiState.value.topics.firstOrNull()?.topic?.subjectId == subjectId) {
            logDebug("Subject $subjectId already selected with topics loaded, skipping")
            return
        }
@@ -343,15 +337,6 @@ class SyllabusViewModel @Inject constructor(
 
                     // Delegate topic loading to data manager
                     val processedTopics = dataManager.loadTopicsForSubject(subjectId, isHistory)
-
-                    // Log what was loaded for debugging
-                    logDebug(
-                        "Loaded ${processedTopics.size} topics: " +
-                            "Levels: ${processedTopics.map { it.topic.level }.distinct()}, " +
-                            "Parent IDs: ${
-                                processedTopics.map { it.topic.parentId }.distinct().take(5)
-                            }..."
-                    )
 
                     // Update UI state
                     stateManager.setTopics(processedTopics)

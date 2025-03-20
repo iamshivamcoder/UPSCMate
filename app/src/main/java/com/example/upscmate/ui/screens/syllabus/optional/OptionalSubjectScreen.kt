@@ -36,36 +36,33 @@ fun OptionalSubjectScreen(
 ) {
    val uiState by viewModel.uiState.collectAsState()
    
-   // Set the current subject and preparation type when the screen is displayed
    LaunchedEffect(subjectId) {
        Timber.d("Loading optional subject ID: $subjectId")
-       
-       // Initialize database first
-       viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-       
-       // Brief delay to ensure database is initialized
-       delay(100)
+
+       // Clear any previous errors first
+       viewModel.onEvent(SyllabusEvent.ClearError)
        
        // Set preparation type to MAINS for optional papers
        viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-       
-       // IMPORTANT: Always select the subject BEFORE updating from JSON
-       // This ensures we maintain focus on this subject during updates
+
+       // Clear any previous subject selection to avoid data conflicts
+       viewModel.onEvent(SyllabusEvent.SelectSubject(null))
+
+       // Then select the current subject
        viewModel.onEvent(SyllabusEvent.SelectSubject(subjectId))
-       
-       // After selecting the subject, update syllabus to get latest content
-       // First force an update from the JSON file for this specific subject
-       viewModel.onEvent(SyllabusEvent.UpdateSyllabusFromJsonForSubject(subjectId))
-       
-       // Brief delay to ensure database operations complete
-       delay(300)
        
        // Force refresh to ensure new topics are loaded
        viewModel.onEvent(SyllabusEvent.RefreshTopics)
        
        // Log topics for debugging
+       Timber.d("OptionalSubjectScreen loaded for subject ID: $subjectId")
        Timber.d("Topics count: ${uiState.topics.size}")
-       Timber.d("Topics for subject $subjectId: ${uiState.topics.filter { it.topic.subjectId == subjectId }.map { it.topic.name }}")
+       Timber.d(
+           "Topics for subject $subjectId: ${
+               uiState.topics.filter { it.topic.id == subjectId || it.topic.subjectId == subjectId }
+                   .map { it.topic.name }
+           }"
+       )
    }
    
    CommonSubjectDetailScreen(
@@ -120,16 +117,20 @@ fun OptionalScreen(
    val optionalSubjects = remember(uiState.topics) {
        derivedStateOf {
            // Filter for optional subject type (IDs 21-30)
-           val optionalTopics = uiState.topics.filter { 
-               it.topic.subjectId in 21L..30L
+           val optionalTopics = uiState.topics.filter {
+               // Only include topics that are actually subjects (level 1 entries)
+               // AND have IDs in the optional range (21-30)
+               (it.topic.level == 1 || it.topic.level == null) &&
+                       it.topic.id in 21L..30L &&
+                       it.topic.parentId == null
            }
            
            // Group by subject ID
            val groupedBySubject = optionalTopics
-               .groupBy { it.topic.subjectId }
+               .groupBy { it.topic.id }
                .filter { it.key != null }
-               
-           Timber.d("Found ${groupedBySubject.size} optional subject groups")
+
+           Timber.d("Found ${groupedBySubject.size} optional subject groups: ${groupedBySubject.keys}")
            groupedBySubject
        }
    }

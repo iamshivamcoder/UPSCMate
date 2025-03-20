@@ -131,10 +131,15 @@ object SyllabusHelper {
         Timber.d("Building sections from ${topics.size} topics for subject $subjectId")
         val allTopicIds = topics.map { it.topic.id }
 
-        // Special handling for History subject (ID 1)
+        // Special handling for specific subjects
         if (subjectId == 1L) {
+            // History subject has special handling
             Timber.d("Using special handling for History subject")
             return buildHistorySections(topics, subjectId)
+        } else if (subjectId == 21L || subjectId == 22L) {
+            // Psychology Papers have special handling for chapter organization
+            Timber.d("Using special handling for Psychology Paper ${subjectId - 20}")
+            return buildPsychologyTopics(topics, subjectId)
         }
         
         // Standard processing for other subjects
@@ -492,5 +497,57 @@ object SyllabusHelper {
         }
         
         return sections
+    }
+
+    private fun buildPsychologyTopics(
+        topics: List<TopicWithProgress>,
+        subjectId: Long
+    ): List<SectionData> {
+        Timber.d("Building Psychology Paper sections with ${topics.size} topics")
+
+        // Common Psychology chapter names to identify top-level chapters
+        val chapterNames = setOf(
+            "introduction", "methods", "research", "development", "sensation",
+            "attention", "perception", "learning", "memory", "thinking",
+            "cognition", "intelligence", "personality", "attitude", "applications"
+        )
+
+        // Find all chapter-level topics based on name or level
+        val chapterTopics = topics.filter { topic ->
+            // Use multiple approaches to identify chapters
+            (topic.topic.level == 2 && topic.topic.parentId == subjectId) || // Direct chapter by level
+                    chapterNames.any { name -> topic.topic.name.lowercase().contains(name) }
+        }.distinctBy { it.topic.id }.sortedBy { it.topic.id }
+
+        Timber.d("Found ${chapterTopics.size} chapter topics: ${chapterTopics.map { it.topic.name }}")
+
+        // For each chapter, create a section
+        return chapterTopics.map { chapterTopic ->
+            val chapterId = chapterTopic.topic.id
+
+            // Find topics that belong to this chapter
+            val topicsForChapter = topics.filter { topic ->
+                topic.topic.id != chapterId && (
+                        topic.topic.parentId == chapterId ||
+                                (topic.topic.id > chapterId && topic.topic.id < chapterId + 100)
+                        )
+            }.distinctBy { it.topic.id }.sortedBy { it.topic.id }
+
+            Timber.d("Found ${topicsForChapter.size} topics for chapter '${chapterTopic.topic.name}'")
+
+            SectionData(
+                title = chapterTopic.topic.name,
+                topics = topicsForChapter.map { topicWithProgress ->
+                    // For each topic, find its subtopics
+                    val subtopics = topics.filter { subtopic ->
+                        subtopic.topic.parentId == topicWithProgress.topic.id ||
+                                (subtopic.topic.id > topicWithProgress.topic.id &&
+                                        subtopic.topic.id < topicWithProgress.topic.id + 10)
+                    }.map { it.topic.name }
+
+                    createTopicData(topicWithProgress, subtopics)
+                }
+            )
+        }
     }
 }

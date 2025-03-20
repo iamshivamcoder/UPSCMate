@@ -68,11 +68,17 @@ fun OptionalScreenContent(
     // Filter for Optional subjects only (IDs 21-30)
     val optionalSubjects = remember(uiState.topics) {
         val filtered = uiState.topics
-            .filter { it.topic.subjectId in 21L..30L }
-            .distinctBy { it.topic.subjectId }
-            .sortedBy { it.topic.subjectId }
-            
-        Timber.d("Found ${filtered.size} optional subjects after filtering")
+            // Only include topics that are actually subjects (level 1 entries)
+            // AND have IDs in the optional range (21-30)
+            .filter {
+                (it.topic.level == 1 || it.topic.level == null) &&
+                        it.topic.id in 21L..30L &&
+                        it.topic.parentId == null
+            }
+            .distinctBy { it.topic.id }
+            .sortedBy { it.topic.id }
+
+        Timber.d("Found ${filtered.size} optional subjects after filtering: ${filtered.map { it.topic.name }}")
         filtered
     }
     
@@ -89,7 +95,7 @@ fun OptionalScreenContent(
         Timber.d("Using ${optionalSubjects.size} optional subjects from database")
         optionalSubjects.map { topic ->
             Triple(
-                topic.topic.subjectId,
+                topic.topic.id,
                 topic.topic.name,
                 topic.topic.description ?: "UPSC Optional subject"
             )
@@ -142,7 +148,7 @@ fun OptionalScreenContent(
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     // Calculate progress by averaging prelims and mains progress
-                    val progress = optionalSubjects.find { it.topic.subjectId == subjectId }?.let {
+                    val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
                         (it.prelimsProgress + it.mainsProgress) / 2
                     } ?: 0f
                     

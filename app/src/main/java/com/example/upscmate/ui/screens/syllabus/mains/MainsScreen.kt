@@ -64,11 +64,17 @@ fun MainsScreenContent(
     // Filter for Mains subjects only (IDs 11-15)
     val mainsSubjects = remember(uiState.topics) {
         val filtered = uiState.topics
-            .filter { it.topic.subjectId in 11L..15L }
-            .distinctBy { it.topic.subjectId }
-            .sortedBy { it.topic.subjectId }
-        
-        Timber.d("Found ${filtered.size} mains subjects after filtering")
+            // Only include topics that are actually subjects (level 1 entries)
+            // AND have IDs in the mains range (11-15)
+            .filter {
+                (it.topic.level == 1 || it.topic.level == null) &&
+                        it.topic.id in 11L..15L &&
+                        it.topic.parentId == null
+            }
+            .distinctBy { it.topic.id }
+            .sortedBy { it.topic.id }
+
+        Timber.d("Found ${filtered.size} mains subjects after filtering: ${filtered.map { it.topic.name }}")
         filtered
     }
     
@@ -86,7 +92,7 @@ fun MainsScreenContent(
         Timber.d("Using ${mainsSubjects.size} mains subjects from database")
         mainsSubjects.map { topic ->
             Triple(
-                topic.topic.subjectId,
+                topic.topic.id,
                 topic.topic.name,
                 topic.topic.description ?: "UPSC Mains paper"
             )
@@ -141,7 +147,8 @@ fun MainsScreenContent(
                     SyllabusCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = mainsSubjects.find { it.topic.subjectId == subjectId }?.mainsProgress ?: 0f,
+                        progress = mainsSubjects.find { it.topic.id == subjectId }?.mainsProgress
+                            ?: 0f,
                         onClick = {
                             // Navigate using subject_detail route with appropriate ID
                             navController.navigate("subject_detail/$subjectId")

@@ -126,16 +126,21 @@ fun MainsSubjectScreen(
     LaunchedEffect(subjectId) {
         // Set preparation type to MAINS and subject to the provided ID
         viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
+
+        // Clear any previous errors first
+        viewModel.onEvent(SyllabusEvent.ClearError)
+
+        // Clear any previous subject selection to avoid data conflicts
+        viewModel.onEvent(SyllabusEvent.SelectSubject(null))
+
+        // Then select the current subject
         viewModel.onEvent(SyllabusEvent.SelectSubject(subjectId))
-        
-        // Refresh topics if needed
-        if (uiState.topics.isEmpty() && !uiState.isLoading) {
-            // Try initializing first for empty topics
-            viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-        } else {
-            // Just refresh topics if we already have some
-            viewModel.onEvent(SyllabusEvent.RefreshTopics)
-        }
+
+        // Always do a refresh to ensure we have the latest data
+        viewModel.onEvent(SyllabusEvent.RefreshTopics)
+
+        // Log the subject being loaded for debugging
+        Timber.d("MainsSubjectScreen loaded for subject ID: $subjectId")
     }
     
    CommonSubjectDetailScreen(

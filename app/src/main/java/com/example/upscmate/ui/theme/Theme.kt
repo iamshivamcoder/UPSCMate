@@ -43,9 +43,9 @@ fun UPSCMateTheme(
     }
 
     val colorScheme = when (themeType) {
-        ThemeType.LIGHT -> ThemeConfig.LightColors
-        ThemeType.DARK -> ThemeConfig.DarkColors
-        ThemeType.SYSTEM -> if (darkTheme) ThemeConfig.DarkColors else ThemeConfig.LightColors
+        ThemeType.LIGHT -> LightColors
+        ThemeType.DARK -> DarkColors
+        ThemeType.SYSTEM -> if (darkTheme) DarkColors else LightColors
     }
 
     // Update the ThemeConfig static properties for backward compatibility
@@ -63,6 +63,52 @@ fun UPSCMateTheme(
         )
     }
 }
+
+private val LightColors = lightColorScheme(
+   primary = ColorPalette.Primary,
+   onPrimary = ColorPalette.White,
+   primaryContainer = ColorPalette.PrimaryLight,
+   onPrimaryContainer = ColorPalette.PrimaryDark,
+   secondary = ColorPalette.Secondary,
+   onSecondary = ColorPalette.White,
+   secondaryContainer = ColorPalette.SecondaryLight,
+   onSecondaryContainer = ColorPalette.SecondaryDark,
+   error = ColorPalette.Error,
+   onError = ColorPalette.White,
+   errorContainer = ColorPalette.ErrorLight,
+   onErrorContainer = ColorPalette.ErrorDark,
+   background = ColorPalette.Gray100,
+   onBackground = ColorPalette.Gray900,
+   surface = ColorPalette.White,
+   onSurface = ColorPalette.Gray900,
+   surfaceVariant = ColorPalette.Gray300,
+   onSurfaceVariant = ColorPalette.Gray700,
+   outline = ColorPalette.Gray500
+)
+
+private val DarkColors = darkColorScheme(
+   primary = ColorPalette.PrimaryLight,
+   onPrimary = ColorPalette.Black,
+   primaryContainer = ColorPalette.PrimaryDark,
+   onPrimaryContainer = ColorPalette.PrimaryLight,
+   secondary = ColorPalette.SecondaryLight,
+   onSecondary = ColorPalette.Black,
+   secondaryContainer = ColorPalette.SecondaryDark,
+   onSecondaryContainer = ColorPalette.SecondaryLight,
+   error = ColorPalette.ErrorLight,
+   onError = ColorPalette.Black,
+   errorContainer = ColorPalette.ErrorDark,
+   onErrorContainer = ColorPalette.ErrorLight,
+   background = ColorPalette.Gray900,
+   onBackground = ColorPalette.White,
+   surface = ColorPalette.DarkSurface1,
+   onSurface = ColorPalette.White,
+   surfaceVariant = ColorPalette.DarkSurface2,
+   onSurfaceVariant = ColorPalette.Gray300,
+   outline = ColorPalette.Gray700
+)
+
+// Other classes and functions...
 
 enum class ThemeType {
     LIGHT, DARK, SYSTEM
@@ -396,48 +442,56 @@ object ThemeConfig {
         val important get() = if (isDarkMode) dark_rose else modern_rose
     }
 
-    val LightColors = lightColorScheme(
-        primary = ColorPalette.Primary,
-        onPrimary = ColorPalette.White,
-        primaryContainer = ColorPalette.PrimaryLight,
-        onPrimaryContainer = ColorPalette.PrimaryDark,
-        secondary = ColorPalette.Secondary,
-        onSecondary = ColorPalette.White,
-        secondaryContainer = ColorPalette.SecondaryLight,
-        onSecondaryContainer = ColorPalette.SecondaryDark,
-        error = ColorPalette.Error,
-        onError = ColorPalette.White,
-        errorContainer = ColorPalette.ErrorLight,
-        onErrorContainer = ColorPalette.ErrorDark,
-        background = ColorPalette.Gray100,
-        onBackground = ColorPalette.Gray900,
-        surface = ColorPalette.White,
-        onSurface = ColorPalette.Gray900,
-        surfaceVariant = ColorPalette.Gray300,
-        onSurfaceVariant = ColorPalette.Gray700,
-        outline = ColorPalette.Gray500
+    private val LightColors = lightColorScheme(
+        primary = modern_indigo,
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFE8EAF6),
+        onPrimaryContainer = deep_navy,
+        secondary = modern_lavender,
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFEDE7F6),
+        onSecondaryContainer = deep_plum,
+        tertiary = modern_coral,
+        onTertiary = Color.White,
+        tertiaryContainer = Color(0xFFFFEBEE),
+        onTertiaryContainer = deep_wine,
+        error = modern_coral,
+        onError = Color.White,
+        errorContainer = Color(0xFFFFEBEE),
+        onErrorContainer = deep_wine,
+        background = neutral_cloud,
+        onBackground = neutral_charcoal,
+        surface = Color.White,
+        onSurface = neutral_charcoal,
+        surfaceVariant = neutral_smoke,
+        onSurfaceVariant = neutral_slate,
+        outline = neutral_mist
     )
 
-    val DarkColors = darkColorScheme(
-        primary = ColorPalette.PrimaryLight,
-        onPrimary = ColorPalette.Black,
-        primaryContainer = ColorPalette.PrimaryDark,
-        onPrimaryContainer = ColorPalette.PrimaryLight,
-        secondary = ColorPalette.SecondaryLight,
-        onSecondary = ColorPalette.Black,
-        secondaryContainer = ColorPalette.SecondaryDark,
-        onSecondaryContainer = ColorPalette.SecondaryLight,
-        error = ColorPalette.ErrorLight,
-        onError = ColorPalette.Black,
-        errorContainer = ColorPalette.ErrorDark,
-        onErrorContainer = ColorPalette.ErrorLight,
-        background = ColorPalette.Gray900,
-        onBackground = ColorPalette.White,
-        surface = ColorPalette.DarkSurface1,
-        onSurface = ColorPalette.White,
-        surfaceVariant = ColorPalette.DarkSurface2,
-        onSurfaceVariant = ColorPalette.Gray300,
-        outline = ColorPalette.Gray700
+    private val DarkColors = darkColorScheme(
+        primary = dark_indigo,
+        onPrimary = Color.Black,
+        primaryContainer = deep_navy,
+        onPrimaryContainer = dark_indigo,
+        secondary = dark_lavender,
+        onSecondary = Color.Black,
+        secondaryContainer = deep_plum,
+        onSecondaryContainer = dark_lavender,
+        tertiary = dark_coral,
+        onTertiary = Color.Black,
+        tertiaryContainer = deep_wine,
+        onTertiaryContainer = dark_coral,
+        error = dark_coral,
+        onError = Color.Black,
+        errorContainer = deep_wine,
+        onErrorContainer = dark_coral,
+        background = dark_surface_0,
+        onBackground = Color.White,
+        surface = dark_surface_1.copy(alpha = 0.95f),  // Slightly more transparent
+        onSurface = Color.White,
+        surfaceVariant = dark_surface_2.copy(alpha = 0.92f),  // More distinct elevation
+        onSurfaceVariant = Color.White.copy(alpha = 0.7f),
+        outline = Color.White.copy(alpha = 0.12f)
     )
 
     var currentTheme by mutableStateOf(ThemeType.SYSTEM)
