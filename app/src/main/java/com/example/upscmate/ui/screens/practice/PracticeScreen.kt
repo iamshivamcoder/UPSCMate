@@ -416,7 +416,7 @@ fun PracticeScreen(
         }
 
         if (showDifficultyDialog) {
-            com.example.upscmate.ui.screens.practice.DifficultySelectionDialog(
+            DifficultySelectionDialog(
                 onDifficultySelected = { difficulty ->
                     showDifficultyDialog = false
                     navController.navigate(Screen.MockTest.route + "/$difficulty")
@@ -564,6 +564,31 @@ private fun EnhancedActionCard(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+fun LinearProgressWithLabel(
+    progress: Float,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CircularProgressIndicator(
+            progress = progress,
+            modifier = Modifier.size(24.dp),
+            color = MaterialTheme.colorScheme.primary,
+            strokeWidth = 2.dp
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

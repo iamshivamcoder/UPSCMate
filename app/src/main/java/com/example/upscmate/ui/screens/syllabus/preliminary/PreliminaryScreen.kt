@@ -70,11 +70,17 @@ fun PreliminaryScreenContent(
     // Filter for Preliminary subjects only (IDs 1-10)
     val preliminarySubjects = remember(uiState.topics) {
         val filtered = uiState.topics
-            .filter { it.topic.subjectId in 1L..10L }
-            .distinctBy { it.topic.subjectId }
-            .sortedBy { it.topic.subjectId }
-        
-        Timber.d("Found ${filtered.size} preliminary subjects after filtering")
+            // Only include topics that are actually subjects (level 1 entries)
+            // AND have IDs in the preliminary range (1-10)
+            .filter {
+                (it.topic.level == 1 || it.topic.level == null) &&
+                        it.topic.id in 1L..10L &&
+                        it.topic.parentId == null
+            }
+            .distinctBy { it.topic.id }
+            .sortedBy { it.topic.id }
+
+        Timber.d("Found ${filtered.size} preliminary subjects after filtering: ${filtered.map { it.topic.name }}")
         filtered
     }
     
@@ -95,7 +101,7 @@ fun PreliminaryScreenContent(
         Timber.d("Using ${preliminarySubjects.size} preliminary subjects from database")
         preliminarySubjects.map { topic ->
             Triple(
-                topic.topic.subjectId,
+                topic.topic.id,
                 topic.topic.name,
                 topic.topic.description ?: "UPSC Preliminary subject"
             )
@@ -150,7 +156,8 @@ fun PreliminaryScreenContent(
                     SyllabusCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = preliminarySubjects.find { it.topic.subjectId == subjectId }?.prelimsProgress ?: 0f,
+                        progress = preliminarySubjects.find { it.topic.id == subjectId }?.prelimsProgress
+                            ?: 0f,
                         onClick = {
                             // Navigate using subject_detail route with appropriate ID
                             navController.navigate("subject_detail/$subjectId")

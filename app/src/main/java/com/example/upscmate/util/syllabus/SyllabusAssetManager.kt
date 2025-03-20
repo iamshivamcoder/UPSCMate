@@ -22,6 +22,7 @@ class SyllabusAssetManager @Inject constructor(
     private val availableFiles by lazy { 
         refreshAvailableFiles().also {
             Timber.d("Found ${it.size} syllabus JSON files: ${it.joinToString()}")
+            Timber.d("Available files: $it")
         }
     }
 
@@ -97,8 +98,8 @@ class SyllabusAssetManager @Inject constructor(
      */
     private fun ensureFullPath(fileName: String): String {
         val cleanPath = normalizePath(fileName)
-        return if (fileName.startsWith("$BASE_SYLLABUS_PATH/")) {
-            fileName
+        return if (cleanPath.startsWith("$BASE_SYLLABUS_PATH/")) {
+            cleanPath
         } else {
             "$BASE_SYLLABUS_PATH/$cleanPath"
         }
@@ -157,6 +158,8 @@ class SyllabusAssetManager @Inject constructor(
                 if (syllabusFileExists(path)) {
                     Timber.d("Found file in subdirectory path: $path")
                     return path
+                } else {
+                    Timber.d("File not found at subdirectory path: $path")
                 }
             }
         }
@@ -172,6 +175,8 @@ class SyllabusAssetManager @Inject constructor(
             val resultPath = "$BASE_SYLLABUS_PATH/$result"
             Timber.d("Found file in available files: $resultPath")
             return resultPath
+        } else {
+            Timber.d("File not found in available files for: $normalizedPath")
         }
 
         // Final attempt - look for file by just the name without directories
@@ -181,6 +186,8 @@ class SyllabusAssetManager @Inject constructor(
             val finalPath = "$BASE_SYLLABUS_PATH/$foundFile"
             Timber.d("Found file by name match: $finalPath")
             return finalPath
+        } else {
+            Timber.d("File not found by name match for: $fileName")
         }
 
         Timber.e("Syllabus file not found: $normalizedPath")

@@ -23,8 +23,12 @@ import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.data.repository.study.FlashcardRepository
 import com.example.upscmate.data.repository.study.FlashcardRepositoryImpl
 import com.example.upscmate.data.repository.study.StudyRepository
+import com.example.upscmate.data.repository.syllabus.MainsSubjectRepository
+import com.example.upscmate.data.repository.syllabus.OptionalSubjectRepository
+import com.example.upscmate.data.repository.syllabus.PreliminarySubjectRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
+import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
@@ -76,10 +80,10 @@ interface RepositoryModule {
         @Singleton
         fun provideSubjectRepository(
             subjectDao: SubjectDao,
-            preliminarySubjectRepository: com.example.upscmate.data.repository.syllabus.PreliminarySubjectRepository,
-            mainsSubjectRepository: com.example.upscmate.data.repository.syllabus.MainsSubjectRepository,
-            optionalSubjectRepository: com.example.upscmate.data.repository.syllabus.OptionalSubjectRepository,
-            syllabusJsonManager: com.example.upscmate.data.repository.syllabus.SyllabusJsonManager,
+            preliminarySubjectRepository: PreliminarySubjectRepository,
+            mainsSubjectRepository: MainsSubjectRepository,
+            optionalSubjectRepository: OptionalSubjectRepository,
+            syllabusJsonManager: SyllabusJsonManager,
             topicRepository: TopicRepository
         ): SubjectRepository = SubjectRepositoryImpl(
             subjectDao,
@@ -94,33 +98,33 @@ interface RepositoryModule {
         @Singleton
         fun providePreliminarySubjectRepository(
             preliminarySubjectDao: PreliminarySubjectDao
-        ): com.example.upscmate.data.repository.syllabus.PreliminarySubjectRepository = 
-            com.example.upscmate.data.repository.syllabus.PreliminarySubjectRepository(preliminarySubjectDao)
+        ): PreliminarySubjectRepository =
+            PreliminarySubjectRepository(preliminarySubjectDao)
             
         @Provides
         @Singleton
         fun provideMainsSubjectRepository(
             mainsSubjectDao: MainsSubjectDao
-        ): com.example.upscmate.data.repository.syllabus.MainsSubjectRepository = 
-            com.example.upscmate.data.repository.syllabus.MainsSubjectRepository(mainsSubjectDao)
+        ): MainsSubjectRepository =
+            MainsSubjectRepository(mainsSubjectDao)
             
         @Provides
         @Singleton
         fun provideOptionalSubjectRepository(
             optionalSubjectDao: OptionalSubjectDao
-        ): com.example.upscmate.data.repository.syllabus.OptionalSubjectRepository = 
-            com.example.upscmate.data.repository.syllabus.OptionalSubjectRepository(optionalSubjectDao)
+        ): OptionalSubjectRepository =
+            OptionalSubjectRepository(optionalSubjectDao)
             
         @Provides
         @Singleton
         fun provideSyllabusJsonManager(
             syllabusJsonLoader: SyllabusJsonLoader,
-            preliminarySubjectRepository: com.example.upscmate.data.repository.syllabus.PreliminarySubjectRepository,
-            mainsSubjectRepository: com.example.upscmate.data.repository.syllabus.MainsSubjectRepository,
-            optionalSubjectRepository: com.example.upscmate.data.repository.syllabus.OptionalSubjectRepository,
+            preliminarySubjectRepository: PreliminarySubjectRepository,
+            mainsSubjectRepository: MainsSubjectRepository,
+            optionalSubjectRepository: OptionalSubjectRepository,
             topicRepository: TopicRepository
-        ): com.example.upscmate.data.repository.syllabus.SyllabusJsonManager =
-            com.example.upscmate.data.repository.syllabus.SyllabusJsonManager(
+        ): SyllabusJsonManager =
+            SyllabusJsonManager(
                 syllabusJsonLoader,
                 preliminarySubjectRepository,
                 mainsSubjectRepository,

@@ -94,7 +94,7 @@ class SyllabusJsonLoader @Inject constructor(
     suspend fun loadSyllabusData(fileName: String): SyllabusData? {
         return withContext(Dispatchers.IO) {
             try {
-                Timber.tag(TAG).d("Loading syllabus data from file: $fileName")
+                Timber.d("Loading syllabus data from: $fileName")
                 
                 // Clean up the file path - remove "assets/" prefix if present
                 val normalizedPath = fileName.let {
@@ -102,47 +102,55 @@ class SyllabusJsonLoader @Inject constructor(
                 }
                 
                 // Try to find the file using the asset manager
-                val filePath = assetManager.findSyllabusFile(normalizedPath) 
-                
+                var filePath = assetManager.findSyllabusFile(normalizedPath)
                 if (filePath == null) {
-                    Timber.tag(TAG).e("Failed to find syllabus file: $normalizedPath")
+                    // If not found, try prepending the syllabus/ path
+                    filePath = assetManager.findSyllabusFile("syllabus/$normalizedPath")
+                }
+
+                if (filePath == null) {
+                    Timber.e("Failed to find file $fileName")
                     return@withContext null
                 }
-                
+
+                // Read the file content
                 try {
-                    // Read the file content
-                    val jsonString = context.assets.open(filePath).bufferedReader().use { it.readText() }
-                    Timber.tag(TAG).d("Successfully read syllabus data from $filePath (${jsonString.length} bytes)")
-    
+                    val jsonString =
+                        context.assets.open(filePath).bufferedReader().use { it.readText() }
+                    Timber.d("Successfully read syllabus data from $filePath (${jsonString.length} bytes)")
+
                     try {
                         // Use our cached adapter for better performance
                         val data = syllabusAdapter.fromJson(jsonString)
                         if (data != null) {
-                            Timber.tag(TAG).d("Parsed syllabus data: ${data.subjects?.size ?: 0} subjects")
-                            
+                            Timber.d("Parsed syllabus data: ${data.subjects?.size ?: 0} subjects")
+
                             // Validate the parsed data
                             val validationResult = syllabusValidator.validate(data)
                             if (!validationResult.isValid) {
                                 validationResult.logErrors()
-                                Timber.tag(TAG).w("Syllabus data from $filePath has validation errors, but will still be processed")
+                                Timber.w("Syllabus data from $filePath has validation errors, but will still be processed")
                             }
-                            
+
                             return@withContext data
                         } else {
-                            Timber.tag(TAG).e("Failed to parse syllabus data from $filePath - result is null")
+                            Timber.e("Failed to parse syllabus data from $filePath - result is null")
                             return@withContext null
                         }
                     } catch (e: JsonDataException) {
                         // Handle JSON parsing error at the individual file level
-                        Timber.tag(TAG).e(e, "JSON parsing error in syllabus data from $filePath: ${e.message}")
+                        Timber.e(
+                            e,
+                            "JSON parsing error in syllabus data from $filePath: ${e.message}"
+                        )
                         return@withContext null
                     }
                 } catch (e: IOException) {
-                    Timber.tag(TAG).e(e, "IO Error loading syllabus data from $filePath")
+                    Timber.e(e, "Error reading file $filePath: ${e.message}")
                     return@withContext null
                 }
             } catch (e: Exception) {
-                Timber.tag(TAG).e(e, "Error processing syllabus data from $fileName: ${e.message}")
+                Timber.e(e, "Error processing syllabus data from $fileName: ${e.message}")
                 return@withContext null
             }
         }
