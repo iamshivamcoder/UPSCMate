@@ -181,4 +181,62 @@ class GeminiAIRepositoryImpl @Inject constructor(
             return@withContext Result.Error(e)
         }
     }
+
+    override suspend fun generateMindMapFromText(
+        text: String,
+        options: Map<String, Any>
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val maxDepth = options["maxDepth"] as? Int ?: 4
+            val maxNodesPerLevel = options["maxNodesPerLevel"] as? Int ?: 7
+            val summarizeText = options["summarize"] as? Boolean ?: true
+
+            val systemPrompt = """
+                Analyze the following text and create a hierarchical mind map structure extracting key topics, subtopics, and concepts.
+                
+                Follow these guidelines:
+                1. Identify the main topics/concepts (limit to 1-2 main nodes)
+                2. Create logical branches and sub-branches organizing information hierarchically
+                3. Use concise language (5-7 words max per node) 
+                4. Extract important facts, dates, relationships, and concepts
+                5. Group related information together
+                6. Create a maximum of $maxNodesPerLevel nodes per level
+                7. Limit hierarchy depth to $maxDepth levels
+                8. ${if (summarizeText) "Summarize lengthy paragraphs into concise, structured points" else "Preserve important details from the text"}
+                
+                IMPORTANT: Return ONLY a valid JSON object with this exact structure:
+                {
+                  "content": "Main Topic",
+                  "children": [
+                    {
+                      "content": "Subtopic 1",
+                      "children": [
+                        { 
+                          "content": "Point 1",
+                          "children": [] 
+                        },
+                        { 
+                          "content": "Point 2",
+                          "children": [] 
+                        }
+                      ]
+                    },
+                    {
+                      "content": "Subtopic 2",
+                      "children": []
+                    }
+                  ]
+                }
+                
+                Text to analyze:
+                $text
+            """.trimIndent()
+
+            val response = geminiModel.generateContent(systemPrompt)
+            return@withContext Result.Success(response.text ?: "No mind map generated")
+        } catch (e: Exception) {
+            Timber.e(e, "Error generating mind map from text: ${text.take(100)}...")
+            return@withContext Result.Error(e)
+        }
+    }
 }

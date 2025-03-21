@@ -1,19 +1,43 @@
 package com.example.upscmate.ui.screens.study.mindmap
 
-import androidx.compose.animation.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -141,7 +165,8 @@ fun MindMapContent(
     onNodeEdit: (MindMapNode) -> Unit,
     onNodeExpand: (MindMapNode) -> Unit,
     onAddChild: (MindMapNode) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    layout: String = "tree"
 ) {
     Column(
         modifier = modifier
@@ -156,14 +181,34 @@ fun MindMapContent(
                 .verticalScroll(scrollState)
         ) {
             state.currentMap?.rootNode?.let { node ->
-                MindMapNode(
-                    node = node,
-                    isSelected = node.id == state.selectedNode?.id,
-                    onNodeClick = onNodeClick,
-                    onNodeEdit = onNodeEdit,
-                    onNodeExpand = onNodeExpand,
-                    onAddChild = onAddChild
-                )
+                when (layout.lowercase()) {
+                    "radial" -> RadialMindMapNode(
+                        node = node,
+                        isSelected = node.id == state.selectedNode?.id,
+                        onNodeClick = onNodeClick,
+                        onNodeEdit = onNodeEdit,
+                        onNodeExpand = onNodeExpand,
+                        onAddChild = onAddChild
+                    )
+
+                    "hierarchical" -> HierarchicalMindMapNode(
+                        node = node,
+                        isSelected = node.id == state.selectedNode?.id,
+                        onNodeClick = onNodeClick,
+                        onNodeEdit = onNodeEdit,
+                        onNodeExpand = onNodeExpand,
+                        onAddChild = onAddChild
+                    )
+
+                    else -> MindMapNode(
+                        node = node,
+                        isSelected = node.id == state.selectedNode?.id,
+                        onNodeClick = onNodeClick,
+                        onNodeEdit = onNodeEdit,
+                        onNodeExpand = onNodeExpand,
+                        onAddChild = onAddChild
+                    )
+                }
             }
         }
     }
@@ -264,6 +309,469 @@ fun MindMapNode(
                         onNodeExpand = onNodeExpand,
                         onAddChild = onAddChild
                     )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RadialMindMapNode(
+    node: MindMapNode,
+    isSelected: Boolean,
+    onNodeClick: (MindMapNode) -> Unit,
+    onNodeEdit: (MindMapNode) -> Unit,
+    onNodeExpand: (MindMapNode) -> Unit,
+    onAddChild: (MindMapNode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Card(
+            onClick = { onNodeClick(node) },
+            modifier = Modifier
+                .padding(8.dp)
+                .size(width = 200.dp, height = 80.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isSelected)
+                ThemeConfig.AppColors.study.copy(alpha = 0.2f)
+                else
+                ThemeConfig.AppColors.study.copy(alpha = 0.1f)
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = node.content,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            IconButton(
+                onClick = { onNodeEdit(node) },
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit",
+                    tint = ThemeConfig.AppColors.study
+                )
+            }
+            IconButton(
+                onClick = { onAddChild(node) },
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add Child",
+                    tint = ThemeConfig.AppColors.study
+                )
+            }
+            if (node.children.isNotEmpty()) {
+                IconButton(
+                    onClick = { onNodeExpand(node) },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = if (node.isExpanded)
+                        Icons.Default.ExpandLess
+                        else
+                        Icons.Default.ExpandMore,
+                        contentDescription = if (node.isExpanded) "Collapse" else "Expand",
+                        tint = ThemeConfig.AppColors.study
+                    )
+                }
+            }
+        }
+
+        // Children nodes in visual radial arrangement
+        if (node.isExpanded && node.children.isNotEmpty()) {
+            val childColors = listOf(
+                ThemeConfig.AppColors.study,
+                ThemeConfig.AppColors.focus,
+                ThemeConfig.AppColors.success,
+                ThemeConfig.AppColors.warning,
+                ThemeConfig.AppColors.error
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(400.dp)
+                    .padding(vertical = 16.dp)
+            ) {
+                // Center position for the parent node (to draw lines from)
+                val centerX = 0.5f
+                val centerY = 0.1f  // Near the top
+
+                // Draw children nodes in a semi-circle
+                node.children.forEachIndexed { index, childNode ->
+                    val totalChildren = node.children.size
+                    val angleStep = 160f / (totalChildren + 1)  // Distribute in 160 degree arc
+                    val angle = -80f + angleStep * (index + 1)  // Start at -80 degrees
+                    val distanceRatio = 0.40f  // Distance from center
+
+                    val childX =
+                        centerX + distanceRatio * kotlin.math.cos(Math.toRadians(angle.toDouble()))
+                            .toFloat()
+                    val childY =
+                        centerY + distanceRatio * kotlin.math.sin(Math.toRadians(angle.toDouble()))
+                            .toFloat()
+
+                    // Draw connection line
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                    ) {
+                        drawLine(
+                            color = childColors[index % childColors.size].copy(alpha = 0.5f),
+                            start = Offset(size.width * centerX, size.height * centerY),
+                            end = Offset(size.width * childX, size.height * childY),
+                            strokeWidth = 3f
+                        )
+                    }
+
+                    // Child node
+                    Box(
+                        modifier = Modifier
+                            .size(150.dp, 70.dp)
+                            .absoluteOffset(
+                                x = ((childX * 360).toInt()).dp - 75.dp,
+                                y = ((childY * 360).toInt()).dp - 35.dp
+                            )
+                    ) {
+                        VisualChildNode(
+                            node = childNode,
+                            color = childColors[index % childColors.size],
+                            isSelected = childNode.id == node.id,
+                            onNodeClick = onNodeClick,
+                            onNodeEdit = onNodeEdit,
+                            onNodeExpand = onNodeExpand,
+                            onAddChild = onAddChild
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VisualChildNode(
+    node: MindMapNode,
+    color: Color,
+    isSelected: Boolean,
+    onNodeClick: (MindMapNode) -> Unit,
+    onNodeEdit: (MindMapNode) -> Unit,
+    onNodeExpand: (MindMapNode) -> Unit,
+    onAddChild: (MindMapNode) -> Unit
+) {
+    Card(
+        onClick = { onNodeClick(node) },
+        modifier = Modifier.fillMaxSize(),
+        shape = RoundedCornerShape(15.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected)
+                color.copy(alpha = 0.3f)
+            else
+                color.copy(alpha = 0.1f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = node.content,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+
+                if (node.children.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${node.children.size}",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(end = 2.dp)
+                        )
+                        Icon(
+                            imageVector = Icons.Default.AccountTree,
+                            contentDescription = null,
+                            modifier = Modifier.size(12.dp),
+                            tint = color
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HierarchicalMindMapNode(
+    node: MindMapNode,
+    isSelected: Boolean,
+    onNodeClick: (MindMapNode) -> Unit,
+    onNodeEdit: (MindMapNode) -> Unit,
+    onNodeExpand: (MindMapNode) -> Unit,
+    onAddChild: (MindMapNode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // A top-down hierarchical view
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Root node
+        Card(
+            onClick = { onNodeClick(node) },
+            modifier = Modifier.padding(vertical = 8.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isSelected)
+                    ThemeConfig.AppColors.study.copy(alpha = 0.2f)
+                else
+                    MaterialTheme.colorScheme.secondaryContainer
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .padding(12.dp)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = node.content,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.weight(1f)
+                )
+
+                Row {
+                    IconButton(
+                        onClick = { onNodeEdit(node) },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit",
+                            tint = ThemeConfig.AppColors.study,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { onAddChild(node) },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Add Child",
+                            tint = ThemeConfig.AppColors.study,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    if (node.children.isNotEmpty()) {
+                        IconButton(
+                            onClick = { onNodeExpand(node) },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (node.isExpanded)
+                                    Icons.Default.ExpandLess
+                                else
+                                    Icons.Default.ExpandMore,
+                                contentDescription = if (node.isExpanded) "Collapse" else "Expand",
+                                tint = ThemeConfig.AppColors.study,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Vertical line connecting to children
+        if (node.isExpanded && node.children.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .width(2.dp)
+                    .height(16.dp)
+                    .background(ThemeConfig.AppColors.study.copy(alpha = 0.3f))
+            )
+
+            // Children nodes in horizontal row
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                node.children.forEach { childNode ->
+                    // Horizontal line to child
+                    Box(
+                        modifier = Modifier
+                            .width(2.dp)
+                            .height(8.dp)
+                            .background(ThemeConfig.AppColors.study.copy(alpha = 0.3f))
+                    )
+
+                    // Child node
+                    HierarchicalChildNode(
+                        node = childNode,
+                        isSelected = childNode.id == node.id,
+                        onNodeClick = onNodeClick,
+                        onNodeEdit = onNodeEdit,
+                        onNodeExpand = onNodeExpand,
+                        onAddChild = onAddChild
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HierarchicalChildNode(
+    node: MindMapNode,
+    isSelected: Boolean,
+    onNodeClick: (MindMapNode) -> Unit,
+    onNodeEdit: (MindMapNode) -> Unit,
+    onNodeExpand: (MindMapNode) -> Unit,
+    onAddChild: (MindMapNode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Card(
+            onClick = { onNodeClick(node) },
+            modifier = Modifier
+                .fillMaxWidth(0.8f)
+                .padding(vertical = 4.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isSelected)
+                    ThemeConfig.AppColors.study.copy(alpha = 0.1f)
+                else
+                    MaterialTheme.colorScheme.surface
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .padding(8.dp)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = node.content,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Row {
+                    IconButton(
+                        onClick = { onNodeEdit(node) },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit",
+                            tint = ThemeConfig.AppColors.study,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { onAddChild(node) },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Add Child",
+                            tint = ThemeConfig.AppColors.study,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                    if (node.children.isNotEmpty()) {
+                        IconButton(
+                            onClick = { onNodeExpand(node) },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (node.isExpanded)
+                                    Icons.Default.ExpandLess
+                                else
+                                    Icons.Default.ExpandMore,
+                                contentDescription = if (node.isExpanded) "Collapse" else "Expand",
+                                tint = ThemeConfig.AppColors.study,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Show children if expanded
+        if (node.isExpanded && node.children.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .width(2.dp)
+                    .height(8.dp)
+                    .background(ThemeConfig.AppColors.study.copy(alpha = 0.3f))
+            )
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth(0.7f)
+            ) {
+                node.children.forEach { grandchildNode ->
+                    Box(
+                        modifier = Modifier
+                            .width(2.dp)
+                            .height(4.dp)
+                            .background(ThemeConfig.AppColors.study.copy(alpha = 0.3f))
+                    )
+
+                    Card(
+                        onClick = { onNodeClick(grandchildNode) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
+                    ) {
+                        Text(
+                            text = grandchildNode.content,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
                 }
             }
         }

@@ -5,16 +5,16 @@
     android:padding="16dp">
 
     <!-- UPSC Button -->
+
+    <!-- Death Button -->
     <Button
         android:id="@+id/button_upsc"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_centerHorizontal="true"
         android:layout_marginTop="200dp"
         android:backgroundTint="@color/pink_40"
         android:text="@string/icecream" />
 
-    <!-- Death Button -->
     <Button
         android:id="@+id/button"
         android:layout_width="185dp"

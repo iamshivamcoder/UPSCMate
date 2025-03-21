@@ -1,7 +1,6 @@
 package com.example.upscmate.ui.screens.study.mindmap
 
-// Additional icon imports
-// Import for Gemini AI
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,9 +32,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,6 +61,7 @@ import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.domain.repository.AIRepository
 import com.example.upscmate.domain.util.Result
+import com.example.upscmate.ui.components.common.SelectableChip
 import com.example.upscmate.ui.components.study.MindMapComponents
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.MindMapViewModel
@@ -97,6 +101,13 @@ fun MindMapScreen(
     var showTextInputDialog by remember { mutableStateOf(false) }
     var textInput by remember { mutableStateOf("") }
     var isGenerating by remember { mutableStateOf(false) }
+
+    // Options for customizing mind map generation
+    var showAdvancedOptions by remember { mutableStateOf(false) }
+    var maxDepth by remember { mutableStateOf(4) }
+    var maxNodesPerLevel by remember { mutableStateOf(7) }
+    var summarizeText by remember { mutableStateOf(true) }
+    var selectedLayout by remember { mutableStateOf("radial") } // tree, radial, or hierarchical
 
     // Helper function to extract JSON from a response that might contain explanatory text
     fun extractJsonFromResponse(response: String): String {
@@ -181,6 +192,14 @@ fun MindMapScreen(
 
         scope.launch {
             try {
+                // Create options map based on user selections
+                val options = mapOf(
+                    "maxDepth" to maxDepth,
+                    "maxNodesPerLevel" to maxNodesPerLevel,
+                    "summarize" to summarizeText,
+                    "layout" to selectedLayout
+                )
+
                 val prompt = """
                     Create a detailed hierarchical mind map from the following text. The mind map should:
                     1. Identify the main topic/concept
@@ -211,6 +230,12 @@ fun MindMapScreen(
                     
                     Text to analyze:
                     $textInput
+                    
+                    Options:
+                    maxDepth: $maxDepth
+                    maxNodesPerLevel: $maxNodesPerLevel
+                    summarize: $summarizeText
+                    layout: $selectedLayout
                 """.trimIndent()
 
                 // Use AIRepository instead of direct Gemini model
@@ -243,6 +268,7 @@ fun MindMapScreen(
                             // Close the dialog and reset input
                             showTextInputDialog = false
                             textInput = ""
+                            showAdvancedOptions = false
 
                             // Show success message
                             snackbarHostState.showSnackbar("Mind map successfully created!")
@@ -304,6 +330,112 @@ fun MindMapScreen(
                             cursorColor = ThemeConfig.AppColors.study
                         )
                     )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Advanced options section
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Advanced Options",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = ThemeConfig.AppColors.study
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = showAdvancedOptions,
+                            onCheckedChange = { showAdvancedOptions = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = ThemeConfig.AppColors.study,
+                                checkedTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.3f)
+                            )
+                        )
+                    }
+
+                    AnimatedVisibility(visible = showAdvancedOptions) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // Mind map depth slider
+                            Text(
+                                "Maximum Hierarchy Depth: $maxDepth",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Slider(
+                                value = maxDepth.toFloat(),
+                                onValueChange = { maxDepth = it.toInt() },
+                                valueRange = 2f..6f,
+                                steps = 3,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = ThemeConfig.AppColors.study,
+                                    activeTrackColor = ThemeConfig.AppColors.study
+                                )
+                            )
+
+                            // Nodes per level slider
+                            Text(
+                                "Max Nodes Per Level: $maxNodesPerLevel",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Slider(
+                                value = maxNodesPerLevel.toFloat(),
+                                onValueChange = { maxNodesPerLevel = it.toInt() },
+                                valueRange = 3f..10f,
+                                steps = 6,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = ThemeConfig.AppColors.study,
+                                    activeTrackColor = ThemeConfig.AppColors.study
+                                )
+                            )
+
+                            // Layout selection
+                            Text("Mind Map Layout:", style = MaterialTheme.typography.bodySmall)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                SelectableChip(
+                                    selected = selectedLayout == "tree",
+                                    onClick = { selectedLayout = "tree" },
+                                    label = "Tree",
+                                    color = ThemeConfig.AppColors.study
+                                )
+                                SelectableChip(
+                                    selected = selectedLayout == "radial",
+                                    onClick = { selectedLayout = "radial" },
+                                    label = "Radial",
+                                    color = ThemeConfig.AppColors.study
+                                )
+                                SelectableChip(
+                                    selected = selectedLayout == "hierarchical",
+                                    onClick = { selectedLayout = "hierarchical" },
+                                    label = "Hierarchical",
+                                    color = ThemeConfig.AppColors.study
+                                )
+                            }
+
+                            // Text summarization toggle
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Smart Summarization",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Switch(
+                                    checked = summarizeText,
+                                    onCheckedChange = { summarizeText = it },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = ThemeConfig.AppColors.study,
+                                        checkedTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.3f)
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -426,7 +558,8 @@ fun MindMapScreen(
                 onNodeEdit = { node -> viewModel.showNodeEditDialog() },
                 onNodeExpand = { node -> viewModel.toggleNode(node) },
                 onAddChild = { node -> viewModel.showAddNodeDialog(node) },
-                modifier = Modifier.padding(paddingValues)
+                modifier = Modifier.padding(paddingValues),
+                layout = selectedLayout
             )
         }
 

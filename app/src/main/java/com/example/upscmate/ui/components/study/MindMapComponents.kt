@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.data.model.study.mindmap.MindMapState
+import com.example.upscmate.ui.screens.study.mindmap.HierarchicalMindMapNode
+import com.example.upscmate.ui.screens.study.mindmap.RadialMindMapNode
 import com.example.upscmate.ui.theme.ThemeConfig
 
 data class MindMapItem(
@@ -179,7 +181,8 @@ object MindMapComponents {
         onNodeEdit: (MindMapNode) -> Unit,
         onNodeExpand: (MindMapNode) -> Unit,
         onAddChild: (MindMapNode) -> Unit,
-        modifier: Modifier = Modifier
+        modifier: Modifier = Modifier,
+        layout: String = "tree"
     ) {
         Column(
             modifier = modifier
@@ -187,14 +190,34 @@ object MindMapComponents {
                 .padding(16.dp)
         ) {
             state.rootNode?.let { rootNode ->
-                NodeTree(
-                    node = rootNode,
-                    onNodeClick = onNodeClick,
-                    onNodeEdit = onNodeEdit,
-                    onNodeExpand = onNodeExpand,
-                    onAddChild = onAddChild,
-                    level = 0
-                )
+                when (layout) {
+                    "radial" -> RadialMindMapNode(
+                        node = rootNode,
+                        isSelected = rootNode.id == state.selectedNode?.id,
+                        onNodeClick = onNodeClick,
+                        onNodeEdit = onNodeEdit,
+                        onNodeExpand = onNodeExpand,
+                        onAddChild = onAddChild
+                    )
+
+                    "hierarchical" -> HierarchicalMindMapNode(
+                        node = rootNode,
+                        isSelected = rootNode.id == state.selectedNode?.id,
+                        onNodeClick = onNodeClick,
+                        onNodeEdit = onNodeEdit,
+                        onNodeExpand = onNodeExpand,
+                        onAddChild = onAddChild
+                    )
+
+                    else -> NodeTree(
+                        node = rootNode,
+                        onNodeClick = onNodeClick,
+                        onNodeEdit = onNodeEdit,
+                        onNodeExpand = onNodeExpand,
+                        onAddChild = onAddChild,
+                        level = 0
+                    )
+                }
             }
         }
     }

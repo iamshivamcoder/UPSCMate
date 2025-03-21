@@ -55,4 +55,15 @@ interface AIRepository {
         upcomingTopics: List<String>,
         examDate: String? = null
     ): Result<String>
+
+    /**
+     * Processes text input and generates a structured mind map
+     * @param text The text content to analyze and convert to a mind map
+     * @param options Optional parameters for customizing the mind map generation
+     * @return A result containing the AI generated mind map structure as JSON string or an error
+     */
+    suspend fun generateMindMapFromText(
+        text: String,
+        options: Map<String, Any> = emptyMap()
+    ): Result<String>
 }
