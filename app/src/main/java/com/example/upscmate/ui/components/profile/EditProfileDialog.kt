@@ -173,9 +173,19 @@ fun EditProfileDialog(
                                         onClick = {
                                             value = option
                                             isDropdownExpanded = false
+                                            errorMessage = ""
                                         }
                                     )
                                 }
+                            }
+
+                            if (errorMessage.isNotEmpty()) {
+                                Text(
+                                    text = errorMessage,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
                             }
                         }
                     }

@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -132,56 +134,59 @@ private fun MainBottomBar(navController: NavHostController) {
             tonalElevation = 0.dp
         ) {
             Screen.bottomNavItems.forEach { screen ->
-                val isSelected = currentDestination?.hierarchy?.any {
-                    it.route?.startsWith(screen.route) == true
-                } == true
+                if (screen != null) {
+                    val isSelected = currentDestination?.hierarchy?.any {
+                        it.route?.startsWith(screen.route) == true
+                    } == true
 
-                val itemColor = when (screen) {
-                   is Screen.Study -> ThemeConfig.AppColors.Sections.study
-                   is Screen.Practice -> ThemeConfig.AppColors.Sections.practice
-                   is Screen.Syllabus -> ThemeConfig.AppColors.Sections.revision
-                   is Screen.Profile -> ThemeConfig.AppColors.UI.active
-                   else -> ThemeConfig.AppColors.Sections.study
-                }
+                    val itemColor = when (screen) {
+                        is Screen.Study -> ThemeConfig.AppColors.Sections.study
+                        is Screen.Practice -> ThemeConfig.AppColors.Sections.practice
+                        is Screen.Syllabus -> ThemeConfig.AppColors.Sections.revision
+                        is Screen.Profile -> ThemeConfig.AppColors.UI.active
+                        else -> ThemeConfig.AppColors.Sections.study
+                    }
 
-                NavigationBarItem(
-                    icon = {
-                        Icon(
-                            imageVector = screen.icon,
-                            contentDescription = null,
-                            tint = if (isSelected) itemColor else ThemeConfig.AppColors.UI.inactive,
-                            modifier = Modifier.size(if (isSelected) 24.dp else 22.dp)
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = screen.title,
-                            color = if (isSelected) itemColor else ThemeConfig.AppColors.UI.inactive,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                    NavigationBarItem(
+                        icon = {
+                            Icon(
+                                imageVector = screen.icon
+                                    ?: ImageVector.vectorResource(id = android.R.drawable.ic_menu_mylocation),
+                                contentDescription = null,
+                                tint = if (isSelected) itemColor else ThemeConfig.AppColors.UI.inactive,
+                                modifier = Modifier.size(if (isSelected) 24.dp else 22.dp)
                             )
-                        )
-                    },
-                    selected = isSelected,
-                    onClick = {
-                        if (!isSelected) {
-                            navController.navigate(screen.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+                        },
+                        label = {
+                            Text(
+                                text = screen.title,
+                                color = if (isSelected) itemColor else ThemeConfig.AppColors.UI.inactive,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            )
+                        },
+                        selected = isSelected,
+                        onClick = {
+                            if (!isSelected) {
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
-                        }
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = itemColor,
-                        unselectedIconColor = ThemeConfig.AppColors.UI.inactive,
-                        selectedTextColor = itemColor,
-                        unselectedTextColor = ThemeConfig.AppColors.UI.inactive,
-                        indicatorColor = Color.Transparent
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = itemColor,
+                            unselectedIconColor = ThemeConfig.AppColors.UI.inactive,
+                            selectedTextColor = itemColor,
+                            unselectedTextColor = ThemeConfig.AppColors.UI.inactive,
+                            indicatorColor = Color.Transparent
+                        )
                     )
-                )
+                }
             }
         }
     }

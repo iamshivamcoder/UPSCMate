@@ -103,9 +103,15 @@ class UserProfileMapper @Inject constructor() {
             lastActive = domainModel.lastActive,
             examType = domainModel.examType,
             targetYear = domainModel.targetYear,
+            attemptNumber = domainModel.attemptNumber,
+            optionalSubject = domainModel.optionalSubject,
+            preparationStage = domainModel.preparationStage,
             dailyGoalMinutes = domainModel.dailyGoalMinutes,
             weeklyGoalHours = domainModel.weeklyGoalHours,
-            streakDays = domainModel.streakDays
+            streakDays = domainModel.streakDays,
+            totalStudyHours = domainModel.totalStudyHours,
+            questionsAttempted = domainModel.questionsAttempted,
+            testsCompleted = domainModel.testsCompleted
         )
     }
     
@@ -125,13 +131,12 @@ class UserProfileMapper @Inject constructor() {
             dailyGoalMinutes = uiModel.dailyGoalMinutes,
             weeklyGoalHours = uiModel.weeklyGoalHours,
             streakDays = uiModel.streakDays,
-            // Default values for fields not in UI model
-            attemptNumber = null,
-            optionalSubject = null,
-            preparationStage = "Intermediate",
-            totalStudyHours = 0,
-            questionsAttempted = 0,
-            testsCompleted = 0,
+            attemptNumber = uiModel.attemptNumber,
+            optionalSubject = uiModel.optionalSubject,
+            preparationStage = uiModel.preparationStage ?: "Intermediate",
+            totalStudyHours = uiModel.totalStudyHours ?: 0,
+            questionsAttempted = uiModel.questionsAttempted ?: 0,
+            testsCompleted = uiModel.testsCompleted ?: 0,
             notificationsEnabled = true,
             dailyReminderTime = null,
             weeklyReportEnabled = true,

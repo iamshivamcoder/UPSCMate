@@ -132,34 +132,34 @@ sealed class Screen(
     object ForgotPassword : Screen("forgot_password", "Forgot Password", Icons.Default.Email)
 
     companion object {
-        val bottomNavItems = listOf(Study, Practice, Syllabus, Profile)
+        val bottomNavItems = listOf(Study, Practice, Syllabus, Profile).filterNotNull()
 
         val preliminarySubjects = listOf(
             History, Geography, Economy, Polity,
             ScienceTech, Environment, CurrentAffairs, CSAT
-        )
+        ).filterNotNull()
 
         val mainsPapers = listOf(
             MainsGSI, MainsGSII, MainsGSIII, MainsGSIV, MainsEssay
-        )
+        ).filterNotNull()
 
         val optionalPapers = listOf(
             OptionalPaperI, OptionalPaperII
-        )
+        ).filterNotNull()
 
         val studyFeatures = listOf(
             Notes, StudyTimer, StudyPlanner, ActiveRecall,
             PYQ, MindMap, Flashcards
-        )
+        ).filterNotNull()
 
         val practiceFeatures = listOf(
             DailyChallenge, CustomPractice, MockTest,
             Quiz, SpacedRepetition, AddQuestion
-        )
+        ).filterNotNull()
 
         val profileFeatures = listOf(
             EditProfile, Analytics, Notifications,
             Privacy, About, MyPreferences
-        )
+        ).filterNotNull()
     }
 }

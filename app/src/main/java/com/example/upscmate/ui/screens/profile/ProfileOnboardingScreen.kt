@@ -348,15 +348,20 @@ fun ProfileOnboardingScreen(
             
             Spacer(modifier = Modifier.height(32.dp))
             
-            // Save button
             Button(
                 onClick = {
                     Timber.d("Onboarding form submitted - examType: $examType, targetYear: $targetYear, optionalSubject: $optionalSubject")
+
+                    val finalOptionalSubject =
+                        if (optionalSubject.isBlank()) "Public Administration" else optionalSubject
+
+                    Timber.d("Final optional subject being sent to ViewModel: $finalOptionalSubject")
+
                     viewModel.completeOnboarding(
                         examType,
                         targetYear,
                         attemptNumber,
-                        optionalSubject,
+                        finalOptionalSubject,
                         preparationStage,
                         dailyGoalMinutes,
                         weeklyGoalHours

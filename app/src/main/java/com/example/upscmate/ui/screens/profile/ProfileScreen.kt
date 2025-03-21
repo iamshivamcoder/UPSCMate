@@ -96,21 +96,35 @@ fun ProfileScreen(
         null
     }
 
-    // Refresh data automatically when the screen is displayed
-    DisposableEffect(Unit) {
+    // Refresh data automatically when the screen is displayed and when we return to this screen from another screen
+    LaunchedEffect(Unit) {
         // Refresh data when the screen is shown
         viewModel.refreshData()
 
-        onDispose { }
-    }
+        // Listen for changes to the refresh flag
+        val navEntry = navController.currentBackStackEntry
+        navEntry?.savedStateHandle?.let { savedState ->
+            // Check if we need to refresh
+            if (savedState.get<Boolean>("refresh_profile") == true) {
+                Timber.d("Refreshing profile after returning from EditProfile screen")
 
-    // Also refresh when we return to this screen from another screen
-    LaunchedEffect(Unit) {
-        val navBackStackEntry = navController.currentBackStackEntry
-        navBackStackEntry?.savedStateHandle?.get<Boolean>("refresh_profile")?.let {
-            if (it) {
-                viewModel.refreshData()
-                navBackStackEntry.savedStateHandle.remove<Boolean>("refresh_profile")
+                // Log current profile state before refresh
+                userProfile?.let { profile ->
+                    Timber.d(
+                        "Profile before refresh - " +
+                                "examType: ${profile.examType}, " +
+                                "targetYear: ${profile.targetYear}, " +
+                                "attemptNumber: ${profile.attemptNumber}, " +
+                                "optionalSubject: ${profile.optionalSubject}, " +
+                                "preparationStage: ${profile.preparationStage}"
+                    )
+                }
+
+                // Reset the flag
+                savedState.set("refresh_profile", false)
+
+                // Set a flag to log the refreshed profile once it's loaded
+                savedState.set("log_refreshed_profile", true)
             }
         }
     }
@@ -121,6 +135,32 @@ fun ProfileScreen(
             Timber.d("Onboarding is required - showing prompt in UI")
         }
         onDispose { }
+    }
+
+    // Check if we need to log the refreshed profile
+    LaunchedEffect(Unit) {
+        val navEntry = navController.currentBackStackEntry
+        navEntry?.savedStateHandle?.let { savedState ->
+            if (savedState.get<Boolean>("log_refreshed_profile") == true &&
+                uiState is ProfileUiState.Success
+            ) {
+
+                // Log refreshed profile data
+                userProfile?.let { profile ->
+                    Timber.d(
+                        "Profile AFTER refresh - " +
+                                "examType: ${profile.examType}, " +
+                                "targetYear: ${profile.targetYear}, " +
+                                "attemptNumber: ${profile.attemptNumber}, " +
+                                "optionalSubject: ${profile.optionalSubject}, " +
+                                "preparationStage: ${profile.preparationStage}"
+                    )
+                }
+
+                // Clear the flag
+                savedState.set("log_refreshed_profile", false)
+            }
+        }
     }
 
     if (uiState is ProfileUiState.Loading) {
@@ -265,7 +305,13 @@ fun ProfileScreen(
                             icon = Icons.Default.Edit,
                             text = "Edit Profile",
                             color = ThemeConfig.AppColors.focus,
-                            onClick = { navController.navigate(Screen.EditProfile.route) }
+                            onClick = {
+                                navController.currentBackStackEntry?.savedStateHandle?.set(
+                                    "refresh_profile",
+                                    true
+                                )
+                                navController.navigate(Screen.EditProfile.route)
+                            }
                         )
                         ProfileOptionButton(
                             icon = Icons.Default.NotificationsActive,
@@ -512,7 +558,12 @@ private fun ProfileHeader(
                     color = successColor,
                     modifier = Modifier.padding(start = 8.dp)
                 )
-                IconButton(onClick = onRefresh) {
+                // Only show refresh button if user clicks it explicitly
+                IconButton(onClick = {
+                    // Added log to track manual refresh requests
+                    Timber.d("Manual profile refresh requested by user")
+                    onRefresh()
+                }) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Refresh",

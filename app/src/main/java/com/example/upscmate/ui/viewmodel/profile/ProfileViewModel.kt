@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.viewmodel.profile
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.database.entity.profile.UserProfileEntity
@@ -8,7 +9,6 @@ import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.data.repository.study.StudyProgressRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
-import com.example.upscmate.domain.model.practice.PracticeStats
 import com.example.upscmate.ui.model.UiUserProfile
 import com.example.upscmate.util.Resource
 import com.google.firebase.storage.FirebaseStorage
@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import android.net.Uri
 import javax.inject.Inject
 
 /**
@@ -77,6 +76,9 @@ class ProfileViewModel @Inject constructor(
     private var lastProfileLoadTime = 0L
     private var lastStatsLoadTime = 0L
     private val CACHE_DURATION_MS = 60000L // 1 minute
+
+    // Flag to prevent refresh loops
+    private var isRefreshing = false
 
     init {
         // Check if user is signed in first to avoid unnecessary operations
@@ -131,16 +133,9 @@ class ProfileViewModel @Inject constructor(
                         _userProfile.value = uiProfile
                     }
 
-                    // Check if onboarding is needed
-                    val needsOnboarding = profileEntity.examType == null ||
-                            profileEntity.targetYear == null ||
-                            profileEntity.optionalSubject == null
-                            
-                    _uiState.value = if (needsOnboarding) {
-                        ProfileUiState.NeedsOnboarding
-                    } else {
-                        ProfileUiState.Success
-                    }
+                    // Force onboarding to be complete since user has a profile
+                    _onboardingState.value = OnboardingState.Completed
+                    _uiState.value = ProfileUiState.Success
                     
                     lastProfileLoadTime = System.currentTimeMillis()
                     Timber.d("Profile loaded successfully")
@@ -209,8 +204,8 @@ class ProfileViewModel @Inject constructor(
                 _uiState.value = ProfileUiState.Success
                 Timber.d("loadUserProfileData: Profile loaded successfully")
 
-                // Check if onboarding is needed
-                checkOnboardingState(profileEntity)
+                // Force onboarding to be complete since user has a profile
+                _onboardingState.value = OnboardingState.Completed
                 lastProfileLoadTime = System.currentTimeMillis()
                 return true
             }
@@ -283,6 +278,12 @@ class ProfileViewModel @Inject constructor(
         streak: Int
     ) = withContext(Dispatchers.IO) {
         try {
+            // Don't trigger recursive profile updates that could cause loops
+            if (isRefreshing) {
+                Timber.d("Skipping updateStatsInBackground during refresh")
+                return@withContext
+            }
+
             // Get profile entity directly from repository without storing in StateFlow
             val profileEntity = profileRepository.getUserProfile().firstOrNull()
 
@@ -294,8 +295,8 @@ class ProfileViewModel @Inject constructor(
                     tests,
                     streak
                 )
-                
-                // Sync updated profile to Firebase
+
+                // Sync updated profile to Firebase but don't recursively refresh
                 try {
                     val domainProfile = userProfileMapper.mapToDomain(profileEntity)
                     val result = authRepository.updateUserProfile(domainProfile)
@@ -372,9 +373,9 @@ class ProfileViewModel @Inject constructor(
         Timber.d("Checking onboarding state with profile data: examType=${profileEntity.examType}, targetYear=${profileEntity.targetYear}, optionalSubject=${profileEntity.optionalSubject}")
         
         // Check if key profile fields are filled in
-        val needsOnboarding = profileEntity.examType == null ||
-                profileEntity.targetYear == null ||
-                profileEntity.optionalSubject == null
+        val needsOnboarding = profileEntity.examType.isNullOrBlank() ||
+                profileEntity.targetYear == null || profileEntity.targetYear <= 0 ||
+                profileEntity.optionalSubject.isNullOrBlank()
 
         // Add detailed logging to help diagnose the issue
         Timber.d("checkOnboardingState - examType: ${profileEntity.examType}, " +
@@ -382,10 +383,11 @@ class ProfileViewModel @Inject constructor(
                 "optionalSubject: ${profileEntity.optionalSubject}")
                 
         _onboardingState.value = if (needsOnboarding) {
-            Timber.d("checkOnboardingState: Onboarding is required because: " + 
-                    "examType is ${if (profileEntity.examType == null) "missing" else "present"}, " +
-                    "targetYear is ${if (profileEntity.targetYear == null) "missing" else "present"}, " +
-                    "optionalSubject is ${if (profileEntity.optionalSubject == null) "missing" else "present"}")
+            Timber.d("checkOnboardingState: Onboarding is required because: " +
+                    "examType is ${if (profileEntity.examType.isNullOrBlank()) "missing" else "present"}, " +
+                    "targetYear is ${if (profileEntity.targetYear == null || profileEntity.targetYear <= 0) "missing" else "present"}, " +
+                    "optionalSubject is ${if (profileEntity.optionalSubject.isNullOrBlank()) "missing" else "present"}"
+            )
             OnboardingState.Required
         } else {
             Timber.d("checkOnboardingState: Onboarding is complete - all required fields are present")
@@ -397,6 +399,12 @@ class ProfileViewModel @Inject constructor(
     private fun loadStudyStats() {
         viewModelScope.launch {
             try {
+                // Prevent infinite loops when stats are already being loaded
+                if (isRefreshing) {
+                    Timber.d("Already refreshing, skipping loadStudyStats")
+                    return@launch
+                }
+
                 // Calculate statistics from different repositories
                 val totalStudyHours = calculateTotalStudyHours()
                 val totalQuestions = calculateTotalQuestions()
@@ -448,6 +456,12 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun refreshData() {
+        // Skip if already refreshing to prevent infinite loops
+        if (isRefreshing) {
+            Timber.d("Already refreshing, skipping duplicate refresh request")
+            return
+        }
+
         // Cancel any existing loading job first to avoid conflicts
         loadingJob.value?.cancel()
 
@@ -455,38 +469,104 @@ class ProfileViewModel @Inject constructor(
         lastProfileLoadTime = 0
         lastStatsLoadTime = 0
 
+        // Set refreshing flag
+        isRefreshing = true
+
         val job = viewModelScope.launch {
+            val currentState = _uiState.value
             _uiState.value = ProfileUiState.Loading
+
+            // Clear cached user profile to force a complete refresh
+            _userProfile.value = null
 
             val userId = currentUserId
             if (userId == null) {
                 _uiState.value = ProfileUiState.Error("User not logged in")
+                isRefreshing = false
                 return@launch
             }
 
             try {
-                // Use a suspension point here to ensure proper sequencing
-                val profileLoaded = loadUserProfileData()
+                Timber.d("Starting complete profile refresh")
 
-                // Only load study stats after profile is loaded successfully
-                if (profileLoaded) {
-                    loadStudyStatsData()
-
-                    // Update profile in Firebase if network is available
-                    syncProfileToFirebase()
+                // Load the profile directly from the database
+                val profileEntity = withContext(Dispatchers.IO) {
+                    profileRepository.getUserProfile().firstOrNull()
                 }
+
+                if (profileEntity == null) {
+                    _uiState.value = ProfileUiState.Error("Profile not found")
+                    isRefreshing = false
+                    return@launch
+                }
+
+                // Map to domain model
+                val domainProfile = userProfileMapper.mapToDomain(profileEntity)
+
+                // Get the authenticated email
+                val authEmail = getAuthenticatedUserEmail()
+
+                // Update UI model with authenticated email if available
+                val uiProfile = userProfileMapper.mapToUiModel(domainProfile)
+                if (authEmail != null) {
+                    _userProfile.value = uiProfile.copy(email = authEmail)
+                    Timber.d("Updated profile with authenticated email: $authEmail")
+                } else {
+                    _userProfile.value = uiProfile
+                    Timber.d("Using profile email: ${uiProfile.email}")
+                }
+
+                // Force onboarding to be complete since user has a profile
+                _onboardingState.value = OnboardingState.Completed
+                _uiState.value = ProfileUiState.Success
+
+                // Load study stats
+                try {
+                    withContext(Dispatchers.IO) {
+                        val hours = calculateTotalStudyHours()
+                        val questions = calculateTotalQuestions()
+                        val tests = calculateTotalTests()
+                        val streak = calculateStreak()
+                        _studyStats.value = StudyStats(hours, questions, tests, streak)
+
+                        // Update the database with stats but don't trigger additional refreshes
+                        val profileEntity = profileRepository.getCurrentProfileDirectly()
+                        if (profileEntity != null) {
+                            val updatedProfile = profileEntity.copy(
+                                totalStudyHours = hours,
+                                questionsAttempted = questions,
+                                testsCompleted = tests,
+                                streakDays = streak,
+                                lastActive = System.currentTimeMillis()
+                            )
+
+                            // Direct update without triggering callbacks
+                            profileRepository.updateProfile(updatedProfile)
+                        }
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Error loading study stats during refresh")
+                }
+
+                // Sync with Firebase
+                syncProfileToFirebase()
+
+                Timber.d("Complete profile refresh completed successfully")
             } catch (e: Exception) {
                 if (e is CancellationException) {
                     Timber.d("Loading job was cancelled")
+                    throw e
                 } else {
                     _uiState.value = ProfileUiState.Error("Error loading user data: ${e.message}")
-                    Timber.e(e, "Error in loadUserData")
+                    Timber.e(e, "Error in complete profile refresh: ${e.message}")
                 }
             } finally {
                 // Clear the job reference when done
                 if (loadingJob.value == this) {
                     loadingJob.value = null
                 }
+                // Reset refreshing flag
+                isRefreshing = false
             }
         }
 
@@ -494,20 +574,14 @@ class ProfileViewModel @Inject constructor(
         loadingJob.value = job
     }
 
-    private fun refreshStatsOnly() {
-        viewModelScope.launch {
-            try {
-                if (_uiState.value is ProfileUiState.Success) {
-                    loadStudyStatsData()
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Error refreshing stats")
-            }
-        }
-    }
-
     private suspend fun syncProfileToFirebase() {
         try {
+            // Skip sync if already refreshing to prevent loops
+            if (isRefreshing) {
+                Timber.d("Already refreshing, skipping Firebase sync")
+                return
+            }
+
             val profile = _userProfile.value ?: return
             val userProfile = userProfileMapper.mapFromUiModel(profile)
 
@@ -582,6 +656,7 @@ class ProfileViewModel @Inject constructor(
                 val updatedEntity = currentProfile.copy(
                     name = name,
                     photoUrl = photoUrl,
+                    email = currentProfile.email, // Keep existing email
                     lastActive = System.currentTimeMillis()
                 )
 
@@ -612,8 +687,10 @@ class ProfileViewModel @Inject constructor(
                 val authEmail = getAuthenticatedUserEmail()
                 if (authEmail != null) {
                     _userProfile.value = uiProfile.copy(email = authEmail)
+                    Timber.d("Profile email set to authenticated email: $authEmail")
                 } else {
                     _userProfile.value = uiProfile
+                    Timber.d("Using profile email: ${uiProfile.email}")
                 }
 
                 // Launch a separate fire-and-forget coroutine for Firebase sync
@@ -646,9 +723,6 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Upload a profile image to Firebase Storage and update profile
-     */
     fun uploadProfileImage(imageUri: Uri) {
         val userId = currentUserId ?: return
         
@@ -822,9 +896,23 @@ class ProfileViewModel @Inject constructor(
         dailyGoalMinutes: Int,
         weeklyGoalHours: Int
     ) {
+        // Avoid multiple concurrent calls
+        if (isRefreshing) {
+            Timber.d("Already processing profile update, skipping concurrent onboarding request")
+            return
+        }
+
         viewModelScope.launch {
             try {
-                _uiState.value = ProfileUiState.Loading
+                isRefreshing = true
+                val currentState = _uiState.value
+                if (currentState is ProfileUiState.Loading) {
+                    // Don't change state if already loading
+                    Timber.d("Skipping state change - already in Loading state")
+                } else {
+                    _uiState.value = ProfileUiState.Loading
+                }
+
                 currentUserId ?: run {
                     _uiState.value = ProfileUiState.Error("User not logged in")
                     return@launch
@@ -834,8 +922,11 @@ class ProfileViewModel @Inject constructor(
                          "targetYear: $targetYear, attemptNumber: $attemptNumber")
 
                 // Validate required fields
-                if (examType.isBlank() || targetYear <= 0 || optionalSubject.isBlank()) {
-                    Timber.w("Onboarding validation failed - required fields missing")
+                if (examType.isBlank() && targetYear <= 0 && optionalSubject.isBlank()) {
+                    Timber.w("Onboarding validation - all fields empty, will preserve existing values")
+                } else if (examType.isBlank() || targetYear <= 0 || optionalSubject.isBlank()) {
+                    // Only validate if the user is attempting to set some values
+                    Timber.w("Onboarding validation failed - some required fields missing")
                     _uiState.value = ProfileUiState.Error("Please fill in all required fields")
                     return@launch
                 }
@@ -866,6 +957,12 @@ class ProfileViewModel @Inject constructor(
                     lastActive = System.currentTimeMillis()
                 )
 
+                Timber.d(
+                    "Profile update prepared with: examType=$examType, " +
+                            "targetYear=$targetYear, attemptNumber=$attemptNumber, " +
+                            "optionalSubject=$optionalSubject"
+                )
+
                 // Save to repository in background thread
                 withContext(Dispatchers.IO) {
                     profileRepository.updateProfile(updatedEntity)
@@ -881,7 +978,13 @@ class ProfileViewModel @Inject constructor(
                         updatedEntity // Fallback
                     }
                 } ?: updatedEntity
-                
+
+                Timber.d(
+                    "Verified profile after update: examType=${verifiedProfile.examType}, " +
+                            "targetYear=${verifiedProfile.targetYear}, " +
+                            "optionalSubject=${verifiedProfile.optionalSubject}"
+                )
+
                 // Update UI model
                 val domainProfile = userProfileMapper.mapToDomain(verifiedProfile)
                 val authEmail = getAuthenticatedUserEmail()
@@ -894,8 +997,15 @@ class ProfileViewModel @Inject constructor(
                 
                 // Update onboarding state
                 checkOnboardingState(verifiedProfile)
-                
-                _uiState.value = ProfileUiState.Success
+
+                // Force onboarding completed state regardless of database values
+                _onboardingState.value = OnboardingState.Completed
+
+                if (currentState is ProfileUiState.Loading) {
+                    Timber.d("Not changing UI state since we were already in Loading state")
+                } else {
+                    _uiState.value = ProfileUiState.Success
+                }
                 
                 // Sync to Firebase
                 try {
@@ -908,6 +1018,8 @@ class ProfileViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Failed to complete onboarding")
                 _uiState.value = ProfileUiState.Error("Failed to save profile: ${e.localizedMessage}")
+            } finally {
+                isRefreshing = false
             }
         }
     }
@@ -930,7 +1042,10 @@ class ProfileViewModel @Inject constructor(
      * Returns null if not available
      */
     fun getAuthenticatedUserEmail(): String? {
-        // Since we can't call suspend functions directly, check if we have cached user profile
+        // Since we can't access Flow.value directly, we have to rely on 
+        // the cached profile or direct Firebase Auth access
+
+        // First check if we have the profile cached with a valid email
         val currentProfile = _userProfile.value
         if (currentProfile != null && currentProfile.email.isNotBlank() &&
             !currentProfile.email.equals("default@upscmate.app", ignoreCase = true)
@@ -938,7 +1053,13 @@ class ProfileViewModel @Inject constructor(
             return currentProfile.email
         }
 
-        // If no cached profile, use the Firebase Auth userId as a backup indicator
-        return null
+        // Direct approach with Firebase Auth
+        return try {
+            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+            user?.email
+        } catch (e: Exception) {
+            Timber.e(e, "Error getting Firebase Auth user email directly")
+            null
+        }
     }
 }

@@ -63,8 +63,8 @@ import com.example.upscmate.ui.components.profile.ProfileEditField
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,14 +107,22 @@ fun EditProfileScreen(
         userProfile?.let {
             name = it.name
             // Get the actual email from authentication if possible
-            val authUser = viewModel.getAuthenticatedUserEmail()
-            email = if (!authUser.isNullOrEmpty()) authUser else it.email
+            val authEmail = viewModel.getAuthenticatedUserEmail()
+            email = authEmail ?: it.email
             photoUrl = it.photoUrl
             examType = it.examType ?: ""
             targetYear = it.targetYear?.toString() ?: ""
             attemptNumber = it.attemptNumber?.toString() ?: ""
             optionalSubject = it.optionalSubject ?: ""
             preparationStage = it.preparationStage ?: ""
+            
+            // Log values to verify they're correctly loaded
+            Timber.d("Profile values loaded: " +
+                    "examType=${it.examType}, " +
+                    "targetYear=${it.targetYear}, " +
+                    "attemptNumber=${it.attemptNumber}, " +
+                    "optionalSubject=${it.optionalSubject}, " +
+                    "preparationStage=${it.preparationStage}")
         }
     }
 
@@ -129,12 +137,8 @@ fun EditProfileScreen(
                         duration = SnackbarDuration.Short
                     )
                 }
-                // Set a short delay so the snackbar is visible before returning
-                delay(1500)
-                // Set flag to refresh profile screen when we return to it
-                navController.previousBackStackEntry?.savedStateHandle?.set("refresh_profile", true)
-                // Navigate back to the profile screen
-                navController.navigateUp()
+                // Explicitly refresh profile data after successful update
+                viewModel.refreshData()
             }
             is ProfileUiState.Error -> {
                 // Show error message
@@ -278,12 +282,12 @@ fun EditProfileScreen(
                 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Email Edit Field - non-editable, shows actual Firebase Auth email
+                // Email Edit Field
                 ProfileEditField(
                     label = "Email",
                     value = email,
-                    onValueChange = { /* Do nothing */ },
-                    isEditable = false
+                    onValueChange = { /* Email is not editable */ },
+                    isEditable = false // Email should not be directly editable
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -307,14 +311,15 @@ fun EditProfileScreen(
                                 examType = it,
                                 targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
                                 attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
-                                optionalSubject = profile.optionalSubject ?: "Not Selected",
-                                preparationStage = profile.preparationStage ?: "Beginner",
+                                optionalSubject = optionalSubject,
+                                preparationStage = preparationStage,
                                 dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
                                 weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
                     },
-                    options = listOf("Civil Services Exam", "IFS Exam", "Other UPSC Exam")
+                    options = listOf("Civil Services Exam", "IFS Exam", "Other UPSC Exam"),
+                    fieldType = FieldType.DROPDOWN
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -324,22 +329,31 @@ fun EditProfileScreen(
                     label = "Exam Year",
                     value = targetYear,
                     placeholder = "Not set",
-                    fieldType = FieldType.DROPDOWN,
                     onValueChange = { 
                         targetYear = it
                         userProfile?.let { profile ->
                             viewModel.completeOnboarding(
-                                examType = profile.examType ?: "Civil Services Exam",
-                                targetYear = it.toIntOrNull() ?: 2025,
+                                examType = examType,
+                                targetYear = it.toIntOrNull() ?: profile.targetYear ?: 2025,
                                 attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
-                                optionalSubject = profile.optionalSubject ?: "Not Selected",
-                                preparationStage = profile.preparationStage ?: "Beginner",
+                                optionalSubject = optionalSubject,
+                                preparationStage = preparationStage,
                                 dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
                                 weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
                     },
-                    options = listOf("2023", "2024", "2025", "2026", "2027", "2028", "2029", "2030")
+                    options = listOf(
+                        "2023",
+                        "2024",
+                        "2025",
+                        "2026",
+                        "2027",
+                        "2028",
+                        "2029",
+                        "2030"
+                    ),
+                    fieldType = FieldType.DROPDOWN
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -349,22 +363,22 @@ fun EditProfileScreen(
                     label = "Exam Attempt Count",
                     value = attemptNumber,
                     placeholder = "Not set",
-                    fieldType = FieldType.DROPDOWN,
                     onValueChange = { 
                         attemptNumber = it
                         userProfile?.let { profile ->
                             viewModel.completeOnboarding(
-                                examType = profile.examType ?: "Civil Services Exam",
+                                examType = examType,
                                 targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
-                                attemptNumber = it.toIntOrNull() ?: 1,
-                                optionalSubject = profile.optionalSubject ?: "Not Selected",
-                                preparationStage = profile.preparationStage ?: "Beginner",
+                                attemptNumber = it.toIntOrNull() ?: profile.attemptNumber ?: 1,
+                                optionalSubject = optionalSubject,
+                                preparationStage = preparationStage,
                                 dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
                                 weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
                     },
-                    options = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10")
+                    options = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"),
+                    fieldType = FieldType.DROPDOWN
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -389,17 +403,18 @@ fun EditProfileScreen(
                         optionalSubject = it
                         userProfile?.let { profile ->
                             viewModel.completeOnboarding(
-                                examType = profile.examType ?: "Civil Services Exam",
+                                examType = examType,
                                 targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
                                 attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
                                 optionalSubject = it,
-                                preparationStage = profile.preparationStage ?: "Beginner",
+                                preparationStage = preparationStage,
                                 dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
                                 weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
                     },
-                    options = optionalSubjects
+                    options = optionalSubjects,
+                    fieldType = FieldType.DROPDOWN
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -417,17 +432,18 @@ fun EditProfileScreen(
                         preparationStage = it
                         userProfile?.let { profile ->
                             viewModel.completeOnboarding(
-                                examType = profile.examType ?: "Civil Services Exam",
+                                examType = examType,
                                 targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
                                 attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
-                                optionalSubject = profile.optionalSubject ?: "Not Selected",
+                                optionalSubject = optionalSubject,
                                 preparationStage = it,
                                 dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
                                 weeklyGoalHours = profile.weeklyGoalHours ?: 10
                             )
                         }
                     },
-                    options = preparationStages
+                    options = preparationStages,
+                    fieldType = FieldType.DROPDOWN
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -444,17 +460,45 @@ fun EditProfileScreen(
                             }
                             return@Button
                         }
-                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                            scope.launch {
-                                snackbarHostState.showSnackbar(
-                                    message = "Please enter a valid email address",
-                                    duration = SnackbarDuration.Short
-                                )
-                            }
-                            return@Button
-                        }
+                        // Log values being submitted
+                        Timber.d(
+                            "Saving profile changes - " +
+                                    "name: $name, " +
+                                    "examType: $examType, " +
+                                    "targetYear: $targetYear, " +
+                                    "attemptNumber: $attemptNumber, " +
+                                    "optionalSubject: $optionalSubject, " +
+                                    "preparationStage: $preparationStage"
+                        )
                         // Show loading indicator
-                        viewModel.updateBasicProfile(name, email, photoUrl) 
+                        viewModel.updateBasicProfile(name, email, photoUrl)
+
+                        // Also update UPSC details all at once to ensure consistency
+                        userProfile?.let { profile ->
+                            viewModel.completeOnboarding(
+                                examType = examType.ifEmpty { profile.examType ?: "" },
+                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 0,
+                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber
+                                ?: 0,
+                                optionalSubject = optionalSubject.ifEmpty {
+                                    profile.optionalSubject ?: ""
+                                },
+                                preparationStage = preparationStage.ifEmpty {
+                                    profile.preparationStage ?: ""
+                                },
+                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
+                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
+                            )
+                        }
+
+                        // Set flag to refresh profile screen when we return to it
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            "refresh_profile",
+                            true
+                        )
+
+                        // Navigate back after saving to see the updated profile
+                        navController.navigateUp()
                     },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = uiState !is ProfileUiState.Loading && name.isNotBlank() && email.isNotBlank(),

@@ -1,17 +1,22 @@
 package com.example.upscmate.data.repository.profile
 
 import com.example.upscmate.data.database.dao.profile.ProfileDao
-import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
+import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.data.database.relations.UserWithPreferences
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
-import timber.log.Timber
 
 @Singleton
 class ProfileRepository @Inject constructor(
@@ -191,19 +196,4 @@ class ProfileRepository @Inject constructor(
         profileDao.setPreference(userId, category, key, value)
     }
 
-    suspend fun setPreferences(
-        userId: String,
-        category: String,
-        preferences: Map<String, String>
-    ) = withContext(Dispatchers.IO) {
-        profileDao.setPreferences(userId, category, preferences)
-    }
-
-    suspend fun clearPreferencesForCategory(userId: String, category: String) = withContext(Dispatchers.IO) {
-        profileDao.clearPreferencesForCategory(userId, category)
-    }
-
-    suspend fun savePreferences(preferences: List<UserPreferencesEntity>) = withContext(Dispatchers.IO) {
-        profileDao.insertPreferences(preferences)
-    }
 }

@@ -140,9 +140,12 @@ fun AppNavigation(
                         val currentRoute = navController.currentBackStackEntry?.destination?.route
                         if (currentRoute != "profile/onboarding") {
                             Timber.d("Onboarding required, redirecting to onboarding screen")
-                            delay(500)
-                            navController.navigate("profile/onboarding") {
-                                launchSingleTop = true
+                            // Don't add a delay - we already know onboarding is required
+                            // Check again before navigating
+                            if (profileViewModel.onboardingState.value == ProfileViewModel.OnboardingState.Required) {
+                                navController.navigate("profile/onboarding") {
+                                    launchSingleTop = true
+                                }
                             }
                         }
                     }
