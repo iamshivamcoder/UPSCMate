@@ -44,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,7 +83,8 @@ interface AIRepositoryEntryPoint {
 @Composable
 fun MindMapScreen(
     navController: NavController,
-    viewModel: MindMapViewModel = hiltViewModel()
+    viewModel: MindMapViewModel = hiltViewModel(),
+    initialText: String? = null
 ) {
     val context = LocalContext.current
     val aiRepository: AIRepository = remember {
@@ -98,9 +100,9 @@ fun MindMapScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     
     // Track text input for the text analysis feature
-    var showTextInputDialog by remember { mutableStateOf(false) }
-    var textInput by remember { mutableStateOf("") }
-    var isGenerating by remember { mutableStateOf(false) }
+    var showTextInputDialog by remember { mutableStateOf(initialText != null) }
+    var textInput by remember { mutableStateOf(initialText ?: "") }
+    var isGenerating by remember { mutableStateOf(initialText != null) }
 
     // Options for customizing mind map generation
     var showAdvancedOptions by remember { mutableStateOf(false) }
@@ -288,6 +290,13 @@ fun MindMapScreen(
             } finally {
                 isGenerating = false
             }
+        }
+    }
+
+    // Auto-generate mind map if initialText is provided
+    LaunchedEffect(initialText) {
+        if (initialText != null && initialText.isNotBlank()) {
+            generateMindMapFromText()
         }
     }
 

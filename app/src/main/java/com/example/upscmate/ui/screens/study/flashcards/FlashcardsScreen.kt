@@ -3,15 +3,44 @@ package com.example.upscmate.ui.screens.study.flashcards
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24,10 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.model.study.flashcard.DeckCreationState
-import com.example.upscmate.data.model.study.flashcard.Difficulty
-import com.example.upscmate.data.model.study.flashcard.FlashCard
-import com.example.upscmate.data.model.study.flashcard.FlashCardDeck
-import com.example.upscmate.data.model.study.flashcard.FlashCardState
 import com.example.upscmate.ui.components.common.SystemBarScrimContainer
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.FlashCardViewModel
@@ -60,7 +85,7 @@ fun FlashcardsScreen(
                             }
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                imageVector = Icons.Filled.ArrowBack,
                                 contentDescription = "Back",
                                 tint = ThemeConfig.AppColors.study
                             )
@@ -74,26 +99,58 @@ fun FlashcardsScreen(
             },
             floatingActionButton = {
                 if (state.currentDeck == null) {
-                    FloatingActionButton(
-                        onClick = viewModel::showDeckCreationDialog,
-                        containerColor = ThemeConfig.AppColors.study
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Create Deck",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
+                    Column(horizontalAlignment = Alignment.End) {
+                        // Add the AI button first
+                        SmallFloatingActionButton(
+                            onClick = { navController.navigate("flashcards/ai-generator") },
+                            containerColor = ThemeConfig.AppColors.study,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AutoFixHigh,
+                                contentDescription = "AI Generator",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+
+                        // Standard create deck button
+                        FloatingActionButton(
+                            onClick = viewModel::showDeckCreationDialog,
+                            containerColor = ThemeConfig.AppColors.study
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = "Create Deck",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
                     }
                 } else if (state.currentCard == null) {
-                    FloatingActionButton(
-                        onClick = { state.currentDeck?.let { viewModel.showCardCreationDialog(it) } },
-                        containerColor = ThemeConfig.AppColors.study
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Add Card",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
+                    Column(horizontalAlignment = Alignment.End) {
+                        // Add the AI button first
+                        SmallFloatingActionButton(
+                            onClick = { navController.navigate("flashcards/ai-generator?deckId=${state.currentDeck?.id ?: 0}") },
+                            containerColor = ThemeConfig.AppColors.study,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AutoFixHigh,
+                                contentDescription = "AI Generator",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+
+                        // Standard add button
+                        FloatingActionButton(
+                            onClick = { state.currentDeck?.let { viewModel.showCardCreationDialog(it) } },
+                            containerColor = ThemeConfig.AppColors.study
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = "Add Card",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
                     }
                 }
             }
@@ -488,7 +545,7 @@ private fun FlashCardReviewScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.CheckCircle,
+                    imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
                     tint = ThemeConfig.AppColors.study,
                     modifier = Modifier.size(64.dp)
@@ -549,7 +606,6 @@ private fun ReviewProgressChart(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FlashCard(
     card: com.example.upscmate.data.model.study.flashcard.FlashCard,
@@ -599,9 +655,23 @@ private fun DifficultyButton(
     modifier: Modifier = Modifier
 ) {
     val (color, icon, label) = when (difficulty) {
-        com.example.upscmate.data.model.study.flashcard.Difficulty.EASY -> Triple(ThemeConfig.AppColors.easy, Icons.Default.ThumbUp, "Easy")
-        com.example.upscmate.data.model.study.flashcard.Difficulty.MEDIUM -> Triple(ThemeConfig.AppColors.medium, Icons.Default.ThumbsUpDown, "Medium")
-        com.example.upscmate.data.model.study.flashcard.Difficulty.HARD -> Triple(ThemeConfig.AppColors.hard, Icons.Default.ThumbDown, "Hard")
+        com.example.upscmate.data.model.study.flashcard.Difficulty.EASY -> Triple(
+            ThemeConfig.AppColors.easy,
+            Icons.Filled.ThumbUp,
+            "Easy"
+        )
+
+        com.example.upscmate.data.model.study.flashcard.Difficulty.MEDIUM -> Triple(
+            ThemeConfig.AppColors.medium,
+            Icons.Filled.ThumbsUpDown,
+            "Medium"
+        )
+
+        com.example.upscmate.data.model.study.flashcard.Difficulty.HARD -> Triple(
+            ThemeConfig.AppColors.hard,
+            Icons.Filled.ThumbDown,
+            "Hard"
+        )
     }
 
     Button(

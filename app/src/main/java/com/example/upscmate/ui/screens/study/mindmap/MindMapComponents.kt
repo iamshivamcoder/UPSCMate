@@ -2,6 +2,7 @@ package com.example.upscmate.ui.screens.study.mindmap
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,23 +23,30 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -230,68 +238,29 @@ fun MindMapNode(
     ) {
         Card(
             onClick = { onNodeClick(node) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .padding(8.dp)
+                .size(width = 200.dp, height = 80.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = if (isSelected) 
+                containerColor = if (isSelected)
+                    ThemeConfig.AppColors.study.copy(alpha = 0.2f)
+                else
                     ThemeConfig.AppColors.study.copy(alpha = 0.1f)
-                else 
-                    MaterialTheme.colorScheme.surface
             ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
             ) {
-                if (node.children.isNotEmpty()) {
-                    IconButton(
-                        onClick = { onNodeExpand(node) },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (node.isExpanded) 
-                                Icons.Default.ExpandMore 
-                            else 
-                                Icons.Default.ChevronRight,
-                            contentDescription = if (node.isExpanded) "Collapse" else "Expand",
-                            tint = ThemeConfig.AppColors.study,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                
                 Text(
                     text = node.content,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f)
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center
                 )
-                
-                Row {
-                    IconButton(
-                        onClick = { onNodeEdit(node) },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit",
-                            tint = ThemeConfig.AppColors.study,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = { onAddChild(node) },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Add Child",
-                            tint = ThemeConfig.AppColors.study,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
             }
         }
         
@@ -326,35 +295,68 @@ fun RadialMindMapNode(
     onAddChild: (MindMapNode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+    var scale by remember { mutableStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset(0f, 0f)) }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    scale = (scale * zoom).coerceIn(0.5f, 3f)
+
+                    // Apply pan (translation)
+                    val maxX = size.width * (scale - 1)
+                    val maxY = size.height * (scale - 1)
+                    val newOffset = Offset(
+                        x = (offset.x + pan.x),
+                        y = (offset.y + pan.y)
+                    )
+                    offset = Offset(
+                        x = newOffset.x.coerceIn(-maxX, maxX),
+                        y = newOffset.y.coerceIn(-maxY, maxY)
+                    )
+                }
+            }
     ) {
-        Card(
-            onClick = { onNodeClick(node) },
+        Column(
             modifier = Modifier
-                .padding(8.dp)
-                .size(width = 200.dp, height = 80.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isSelected)
-                ThemeConfig.AppColors.study.copy(alpha = 0.2f)
-                else
-                ThemeConfig.AppColors.study.copy(alpha = 0.1f)
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                .fillMaxWidth()
+                .graphicsLayer(
+                    scaleX = scale,
+                    scaleY = scale,
+                    translationX = offset.x,
+                    translationY = offset.y
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
+            // Root node
+            Card(
+                onClick = { onNodeClick(node) },
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
+                    .padding(8.dp)
+                    .size(width = 200.dp, height = 80.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isSelected)
+                        ThemeConfig.AppColors.study.copy(alpha = 0.2f)
+                    else
+                        ThemeConfig.AppColors.study.copy(alpha = 0.1f)
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {
-                Text(
-                    text = node.content,
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = node.content,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
 
@@ -468,6 +470,24 @@ fun RadialMindMapNode(
                 }
             }
         }
+
+        // Add reset zoom/pan button
+        FloatingActionButton(
+            onClick = {
+                scale = 1f
+                offset = Offset(0f, 0f)
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp),
+            containerColor = ThemeConfig.AppColors.study
+        ) {
+            Icon(
+                imageVector = Icons.Default.ZoomOutMap,
+                contentDescription = "Reset View",
+                tint = MaterialTheme.colorScheme.onPrimary
+            )
+        }
     }
 }
 
@@ -488,9 +508,9 @@ fun VisualChildNode(
         shape = RoundedCornerShape(15.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected)
-                color.copy(alpha = 0.3f)
+            color.copy(alpha = 0.3f)
             else
-                color.copy(alpha = 0.1f)
+            color.copy(alpha = 0.1f)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
@@ -528,12 +548,42 @@ fun VisualChildNode(
                         )
                     }
                 }
+
+                // Add small control buttons if expanded
+                if (node.isExpanded) {
+                    Row(
+                        modifier = Modifier.padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        IconButton(
+                            onClick = { onNodeEdit(node) },
+                            modifier = Modifier.size(20.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Edit",
+                                modifier = Modifier.size(10.dp),
+                                tint = color
+                            )
+                        }
+                        IconButton(
+                            onClick = { onAddChild(node) },
+                            modifier = Modifier.size(20.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Add Child",
+                                modifier = Modifier.size(10.dp),
+                                tint = color
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HierarchicalMindMapNode(
     node: MindMapNode,

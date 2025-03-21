@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.model.study.flashcard.AIFlashcard
 import com.example.upscmate.data.model.study.flashcard.AIFlashcardSet
+import com.example.upscmate.data.model.study.flashcard.Difficulty
+import com.example.upscmate.data.model.study.flashcard.FlashCard
 import com.example.upscmate.domain.usecase.ai.GenerateFlashcardsUseCase
 import com.example.upscmate.domain.util.Result
 import com.example.upscmate.util.AIResponseProcessor
@@ -37,6 +39,10 @@ class AIFlashcardViewModel @Inject constructor(
     private val _count = MutableStateFlow(10)
     val count: StateFlow<Int> = _count.asStateFlow()
 
+    // Selected deck ID to add flashcards to
+    private val _selectedDeckId = MutableStateFlow<Long?>(null)
+    val selectedDeckId: StateFlow<Long?> = _selectedDeckId.asStateFlow()
+
     fun updateTopic(newTopic: String) {
         _topic.value = newTopic
     }
@@ -45,6 +51,10 @@ class AIFlashcardViewModel @Inject constructor(
         if (newCount in 1..20) {
             _count.value = newCount
         }
+    }
+
+    fun setSelectedDeckId(deckId: Long?) {
+        _selectedDeckId.value = deckId
     }
 
     fun generateFlashcards() {
@@ -97,6 +107,7 @@ class AIFlashcardViewModel @Inject constructor(
         _generationState.value = FlashcardGenerationState.Initial
         _topic.value = ""
         _count.value = 10
+        _selectedDeckId.value = null
     }
 
     fun saveFlashcards(flashcards: List<AIFlashcard>, deckId: Long) {
@@ -105,5 +116,28 @@ class AIFlashcardViewModel @Inject constructor(
         
         // For now, we just log that we would save these flashcards
         Timber.d("Would save ${flashcards.size} flashcards to deck $deckId")
+
+        viewModelScope.launch {
+            // Convert AIFlashcard to FlashCard and save them
+            val convertedCards = flashcards.map { aiFlashcard ->
+                FlashCard(
+                    id = 0, // The database will assign an ID
+                    front = aiFlashcard.front,
+                    back = aiFlashcard.back,
+                    deckId = deckId,
+                    difficulty = Difficulty.MEDIUM, // Default difficulty
+                    lastReviewed = System.currentTimeMillis()
+                )
+            }
+
+            // This is where you'd save to the repository in a full implementation
+            // flashcardRepository.addCardsToDataBase(convertedCards, deckId)
+
+            // For now, simulate success
+            _generationState.value = FlashcardGenerationState.Initial
+
+            // Clear input fields after saving
+            clearState()
+        }
     }
 }

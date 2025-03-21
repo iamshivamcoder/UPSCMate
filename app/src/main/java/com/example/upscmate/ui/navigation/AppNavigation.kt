@@ -44,6 +44,7 @@ import com.example.upscmate.ui.screens.profile.security.StudyPrivacyScreen
 import com.example.upscmate.ui.screens.profile.security.TwoFactorAuthScreen
 import com.example.upscmate.ui.screens.study.StudyScreen
 import com.example.upscmate.ui.screens.study.SummarizerScreen
+import com.example.upscmate.ui.screens.study.flashcards.AIFlashcardGeneratorScreen
 import com.example.upscmate.ui.screens.study.flashcards.FlashcardsScreen
 import com.example.upscmate.ui.screens.study.mindmap.MindMapScreen
 import com.example.upscmate.ui.screens.study.notes.NotesScreen
@@ -251,6 +252,51 @@ private fun NavGraphBuilder.studyScreens(
     composable(Screen.Flashcards.route) {
         FlashcardsScreen(navController = navController)
     }
+
+    // AI Flashcard Generator route
+    composable(
+        route = "flashcards/ai-generator",
+        arguments = listOf()
+    ) {
+        AIFlashcardGeneratorScreen(
+            navController = navController
+        )
+    }
+
+    // AI Flashcard Generator route with source text parameter
+    composable(
+        route = "flashcards/ai-generator?sourceText={sourceText}",
+        arguments = listOf(
+            navArgument("sourceText") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { entry ->
+        val sourceText = entry.arguments?.getString("sourceText")
+        AIFlashcardGeneratorScreen(
+            navController = navController,
+            initialText = sourceText
+        )
+    }
+
+    // AI Flashcard Generator route with deck ID
+    composable(
+        route = "flashcards/ai-generator/{deckId}",
+        arguments = listOf(
+            navArgument("deckId") {
+                type = NavType.LongType
+                defaultValue = 0L
+            }
+        )
+    ) { entry ->
+        val deckId = entry.arguments?.getLong("deckId") ?: 0L
+        AIFlashcardGeneratorScreen(
+            navController = navController
+        )
+    }
+
     composable(Screen.PYQ.route) {
         PYQScreen(navController = navController)
     }
@@ -273,6 +319,24 @@ private fun NavGraphBuilder.studyScreens(
     composable(Screen.AISearch.route) {
         AISearchScreen(
             navigateBack = { navController.navigateUp() }
+        )
+    }
+
+    // Mind Map generator from source text
+    composable(
+        route = "mindmap/generate?sourceText={sourceText}",
+        arguments = listOf(
+            navArgument("sourceText") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { entry ->
+        val sourceText = entry.arguments?.getString("sourceText")
+        MindMapScreen(
+            navController = navController,
+            initialText = sourceText
         )
     }
 }

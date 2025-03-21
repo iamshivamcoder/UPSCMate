@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,15 +58,37 @@ import kotlinx.coroutines.launch
 @Composable
 fun AIFlashcardGeneratorScreen(
     navController: NavController,
-    viewModel: AIFlashcardViewModel = hiltViewModel()
+    viewModel: AIFlashcardViewModel = hiltViewModel(),
+    initialText: String? = null
 ) {
     val generationState by viewModel.generationState.collectAsStateWithLifecycle()
     val topic by viewModel.topic.collectAsStateWithLifecycle()
     val count by viewModel.count.collectAsStateWithLifecycle()
-    
+    val selectedDeckId by viewModel.selectedDeckId.collectAsStateWithLifecycle()
+
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    
+
+    // Get deckId from navigation arguments if provided
+    LaunchedEffect(Unit) {
+        try {
+            val deckId = navController.currentBackStackEntry?.arguments?.getLong("deckId") ?: 0L
+            if (deckId > 0L) {
+                viewModel.setSelectedDeckId(deckId)
+            }
+            // If initial text is provided, use it as the topic
+            initialText?.let {
+            viewModel.updateTopic(it)
+                // Auto-generate flashcards if initial text is provided
+                if (it.isNotBlank()) {
+                    viewModel.generateFlashcards()
+                }
+            }
+        } catch (e: Exception) {
+            // No deckId provided, or invalid format - that's fine, we'll start without a selected deck
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -148,6 +171,31 @@ fun AIFlashcardGeneratorScreen(
                     ) {
                         Text("Generate Flashcards")
                     }
+
+                    if (selectedDeckId == 0L) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { navController.navigate("flashcards") },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Create New Deck")
+                            }
+                            OutlinedButton(
+                                onClick = { navController.navigate("flashcards") },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Select Existing Deck")
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "Selected Deck: $selectedDeckId",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
             
@@ -195,8 +243,17 @@ fun AIFlashcardGeneratorScreen(
                         flashcardSet = flashcardSet,
                         onSaveFlashcards = { flashcards ->
                             scope.launch {
-                                viewModel.saveFlashcards(flashcards, 0L) // 0L is a placeholder for deck ID
-                                snackbarHostState.showSnackbar("Flashcards saved successfully")
+                                if (selectedDeckId == 0L) {
+                                    // No deck selected, navigate to create a new deck
+                                    navController.navigate("flashcards") {
+                                        popUpTo("flashcards/ai-generator") { inclusive = true }
+                                    }
+                                    snackbarHostState.showSnackbar("Please create or select a deck to save flashcards")
+                                } else {
+                                    viewModel.saveFlashcards(flashcards, selectedDeckId ?: 0L)
+                                    snackbarHostState.showSnackbar("Flashcards saved successfully")
+                                    navController.navigateUp() // Return to previous screen after saving
+                                }
                             }
                         }
                     )

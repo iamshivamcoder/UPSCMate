@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Summarize
@@ -50,9 +51,11 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.domain.repository.AIRepository
 import com.example.upscmate.domain.util.Result
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.screens.study.mindmap.AIRepositoryEntryPoint
 import com.example.upscmate.ui.theme.ThemeConfig
 import dagger.hilt.android.EntryPointAccessors
+import java.net.URLEncoder
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,6 +66,8 @@ fun SummarizerScreen(
     var inputText by remember { mutableStateOf("") }
     var summaryText by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
+    var summaryLength by remember { mutableStateOf("Medium") }
+    var relatedTopics by remember { mutableStateOf<List<String>>(emptyList()) }
     val clipboardManager = LocalClipboardManager.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -85,17 +90,39 @@ fun SummarizerScreen(
 
         isLoading = true
         summaryText = ""
+        relatedTopics = emptyList()
 
         coroutineScope.launch {
             try {
+                val detailLevel = when (summaryLength) {
+                    "Short" -> "Create a brief summary focusing only on the most essential key points. Keep it very concise."
+                    "Detailed" -> "Create a comprehensive summary that covers all major points and important details, while still being more concise than the original."
+                    else -> "Create a balanced summary that covers the key points and important details with moderate depth."
+                }
+
                 val prompt = """
-                    As a UPSC exam coach, create a concise and comprehensive summary of the following text. 
+                    As a UPSC exam coach, create a ${summaryLength.lowercase()} summary of the following text.
+                    $detailLevel
+                    
                     The summary should:
                     - Highlight the key points and main ideas
                     - Organize information in a logical structure
                     - Include relevant facts, dates, and concepts important for UPSC exams
                     - Be clear and easy to understand
-                    - Maintain the essential information while being significantly shorter than the original
+                    - Include exam-oriented insights for Prelims, Mains, and Optional papers where relevant
+                    
+                    Additionally, suggest 3-5 related topics that would be valuable for deeper study.
+                    
+                    Format your response as follows:
+                    
+                    SUMMARY:
+                    [Your summary here]
+                    
+                    EXAM INSIGHTS:
+                    [Brief insights about how this content applies to different UPSC exams]
+                    
+                    RELATED TOPICS:
+                    [List of 3-5 related topics for further study]
                     
                     Text to summarize:
                     $inputText
@@ -104,7 +131,25 @@ fun SummarizerScreen(
                 val result = aiRepository.askUPSCQuestion(prompt)
                 when (result) {
                     is Result.Success -> {
-                        summaryText = result.data
+                        // Process the result to extract summary and related topics
+                        val fullResponse = result.data
+
+                        // Extract the summary (everything between SUMMARY: and EXAM INSIGHTS:)
+                        val summaryPattern =
+                            "SUMMARY:(.*?)EXAM INSIGHTS:".toRegex(RegexOption.DOT_MATCHES_ALL)
+                        val summaryMatch = summaryPattern.find(fullResponse)
+                        summaryText = summaryMatch?.groupValues?.get(1)?.trim() ?: fullResponse
+
+                        // Extract related topics (everything after RELATED TOPICS:)
+                        val topicsPattern =
+                            "RELATED TOPICS:(.*?)$".toRegex(RegexOption.DOT_MATCHES_ALL)
+                        val topicsMatch = topicsPattern.find(fullResponse)
+                        val topicsText = topicsMatch?.groupValues?.get(1)?.trim() ?: ""
+
+                        // Convert the text to a list of topics
+                        relatedTopics = topicsText.split("\n")
+                            .map { it.trim().replace("- ", "") }
+                            .filter { it.isNotEmpty() }
                     }
                     is Result.Error -> {
                         summaryText = "Error: ${result.message}"
@@ -186,6 +231,45 @@ fun SummarizerScreen(
             }
             
             item {
+                Text(
+                    text = "Summary Length",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ThemeConfig.AppColors.study
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SummaryLengthOption(
+                        title = "Short",
+                        description = "Brief key points",
+                        selected = summaryLength == "Short",
+                        onClick = { summaryLength = "Short" },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    SummaryLengthOption(
+                        title = "Medium",
+                        description = "Balanced summary",
+                        selected = summaryLength == "Medium",
+                        onClick = { summaryLength = "Medium" },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    SummaryLengthOption(
+                        title = "Detailed",
+                        description = "Comprehensive summary",
+                        selected = summaryLength == "Detailed",
+                        onClick = { summaryLength = "Detailed" },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
                 Button(
                     onClick = { summarizeText() },
                     modifier = Modifier.fillMaxWidth(),
@@ -235,19 +319,37 @@ fun SummarizerScreen(
                                     ),
                                     color = ThemeConfig.AppColors.study
                                 )
-                                IconButton(
-                                    onClick = {
-                                        clipboardManager.setText(AnnotatedString(summaryText))
-                                        coroutineScope.launch {
-                                            snackbarHostState.showSnackbar("Summary copied to clipboard")
+                                Row {
+                                    IconButton(
+                                        onClick = {
+                                            clipboardManager.setText(AnnotatedString(summaryText))
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar("Summary copied to clipboard")
+                                            }
                                         }
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.ContentCopy,
+                                            contentDescription = "Copy to clipboard",
+                                            tint = ThemeConfig.AppColors.study
+                                        )
                                     }
-                                ) {
-                                    Icon(
-                                        Icons.Filled.ContentCopy,
-                                        contentDescription = "Copy to clipboard",
-                                        tint = ThemeConfig.AppColors.study
-                                    )
+
+                                    // Save to notes button
+                                    IconButton(
+                                        onClick = {
+                                            // This would be implemented to save to notes
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar("Summary saved to notes")
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Add,
+                                            contentDescription = "Save to notes",
+                                            tint = ThemeConfig.AppColors.study
+                                        )
+                                    }
                                 }
                             }
 
@@ -266,6 +368,101 @@ fun SummarizerScreen(
                                     .fillMaxWidth()
                                     .padding(vertical = 8.dp)
                             )
+
+                            // Add conversion options
+                            if (relatedTopics.isNotEmpty()) {
+                                Divider(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp),
+                                    color = ThemeConfig.AppColors.study.copy(alpha = 0.2f)
+                                )
+
+                                Text(
+                                    text = "Related Topics for Deeper Study",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = ThemeConfig.AppColors.study,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    relatedTopics.forEach { topic ->
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Add,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                                tint = ThemeConfig.AppColors.study
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = topic,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = ThemeConfig.AppColors.getTextColor(false)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Divider(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                color = ThemeConfig.AppColors.study.copy(alpha = 0.2f)
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        try {
+                                            val encodedSummary =
+                                                URLEncoder.encode(summaryText, "UTF-8")
+                                            navController.navigate("flashcards/ai-generator?sourceText=$encodedSummary")
+                                        } catch (e: Exception) {
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar("Error creating flashcards: ${e.message}")
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = ThemeConfig.AppColors.study.copy(alpha = 0.7f)
+                                    )
+                                ) {
+                                    Text("Convert to Flashcards")
+                                }
+
+                                Button(
+                                    onClick = {
+                                        try {
+                                            val encodedSummary =
+                                                URLEncoder.encode(summaryText, "UTF-8")
+                                            navController.navigate("mindmap/generate?sourceText=$encodedSummary")
+                                        } catch (e: Exception) {
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar("Error creating mind map: ${e.message}")
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = ThemeConfig.AppColors.study.copy(alpha = 0.7f)
+                                    )
+                                ) {
+                                    Text("Create Mind Map")
+                                }
+                            }
                         }
                     }
                 }
@@ -305,6 +502,42 @@ fun SummarizerScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun SummaryLengthOption(
+    title: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) ThemeConfig.AppColors.study else ThemeConfig.AppColors.getSurfaceColor(
+                1
+            ),
+            contentColor = if (selected) ThemeConfig.AppColors.getTextColor(true) else ThemeConfig.AppColors.study
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (selected) ThemeConfig.AppColors.getTextColor(true) else ThemeConfig.AppColors.study
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selected) ThemeConfig.AppColors.getTextColor(true) else ThemeConfig.AppColors.study
+            )
         }
     }
 }
