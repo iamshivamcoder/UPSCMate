@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Style
@@ -53,8 +54,8 @@ sealed class Screen(
     object PYQ : Screen("pyq", "Previous Year Papers", Icons.Default.Assessment)
     object MindMap : Screen("mind_map", "Mind Map", Icons.Default.AccountTree)
     object Flashcards : Screen("flashcards", "Flashcards", Icons.Default.Style)
-    
-    // Practice Features
+    object AISearch : Screen("ai_search", "AI Search Assistant", Icons.Default.Search)
+
     object DailyChallenge : Screen("daily_challenge", "Daily Challenge", Icons.Default.EmojiEvents)
     object CustomPractice : Screen("custom_practice", "Custom Practice", Icons.Default.Create)
     object MockTest : Screen("mock_test", "Mock Test", Icons.AutoMirrored.Filled.Assignment)
@@ -149,7 +150,7 @@ sealed class Screen(
 
         val studyFeatures = listOf(
             Notes, StudyTimer, StudyPlanner, ActiveRecall,
-            PYQ, MindMap, Flashcards
+            PYQ, MindMap, Flashcards, AISearch
         ).filterNotNull()
 
         val practiceFeatures = listOf(

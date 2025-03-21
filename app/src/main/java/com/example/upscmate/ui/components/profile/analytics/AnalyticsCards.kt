@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.components.profile.analytics
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Star
@@ -32,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.ui.components.common.icon.PremiumIconButton
 import com.example.upscmate.ui.components.common.icon.SubtleIconButton
@@ -52,6 +55,12 @@ fun QuickStatsCard(
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {
+    // Check if we have valid performance data or need to show placeholder text
+    val hasSubjectData = subjectPerformance.first.isNotEmpty() &&
+            subjectPerformance.second.isNotEmpty() &&
+            !subjectPerformance.first.contains("N/A") &&
+            !subjectPerformance.second.contains("N/A")
+
     PracticeCard(
         color = color,
         modifier = modifier
@@ -83,7 +92,11 @@ fun QuickStatsCard(
             StatItem(
                 icon = Icons.Default.Star,
                 title = "Subject Performance",
-                detail = "Strongest: ${subjectPerformance.first}, Weakest: ${subjectPerformance.second}",
+                detail = if (hasSubjectData) {
+                    "Strongest: ${subjectPerformance.first}, Weakest: ${subjectPerformance.second}"
+                } else {
+                    "Complete more practice to see performance"
+                },
                 color = color
             )
 
@@ -141,23 +154,28 @@ fun StudyTimeTrendCard(
                     color = color
                 )
 
-                val growthColor = if (studyTimeStats.growthPercentage >= 0) 
-                    ThemeConfig.AppColors.success else ThemeConfig.AppColors.error
-                
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = if (studyTimeStats.growthPercentage >= 0) 
-                            Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
-                        contentDescription = null,
-                        tint = growthColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "${if (studyTimeStats.growthPercentage >= 0) "+" else ""}${studyTimeStats.growthPercentage}% vs last week",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = growthColor
-                    )
+                // Only show growth indicator if we have actual study data
+                val hasStudyData = studyTimeStats.totalFocusTime > 0
+
+                if (hasStudyData) {
+                    val growthColor = if (studyTimeStats.growthPercentage >= 0)
+                        ThemeConfig.AppColors.success else ThemeConfig.AppColors.error
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = if (studyTimeStats.growthPercentage >= 0)
+                                Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
+                            contentDescription = null,
+                            tint = growthColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "${if (studyTimeStats.growthPercentage >= 0) "+" else ""}${studyTimeStats.growthPercentage}% vs last week",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = growthColor
+                        )
+                    }
                 }
             }
 
@@ -169,6 +187,8 @@ fun StudyTimeTrendCard(
                 color = color,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            val hasStudyTime = studyTimeStats.totalFocusTime > 0
 
             Row(
                 modifier = Modifier
@@ -187,10 +207,14 @@ fun StudyTimeTrendCard(
                     label = "Total Hours",
                     color = color
                 )
-                
-                // Calculate max daily hours
+
+                // Calculate max daily hours safely
                 val maxDailyHours = try {
-                    studyTimeStats.dailyStats.values.maxOrNull() ?: 0f
+                    if (studyTimeStats.dailyStats.isEmpty()) {
+                        0f
+                    } else {
+                        studyTimeStats.dailyStats.values.maxOrNull() ?: 0f
+                    }
                 } catch (e: Exception) {
                     0f
                 }
@@ -200,8 +224,8 @@ fun StudyTimeTrendCard(
                     label = "Most in a Day",
                     color = color
                 )
-                
-                // Calculate average daily hours
+
+                // Calculate average daily hours with safeguards
                 val avgDailyHours = try {
                     if (studyTimeStats.totalDaysStudied > 0)
                         totalHours / studyTimeStats.totalDaysStudied
@@ -214,6 +238,17 @@ fun StudyTimeTrendCard(
                     value = String.format(Locale.getDefault(), "%.1f", avgDailyHours),
                     label = "Daily Average",
                     color = color
+                )
+            }
+
+            if (!hasStudyTime) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Complete study sessions to see your trends",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -317,12 +352,56 @@ fun StudyGoalsCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             if (goals.isEmpty()) {
-                Text(
-                    text = "No goals set. Add a goal to track your progress!",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 16.dp)
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = color.copy(alpha = 0.5f),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .padding(bottom = 8.dp)
+                    )
+
+                    Text(
+                        text = "No goals set yet",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = color
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Add goals to track your study progress",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = onAddGoalClick,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = color.copy(alpha = 0.1f),
+                            contentColor = color
+                        ),
+                        modifier = Modifier.fillMaxWidth(0.7f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Add Your First Goal")
+                    }
+                }
             } else {
                 goals.forEachIndexed { index, goal ->
                     GoalItem(
@@ -399,22 +478,57 @@ fun RecommendationsCard(
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Recommendations",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Recommendations",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = color
+                )
+
+                // Premium tag to indicate this is a premium feature
+                Text(
+                    text = "AI Powered",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ThemeConfig.AppColors.premium,
+                    modifier = Modifier
+                        .background(
+                            color = ThemeConfig.AppColors.premium.copy(alpha = 0.1f),
+                            shape = MaterialTheme.shapes.extraSmall
+                        )
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
             if (recommendations.isEmpty()) {
-                Text(
-                    text = "No recommendations available yet. Keep studying!",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 16.dp)
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Analyzing your study patterns",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = color
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Continue studying to receive personalized recommendations",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
             } else {
                 recommendations.forEach { (icon, title, detail) ->
                     RecommendationItem(
@@ -422,6 +536,29 @@ fun RecommendationsCard(
                         title = title,
                         detail = detail,
                         color = color
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+
+                // Add a See More button for premium users
+                TextButton(
+                    onClick = { /* Navigate to detailed recommendations */ },
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text(
+                        text = "View All",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = color
+                    )
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }

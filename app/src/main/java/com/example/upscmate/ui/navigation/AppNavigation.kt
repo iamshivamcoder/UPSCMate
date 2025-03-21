@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.upscmate.ui.screens.admin.AdminToolsScreen
+import com.example.upscmate.ui.screens.ai.AISearchScreen
 import com.example.upscmate.ui.screens.auth.AuthScreen
 import com.example.upscmate.ui.screens.debug.FirebaseDebugScreenFactory
 import com.example.upscmate.ui.screens.practice.PracticeScreen
@@ -63,7 +64,6 @@ import com.example.upscmate.ui.screens.syllabus.topic.TopicDetailScreen
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
-import kotlinx.coroutines.delay
 import timber.log.Timber
 
 @Composable
@@ -268,6 +268,12 @@ private fun NavGraphBuilder.studyScreens(
     }
     composable(Screen.CSAT.route) {
         PreliminarySubjectScreen(subjectId = 8L, navController = navController) // CSAT
+    }
+    // AI Features
+    composable(Screen.AISearch.route) {
+        AISearchScreen(
+            navigateBack = { navController.navigateUp() }
+        )
     }
 }
 

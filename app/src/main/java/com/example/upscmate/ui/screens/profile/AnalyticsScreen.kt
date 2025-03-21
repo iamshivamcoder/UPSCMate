@@ -8,10 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +35,6 @@ import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalyticsScreen(
     navController: NavController,
@@ -57,7 +55,8 @@ fun AnalyticsScreen(
         topBar = {
             PracticeTopBar(
                 title = "Performance Analytics",
-                onBackClick = { navController.navigateUp() }
+                onBackClick = { navController.navigateUp() },
+                onMoreClick = { viewModel.refreshAnalyticsData() }
             )
         }
     ) { padding ->
@@ -156,12 +155,12 @@ fun AnalyticsScreen(
                                     "Environment & Ecology needs more focus"
                                 ),
                                 Triple(
-                                    Icons.AutoMirrored.Filled.TrendingUp,
+                                    Icons.Filled.TrendingUp,
                                     "Next Steps",
                                     "Revisit Indian Economy basics"
                                 ),
                                 Triple(
-                                    Icons.Default.Schedule,
+                                    Icons.Filled.Schedule,
                                     "Due for Revision",
                                     "Modern History chapter 3"
                                 )

@@ -1,0 +1,184 @@
+package com.example.upscmate.data.repository.ai
+
+import android.content.Context
+import com.example.upscmate.domain.repository.AIRepository
+import com.example.upscmate.domain.util.Result
+import com.google.ai.client.generativeai.GenerativeModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Implementation of AIRepository using Google's Gemini 2.0 Flash API
+ * This model offers a free tier with good performance for text generation tasks
+ * and is suitable for summarization, Q&A, and mind mapping features.
+ */
+@Singleton
+class GeminiAIRepositoryImpl @Inject constructor(
+    private val context: Context,
+    private val apiKey: String
+) : AIRepository {
+
+    // Create the model with Gemini 2.0 Flash
+    private val geminiModel by lazy {
+        GenerativeModel(
+            modelName = "gemini-2.0-flash",
+            apiKey = apiKey
+        )
+    }
+    
+    // Create a chat model for conversation history
+    private val chatModel by lazy {
+        GenerativeModel(
+            modelName = "gemini-2.0-flash",
+            apiKey = apiKey
+        ).startChat()
+    }
+
+    override suspend fun searchWithAI(query: String): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val systemPrompt = "You are an AI assistant for UPSC exam preparation. " +
+                "Search the web for the most relevant and up-to-date information about: $query. " +
+                "Focus on UPSC relevant information. Provide a comprehensive yet concise answer that " +
+                "would be most helpful for UPSC exam preparation."
+                
+            val response = geminiModel.generateContent(systemPrompt)
+            return@withContext Result.Success(response.text ?: "No response generated")
+        } catch (e: Exception) {
+            Timber.e(e, "Error searching with AI: $query")
+            return@withContext Result.Error(e)
+        }
+    }
+
+    override suspend fun askUPSCQuestion(question: String): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val systemPrompt = "You are an expert UPSC coach. " +
+                "Answer this question with accurate and useful information for UPSC preparation: $question. " +
+                "Provide thorough information that would be found in standard UPSC study material. " +
+                "Include relevant facts, dates, and concepts that would be important for both prelims and mains exams."
+                
+            val response = geminiModel.generateContent(systemPrompt)
+            return@withContext Result.Success(response.text ?: "No response generated")
+        } catch (e: Exception) {
+            Timber.e(e, "Error asking UPSC question: $question")
+            return@withContext Result.Error(e)
+        }
+    }
+
+    override suspend fun generateStudyNotes(topic: String): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val systemPrompt = "Generate comprehensive UPSC study notes on: $topic. " +
+                "Include key concepts, important facts, significant dates or events, and potential " +
+                "exam questions. Format the content with appropriate headings and bullet points for better readability. " +
+                "Focus on content that would be relevant for both prelims and mains examination."
+                
+            val response = geminiModel.generateContent(systemPrompt)
+            return@withContext Result.Success(response.text ?: "No study notes generated")
+        } catch (e: Exception) {
+            Timber.e(e, "Error generating study notes: $topic")
+            return@withContext Result.Error(e)
+        }
+    }
+
+    override fun streamAIResponse(query: String): Flow<Result<String>> = flow {
+        val systemPrompt = "You are an AI assistant for UPSC exam preparation. " +
+            "Provide information about: $query. Focus on UPSC relevant information."
+        
+        try {
+            geminiModel.generateContentStream(systemPrompt)
+                .flowOn(Dispatchers.IO)
+                .map { response -> Result.Success(response.text ?: "") }
+                .catch { e -> 
+                    Timber.e(e, "Error in AI stream: $query")
+                    emit(Result.Error(e)) 
+                }
+                .collect { result ->
+                    emit(result)
+                }
+        } catch (e: Exception) {
+            Timber.e(e, "Error setting up AI stream: $query")
+            emit(Result.Error(e))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    override suspend fun generateFlashcards(topic: String, count: Int): Result<String> =
+        withContext(Dispatchers.IO) {
+            try {
+                val systemPrompt = """
+                Generate $count flashcards for UPSC preparation on the topic: $topic.
+                
+                Each flashcard should have a question on the front and a concise, informative answer on the back.
+                Focus on important facts, definitions, concepts, and dates relevant to UPSC exams.
+                
+                Return the flashcards in the following JSON format:
+                
+                {
+                  "topic": "$topic",
+                  "count": $count,
+                  "flashcards": [
+                    {
+                      "front": "Question or term here",
+                      "back": "Answer or definition here"
+                    },
+                    {...}
+                  ]
+                }
+                
+                Do not include any explanatory text or markdown formatting outside the JSON structure.
+            """.trimIndent()
+
+                val response = geminiModel.generateContent(systemPrompt)
+                return@withContext Result.Success(response.text ?: "No flashcards generated")
+            } catch (e: Exception) {
+                Timber.e(e, "Error generating flashcards: $topic")
+                return@withContext Result.Error(e)
+            }
+        }
+
+    override suspend fun getSyllabusRecommendations(
+        completedTopics: List<String>,
+        upcomingTopics: List<String>,
+        examDate: String?
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val completedList = completedTopics.joinToString("\n- ", prefix = "- ")
+            val upcomingList = upcomingTopics.joinToString("\n- ", prefix = "- ")
+            val examDateInfo =
+                examDate?.let { "The exam is scheduled for: $it" } ?: "Exam date is not specified."
+
+            val systemPrompt = """
+                As a UPSC exam coach, analyze the student's current progress and provide personalized recommendations.
+                
+                COMPLETED TOPICS:
+                $completedList
+                
+                UPCOMING TOPICS:
+                $upcomingList
+                
+                $examDateInfo
+                
+                Please provide:
+                1. Analysis of current progress (areas of strength based on completed topics)
+                2. Recommended next 3-5 topics to study with reasoning
+                3. Study strategy suggestions based on the current progress and exam timeline
+                4. Any topic connections or insights that might help with better retention
+                
+                Format your response in a clear, structured way that's easy to understand and follow.
+                Focus on providing strategic guidance rather than just content knowledge.
+            """.trimIndent()
+
+            val response = geminiModel.generateContent(systemPrompt)
+            return@withContext Result.Success(response.text ?: "No recommendations generated")
+        } catch (e: Exception) {
+            Timber.e(e, "Error generating syllabus recommendations")
+            return@withContext Result.Error(e)
+        }
+    }
+}

@@ -23,13 +23,13 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Summarize
@@ -72,8 +72,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.TextIconButton
-import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget
+import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroScreen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroTimerViewModel
@@ -247,7 +247,8 @@ private fun QuickActionsGrid(
         StudyAidsRow(
             onFlashcardsClick = onFlashcardsClick,
             onSummarizerClick = onSummarizerClick,
-            studyViewModel = studyViewModel
+            studyViewModel = studyViewModel,
+            navController = navController
         )
         
         ResourcesRow(navController = navController, studyViewModel = studyViewModel)
@@ -289,7 +290,8 @@ private fun LearningToolsRow(
 private fun StudyAidsRow(
     onFlashcardsClick: () -> Unit,
     onSummarizerClick: () -> Unit,
-    studyViewModel: StudyViewModel
+    studyViewModel: StudyViewModel,
+    navController: NavController
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -306,7 +308,7 @@ private fun StudyAidsRow(
         QuickActionCard(
             title = "AI Summarizer",
             icon = Icons.Default.Summarize,
-            onClick = onSummarizerClick,
+            onClick = { navController.navigate(Screen.Summarizer.route) },
             modifier = Modifier.weight(1f),
             color = ThemeConfig.AppColors.analysis,
             studyViewModel = studyViewModel
@@ -329,11 +331,11 @@ private fun ResourcesRow(navController: NavController, studyViewModel: StudyView
             studyViewModel = studyViewModel
         )
         QuickActionCard(
-            title = "Study Stats",
-            icon = Icons.AutoMirrored.Filled.TrendingUp,
-            onClick = { navController.navigate(Screen.Stats.route) },
+            title = "AI Search",
+            icon = Icons.Default.Search,
+            onClick = { navController.navigate("ai_search") },
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.analysis,
+            color = ThemeConfig.AppColors.memory,
             studyViewModel = studyViewModel
         )
     }
@@ -354,13 +356,11 @@ private fun TrackingRow(navController: NavController, studyViewModel: StudyViewM
             studyViewModel = studyViewModel
         )
         QuickActionCard(
-            title = "Previous Year Papers",
-            icon = Icons.Default.Assessment,
-            onClick = { 
-                navController.navigate(Screen.PYQ.route)
-            },
+            title = "Study Stats",
+            icon = Icons.AutoMirrored.Filled.TrendingUp,
+            onClick = { navController.navigate(Screen.Stats.route) },
             modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.memory,
+            color = ThemeConfig.AppColors.analysis,
             studyViewModel = studyViewModel
         )
     }

@@ -17,7 +17,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,7 +33,6 @@ import com.example.upscmate.ui.components.common.icon.ExtraLargeIcon
 import com.example.upscmate.ui.components.common.icon.LargeIcon
 import com.example.upscmate.ui.components.common.icon.SmallIcon
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel.TimePeriod
 
 /**
@@ -318,103 +316,87 @@ fun StudyTimeBarChart(
    maxHeight: Int = 120,
    color: Color = ThemeConfig.AppColors.analysis
 ) {
-    // Handle edge case of empty data
-    if (dailyData.isEmpty()) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .border(1.dp, color.copy(alpha = 0.2f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "No study data available",
-                style = MaterialTheme.typography.bodyMedium,
-                color = color.copy(alpha = 0.5f)
-            )
-        }
-        return
-    }
-
-    // Use remember to handle possible errors
     val safeData = remember(dailyData) {
         try {
-            dailyData
+            if (dailyData.isEmpty()) {
+                // Generate empty placeholders to show chart structure
+                mapOf("M" to 0f, "T" to 0f, "W" to 0f, "T" to 0f, "F" to 0f, "S" to 0f, "S" to 0f)
+            } else {
+                dailyData
+            }
         } catch (e: Exception) {
-            emptyMap<String, Float>()
+            mapOf("M" to 0f, "T" to 0f, "W" to 0f, "T" to 0f, "F" to 0f, "S" to 0f, "S" to 0f)
         }
     }
 
     val maxValue = remember(safeData) {
         try {
-            safeData.values.maxOfOrNull { it } ?: 1f
+            val max = safeData.values.maxOfOrNull { it } ?: 0f
+            if (max < 0.1f) 1f else max  // Ensure we have a non-zero max for scaling
         } catch (e: Exception) {
             1f
         }
     }
 
-    // Only proceed if we have valid data
-    if (safeData.isNotEmpty()) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .border(1.dp, color.copy(alpha = 0.2f)),
-            contentAlignment = Alignment.Center
+    val hasData = safeData.any { it.value > 0f }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            .border(1.dp, color.copy(alpha = 0.2f)),
+        contentAlignment = Alignment.Center
+    ) {
+        // Always render the chart structure, even with zero values
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(0.8f)
+                .height(maxHeight.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
         ) {
-            // Simple bar chart
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(0.8f)
-                    .height(maxHeight.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                safeData.forEach { (day, value) ->
-                    val height = (value / maxValue).coerceIn(0f, 1f)
+            safeData.forEach { (day, value) ->
+                val height = if (maxValue > 0f) (value / maxValue).coerceIn(0f, 1f) else 0f
+                val barHeight = (maxHeight * height).coerceAtLeast(if (!hasData) 0f else 2f)
 
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(24.dp)
-                                .height((maxHeight * height).dp)
-                                .clip(MaterialTheme.shapes.small)
-                                .background(color.copy(alpha = 0.7f))
-                        )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(24.dp)
+                            .height(barHeight.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(color.copy(alpha = if (hasData) 0.7f else 0.3f))
+                    )
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
-                        Text(
-                            text = day,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                        )
-                        
-                        Text(
-                            text = String.format("%.1f", value),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                    }
+                    Text(
+                        text = day,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+
+                    Text(
+                        text = String.format("%.1f", value),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    )
                 }
             }
         }
-    } else {
-        // Fallback when no data is available or there was an error
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .border(1.dp, color.copy(alpha = 0.2f)),
-            contentAlignment = Alignment.Center
-        ) {
+
+        // Show an overlay message if there's no actual data
+        if (!hasData) {
             Text(
-                text = "No chart data available",
+                text = "No study data recorded yet",
                 style = MaterialTheme.typography.bodyMedium,
-                color = color.copy(alpha = 0.5f)
+                color = color.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(bottom = 48.dp)
             )
         }
     }

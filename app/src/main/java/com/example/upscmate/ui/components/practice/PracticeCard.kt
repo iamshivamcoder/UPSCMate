@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -22,7 +22,7 @@ import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -131,8 +132,8 @@ fun PracticeCard(
                 }
                 
                 Icon(
-                    imageVector = Icons.Default.ArrowForward,
-                    contentDescription = null,
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Navigate",
                     tint = ThemeConfig.AppColors.practice,
                     modifier = Modifier
                         .padding(start = AppSpacing.small)
@@ -155,7 +156,11 @@ fun PracticeCard(
             Spacer(modifier = Modifier.height(AppSpacing.medium))
             
             // Divider
-            Divider(color = MaterialTheme.colorScheme.surfaceVariant)
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth(),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+            )
             
             Spacer(modifier = Modifier.height(AppSpacing.medium))
             
@@ -222,10 +227,14 @@ fun PracticeCard(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
                 ) {
                     LinearProgressIndicator(
-                        progress = completionProgress,
-                        modifier = Modifier.weight(1f),
-                        color = ThemeConfig.AppColors.practice,
+                        progress = { completionProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .padding(horizontal = 16.dp)
+                            .clip(RoundedCornerShape(4.dp)),
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        color = ThemeConfig.AppColors.practice,
                         strokeCap = StrokeCap.Round
                     )
                     
@@ -317,10 +326,14 @@ fun PracticeCardCompact(
                 Spacer(modifier = Modifier.height(8.dp))
                 
                 LinearProgressIndicator(
-                    progress = completionProgress,
-                    modifier = Modifier.fillMaxWidth(),
-                    color = ThemeConfig.AppColors.practice,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    progress = { completionProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(4.dp)),
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    color = ThemeConfig.AppColors.practice
                 )
             }
         }

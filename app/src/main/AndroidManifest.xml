@@ -22,6 +22,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/logo_round"
         android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.UPSCMate">
 
         <!-- Firebase Cloud Messaging Service -->
@@ -50,18 +51,6 @@
             android:name=".ui.screens.admin.SyllabusConverterActivity"
             android:exported="false"
             android:label="Syllabus Converter"
-            android:theme="@style/Theme.UPSCMate" />
-        <activity
-            android:name=".ui.screens.practice.ActiveRecallActivity"
-            android:exported="false"
-            android:theme="@style/Theme.UPSCMate" />
-        <activity
-            android:name=".NextActivity"
-            android:exported="false"
-            android:theme="@style/Theme.UPSCMate" />
-        <activity
-            android:name=".SummarizerPage"
-            android:exported="false"
             android:theme="@style/Theme.UPSCMate" />
         <activity
            android:name=".ui.screens.admin.SyllabusEditorActivity"

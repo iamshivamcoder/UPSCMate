@@ -220,4 +220,7 @@ dependencies {
     // For rich text and markdown rendering
     implementation("com.halilibo.compose-richtext:richtext-ui-material3:0.17.0")
     implementation("com.halilibo.compose-richtext:richtext-commonmark:0.17.0")
+
+    // Google AI client SDK for Gemini Pro 2.0
+    implementation("com.google.ai.client.generativeai:generativeai:0.2.1")
 }

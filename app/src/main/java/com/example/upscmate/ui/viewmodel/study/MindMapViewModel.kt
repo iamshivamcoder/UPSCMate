@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.data.model.study.mindmap.MindMapState
+import com.example.upscmate.domain.repository.AIRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,13 +14,17 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class MindMapViewModel @Inject constructor() : ViewModel() {
+class MindMapViewModel @Inject constructor(
+    private val aiRepository: AIRepository
+) : ViewModel() {
     
     private val _state = MutableStateFlow(MindMapState())
     val state: StateFlow<MindMapState> = _state.asStateFlow()
     
     private val _maps = MutableStateFlow<List<MindMap>>(emptyList())
     val maps: StateFlow<List<MindMap>> = _maps.asStateFlow()
+
+    fun getAIRepository(): AIRepository = aiRepository
 
     fun showCreateMapDialog() {
         _state.value = _state.value.copy(isCreatingMap = true)
