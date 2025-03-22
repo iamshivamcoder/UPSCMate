@@ -297,15 +297,30 @@ interface TopicDao {
     @Query("DELETE FROM topics")
     suspend fun deleteAllTopics()
 
-    @Query("SELECT COUNT(*) FROM topics")
-    suspend fun getTotalTopicsCount(): Int
-
     @Query("SELECT COUNT(*) FROM topics WHERE status = 'COMPLETED'")
     suspend fun getTotalCompletedTopicsCount(): Int
+
+    /**
+     * Get the total count of topics
+     */
+    @Query("SELECT COUNT(*) FROM topics")
+    suspend fun getTopicCount(): Int
 
     /**
      * Gets all topics to support advanced topic matching
      */
     @Query("SELECT * FROM topics")
     suspend fun getAllTopicsSync(): List<TopicEntity>
+
+    /**
+     * Gets topic by ID (synchronous version for revision system)
+     */
+    @Query("SELECT * FROM topics WHERE id = :topicId")
+    fun getTopicByIdSync(topicId: Long): TopicEntity?
+
+    /**
+     * Gets subject name by ID (synchronous version for revision system)
+     */
+    @Query("SELECT name FROM subjects WHERE subjectId = :subjectId LIMIT 1")
+    fun getSubjectNameByIdSync(subjectId: Long): String?
 }

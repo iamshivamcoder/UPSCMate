@@ -65,4 +65,10 @@ interface OptionalSubjectDao {
 
     @Query("DELETE FROM optional_subjects")
     suspend fun deleteAllOptionalSubjects()
+
+    /**
+     * Get the count of optional subjects
+     */
+    @Query("SELECT COUNT(*) FROM optional_subjects")
+    suspend fun getOptionalSubjectCount(): Int
 }

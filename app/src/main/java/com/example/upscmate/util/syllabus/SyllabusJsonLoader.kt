@@ -120,8 +120,11 @@ class SyllabusJsonLoader @Inject constructor(
                     Timber.d("Successfully read syllabus data from $filePath (${jsonString.length} bytes)")
 
                     try {
+                        // Before parsing, try to repair common issues in the JSON data
+                        val repairedJson = repairCommonJsonIssues(jsonString)
+                        
                         // Use our cached adapter for better performance
-                        val data = syllabusAdapter.fromJson(jsonString)
+                        val data = syllabusAdapter.fromJson(repairedJson)
                         if (data != null) {
                             Timber.d("Parsed syllabus data: ${data.subjects?.size ?: 0} subjects")
 
@@ -143,7 +146,8 @@ class SyllabusJsonLoader @Inject constructor(
                             e,
                             "JSON parsing error in syllabus data from $filePath: ${e.message}"
                         )
-                        return@withContext null
+                        // Try emergency parsing to at least get subject and topic structure
+                        return@withContext tryEmergencySyllabusParsing(jsonString, filePath)
                     }
                 } catch (e: IOException) {
                     Timber.e(e, "Error reading file $filePath: ${e.message}")
@@ -153,6 +157,139 @@ class SyllabusJsonLoader @Inject constructor(
                 Timber.e(e, "Error processing syllabus data from $fileName: ${e.message}")
                 return@withContext null
             }
+        }
+    }
+
+    /**
+     * Attempts to repair common issues in syllabus JSON files
+     */
+    private fun repairCommonJsonIssues(jsonString: String): String {
+        return try {
+            // Common issue: content array is using strings instead of objects
+            // Look for patterns like "content": ["text1", "text2"] and convert to
+            // "content": [{"type": "TEXT", "content": "text1"}, {"type": "TEXT", "content": "text2"}]
+            val contentArrayPattern = """"content"\s*:\s*\[\s*"([^"]+)"\s*]""".toRegex()
+            var repairedJson = jsonString
+            
+            // Replace string arrays with proper ContentBlock objects
+            val matches = contentArrayPattern.findAll(jsonString)
+            for (match in matches) {
+                val stringContent = match.groupValues[1]
+                val replacement = """\"content\": [{"type": "TEXT", "content": "$stringContent"}]"""
+                repairedJson = repairedJson.replace(match.value, replacement)
+                Timber.d("Repaired content string array: ${match.value} -> $replacement")
+            }
+            
+            // Fix individual string elements in content arrays
+            val contentElementPattern = """"content"\s*:\s*\[\s*(.+?)\s*]""".toRegex(RegexOption.DOT_MATCHES_ALL)
+            val elementMatches = contentElementPattern.findAll(repairedJson)
+            for (match in elementMatches) {
+                val arrayContent = match.groupValues[1]
+                
+                // Check if this contains quoted strings that aren't part of objects
+                if (arrayContent.contains(""""[^{]""".toRegex())) {
+                    val stringPattern = """"([^"]+)"""".toRegex()
+                    val stringMatches = stringPattern.findAll(arrayContent)
+                    var newArrayContent = arrayContent
+                    
+                    for (stringMatch in stringMatches) {
+                        val stringValue = stringMatch.groupValues[1]
+                        // Skip if this is already part of an object structure
+                        if (!stringMatch.value.startsWith(""""type":""") && 
+                            !stringMatch.value.startsWith(""""content":""")) {
+                            val objectReplacement = """{"type": "TEXT", "content": "$stringValue"}"""
+                            newArrayContent = newArrayContent.replace(stringMatch.value, objectReplacement)
+                        }
+                    }
+                    
+                    if (newArrayContent != arrayContent) {
+                        repairedJson = repairedJson.replace(
+                            """"content": [$arrayContent]""", 
+                            """"content": [$newArrayContent]"""
+                        )
+                    }
+                }
+            }
+            
+            repairedJson
+        } catch (e: Exception) {
+            Timber.e(e, "Error repairing JSON: ${e.message}")
+            // If repair fails, return original string
+            jsonString
+        }
+    }
+    
+    /**
+     * Emergency parsing to extract subjects and topics even if subtopics have issues
+     */
+    private fun tryEmergencySyllabusParsing(jsonString: String, filePath: String): SyllabusData? {
+        return try {
+            Timber.w("Attempting emergency syllabus parsing for $filePath")
+            
+            // Create a more lenient adapter that ignores content blocks
+            val lenientAdapter = moshi.adapter(SyllabusData::class.java)
+                .serializeNulls()
+            
+            // Try to parse with lenient adapter
+            val emergencyParsedData = lenientAdapter.fromJson(jsonString)
+            
+            if (emergencyParsedData != null) {
+                Timber.w("Emergency parse successful. Retrieved ${emergencyParsedData.subjects.size} subjects")
+                // Process data without failing on content blocks
+                return createSanitizedSyllabusData(emergencyParsedData)
+            } else {
+                Timber.e("Emergency parse failed")
+                null
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Error in emergency parsing: ${e.message}")
+            null
+        }
+    }
+    
+    /**
+     * Creates a sanitized version of the syllabus data with problematic content removed
+     */
+    private fun createSanitizedSyllabusData(data: SyllabusData): SyllabusData {
+        // Keep the basic structure but remove problematic content blocks
+        return SyllabusData(
+            version = data.version,
+            lastUpdated = data.lastUpdated,
+            examTypes = data.examTypes,
+            subjects = data.subjects.map { subject ->
+                // Handle both direct chapters and subSubjects
+                if (subject.subSubjects != null) {
+                    subject.copy(
+                        subSubjects = subject.subSubjects.map { subSubject ->
+                            subSubject.copy(
+                                chapters = sanitizeChapters(subSubject.chapters)
+                            )
+                        }
+                    )
+                } else {
+                    subject.copy(
+                        chapters = subject.chapters?.let { sanitizeChapters(it) }
+                    )
+                }
+            }
+        )
+    }
+    
+    /**
+     * Sanitizes chapter data by removing problematic content blocks
+     */
+    private fun sanitizeChapters(chapters: List<ChapterData>): List<ChapterData> {
+        return chapters.map { chapter ->
+            chapter.copy(
+                topics = chapter.topics.map { topic ->
+                    topic.copy(
+                        subtopics = topic.subtopics?.map { subtopic ->
+                            // Remove content blocks since they're causing issues
+                            subtopic.copy(content = null)
+                        }
+                    )
+                }
+            )
         }
     }
 

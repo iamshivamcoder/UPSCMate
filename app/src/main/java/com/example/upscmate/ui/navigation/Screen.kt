@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -55,6 +56,7 @@ sealed class Screen(
     object MindMap : Screen("mind_map", "Mind Map", Icons.Default.AccountTree)
     object Flashcards : Screen("flashcards", "Flashcards", Icons.Default.Style)
     object AISearch : Screen("ai_search", "AI Search Assistant", Icons.Default.Search)
+    object FocusTimer : Screen("focus_timer", "Focus Timer", Icons.Default.FormatListNumbered)
 
     object DailyChallenge : Screen("daily_challenge", "Daily Challenge", Icons.Default.EmojiEvents)
     object CustomPractice : Screen("custom_practice", "Custom Practice", Icons.Default.Create)
@@ -150,7 +152,8 @@ sealed class Screen(
 
         val studyFeatures = listOf(
             Notes, StudyTimer, StudyPlanner, ActiveRecall,
-            PYQ, MindMap, Flashcards, AISearch
+            PYQ, MindMap, Flashcards, AISearch,
+            FocusTimer
         ).filterNotNull()
 
         val practiceFeatures = listOf(

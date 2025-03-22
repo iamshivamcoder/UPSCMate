@@ -110,6 +110,9 @@ class SyllabusViewModel @Inject constructor(
                 stateManager.navigateToSubtopic(event.topicId)
             }
             is SyllabusEvent.UpdateSyllabusFromJsonForSubject -> updateSyllabusFromJsonForSubject(event.subjectId)
+            is SyllabusEvent.SetLoading -> stateManager.setLoading(event.isLoading, event.message)
+            is SyllabusEvent.SetMessage -> stateManager.setMessage(event.message)
+            is SyllabusEvent.SetError -> stateManager.setError(event.error)
             else -> {} // Ignore other events
         }
     }

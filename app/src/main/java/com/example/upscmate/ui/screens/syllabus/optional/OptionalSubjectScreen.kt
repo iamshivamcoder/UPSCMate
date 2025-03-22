@@ -20,11 +20,12 @@ import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.components.syllabus.CommonSubjectDetailScreen
 import com.example.upscmate.ui.components.syllabus.CommonSubjectOverviewScreen
+import com.example.upscmate.ui.components.syllabus.EmergencySyllabusRecoveryCard
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
+import com.example.upscmate.ui.components.syllabus.SyllabusRecoveryCard
 import com.example.upscmate.ui.components.syllabus.SyllabusSection
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
-import kotlinx.coroutines.delay
 import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,6 +95,7 @@ fun OptionalScreen(
 ) {
    val uiState by viewModel.uiState.collectAsState()
    var hasInitialized by remember { mutableStateOf(false) }
+   val context = androidx.compose.ui.platform.LocalContext.current
    
    // Initialize syllabus data if needed
    LaunchedEffect(Unit) {
@@ -220,6 +222,18 @@ fun OptionalScreen(
                    viewModel.onEvent(SyllabusEvent.RefreshTopics)
                    viewModel.onEvent(SyllabusEvent.UpdateSyllabusFromJson)
                }
+           )
+           
+           // Add a recovery button for when topics are missing
+           SyllabusRecoveryCard(
+               context = context,
+               viewModel = viewModel
+           )
+           
+           // Add the emergency recovery option if the first option doesn't work
+           EmergencySyllabusRecoveryCard(
+               context = context,
+               viewModel = viewModel
            )
            
            // Add a message about more content

@@ -12,6 +12,7 @@ import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
+import com.example.upscmate.data.database.dao.study.TopicRevisionDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSectionDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
@@ -143,4 +144,8 @@ object DatabaseModule {
     fun provideRevisionScheduleDao(database: AppDatabase): RevisionScheduleDao =
         database.revisionScheduleDao()
 
+    @Provides
+    @Singleton
+    fun provideTopicRevisionDao(database: AppDatabase): TopicRevisionDao =
+        database.topicRevisionDao()
 }

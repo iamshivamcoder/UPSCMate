@@ -32,6 +32,11 @@ sealed class SyllabusEvent {
 
     // Subject-specific syllabus update
     data class UpdateSyllabusFromJsonForSubject(val subjectId: Long) : SyllabusEvent()
+
+    // Loading and message events
+    data class SetLoading(val isLoading: Boolean, val message: String? = null) : SyllabusEvent()
+    data class SetMessage(val message: String) : SyllabusEvent() 
+    data class SetError(val error: String) : SyllabusEvent()
 }
 
 data class SyllabusError(

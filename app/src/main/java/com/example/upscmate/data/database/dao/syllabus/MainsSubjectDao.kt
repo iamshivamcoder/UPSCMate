@@ -55,4 +55,10 @@ interface MainsSubjectDao {
 
     @Query("DELETE FROM mains_subjects")
     suspend fun deleteAllMainsSubjects()
+
+    /**
+     * Get the count of mains subjects
+     */
+    @Query("SELECT COUNT(*) FROM mains_subjects")
+    suspend fun getMainsSubjectCount(): Int
 }

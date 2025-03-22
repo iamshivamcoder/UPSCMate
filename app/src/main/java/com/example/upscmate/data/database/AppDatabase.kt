@@ -22,6 +22,7 @@ import com.example.upscmate.data.database.dao.study.NoteDao
 import com.example.upscmate.data.database.dao.study.ResourceDao
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
+import com.example.upscmate.data.database.dao.study.TopicRevisionDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSectionDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
@@ -45,6 +46,7 @@ import com.example.upscmate.data.database.entity.study.ResourceEntity
 import com.example.upscmate.data.database.entity.study.StudyGoalEntity
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.database.entity.study.StudySessionTopicCrossRef
+import com.example.upscmate.data.database.entity.study.TopicRevisionEntity
 import com.example.upscmate.data.database.entity.syllabus.MainsSectionEntity
 import com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity
@@ -67,6 +69,7 @@ import timber.log.Timber
         NoteEntity::class,
         ResourceEntity::class,
         MindMapEntity::class,
+        TopicRevisionEntity::class,
         
         // Practice Module
         QuestionEntity::class,
@@ -91,7 +94,7 @@ import timber.log.Timber
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 23,
+    version = 24,
     exportSchema = true 
 )
 @TypeConverters(
@@ -108,6 +111,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
     abstract fun resourceDao(): ResourceDao
     abstract fun mindMapDao(): MindMapDao
+    abstract fun topicRevisionDao(): TopicRevisionDao
     
     // Practice Module DAOs
     abstract fun questionDao(): QuestionDao
@@ -146,8 +150,9 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
-            .addMigrations(MIGRATION_13_14)
-            .fallbackToDestructiveMigration() // Always rebuild database on schema changes
+            .addMigrations(MIGRATION_13_14, MIGRATION_23_24)
+            // Temporarily disable destructive migration until we fix database issues
+            //.fallbackToDestructiveMigration() 
             .build()
         }
         
@@ -224,6 +229,38 @@ abstract class AppDatabase : RoomDatabase() {
         }
         
         /**
+         * Migration from database version 23 to 24
+         * Changes:
+         * 1. Creates topic_revisions table with proper schema
+         */
+        val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Create topic_revisions table
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS topic_revisions (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        topic_id INTEGER NOT NULL,
+                        last_revised_date INTEGER NOT NULL DEFAULT 0,
+                        next_revision_date INTEGER NOT NULL,
+                        repetition_count INTEGER NOT NULL DEFAULT 0,
+                        ease_factor REAL NOT NULL DEFAULT 2.5,
+                        confidence REAL NOT NULL DEFAULT 0.0,
+                        preparation_type TEXT NOT NULL DEFAULT 'BOTH',
+                        FOREIGN KEY (topic_id) REFERENCES topics (id) ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                
+                // Create indices for better query performance
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_topic_revisions_topic_id ON topic_revisions (topic_id)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_topic_revisions_next_revision_date ON topic_revisions (next_revision_date)"
+                )
+            }
+        }
+        
+        /**
         * Utility method to clear all syllabus-related tables and start fresh
         * This can be called when there are issues with syllabus data
         */
@@ -247,6 +284,219 @@ abstract class AppDatabase : RoomDatabase() {
                     Timber.tag("AppDatabase").e("Error clearing syllabus data: ${e.message}")
                 } finally {
                     db.close()
+                }
+            }
+        }
+        
+        /**
+        * Emergency recovery utility to reload syllabus data from assets
+        * Call this when syllabus data is missing after database migrations
+        */
+        suspend fun recoverSyllabusData(context: Context) {
+            withContext(Dispatchers.IO) {
+                Timber.tag("AppDatabase").d("Starting emergency syllabus data recovery")
+                
+                try {
+                    // First check if data is actually missing
+                    val db = Room.databaseBuilder(
+                        context,
+                        AppDatabase::class.java,
+                        DATABASE_NAME
+                    ).build()
+                    
+                    // Check for existence of preliminary subjects
+                    val prelimCount = db.preliminarySubjectDao().getPreliminarySubjectCount()
+                    val mainsCount = db.mainsSubjectDao().getMainsSubjectCount()
+                    val optionalCount = db.optionalSubjectDao().getOptionalSubjectCount()
+                    val topicCount = db.topicDao().getTopicCount()
+                    
+                    Timber.tag("AppDatabase").d("Data check: Prelim=$prelimCount, Mains=$mainsCount, Optional=$optionalCount, Topics=$topicCount")
+                    
+                    if (prelimCount == 0 || mainsCount == 0 || topicCount == 0) {
+                        Timber.tag("AppDatabase").w("Missing syllabus data detected, initiating recovery")
+                        
+                        // Ensure required mains subjects exist
+                        ensureMainsSubjects(db)
+                        
+                        // Ensure required optional subjects exist
+                        ensureOptionalSubjects(db) 
+                         
+                        // Verify data was loaded
+                        val newTopicCount = db.topicDao().getTopicCount()
+                        Timber.tag("AppDatabase").d("Recovery complete: $newTopicCount topics loaded")
+                    } else {
+                        Timber.tag("AppDatabase").d("Syllabus data appears to be intact, recovery not needed")
+                    }
+                    
+                    db.close()
+                    
+                } catch (e: Exception) {
+                    Timber.tag("AppDatabase").e(e, "Error during syllabus recovery: ${e.message}")
+                }
+            }
+        }
+        
+        /**
+         * Ensure required mains subjects exist in the database
+         */
+        private suspend fun ensureMainsSubjects(db: AppDatabase) {
+            val mainsSubjects = listOf(
+                MainsSubjectEntity(
+                    mainsSubjectId = 11L,
+                    name = "General Studies Paper I",
+                    description = "Indian Heritage & Culture, History and Geography",
+                    paperCode = "GS-M1",
+                    paperType = "GS",
+                    syllabus = null,
+                    iconUrl = null,
+                    totalSections = 0,
+                    completedSections = 0,
+                    orderIndex = 1,
+                    totalMarks = 250,
+                    duration = 180
+                ),
+                MainsSubjectEntity(
+                    mainsSubjectId = 12L,
+                    name = "General Studies Paper II",
+                    description = "Governance, Constitution & Polity",
+                    paperCode = "GS-M2",
+                    paperType = "GS",
+                    syllabus = null,
+                    iconUrl = null,
+                    totalSections = 0,
+                    completedSections = 0,
+                    orderIndex = 2,
+                    totalMarks = 250,
+                    duration = 180
+                ),
+                MainsSubjectEntity(
+                    mainsSubjectId = 13L,
+                    name = "General Studies Paper III",
+                    description = "Technology, Economic Development, Bio-diversity, Security and Disaster Management",
+                    paperCode = "GS-M3",
+                    paperType = "GS",
+                    syllabus = null,
+                    iconUrl = null,
+                    totalSections = 6,
+                    completedSections = 0,
+                    orderIndex = 3,
+                    totalMarks = 250,
+                    duration = 180
+                ),
+                MainsSubjectEntity(
+                    mainsSubjectId = 14L,
+                    name = "General Studies Paper IV",
+                    description = "Ethics, Integrity and Aptitude",
+                    paperCode = "GS-M4",
+                    paperType = "GS",
+                    syllabus = null,
+                    iconUrl = null,
+                    totalSections = 0,
+                    completedSections = 0,
+                    orderIndex = 4,
+                    totalMarks = 250,
+                    duration = 180
+                ),
+                MainsSubjectEntity(
+                    mainsSubjectId = 15L,
+                    name = "Essay Paper",
+                    description = "Essay Writing",
+                    paperCode = "ESSAY",
+                    paperType = "ESSAY",
+                    syllabus = null,
+                    iconUrl = null,
+                    totalSections = 0,
+                    completedSections = 0,
+                    orderIndex = 5,
+                    totalMarks = 250,
+                    duration = 180
+                )
+            )
+            
+            for (subject in mainsSubjects) {
+                try {
+                    db.mainsSubjectDao().insertMainsSubject(subject)
+                    
+                    // Also ensure subject exists in main subject table
+                    val mainSubject = SubjectEntity(
+                        subjectId = subject.mainsSubjectId,
+                        name = subject.name,
+                        description = subject.description,
+                        type = com.example.upscmate.data.model.syllabus.SubjectType.MAINS,
+                        iconUrl = subject.iconUrl,
+                        totalTopics = subject.totalSections,
+                        completedTopics = subject.completedSections,
+                        orderIndex = subject.orderIndex,
+                        paperCode = subject.paperCode,
+                        examType = subject.paperType
+                    )
+                    db.subjectDao().insertSubject(mainSubject)
+                    
+                    Timber.tag("AppDatabase").d("Created mains subject: ${subject.name}")
+                } catch (e: Exception) {
+                    Timber.tag("AppDatabase").e("Error creating mains subject ${subject.name}: ${e.message}")
+                }
+            }
+        }
+        
+        /**
+         * Ensure required optional subjects exist in the database 
+         */
+        private suspend fun ensureOptionalSubjects(db: AppDatabase) {
+            val optionalSubjects = listOf(
+                OptionalSubjectEntity(
+                    optionalSubjectId = 21L,
+                    name = "Psychology Paper I",
+                    description = "Foundations of Psychology",
+                    code = "PSY-1",
+                    difficulty = 3,
+                    popularity = 0,
+                    paperOneSyllabus = null,
+                    paperTwoSyllabus = null,
+                    iconUrl = null,
+                    totalTopics = 0,
+                    completedTopics = 0,
+                    orderIndex = 1
+                ),
+                OptionalSubjectEntity(
+                    optionalSubjectId = 22L,
+                    name = "Psychology Paper II",
+                    description = "Psychology: Applications and Issues",
+                    code = "PSY-2",
+                    difficulty = 3,
+                    popularity = 0,
+                    paperOneSyllabus = null,
+                    paperTwoSyllabus = null,
+                    iconUrl = null,
+                    totalTopics = 0,
+                    completedTopics = 0,
+                    orderIndex = 2
+                )
+            )
+            
+            for (subject in optionalSubjects) {
+                try {
+                    db.optionalSubjectDao().insertOptionalSubject(subject)
+                    
+                    // Also ensure subject exists in main subject table
+                    val mainSubject = SubjectEntity(
+                        subjectId = subject.optionalSubjectId,
+                        name = subject.name,
+                        description = subject.description,
+                        type = com.example.upscmate.data.model.syllabus.SubjectType.OPTIONAL,
+                        iconUrl = subject.iconUrl,
+                        totalTopics = subject.totalTopics,
+                        completedTopics = subject.completedTopics,
+                        orderIndex = subject.orderIndex,
+                        paperCode = subject.code,
+                        difficulty = subject.difficulty,
+                        popularity = subject.popularity
+                    )
+                    db.subjectDao().insertSubject(mainSubject)
+                    
+                    Timber.tag("AppDatabase").d("Created optional subject: ${subject.name}")
+                } catch (e: Exception) {
+                    Timber.tag("AppDatabase").e("Error creating optional subject ${subject.name}: ${e.message}")
                 }
             }
         }

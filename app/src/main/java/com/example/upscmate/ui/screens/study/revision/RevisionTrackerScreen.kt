@@ -1,79 +1,80 @@
 package com.example.upscmate.ui.screens.study.revision
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.filled.TipsAndUpdates
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.upscmate.domain.model.study.RevisionSchedule
 import com.example.upscmate.ui.theme.ThemeConfig
-import java.util.*
+import com.example.upscmate.ui.viewmodel.study.RevisionViewModel
+import java.util.Date
 import kotlin.math.abs
-
-data class RevisionItem(
-    val subject: String,
-    val topic: String,
-    val lastRevised: Date,
-    val nextRevision: Date,
-    val confidence: Float,
-    val revisionCount: Int
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RevisionTrackerScreen(
     navController: NavController,
+    viewModel: RevisionViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
-    // Mock data - In real app, this would come from ViewModel
-    val calendar = Calendar.getInstance()
-    val revisionItems = remember {
-        listOf(
-            RevisionItem(
-                subject = "History",
-                topic = "Indus Valley Civilization",
-                lastRevised = calendar.apply { add(Calendar.DAY_OF_MONTH, -5) }.time,
-                nextRevision = calendar.apply { add(Calendar.DAY_OF_MONTH, 7) }.time,
-                confidence = 0.8f,
-                revisionCount = 3
-            ),
-            RevisionItem(
-                subject = "Geography",
-                topic = "Indian Climate",
-                lastRevised = calendar.apply { add(Calendar.DAY_OF_MONTH, -2) }.time,
-                nextRevision = calendar.apply { add(Calendar.DAY_OF_MONTH, 7) }.time,
-                confidence = 0.6f,
-                revisionCount = 2
-            ),
-            RevisionItem(
-                subject = "Economy",
-                topic = "Monetary Policy",
-                lastRevised = calendar.apply { add(Calendar.DAY_OF_MONTH, -1) }.time,
-                nextRevision = calendar.apply { add(Calendar.DAY_OF_MONTH, 8) }.time,
-                confidence = 0.4f,
-                revisionCount = 1
-            ),
-            RevisionItem(
-                subject = "Polity",
-                topic = "Fundamental Rights",
-                lastRevised = calendar.apply { add(Calendar.DAY_OF_MONTH, -7) }.time,
-                nextRevision = Date(),
-                confidence = 0.7f,
-                revisionCount = 4
-            )
-        )
+    val dueRevisions by viewModel.dueRevisions.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val error by viewModel.error.collectAsState()
+
+    LaunchedEffect(key1 = Unit) {
+        viewModel.loadDueRevisions()
     }
 
     Scaffold(
@@ -108,120 +109,192 @@ fun RevisionTrackerScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Summary Card
-            RevisionSummaryCard(revisionItems)
-            
-            // Section Title with Quick Actions
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Upcoming Revisions",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = ThemeConfig.AppColors.memory,
-                    fontWeight = FontWeight.Medium
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            if (isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    AssistChip(
-                        onClick = { /* Show filter options */ },
-                        label = { Text("Filter") },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.FilterList,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        colors = AssistChipDefaults.assistChipColors(
-                            leadingIconContentColor = ThemeConfig.AppColors.memory,
-                            labelColor = ThemeConfig.AppColors.memory
-                        )
-                    )
-                    AssistChip(
-                        onClick = { /* Show sort options */ },
-                        label = { Text("Sort") },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.Sort,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        colors = AssistChipDefaults.assistChipColors(
-                            leadingIconContentColor = ThemeConfig.AppColors.memory,
-                            labelColor = ThemeConfig.AppColors.memory
-                        )
+                    CircularProgressIndicator(
+                        color = ThemeConfig.AppColors.memory,
+                        modifier = Modifier.size(48.dp)
                     )
                 }
-            }
-            
-            // Smart Suggestion Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = ThemeConfig.AppColors.special.copy(alpha = 0.1f)
-                )
-            ) {
+            } else if (error != null) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.FilterList,
+                            contentDescription = null, 
+                            tint = ThemeConfig.AppColors.important,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(
+                            text = error ?: "An error occurred",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = ThemeConfig.AppColors.important,
+                            textAlign = TextAlign.Center
+                        )
+                        Button(
+                            onClick = { viewModel.loadDueRevisions() },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ThemeConfig.AppColors.memory
+                            )
+                        ) {
+                            Text("Retry")
+                        }
+                    }
+                }
+            } else if (dueRevisions.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.CheckCircle,
+                            contentDescription = null, 
+                            tint = ThemeConfig.AppColors.success,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(
+                            text = "All caught up!",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = ThemeConfig.AppColors.success,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "You have no revisions due at this time",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ThemeConfig.AppColors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                // Summary Card
+                RevisionSummaryCard(dueRevisions)
+                
+                // Section Title with Quick Actions
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Default.TipsAndUpdates,
-                        contentDescription = null,
-                        tint = ThemeConfig.AppColors.special,
-                        modifier = Modifier.size(24.dp)
+                    Text(
+                        text = "Upcoming Revisions",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ThemeConfig.AppColors.memory,
+                        fontWeight = FontWeight.Medium
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "Smart Suggestion",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = ThemeConfig.AppColors.special,
-                            fontWeight = FontWeight.Medium
+                        AssistChip(
+                            onClick = { /* Show filter options */ },
+                            label = { Text("Filter") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.FilterList,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            colors = AssistChipDefaults.assistChipColors(
+                                leadingIconContentColor = ThemeConfig.AppColors.memory,
+                                labelColor = ThemeConfig.AppColors.memory
+                            )
                         )
-                        Text(
-                            text = "Take a practice test on History topics to improve retention",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ThemeConfig.AppColors.textSecondary
-                        )
-                    }
-                    IconButton(
-                        onClick = { /* Start suggested activity */ }
-                    ) {
-                        Icon(
-                            Icons.Default.PlayArrow,
-                            contentDescription = "Start",
-                            tint = ThemeConfig.AppColors.special
+                        AssistChip(
+                            onClick = { /* Show sort options */ },
+                            label = { Text("Sort") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Sort,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            colors = AssistChipDefaults.assistChipColors(
+                                leadingIconContentColor = ThemeConfig.AppColors.memory,
+                                labelColor = ThemeConfig.AppColors.memory
+                            )
                         )
                     }
                 }
-            }
-            
-            // Revision Items List
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(revisionItems.sortedBy { it.nextRevision }) { item ->
-                    RevisionItemCard(
-                        item = item,
-                        onStartRevision = { /* Start revision session */ }
+                
+                // Smart Suggestion Card
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = ThemeConfig.AppColors.special.copy(alpha = 0.1f)
                     )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.TipsAndUpdates,
+                            contentDescription = null,
+                            tint = ThemeConfig.AppColors.special,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Smart Suggestion",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ThemeConfig.AppColors.special,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Take a practice test on ${dueRevisions.firstOrNull()?.subjectName ?: "your subjects"} to improve retention",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ThemeConfig.AppColors.textSecondary
+                            )
+                        }
+                        IconButton(
+                            onClick = { /* Start suggested activity */ }
+                        ) {
+                            Icon(
+                                Icons.Default.PlayArrow,
+                                contentDescription = "Start",
+                                tint = ThemeConfig.AppColors.special
+                            )
+                        }
+                    }
+                }
+                
+                // Revision Items List
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(dueRevisions.sortedBy { it.nextRevisionDate }) { revision ->
+                        RevisionItemCard(
+                            revision = revision,
+                            onStartRevision = { viewModel.markTopicAsRevised(revision.topicId, revision.confidence) }
+                        )
+                    }
                 }
             }
         }
@@ -229,7 +302,7 @@ fun RevisionTrackerScreen(
 }
 
 @Composable
-private fun RevisionSummaryCard(items: List<RevisionItem>) {
+private fun RevisionSummaryCard(revisions: List<RevisionSchedule>) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -257,17 +330,17 @@ private fun RevisionSummaryCard(items: List<RevisionItem>) {
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 RevisionStat(
-                    value = items.size.toString(),
+                    value = revisions.size.toString(),
                     label = "Topics",
                     icon = Icons.Default.Book
                 )
                 RevisionStat(
-                    value = items.sumOf { it.revisionCount }.toString(),
+                    value = revisions.sumOf { it.repetitionCount }.toString(),
                     label = "Revisions",
                     icon = Icons.Default.Refresh
                 )
                 RevisionStat(
-                    value = "${(items.map { it.confidence }.average() * 100).toInt()}%",
+                    value = "${(revisions.map { it.confidence }.average() * 100).toInt()}%",
                     label = "Confidence",
                     icon = Icons.Default.TrendingUp
                 )
@@ -308,11 +381,11 @@ private fun RevisionStat(
 
 @Composable
 private fun RevisionItemCard(
-    item: RevisionItem,
+    revision: RevisionSchedule,
     onStartRevision: () -> Unit
 ) {
     val today = Date()
-    val daysUntilRevision = ((item.nextRevision.time - today.time) / (1000 * 60 * 60 * 24)).toInt()
+    val daysUntilRevision = ((revision.nextRevisionDate.time - today.time) / (1000 * 60 * 60 * 24)).toInt()
     val isUrgent = daysUntilRevision <= 0
     
     Card(
@@ -335,13 +408,13 @@ private fun RevisionItemCard(
             ) {
                 Column {
                     Text(
-                        text = item.topic,
+                        text = revision.topicName,
                         style = MaterialTheme.typography.titleMedium,
                         color = ThemeConfig.AppColors.textPrimary,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = item.subject,
+                        text = revision.subjectName,
                         style = MaterialTheme.typography.bodyMedium,
                         color = ThemeConfig.AppColors.textSecondary
                     )
@@ -376,14 +449,14 @@ private fun RevisionItemCard(
                         color = ThemeConfig.AppColors.textSecondary
                     )
                     LinearProgressIndicator(
-                        progress = { item.confidence },
+                        progress = { revision.confidence },
                         modifier = Modifier
                             .width(120.dp)
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp)),
                         color = when {
-                            item.confidence >= 0.7f -> ThemeConfig.AppColors.success
-                            item.confidence >= 0.4f -> ThemeConfig.AppColors.special
+                            revision.confidence >= 0.7f -> ThemeConfig.AppColors.success
+                            revision.confidence >= 0.4f -> ThemeConfig.AppColors.special
                             else -> ThemeConfig.AppColors.important
                         },
                         trackColor = ThemeConfig.AppColors.border
@@ -395,7 +468,7 @@ private fun RevisionItemCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Revised ${item.revisionCount} times",
+                        text = "Revised ${revision.repetitionCount} times",
                         style = MaterialTheme.typography.bodySmall,
                         color = ThemeConfig.AppColors.textSecondary
                     )

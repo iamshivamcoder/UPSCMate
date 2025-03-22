@@ -23,8 +23,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
@@ -72,7 +72,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.TextIconButton
-import com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget
 import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroScreen
@@ -121,6 +120,21 @@ fun StudyScreen(
                     containerColor = surfaceColor
                 ),
                 actions = {
+                    // Focus Timer Button
+                    IconButton(
+                        onClick = { navController.navigate(Screen.FocusTimer.route) },
+                        modifier = Modifier
+                            .padding(end = 4.dp)
+                            .clip(CircleShape)
+                            .background(ThemeConfig.AppColors.focus.copy(alpha = 0.1f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FormatListNumbered,
+                            contentDescription = "Focus Timer",
+                            tint = ThemeConfig.AppColors.focus
+                        )
+                    }
+                    
                     // Enhanced Timer Button
                     IconButton(
                         onClick = { 
@@ -173,14 +187,6 @@ fun StudyScreen(
                         onFlashcardsClick = { navController.navigate(Screen.Flashcards.route) },
                         onSummarizerClick = { navController.navigate(Screen.Summarizer.route) },
                         studyViewModel = studyViewModel
-                    )
-                }
-
-                // Add progress overview widget
-                item {
-                    ProgressOverviewWidget(
-                        onViewDetailsClick = { navController.navigate("syllabus_progress") },
-                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 
@@ -252,8 +258,6 @@ private fun QuickActionsGrid(
         )
         
         ResourcesRow(navController = navController, studyViewModel = studyViewModel)
-        
-        TrackingRow(navController = navController, studyViewModel = studyViewModel)
     }
 }
 
@@ -341,32 +345,6 @@ private fun ResourcesRow(navController: NavController, studyViewModel: StudyView
     }
 }
 
-@Composable
-private fun TrackingRow(navController: NavController, studyViewModel: StudyViewModel) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        QuickActionCard(
-            title = "Notes",
-            icon = Icons.Default.Description,
-            onClick = { navController.navigate(Screen.Notes.route) },
-            modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.study,
-            studyViewModel = studyViewModel
-        )
-        QuickActionCard(
-            title = "Study Stats",
-            icon = Icons.AutoMirrored.Filled.TrendingUp,
-            onClick = { navController.navigate(Screen.Stats.route) },
-            modifier = Modifier.weight(1f),
-            color = ThemeConfig.AppColors.analysis,
-            studyViewModel = studyViewModel
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuickActionCard(
     title: String,

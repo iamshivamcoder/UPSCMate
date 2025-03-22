@@ -1,7 +1,5 @@
 package com.example.upscmate.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -36,8 +33,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.upscmate.BuildConfig
-import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.ui.navigation.AppNavigation
 import com.example.upscmate.ui.navigation.NavigationProvider
 import com.example.upscmate.ui.navigation.Screen
@@ -48,8 +43,7 @@ import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
-    authViewModel: AuthViewModel = hiltViewModel(),
-    authRepository: AuthRepository? = null
+    authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController().also {
         NavigationProvider.setNavController(it)
@@ -59,9 +53,6 @@ fun MainScreen(
     val authState by authViewModel.uiState.collectAsState()
     val isAuthenticated = authState is AuthUiState.Success
     
-    // Check if offline mode is enabled (only in debug builds)
-    val isOfflineMode = BuildConfig.DEBUG && authRepository?.isOfflineTestingMode() == true
-    
     // Track the current route to determine if we're on the auth screen
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -69,32 +60,23 @@ fun MainScreen(
 
     // If not authenticated and not already on auth screen, navigate to auth
     LaunchedEffect(isAuthenticated, currentRoute) {
-        if (!isAuthenticated && currentRoute != "auth_graph" && currentRoute != null) {
+        if (!isAuthenticated && !isAuthRoute && currentRoute != null) {
             navController.navigate("auth_graph") {
                 popUpTo(0) { inclusive = true }
+            }
+        }
+        
+        // If authenticated but still on auth screen, navigate to study
+        if (isAuthenticated && isAuthRoute) {
+            navController.navigate(Screen.Study.route) {
+                popUpTo("auth_graph") { inclusive = true }
             }
         }
     }
 
     Scaffold(
         topBar = {
-            // Show offline mode indicator if enabled
-            if (isOfflineMode) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(ThemeConfig.AppColors.important.copy(alpha = 0.2f))
-                        .padding(4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "OFFLINE TESTING MODE",
-                        color = ThemeConfig.AppColors.important,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            // Top bar can be expanded with other functionality in the future if needed
         },
         bottomBar = {
             // Only show bottom bar if authenticated and not on auth screen

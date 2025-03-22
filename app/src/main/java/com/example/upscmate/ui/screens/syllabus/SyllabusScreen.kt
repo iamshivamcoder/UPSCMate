@@ -56,7 +56,9 @@ import com.example.upscmate.ui.components.common.PrimaryButton
 import com.example.upscmate.ui.components.common.SecondaryButton
 import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
+import com.example.upscmate.ui.components.syllabus.EmergencySyllabusRecoveryCard
 import com.example.upscmate.ui.components.syllabus.OverallProgressCard
+import com.example.upscmate.ui.components.syllabus.SyllabusRecoveryCard
 import com.example.upscmate.ui.components.syllabus.TopicHierarchyList
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
@@ -448,6 +450,24 @@ fun SyllabusScreen(
                         color = ThemeConfig.AppColors.study
                     )
                 }
+            }
+
+            // Add recovery options for missing syllabus data
+            item {
+                SyllabusRecoveryCard(
+                    context = context,
+                    viewModel = viewModel,
+                    title = "🛠️ Fix Missing Topics",
+                    subtitle = "If some subjects show '0/0 topics' or are missing, click here to recover syllabus data"
+                )
+            }
+
+            // Add emergency recovery option as a last resort
+            item {
+                EmergencySyllabusRecoveryCard(
+                    context = context,
+                    viewModel = viewModel
+                )
             }
 
             // Preliminary Section

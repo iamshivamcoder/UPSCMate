@@ -55,4 +55,10 @@ interface PreliminarySubjectDao {
 
     @Query("DELETE FROM preliminary_subjects")
     suspend fun deleteAllPreliminarySubjects()
+
+    /**
+     * Get the count of preliminary subjects
+     */
+    @Query("SELECT COUNT(*) FROM preliminary_subjects")
+    suspend fun getPreliminarySubjectCount(): Int
 }

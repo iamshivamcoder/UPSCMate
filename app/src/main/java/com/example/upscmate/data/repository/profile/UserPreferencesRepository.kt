@@ -41,6 +41,12 @@ class UserPreferencesRepository @Inject constructor(
         const val KEY_DAILY_GOAL = "daily_goal_minutes"
         const val KEY_WEEKLY_GOAL = "weekly_goal_hours"
         const val KEY_INITIALIZATION = "initialization_complete"
+        const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
+        const val KEY_STUDY_REMINDERS = "study_reminders"
+        const val KEY_GOAL_UPDATES = "goal_updates"
+        const val KEY_REVISION_ALERTS = "revision_alerts"
+        const val KEY_TEST_RESULTS = "test_results"
+        const val KEY_NEW_CONTENT = "new_content"
         
         // Default values
         const val DEFAULT_THEME = "system"
@@ -48,6 +54,12 @@ class UserPreferencesRepository @Inject constructor(
         const val DEFAULT_EYE_COMFORT = "false"
         const val DEFAULT_EXAM_TARGET = "UPSC CSE 2026"
         const val DEFAULT_OPTIONAL_SUBJECT = "Not Selected"
+        const val DEFAULT_NOTIFICATIONS_ENABLED = "true"
+        const val DEFAULT_STUDY_REMINDERS = "true"
+        const val DEFAULT_GOAL_UPDATES = "true"
+        const val DEFAULT_REVISION_ALERTS = "true"
+        const val DEFAULT_TEST_RESULTS = "true"
+        const val DEFAULT_NEW_CONTENT = "false"
     }
     
     /**
@@ -108,6 +120,12 @@ class UserPreferencesRepository @Inject constructor(
                 setPreference(category = CATEGORY_APP, key = KEY_LANGUAGE, value = DEFAULT_LANGUAGE)
                 setPreference(category = CATEGORY_STUDY, key = KEY_EXAM_TARGET, value = DEFAULT_EXAM_TARGET)
                 setPreference(category = CATEGORY_STUDY, key = KEY_OPTIONAL_SUBJECT, value = DEFAULT_OPTIONAL_SUBJECT)
+                setPreference(category = CATEGORY_APP, key = KEY_NOTIFICATIONS_ENABLED, value = DEFAULT_NOTIFICATIONS_ENABLED)
+                setPreference(category = CATEGORY_APP, key = KEY_STUDY_REMINDERS, value = DEFAULT_STUDY_REMINDERS)
+                setPreference(category = CATEGORY_APP, key = KEY_GOAL_UPDATES, value = DEFAULT_GOAL_UPDATES)
+                setPreference(category = CATEGORY_APP, key = KEY_REVISION_ALERTS, value = DEFAULT_REVISION_ALERTS)
+                setPreference(category = CATEGORY_APP, key = KEY_TEST_RESULTS, value = DEFAULT_TEST_RESULTS)
+                setPreference(category = CATEGORY_APP, key = KEY_NEW_CONTENT, value = DEFAULT_NEW_CONTENT)
                 
                 // Mark initialization as complete
                 sharedPreferences.edit().putBoolean(KEY_INITIALIZATION, true).apply()
@@ -398,6 +416,60 @@ class UserPreferencesRepository @Inject constructor(
             }
         } catch (e: Exception) {
             Timber.e(e, "Failed to update study goals in profile entity")
+        }
+    }
+    
+    /**
+     * Data class to hold notification preferences
+     */
+    data class NotificationPreferences(
+        val notificationsEnabled: Boolean = true,
+        val studyRemindersEnabled: Boolean = true,
+        val goalUpdatesEnabled: Boolean = true,
+        val revisionAlertsEnabled: Boolean = true,
+        val testResultsEnabled: Boolean = true,
+        val newContentEnabled: Boolean = false
+    )
+    
+    /**
+     * Get all notification preferences as a single object
+     */
+    fun getNotificationPreferences(): Flow<NotificationPreferences> {
+        return getPreferencesByCategory(category = CATEGORY_APP).map { prefs ->
+            NotificationPreferences(
+                notificationsEnabled = (prefs[KEY_NOTIFICATIONS_ENABLED] ?: DEFAULT_NOTIFICATIONS_ENABLED).toBoolean(),
+                studyRemindersEnabled = (prefs[KEY_STUDY_REMINDERS] ?: DEFAULT_STUDY_REMINDERS).toBoolean(),
+                revisionAlertsEnabled = (prefs[KEY_REVISION_ALERTS] ?: DEFAULT_REVISION_ALERTS).toBoolean(),
+                goalUpdatesEnabled = (prefs[KEY_GOAL_UPDATES] ?: DEFAULT_GOAL_UPDATES).toBoolean(),
+                testResultsEnabled = (prefs[KEY_TEST_RESULTS] ?: DEFAULT_TEST_RESULTS).toBoolean(),
+                newContentEnabled = (prefs[KEY_NEW_CONTENT] ?: DEFAULT_NEW_CONTENT).toBoolean()
+            )
+        }
+    }
+    
+    /**
+     * Update notification preferences
+     */
+    suspend fun updateNotificationPreferences(prefs: NotificationPreferences) {
+        setPreference(category = CATEGORY_APP, key = KEY_NOTIFICATIONS_ENABLED, value = prefs.notificationsEnabled.toString())
+        setPreference(category = CATEGORY_APP, key = KEY_STUDY_REMINDERS, value = prefs.studyRemindersEnabled.toString())
+        setPreference(category = CATEGORY_APP, key = KEY_GOAL_UPDATES, value = prefs.goalUpdatesEnabled.toString())
+        setPreference(category = CATEGORY_APP, key = KEY_REVISION_ALERTS, value = prefs.revisionAlertsEnabled.toString())
+        setPreference(category = CATEGORY_APP, key = KEY_TEST_RESULTS, value = prefs.testResultsEnabled.toString())
+        setPreference(category = CATEGORY_APP, key = KEY_NEW_CONTENT, value = prefs.newContentEnabled.toString())
+    }
+    
+    /**
+     * Update a specific notification preference
+     */
+    suspend fun updateNotificationPreference(key: String, enabled: Boolean) {
+        when (key) {
+            KEY_NOTIFICATIONS_ENABLED -> setPreference(category = CATEGORY_APP, key = KEY_NOTIFICATIONS_ENABLED, value = enabled.toString())
+            KEY_STUDY_REMINDERS -> setPreference(category = CATEGORY_APP, key = KEY_STUDY_REMINDERS, value = enabled.toString())
+            KEY_GOAL_UPDATES -> setPreference(category = CATEGORY_APP, key = KEY_GOAL_UPDATES, value = enabled.toString())
+            KEY_REVISION_ALERTS -> setPreference(category = CATEGORY_APP, key = KEY_REVISION_ALERTS, value = enabled.toString())
+            KEY_TEST_RESULTS -> setPreference(category = CATEGORY_APP, key = KEY_TEST_RESULTS, value = enabled.toString())
+            KEY_NEW_CONTENT -> setPreference(category = CATEGORY_APP, key = KEY_NEW_CONTENT, value = enabled.toString())
         }
     }
 }

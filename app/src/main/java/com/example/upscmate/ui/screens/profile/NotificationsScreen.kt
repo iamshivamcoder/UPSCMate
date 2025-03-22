@@ -32,12 +32,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.profile.NotificationsViewModel
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotificationsScreen(navController: NavController) {
+fun NotificationsScreen(
+    navController: NavController,
+    viewModel: NotificationsViewModel = hiltViewModel()
+) {
+    val preferences by viewModel.notificationPreferences.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadNotificationPreferences()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -85,8 +99,14 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "Study Reminders",
                     description = "Get reminders for your daily study schedule",
-                    initialState = true,
-                    color = ThemeConfig.AppColors.study
+                    initialState = preferences.studyRemindersEnabled,
+                    color = ThemeConfig.AppColors.study,
+                    onToggle = { enabled ->
+                        viewModel.updateNotificationPreference(
+                            "study_reminders",
+                            enabled
+                        )
+                    }
                 )
             }
             
@@ -94,8 +114,14 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "Goal Updates",
                     description = "Receive updates about your study goals",
-                    initialState = true,
-                    color = ThemeConfig.AppColors.energy
+                    initialState = preferences.goalUpdatesEnabled,
+                    color = ThemeConfig.AppColors.energy,
+                    onToggle = { enabled ->
+                        viewModel.updateNotificationPreference(
+                            "goal_updates",
+                            enabled
+                        )
+                    }
                 )
             }
             
@@ -103,8 +129,14 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "Revision Alerts",
                     description = "Get notified when it's time to revise topics",
-                    initialState = true,
-                    color = ThemeConfig.AppColors.memory
+                    initialState = preferences.revisionAlertsEnabled,
+                    color = ThemeConfig.AppColors.memory,
+                    onToggle = { enabled ->
+                        viewModel.updateNotificationPreference(
+                            "revision_alerts",
+                            enabled
+                        )
+                    }
                 )
             }
             
@@ -112,8 +144,14 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "Test Results",
                     description = "Notifications for quiz and test results",
-                    initialState = true,
-                    color = ThemeConfig.AppColors.analysis
+                    initialState = preferences.testResultsEnabled,
+                    color = ThemeConfig.AppColors.analysis,
+                    onToggle = { enabled ->
+                        viewModel.updateNotificationPreference(
+                            "test_results",
+                            enabled
+                        )
+                    }
                 )
             }
             
@@ -121,8 +159,14 @@ fun NotificationsScreen(navController: NavController) {
                 NotificationPreference(
                     title = "New Content",
                     description = "Updates about new study materials and resources",
-                    initialState = false,
-                    color = ThemeConfig.AppColors.creativity
+                    initialState = preferences.newContentEnabled,
+                    color = ThemeConfig.AppColors.creativity,
+                    onToggle = { enabled ->
+                        viewModel.updateNotificationPreference(
+                            "new_content",
+                            enabled
+                        )
+                    }
                 )
             }
         }
@@ -134,7 +178,8 @@ private fun NotificationPreference(
     title: String,
     description: String,
     initialState: Boolean,
-    color: androidx.compose.ui.graphics.Color
+    color: Color,
+    onToggle: (Boolean) -> Unit
 ) {
     var isEnabled by remember { mutableStateOf(initialState) }
     
@@ -184,7 +229,10 @@ private fun NotificationPreference(
             }
             Switch(
                 checked = isEnabled,
-                onCheckedChange = { isEnabled = it },
+                onCheckedChange = { 
+                    isEnabled = it
+                    onToggle(it)
+                },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = color,
                     checkedTrackColor = color.copy(alpha = 0.5f),

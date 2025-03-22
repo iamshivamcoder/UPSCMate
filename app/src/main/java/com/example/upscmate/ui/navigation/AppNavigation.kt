@@ -46,6 +46,7 @@ import com.example.upscmate.ui.screens.study.StudyScreen
 import com.example.upscmate.ui.screens.study.SummarizerScreen
 import com.example.upscmate.ui.screens.study.flashcards.AIFlashcardGeneratorScreen
 import com.example.upscmate.ui.screens.study.flashcards.FlashcardsScreen
+import com.example.upscmate.ui.screens.study.focus.FocusTimerScreen
 import com.example.upscmate.ui.screens.study.mindmap.MindMapScreen
 import com.example.upscmate.ui.screens.study.notes.NotesScreen
 import com.example.upscmate.ui.screens.study.pyq.PYQScreen
@@ -308,6 +309,9 @@ private fun NavGraphBuilder.studyScreens(
     }
     composable(Screen.Summarizer.route) {
         SummarizerScreen(navController = navController)
+    }
+    composable(Screen.FocusTimer.route) {
+        FocusTimerScreen(onDismiss = { navController.navigateUp() })
     }
     composable(Screen.OptionalPaperII.route) {
         OptionalSubjectScreen(navController = navController, subjectId = 22L) 

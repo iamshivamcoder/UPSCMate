@@ -216,7 +216,7 @@ class ProgressRepository @Inject constructor(
     }
 
     private suspend fun getTotalAndCompletedTopics(): Pair<Int, Int> {
-        val totalTopics = topicDao.getTotalTopicsCount()
+        val totalTopics = topicDao.getTopicCount()
         val completedTopics = topicDao.getTotalCompletedTopicsCount()
         return Pair(totalTopics, completedTopics)
     }

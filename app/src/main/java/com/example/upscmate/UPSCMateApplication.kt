@@ -3,16 +3,20 @@ package com.example.upscmate
 import android.app.Application
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
-import com.example.upscmate.BuildConfig
-import com.example.upscmate.data.util.UPSCSampleDataLoader
-import com.example.upscmate.util.FirebaseAppCheckDiagnostic
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.example.upscmate.config.FirebaseAppCheckInitializer
+import com.example.upscmate.data.database.AppDatabase
 import com.example.upscmate.data.repository.syllabus.MainsSubjectRepository
+import com.example.upscmate.data.util.UPSCSampleDataLoader
+import com.example.upscmate.service.notification.RevisionNotificationWorker
+import com.example.upscmate.util.AnalyticsManager
+import com.example.upscmate.util.FirebaseAppCheckDiagnostic
 import com.example.upscmate.util.syllabus.SyllabusInitializer
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
-import com.google.firebase.ktx.initialize
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -48,6 +53,9 @@ class UPSCMateApplication : Application() {
     @Inject
     lateinit var mainsSubjectRepository: MainsSubjectRepository
 
+    @Inject
+    lateinit var analyticsManager: AnalyticsManager
+
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Timber.e(throwable, "Coroutine exception: ${throwable.message}")
         handleInitializationFailure(throwable)
@@ -60,6 +68,7 @@ class UPSCMateApplication : Application() {
         setupLogging()
         initializeFirebase()
         initializeApplicationData()
+        scheduleNotifications()
     }
 
     private fun setupLogging() {
@@ -71,9 +80,10 @@ class UPSCMateApplication : Application() {
     private fun initializeFirebase() {
         try {
             com.google.firebase.FirebaseApp.initializeApp(this)
+            analyticsManager.setAnalyticsEnabled(true)
             firebaseAppCheckInitializer.initialize()
             val diagnosticReport = FirebaseAppCheckDiagnostic.runDiagnostic(this)
-            Timber.d(diagnosticReport.toString())
+            Timber.d("Firebase App Check diagnostic: ${diagnosticReport.toString()}")
             if (!diagnosticReport.isSuccessful()) {
                 Timber.e("Firebase AppCheck diagnostic failed: ${diagnosticReport.getSummary()}")
             }
@@ -82,6 +92,8 @@ class UPSCMateApplication : Application() {
 
             if (auth.currentUser != null) {
                 Timber.d("User is signed in with email: ${auth.currentUser?.email}")
+                analyticsManager.setUserId(auth.currentUser?.uid ?: "")
+                analyticsManager.setUserProperty("is_authenticated", "true")
             }
 
             val settings = com.google.firebase.firestore.FirebaseFirestoreSettings.Builder()
@@ -92,6 +104,7 @@ class UPSCMateApplication : Application() {
             Timber.d("Firebase initialized successfully")
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize Firebase: ${e.message}")
+            analyticsManager.setUserProperty("firebase_init_error", "true")
             try {
                 val report = FirebaseAppCheckDiagnostic.runDiagnostic(this)
                 Timber.d(report.toString())
@@ -142,6 +155,35 @@ class UPSCMateApplication : Application() {
                 // First ensure all required mains subjects exist
                 mainsSubjectRepository.ensureMainsSubjectsExist()
                 Timber.d("Required mains subjects verified")
+
+                // Check if topics exist in the database
+                val topicCount = AppDatabase.getInstance(this@UPSCMateApplication)
+                    .topicDao()
+                    .getTopicCount()
+                
+                if (topicCount == 0) {
+                    Timber.w("No topics found in database! Attempting syllabus data recovery...")
+                    // Call the emergency recovery function to reload missing syllabus data
+                    AppDatabase.recoverSyllabusData(this@UPSCMateApplication)
+                    
+                    // Force syllabus initialization
+                    syllabusInitializer.initializeSyllabusIfNeeded(forceReload = true)
+                    
+                    // Verify recovery was successful
+                    val newTopicCount = AppDatabase.getInstance(this@UPSCMateApplication)
+                        .topicDao()
+                        .getTopicCount()
+                    
+                    if (newTopicCount > 0) {
+                        Timber.d("Syllabus recovery successful! Loaded $newTopicCount topics")
+                        analyticsManager.setUserProperty("syllabus_recovered", "true")
+                    } else {
+                        Timber.e("Syllabus recovery failed! Still have 0 topics")
+                        analyticsManager.setUserProperty("syllabus_recovery_failed", "true")
+                    }
+                } else {
+                    Timber.d("Found $topicCount topics in the database")
+                }
             } catch (e: Exception) {
                 Timber.e(e, "Error ensuring mains subjects: ${e.message}")
             }
@@ -151,6 +193,7 @@ class UPSCMateApplication : Application() {
     private suspend fun initializeSampleData() {
         if (dataInitPrefs.getBoolean(KEY_DATA_INITIALIZED, false)) {
             Timber.d("Sample data already initialized")
+            analyticsManager.setUserProperty("app_data_initialized", "true")
             return
         }
 
@@ -180,8 +223,10 @@ class UPSCMateApplication : Application() {
                     Timber.d("Successfully initialized syllabus from JSON")
                     markInitializationComplete()
                 } else {
+                    analyticsManager.setUserProperty("syllabus_initialized", "already_done")
                     Timber.d("Syllabus was already initialized")
                 }
+                analyticsManager.setUserProperty("app_data_initialized", "true")
             } catch (e: Exception) {
                 Timber.e(e, "Failed to initialize sample data")
                 throw e
@@ -218,6 +263,29 @@ class UPSCMateApplication : Application() {
         withContext(Dispatchers.IO) {
             // Add cleanup logic here if needed
             // For example: clear partially loaded data, reset states, etc.
+        }
+    }
+
+    /**
+     * Schedule periodic notifications for revisions using WorkManager
+     */
+    private fun scheduleNotifications() {
+        try {
+            val revisionWorkRequest = PeriodicWorkRequestBuilder<RevisionNotificationWorker>(
+                1, TimeUnit.DAYS, // Run daily
+                15, TimeUnit.MINUTES // With 15 minutes of flex time
+            ).build()
+            
+            // Enqueue the work request
+            WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                "revision_notifications",
+                ExistingPeriodicWorkPolicy.KEEP, // Keep existing if already scheduled
+                revisionWorkRequest
+            )
+            
+            Timber.d("Scheduled daily revision notifications")
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to schedule notifications")
         }
     }
 }
