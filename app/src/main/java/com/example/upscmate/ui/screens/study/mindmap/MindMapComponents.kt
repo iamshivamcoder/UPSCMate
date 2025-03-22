@@ -37,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +54,10 @@ import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.data.model.study.mindmap.MindMapState
+import com.example.upscmate.ui.components.common.SelectableChip
 import com.example.upscmate.ui.theme.ThemeConfig
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun MindMapList(
@@ -174,13 +178,45 @@ fun MindMapContent(
     onNodeExpand: (MindMapNode) -> Unit,
     onAddChild: (MindMapNode) -> Unit,
     modifier: Modifier = Modifier,
-    layout: String = "tree"
+    layout: String = "tree",
+    onLayoutChange: (String) -> Unit = {}
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
+        // Let user select layout type
+        state.currentMap?.let {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                SelectableChip(
+                    selected = layout == "tree",
+                    onClick = { onLayoutChange("tree") },
+                    label = "Tree View",
+                    color = ThemeConfig.AppColors.study
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                SelectableChip(
+                    selected = layout == "radial",
+                    onClick = { onLayoutChange("radial") },
+                    label = "Radial View",
+                    color = ThemeConfig.AppColors.study
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                SelectableChip(
+                    selected = layout == "hierarchical",
+                    onClick = { onLayoutChange("hierarchical") },
+                    label = "Hierarchical",
+                    color = ThemeConfig.AppColors.study
+                )
+            }
+        }
+
         // Display the root node and its children in a tree structure
         val scrollState = rememberScrollState()
         Column(
@@ -295,22 +331,26 @@ fun RadialMindMapNode(
     onAddChild: (MindMapNode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var scale by remember { mutableStateOf(1f) }
+    var scale by remember { mutableStateOf(0.8f) }
     var offset by remember { mutableStateOf(Offset(0f, 0f)) }
+
+    LaunchedEffect(node) {
+        scale = 0.8f
+        offset = Offset(0f, 0f)
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, zoom, _ ->
-                    scale = (scale * zoom).coerceIn(0.5f, 3f)
+                    scale = (scale * zoom).coerceIn(0.4f, 3f)
 
-                    // Apply pan (translation)
-                    val maxX = size.width * (scale - 1)
-                    val maxY = size.height * (scale - 1)
+                    val maxX = size.width * (scale - 0.4f) * 2f
+                    val maxY = size.height * (scale - 0.4f) * 2f
                     val newOffset = Offset(
-                        x = (offset.x + pan.x),
-                        y = (offset.y + pan.y)
+                        x = (offset.x + pan.x * 1.2f),
+                        y = (offset.y + pan.y * 1.2f)
                     )
                     offset = Offset(
                         x = newOffset.x.coerceIn(-maxX, maxX),
@@ -414,26 +454,30 @@ fun RadialMindMapNode(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(400.dp)
+                    .height(550.dp)
                     .padding(vertical = 16.dp)
             ) {
                 // Center position for the parent node (to draw lines from)
                 val centerX = 0.5f
-                val centerY = 0.1f  // Near the top
+                val centerY = 0.1f
 
-                // Draw children nodes in a semi-circle
+                // Draw children nodes in a semi-circle with more spacing
                 node.children.forEachIndexed { index, childNode ->
                     val totalChildren = node.children.size
-                    val angleStep = 160f / (totalChildren + 1)  // Distribute in 160 degree arc
-                    val angle = -80f + angleStep * (index + 1)  // Start at -80 degrees
-                    val distanceRatio = 0.40f  // Distance from center
+                    val arcSize = if (totalChildren > 4) 180f else 140f
+                    val angleStep = arcSize / (totalChildren + 1)
+                    val startAngle = -arcSize / 2f
+                    val angle = startAngle + angleStep * (index + 1)
+
+                    val distanceRatio = if (totalChildren > 5) 0.5f else 0.4f
 
                     val childX =
-                        centerX + distanceRatio * kotlin.math.cos(Math.toRadians(angle.toDouble()))
-                            .toFloat()
+                        centerX + distanceRatio * cos(Math.toRadians(angle.toDouble())).toFloat()
                     val childY =
-                        centerY + distanceRatio * kotlin.math.sin(Math.toRadians(angle.toDouble()))
-                            .toFloat()
+                        centerY + distanceRatio * sin(Math.toRadians(angle.toDouble())).toFloat()
+
+                    val screenX = (childX * 420).toInt().dp - 75.dp
+                    val screenY = (childY * 500).toInt().dp - 35.dp
 
                     // Draw connection line
                     Canvas(
@@ -453,8 +497,8 @@ fun RadialMindMapNode(
                         modifier = Modifier
                             .size(150.dp, 70.dp)
                             .absoluteOffset(
-                                x = ((childX * 360).toInt()).dp - 75.dp,
-                                y = ((childY * 360).toInt()).dp - 35.dp
+                                x = screenX,
+                                y = screenY
                             )
                     ) {
                         VisualChildNode(
@@ -474,7 +518,7 @@ fun RadialMindMapNode(
         // Add reset zoom/pan button
         FloatingActionButton(
             onClick = {
-                scale = 1f
+                scale = 0.8f
                 offset = Offset(0f, 0f)
             },
             modifier = Modifier
@@ -487,6 +531,20 @@ fun RadialMindMapNode(
                 contentDescription = "Reset View",
                 tint = MaterialTheme.colorScheme.onPrimary
             )
+        }
+
+        if (node.isExpanded) {
+            Column(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Tap nodes to navigate | Double-tap to expand",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ThemeConfig.AppColors.study.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
         }
     }
 }
@@ -508,11 +566,11 @@ fun VisualChildNode(
         shape = RoundedCornerShape(15.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected)
-            color.copy(alpha = 0.3f)
+                color.copy(alpha = 0.3f)
             else
-            color.copy(alpha = 0.1f)
+                color.copy(alpha = 0.1f)
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Box(
             modifier = Modifier
@@ -526,7 +584,9 @@ fun VisualChildNode(
                 Text(
                     text = node.content,
                     style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.SemiBold,
+                    color = color.copy(alpha = 0.8f)
                 )
 
                 if (node.children.isNotEmpty()) {
@@ -538,7 +598,9 @@ fun VisualChildNode(
                         Text(
                             text = "${node.children.size}",
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(end = 2.dp)
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(end = 2.dp),
+                            color = color
                         )
                         Icon(
                             imageVector = Icons.Default.AccountTree,
@@ -698,6 +760,20 @@ fun HierarchicalMindMapNode(
                 }
             }
         }
+
+        if (node.isExpanded) {
+            Column(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Tap nodes to navigate | Double-tap to expand",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ThemeConfig.AppColors.study.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
+        }
     }
 }
 
@@ -823,6 +899,20 @@ fun HierarchicalChildNode(
                         )
                     }
                 }
+            }
+        }
+
+        if (node.isExpanded) {
+            Column(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Tap nodes to navigate | Double-tap to expand",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ThemeConfig.AppColors.study.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
             }
         }
     }

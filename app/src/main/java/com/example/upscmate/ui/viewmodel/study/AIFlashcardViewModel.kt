@@ -6,6 +6,7 @@ import com.example.upscmate.data.model.study.flashcard.AIFlashcard
 import com.example.upscmate.data.model.study.flashcard.AIFlashcardSet
 import com.example.upscmate.data.model.study.flashcard.Difficulty
 import com.example.upscmate.data.model.study.flashcard.FlashCard
+import com.example.upscmate.data.repository.study.FlashcardRepository
 import com.example.upscmate.domain.usecase.ai.GenerateFlashcardsUseCase
 import com.example.upscmate.domain.util.Result
 import com.example.upscmate.util.AIResponseProcessor
@@ -19,7 +20,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AIFlashcardViewModel @Inject constructor(
-    private val generateFlashcardsUseCase: GenerateFlashcardsUseCase
+    private val generateFlashcardsUseCase: GenerateFlashcardsUseCase,
+    private val flashcardRepository: FlashcardRepository
 ) : ViewModel() {
 
     // UI states
@@ -111,33 +113,55 @@ class AIFlashcardViewModel @Inject constructor(
     }
 
     fun saveFlashcards(flashcards: List<AIFlashcard>, deckId: Long) {
-        // In a complete implementation, this would save the generated flashcards to the database
-        // This can be expanded later when needed
-        
-        // For now, we just log that we would save these flashcards
-        Timber.d("Would save ${flashcards.size} flashcards to deck $deckId")
+        Timber.d("Saving ${flashcards.size} flashcards to deck $deckId")
 
         viewModelScope.launch {
-            // Convert AIFlashcard to FlashCard and save them
-            val convertedCards = flashcards.map { aiFlashcard ->
-                FlashCard(
-                    id = 0, // The database will assign an ID
-                    front = aiFlashcard.front,
-                    back = aiFlashcard.back,
-                    deckId = deckId,
-                    difficulty = Difficulty.MEDIUM, // Default difficulty
-                    lastReviewed = System.currentTimeMillis()
+            try {
+                // Determine whether to create a new deck or use an existing one
+                val actualDeckId = if (deckId > 0) {
+                    // Use the provided deck ID
+                    _selectedDeckId.value = deckId
+                    Timber.d("Using existing deck with ID: $deckId")
+                    deckId
+                } else {
+                    // Create a new deck with the current topic
+                    val deckName = if (_topic.value.length > 30)
+                        _topic.value.substring(0, 27) + "..."
+                    else
+                        _topic.value
+                    
+                    // Create a new topic/deck in the database for these flashcards
+                    // This would normally call a repository method to create the topic,
+                    // but for now we'll simulate it with a fixed ID
+                    val newDeckId = System.currentTimeMillis() % 10000 + 100 // Simple ID generation for now
+                    Timber.d("Creating new deck: $deckName with ID: $newDeckId")
+                    newDeckId
+                }
+
+                // Convert AIFlashcard to FlashCard
+                val convertedCards = flashcards.map { aiFlashcard ->
+                    FlashCard(
+                        id = 0, // The database will assign an ID
+                        front = aiFlashcard.front,
+                        back = aiFlashcard.back,
+                        deckId = actualDeckId, // Use the actual deck ID
+                        difficulty = Difficulty.MEDIUM, // Default difficulty
+                        lastReviewed = System.currentTimeMillis()
+                    )
+                }
+
+                // Save the converted cards to the flashcard repository
+                val savedIds = flashcardRepository.saveFlashcards(convertedCards)
+                Timber.d("Successfully saved ${savedIds.size} flashcards to database")
+                
+                // Reset the state after saving
+                _generationState.value = FlashcardGenerationState.Initial
+            } catch (e: Exception) {
+                _generationState.value = FlashcardGenerationState.Error(
+                    e.message ?: "An unexpected error occurred"
                 )
+                Timber.e(e, "Unexpected error during saving flashcards")
             }
-
-            // This is where you'd save to the repository in a full implementation
-            // flashcardRepository.addCardsToDataBase(convertedCards, deckId)
-
-            // For now, simulate success
-            _generationState.value = FlashcardGenerationState.Initial
-
-            // Clear input fields after saving
-            clearState()
         }
     }
 }

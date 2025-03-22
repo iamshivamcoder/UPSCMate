@@ -9,6 +9,7 @@ import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.ProfileDao
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
+import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSectionDao
@@ -77,6 +78,12 @@ object DatabaseModule {
     @Singleton
     fun provideStudyProgressDao(database: AppDatabase): StudyProgressDao =
         database.studyProgressDao()
+
+    // Flashcard Module DAOs
+    @Provides
+    @Singleton
+    fun provideFlashcardDao(database: AppDatabase): FlashcardDao =
+        database.flashcardDao()
 
     // Practice Module DAOs
     @Provides

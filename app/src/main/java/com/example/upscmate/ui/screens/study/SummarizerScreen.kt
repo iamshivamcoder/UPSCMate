@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Summarize
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -292,7 +294,7 @@ fun SummarizerScreen(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (isLoading) "Summarizing..." else "Summarize")
+                    Text(if (isLoading) "Summarizing..." else "Summarize with AI")
                 }
             }
 
@@ -437,7 +439,7 @@ fun SummarizerScreen(
                                     },
                                     modifier = Modifier.weight(1f),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = ThemeConfig.AppColors.study.copy(alpha = 0.7f)
+                                        containerColor = ThemeConfig.AppColors.study
                                     )
                                 ) {
                                     Text("Convert to Flashcards")
@@ -457,11 +459,45 @@ fun SummarizerScreen(
                                     },
                                     modifier = Modifier.weight(1f),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = ThemeConfig.AppColors.study.copy(alpha = 0.7f)
+                                        containerColor = ThemeConfig.AppColors.study
                                     )
                                 ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AccountTree,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
                                     Text("Create Mind Map")
                                 }
+                            }
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Button(
+                                onClick = {
+                                    try {
+                                        val encodedSummary =
+                                            URLEncoder.encode(summaryText, "UTF-8")
+                                        navController.navigate("mindmap/generate?sourceText=$encodedSummary&type=flowchart")
+                                    } catch (e: Exception) {
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar("Error creating flowchart: ${e.message}")
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ThemeConfig.AppColors.creativity
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Timeline,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Create Flowchart")
                             }
                         }
                     }

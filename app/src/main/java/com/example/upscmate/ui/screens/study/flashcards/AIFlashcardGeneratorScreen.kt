@@ -1,21 +1,26 @@
 package com.example.upscmate.ui.screens.study.flashcards
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +57,7 @@ import com.example.upscmate.data.model.study.flashcard.AIFlashcard
 import com.example.upscmate.data.model.study.flashcard.AIFlashcardSet
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.AIFlashcardViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,130 +120,13 @@ fun AIFlashcardGeneratorScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Input Section
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = "Generate Flashcards with AI",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = ThemeConfig.AppColors.study
-                    )
-                    
-                    OutlinedTextField(
-                        value = topic,
-                        onValueChange = viewModel::updateTopic,
-                        label = { Text("Study Topic") },
-                        placeholder = { Text("e.g., Indian Constitution") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    
-                    Text(
-                        text = "Number of Flashcards: $count",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    
-                    Slider(
-                        value = count.toFloat(),
-                        onValueChange = { viewModel.updateCount(it.toInt()) },
-                        valueRange = 1f..20f,
-                        steps = 18,
-                        colors = SliderDefaults.colors(
-                            thumbColor = ThemeConfig.AppColors.study,
-                            activeTrackColor = ThemeConfig.AppColors.study
-                        )
-                    )
-                    
-                    Button(
-                        onClick = { viewModel.generateFlashcards() },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = topic.isNotBlank()
-                    ) {
-                        Text("Generate Flashcards")
-                    }
-
-                    if (selectedDeckId == 0L) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { navController.navigate("flashcards") },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Create New Deck")
-                            }
-                            OutlinedButton(
-                                onClick = { navController.navigate("flashcards") },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Select Existing Deck")
-                            }
-                        }
-                    } else {
-                        Text(
-                            text = "Selected Deck: $selectedDeckId",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-            
-            // Result Section
             when (generationState) {
-                is AIFlashcardViewModel.FlashcardGenerationState.Initial -> {
-                    // Initial state - show instructions
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Enter a UPSC topic and click Generate to create AI-powered flashcards",
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
-                }
-                
-                is AIFlashcardViewModel.FlashcardGenerationState.Loading -> {
-                    // Loading state
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            CircularProgressIndicator(
-                                color = ThemeConfig.AppColors.study
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text("Generating flashcards...")
-                        }
-                    }
-                }
-                
                 is AIFlashcardViewModel.FlashcardGenerationState.Success -> {
-                    // Success state - show flashcards
                     val flashcardSet = (generationState as AIFlashcardViewModel.FlashcardGenerationState.Success).flashcards
                     FlashcardResults(
                         flashcardSet = flashcardSet,
@@ -251,33 +140,177 @@ fun AIFlashcardGeneratorScreen(
                                     snackbarHostState.showSnackbar("Please create or select a deck to save flashcards")
                                 } else {
                                     viewModel.saveFlashcards(flashcards, selectedDeckId ?: 0L)
-                                    snackbarHostState.showSnackbar("Flashcards saved successfully")
-                                    navController.navigateUp() // Return to previous screen after saving
+                                    val deckId = selectedDeckId ?: 0L
+                                    val message = if (deckId > 0) {
+                                        "Flashcards saved to existing deck"
+                                    } else {
+                                        "Flashcards saved to a new deck"
+                                    }
+                                    snackbarHostState.showSnackbar(message)
+                                    delay(800)
+                                    navController.navigateUp()
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Text(
+                                    text = "Generate Flashcards with AI",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = ThemeConfig.AppColors.study
+                                )
+
+                                OutlinedTextField(
+                                    value = topic,
+                                    onValueChange = viewModel::updateTopic,
+                                    label = { Text("Study Topic") },
+                                    placeholder = { Text("e.g., Indian Constitution") },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                Text(
+                                    text = "Number of Flashcards: $count",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+
+                                Slider(
+                                    value = count.toFloat(),
+                                    onValueChange = { viewModel.updateCount(it.toInt()) },
+                                    valueRange = 1f..20f,
+                                    steps = 18,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = ThemeConfig.AppColors.study,
+                                        activeTrackColor = ThemeConfig.AppColors.study
+                                    )
+                                )
+
+                                Button(
+                                    onClick = { viewModel.generateFlashcards() },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = topic.isNotBlank()
+                                ) {
+                                    Text("Generate Flashcards")
+                                }
+
+                                if (selectedDeckId == 0L) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = { navController.navigate("flashcards") },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text("Create New Deck")
+                                        }
+                                        OutlinedButton(
+                                            onClick = { navController.navigate("flashcards") },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text("Select Existing Deck")
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        text = "Selected Deck: $selectedDeckId",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
                                 }
                             }
                         }
-                    )
-                }
-                
-                is AIFlashcardViewModel.FlashcardGenerationState.Error -> {
-                    // Error state
-                    val errorMessage = (generationState as AIFlashcardViewModel.FlashcardGenerationState.Error).message
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "Error: $errorMessage",
-                                color = MaterialTheme.colorScheme.error,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(onClick = { viewModel.generateFlashcards() }) {
-                                Text("Try Again")
+
+                        when (generationState) {
+                            is AIFlashcardViewModel.FlashcardGenerationState.Initial -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Enter a UPSC topic and click Generate to create AI-powered flashcards",
+                                        textAlign = TextAlign.Center,
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
+                            }
+
+                            is AIFlashcardViewModel.FlashcardGenerationState.Loading -> {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        CircularProgressIndicator(
+                                            color = ThemeConfig.AppColors.study
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Text("Generating flashcards...")
+                                    }
+                                }
+                            }
+
+                            is AIFlashcardViewModel.FlashcardGenerationState.Error -> {
+                                val errorMessage =
+                                    (generationState as AIFlashcardViewModel.FlashcardGenerationState.Error).message
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = "Error: $errorMessage",
+                                            color = MaterialTheme.colorScheme.error,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Button(
+                                            onClick = { viewModel.generateFlashcards() },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = ThemeConfig.AppColors.study
+                                            )
+                                        ) {
+                                            Text("Try Again")
+                                        }
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Text(
+                                            text = "Tip: Try entering a more specific topic name",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+
+                            is AIFlashcardViewModel.FlashcardGenerationState.Success -> {
+                                // This shouldn't happen since we handle Success in the outer when
+                                // But needed for exhaustive when check
                             }
                         }
                     }
@@ -290,10 +323,13 @@ fun AIFlashcardGeneratorScreen(
 @Composable
 private fun FlashcardResults(
     flashcardSet: AIFlashcardSet,
-    onSaveFlashcards: (List<AIFlashcard>) -> Unit
+    onSaveFlashcards: (List<AIFlashcard>) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .fillMaxHeight(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
@@ -317,60 +353,149 @@ private fun FlashcardResults(
                 Text("Save All")
             }
         }
-        
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(flashcardSet.flashcards) { flashcard ->
-                FlashcardItem(flashcard = flashcard)
+
+        // Wrap LazyColumn in a Box with weight to ensure it takes remaining space
+        Box(modifier = Modifier.weight(1f)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(flashcardSet.flashcards) { flashcard ->
+                    FlashcardItem(flashcard = flashcard)
+                }
             }
         }
     }
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun FlashcardItem(flashcard: AIFlashcard) {
     var showAnswer by remember { mutableStateOf(false) }
-    
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(240.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (showAnswer) 
-                MaterialTheme.colorScheme.primaryContainer
+            containerColor = if (showAnswer)
+            MaterialTheme.colorScheme.primaryContainer
             else 
                 MaterialTheme.colorScheme.surfaceVariant
-        )
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 4.dp
+        ),
+        onClick = { showAnswer = !showAnswer }
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
+                .fillMaxSize()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = if (showAnswer) "Answer:" else "Question:",
-                style = MaterialTheme.typography.titleSmall,
-                color = if (showAnswer) 
-                    MaterialTheme.colorScheme.primary
-                else 
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            Text(
-                text = if (showAnswer) flashcard.back else flashcard.front,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            OutlinedButton(
-                onClick = { showAnswer = !showAnswer },
-                modifier = Modifier.align(Alignment.End)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Text(if (showAnswer) "Show Question" else "Show Answer")
+                Text(
+                    text = if (showAnswer) "Answer" else "Question",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (showAnswer)
+                        MaterialTheme.colorScheme.primary
+                    else
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Text(
+                    text = if (showAnswer) flashcard.back else flashcard.front,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Text(
+                    text = "Tap to ${if (showAnswer) "show question" else "show answer"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
             }
+        }
+    }
+}
+
+// Helper to check if text contains complex terms that might benefit from a memory aid
+private fun containsComplexTerms(text: String): Boolean {
+    val complexTerms = listOf(
+        "constitution", "amendment", "article", "parliamentary", "federation", "sovereignty",
+        "legislature", "judiciary", "executive", "fundamental", "committee", "commission",
+        "protocol", "treaty", "convention", "biodiversity", "sustainable", "ecosystem",
+        "international", "constitutional", "development", "governance", "jurisdiction"
+    )
+
+    return complexTerms.any { term ->
+        text.contains(term, ignoreCase = true)
+    }
+}
+
+// Generate a simple mnemonic or memory aid based on the card content
+private fun generateMnemonic(question: String, answer: String): String {
+    // Extract key words from question and answer
+    val content = "$question $answer"
+    val words = content.split(" ", ".", ",", ":", ";", "(", ")")
+        .filter { it.length > 4 }  // Only consider words longer than 4 chars
+        .take(5)                    // Take up to 5 key words
+
+    if (words.isEmpty()) return ""
+
+    // Generate mnemonic based on pattern in content
+    return when {
+        content.contains("steps", ignoreCase = true) || content.contains(
+            "process",
+            ignoreCase = true
+        ) -> {
+            "Remember the sequence: " + words.mapIndexed { index, word ->
+                "${index + 1}. ${word.take(3).uppercase()}"
+            }.joinToString(" → ")
+        }
+
+        content.contains("concept", ignoreCase = true) || content.contains(
+            "definition",
+            ignoreCase = true
+        ) -> {
+            "Think of it as: " + words.take(3).joinToString(" + ") {
+                it.take(1).uppercase() + it.drop(1)
+            }
+        }
+
+        content.contains("year", ignoreCase = true) || content.contains(
+            "date",
+            ignoreCase = true
+        ) -> {
+            val years = content.split(" ")
+                .filter { it.matches(Regex("\\d{4}")) }
+                .take(3)
+
+            if (years.isNotEmpty()) {
+                "Remember: ${years.joinToString(", ")} - " +
+                        words.take(2).joinToString(" & ") { it.take(3).uppercase() }
+            } else {
+                "Associate with: " + words.joinToString(" + ") { it.take(1).uppercase() }
+            }
+        }
+
+        else -> {
+            // Create an acronym from first letters
+            val acronym = words.take(4)
+                .map { it.first().uppercase() }
+                .joinToString("")
+
+            "Remember the acronym: $acronym (${words.take(4).joinToString(", ")})"
         }
     }
 }

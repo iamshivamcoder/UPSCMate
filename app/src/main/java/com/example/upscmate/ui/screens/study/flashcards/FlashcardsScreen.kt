@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -45,12 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.model.study.flashcard.DeckCreationState
 import com.example.upscmate.ui.components.common.SystemBarScrimContainer
@@ -61,11 +64,12 @@ import com.example.upscmate.ui.viewmodel.study.FlashCardViewModel
 @Composable
 fun FlashcardsScreen(
     navController: NavController,
-    viewModel: FlashCardViewModel = viewModel()
+    viewModel: FlashCardViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val decks by viewModel.decks.collectAsState()
     val creationState by viewModel.creationState.collectAsState()
+    val newBadges by viewModel.newBadges.collectAsState()
 
     SystemBarScrimContainer {
         Scaffold(
@@ -193,6 +197,13 @@ fun FlashcardsScreen(
                         onFrontChange = viewModel::updateTempCardFront,
                         onBackChange = viewModel::updateTempCardBack,
                         onConfirm = { state.currentDeck?.let { viewModel.addCardToDeck(it) } }
+                    )
+                }
+
+                if (newBadges.isNotEmpty()) {
+                    BadgeAwardDialog(
+                        badges = newBadges,
+                        onDismiss = { viewModel.markAllBadgesAsViewed() }
                     )
                 }
             }
@@ -635,15 +646,39 @@ private fun FlashCard(
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = if (!isFlipped) card.front else card.back,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = ThemeConfig.AppColors.study,
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
                 modifier = Modifier.graphicsLayer {
                     rotationY = if (isFlipped) 180f else 0f
                 }
-            )
+            ) {
+                Text(
+                    text = if (!isFlipped) card.front else card.back,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    color = ThemeConfig.AppColors.study
+                )
+
+                // Add self-explanation prompt when card is flipped
+                if (isFlipped) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Text(
+                        text = "Why is this answer correct?",
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        color = ThemeConfig.AppColors.focus,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Text(
+                        text = "Explain this to yourself to improve retention",
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                        color = ThemeConfig.AppColors.focus.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -691,5 +726,128 @@ private fun DifficultyButton(
             text = label,
             color = color
         )
+    }
+}
+
+@Composable
+private fun BadgeAwardDialog(
+    badges: List<com.example.upscmate.domain.model.study.Badge>,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Achievement Unlocked!",
+                style = MaterialTheme.typography.headlineSmall,
+                color = ThemeConfig.AppColors.study
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                badges.forEach { badge ->
+                    BadgeItem(badge)
+                }
+
+                Text(
+                    text = "Keep up the great work!",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ThemeConfig.AppColors.study
+                )
+            ) {
+                Text("Continue")
+            }
+        }
+    )
+}
+
+@Composable
+private fun BadgeItem(badge: com.example.upscmate.domain.model.study.Badge) {
+    val badgeColor = when (badge.type) {
+        com.example.upscmate.domain.model.study.BadgeType.BRONZE_STREAK,
+        com.example.upscmate.domain.model.study.BadgeType.BRONZE_CARDS,
+        com.example.upscmate.domain.model.study.BadgeType.BRONZE_ACCURACY -> Color(0xFFCD7F32) // Bronze
+
+        com.example.upscmate.domain.model.study.BadgeType.SILVER_STREAK,
+        com.example.upscmate.domain.model.study.BadgeType.SILVER_CARDS,
+        com.example.upscmate.domain.model.study.BadgeType.SILVER_ACCURACY -> Color(0xFFC0C0C0) // Silver
+
+        com.example.upscmate.domain.model.study.BadgeType.GOLD_STREAK,
+        com.example.upscmate.domain.model.study.BadgeType.GOLD_CARDS,
+        com.example.upscmate.domain.model.study.BadgeType.GOLD_ACCURACY -> Color(0xFFFFD700) // Gold
+
+        com.example.upscmate.domain.model.study.BadgeType.PLATINUM_STREAK -> Color(0xFFE5E4E2) // Platinum
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = badgeColor.copy(alpha = 0.1f)
+        ),
+        border = BorderStroke(2.dp, badgeColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Badge icon
+            Card(
+                shape = CircleShape,
+                colors = CardDefaults.cardColors(containerColor = badgeColor),
+                modifier = Modifier.size(48.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    val icon = when {
+                        badge.type.name.contains("STREAK") -> Icons.Default.Timer
+                        badge.type.name.contains("CARDS") -> Icons.Default.ViewAgenda
+                        else -> Icons.Default.Check
+                    }
+
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // Badge details
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = badge.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = badgeColor
+                )
+
+                Text(
+                    text = badge.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
     }
 }

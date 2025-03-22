@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
@@ -53,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -98,7 +101,13 @@ fun MindMapScreen(
     val maps by viewModel.maps.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    
+
+    // Track layout type with radio options
+    var selectedLayout by remember { mutableStateOf(if (initialText != null) "tree" else "radial") } // tree, radial, or hierarchical
+
+    // Track color scheme for the mind map
+    var selectedColorScheme by remember { mutableStateOf("default") } // default, vibrant, pastels, monochrome
+
     // Track text input for the text analysis feature
     var showTextInputDialog by remember { mutableStateOf(initialText != null) }
     var textInput by remember { mutableStateOf(initialText ?: "") }
@@ -109,7 +118,7 @@ fun MindMapScreen(
     var maxDepth by remember { mutableStateOf(4) }
     var maxNodesPerLevel by remember { mutableStateOf(7) }
     var summarizeText by remember { mutableStateOf(true) }
-    var selectedLayout by remember { mutableStateOf("radial") } // tree, radial, or hierarchical
+    var isFlowchart by remember { mutableStateOf(false) }
 
     // Helper function to extract JSON from a response that might contain explanatory text
     fun extractJsonFromResponse(response: String): String {
@@ -199,69 +208,38 @@ fun MindMapScreen(
                     "maxDepth" to maxDepth,
                     "maxNodesPerLevel" to maxNodesPerLevel,
                     "summarize" to summarizeText,
-                    "layout" to selectedLayout
+                    "layout" to selectedLayout,
+                    "isFlowchart" to isFlowchart
                 )
 
-                val prompt = """
-                    Create a detailed hierarchical mind map from the following text. The mind map should:
-                    1. Identify the main topic/concept
-                    2. Create logical branches and sub-branches that organize the information
-                    3. Use precise, concise language (max 5-6 words per node)
-                    4. Include important facts, dates, and concepts from the text
-                    5. Return the mind map as a JSON structure with "content" and "children" fields
-                    
-                    IMPORTANT: Your response must be in valid JSON format with the following structure:
-                    {
-                      "content": "Main Topic",
-                      "children": [
-                        {
-                          "content": "Subtopic 1",
-                          "children": [
-                            { "content": "Point 1" },
-                            { "content": "Point 2" }
-                          ]
-                        },
-                        {
-                          "content": "Subtopic 2",
-                          "children": []
-                        }
-                      ]
-                    }
-                    
-                    Don't include any explanatory text or markdown formatting - ONLY the JSON mind map structure.
-                    
-                    Text to analyze:
-                    $textInput
-                    
-                    Options:
-                    maxDepth: $maxDepth
-                    maxNodesPerLevel: $maxNodesPerLevel
-                    summarize: $summarizeText
-                    layout: $selectedLayout
-                """.trimIndent()
-
-                // Use AIRepository instead of direct Gemini model
-                val result = aiRepository.askUPSCQuestion(prompt)
+                val result = aiRepository.generateMindMapFromText(textInput, options)
                 when (result) {
                     is Result.Success -> {
                         val responseText = result.data
-                        
+
                         // Extract JSON from the response if it's not already in pure JSON format
                         val jsonString = extractJsonFromResponse(responseText)
-                        
+
                         // Parse the JSON and create a mind map
                         val rootNode = parseMindMapFromJson(jsonString)
 
                         if (rootNode != null) {
-                            val title = textInput.lines().firstOrNull() ?: "Generated Mind Map"
-                            val shortTitle =
-                                if (title.length > 40) title.substring(0, 37) + "..." else title
+                            // Use first line as title, but clean it up
+                            val firstLine = textInput.lines().firstOrNull() ?: "Generated Mind Map"
+                            val title = when {
+                                firstLine.length > 60 -> firstLine.substring(0, 57) + "..."
+                                firstLine.length < 10 -> "Mind Map: $firstLine"
+                                else -> firstLine
+                            }
+
+                            // Get topic from the content of the root node
+                            val topic = rootNode.content
 
                             val generatedMap = MindMap(
                                 id = System.currentTimeMillis(),
-                                title = shortTitle,
+                                title = title,
                                 subject = "AI Generated",
-                                topic = "Mind Map",
+                                topic = topic,
                                 rootNode = rootNode
                             )
 
@@ -293,8 +271,16 @@ fun MindMapScreen(
         }
     }
 
-    // Auto-generate mind map if initialText is provided
-    LaunchedEffect(initialText) {
+    // Extract flowchart parameter from navController and auto-generate mind map if initialText is provided
+    LaunchedEffect(Unit) {
+        val isFlowchartType =
+            navController.currentBackStackEntry?.arguments?.getString("type") == "flowchart"
+        isFlowchart = isFlowchartType
+
+        if (isFlowchartType) {
+            selectedLayout = "hierarchical"
+        }
+
         if (initialText != null && initialText.isNotBlank()) {
             generateMindMapFromText()
         }
@@ -310,22 +296,30 @@ fun MindMapScreen(
         isGenerating: Boolean
     ) {
         AlertDialog(
-            onDismissRequest = onDismiss,
+            onDismissRequest = { if (!isGenerating) onDismiss() },
             title = { 
                 Text(
                     text = "Generate Mind Map from Text",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
                     color = ThemeConfig.AppColors.study
                 )
             },
             text = {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
                         text = "Enter text to analyze and generate a visual mind map structure:",
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    
+
+                    Text(
+                        text = "Paste your study material, notes, or any text content below:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ThemeConfig.AppColors.textSecondary
+                    )
+
                     OutlinedTextField(
                         value = text,
                         onValueChange = onTextChange,
@@ -339,6 +333,14 @@ fun MindMapScreen(
                             cursorColor = ThemeConfig.AppColors.study
                         )
                     )
+
+                    if (text.length > 1000) {
+                        Text(
+                            text = "Note: Large amounts of text may take longer to process",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ThemeConfig.AppColors.warning
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -359,7 +361,8 @@ fun MindMapScreen(
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = ThemeConfig.AppColors.study,
                                 checkedTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.3f)
-                            )
+                            ),
+                            modifier = Modifier.size(36.dp)
                         )
                     }
 
@@ -378,7 +381,8 @@ fun MindMapScreen(
                                 colors = SliderDefaults.colors(
                                     thumbColor = ThemeConfig.AppColors.study,
                                     activeTrackColor = ThemeConfig.AppColors.study
-                                )
+                                ),
+                                modifier = Modifier.fillMaxWidth()
                             )
 
                             // Nodes per level slider
@@ -394,7 +398,8 @@ fun MindMapScreen(
                                 colors = SliderDefaults.colors(
                                     thumbColor = ThemeConfig.AppColors.study,
                                     activeTrackColor = ThemeConfig.AppColors.study
-                                )
+                                ),
+                                modifier = Modifier.fillMaxWidth()
                             )
 
                             // Layout selection
@@ -407,19 +412,22 @@ fun MindMapScreen(
                                     selected = selectedLayout == "tree",
                                     onClick = { selectedLayout = "tree" },
                                     label = "Tree",
-                                    color = ThemeConfig.AppColors.study
+                                    color = ThemeConfig.AppColors.study,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
                                 )
                                 SelectableChip(
                                     selected = selectedLayout == "radial",
                                     onClick = { selectedLayout = "radial" },
                                     label = "Radial",
-                                    color = ThemeConfig.AppColors.study
+                                    color = ThemeConfig.AppColors.study,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
                                 )
                                 SelectableChip(
                                     selected = selectedLayout == "hierarchical",
                                     onClick = { selectedLayout = "hierarchical" },
                                     label = "Hierarchical",
-                                    color = ThemeConfig.AppColors.study
+                                    color = ThemeConfig.AppColors.study,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
                                 )
                             }
 
@@ -440,7 +448,8 @@ fun MindMapScreen(
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = ThemeConfig.AppColors.study,
                                         checkedTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.3f)
-                                    )
+                                    ),
+                                    modifier = Modifier.size(36.dp)
                                 )
                             }
                         }
@@ -452,8 +461,10 @@ fun MindMapScreen(
                     onClick = onAnalyze,
                     enabled = !isGenerating && text.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = ThemeConfig.AppColors.study
-                    )
+                        containerColor = ThemeConfig.AppColors.study,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     if (isGenerating) {
                         CircularProgressIndicator(
@@ -463,7 +474,7 @@ fun MindMapScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text(if (isGenerating) "Generating..." else "Generate Mind Map")
+                    Text(if (isGenerating) "Generating..." else "Generate Visual Mind Map")
                 }
             },
             dismissButton = {
@@ -473,7 +484,7 @@ fun MindMapScreen(
                         contentColor = ThemeConfig.AppColors.study
                     )
                 ) {
-                    Text("Cancel")
+                    Text(if (isGenerating) "Generating..." else "Cancel")
                 }
             }
         )
@@ -484,8 +495,9 @@ fun MindMapScreen(
             TopAppBar(
                 title = { 
                     Text(
-                        text = state.currentMap?.title ?: "Mind Maps",
-                        color = ThemeConfig.AppColors.study
+                        text = if (isFlowchart) "${state.currentMap?.title ?: "Flowchart"}" else state.currentMap?.title
+                            ?: "Mind Maps",
+                        color = if (isFlowchart) ThemeConfig.AppColors.creativity else ThemeConfig.AppColors.study
                     )
                 },
                 navigationIcon = {
@@ -527,8 +539,8 @@ fun MindMapScreen(
                         )
                     }
                 }
-                
-                // Main FAB for creating a new map
+
+                // Main FAB - differs based on context
                 if (state.currentMap == null) {
                     FloatingActionButton(
                         onClick = viewModel::showCreateMapDialog,
@@ -537,6 +549,21 @@ fun MindMapScreen(
                         Icon(
                             Icons.Default.Add, 
                             contentDescription = "Create Mind Map",
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                } else {
+                    // When viewing a mind map, show a FAB to add nodes
+                    FloatingActionButton(
+                        onClick = {
+                        state.selectedNode?.let { viewModel.showAddNodeDialog(it) }
+                                ?: state.currentMap?.rootNode?.let { viewModel.showAddNodeDialog(it) }
+                        },
+                        containerColor = ThemeConfig.AppColors.study
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Add Node",
                             tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
@@ -561,15 +588,122 @@ fun MindMapScreen(
                 )
             }
         } else {
-            MindMapComponents.MindMapContent(
-                state = state,
-                onNodeClick = { node -> viewModel.selectNode(node) },
-                onNodeEdit = { node -> viewModel.showNodeEditDialog() },
-                onNodeExpand = { node -> viewModel.toggleNode(node) },
-                onAddChild = { node -> viewModel.showAddNodeDialog(node) },
-                modifier = Modifier.padding(paddingValues),
-                layout = selectedLayout
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp, top = 4.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    SelectableChip(
+                        selected = selectedLayout == "tree",
+                        onClick = { selectedLayout = "tree" },
+                        label = "Tree View",
+                        color = ThemeConfig.AppColors.study,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    SelectableChip(
+                        selected = selectedLayout == "radial",
+                        onClick = { selectedLayout = "radial" },
+                        label = "Radial View",
+                        color = ThemeConfig.AppColors.study,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    SelectableChip(
+                        selected = selectedLayout == "hierarchical",
+                        onClick = { selectedLayout = "hierarchical" },
+                        label = "Hierarchical",
+                        color = ThemeConfig.AppColors.study,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+
+                // Header to describe the visualization modes
+                Text(
+                    text = if (isFlowchart) "Flowchart Visualization Mode" else "Mind Map Visualization Mode",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (isFlowchart) ThemeConfig.AppColors.creativity else ThemeConfig.AppColors.study,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, top = 4.dp, bottom = 8.dp)
+                )
+
+                // Color scheme selection
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SelectableChip(
+                        selected = selectedColorScheme == "default",
+                        onClick = { selectedColorScheme = "default" },
+                        label = "Default Colors",
+                        color = ThemeConfig.AppColors.study,
+                        modifier = Modifier.padding(end = 4.dp)
+                    )
+
+                    SelectableChip(
+                        selected = selectedColorScheme == "vibrant",
+                        onClick = { selectedColorScheme = "vibrant" },
+                        label = "Vibrant",
+                        color = ThemeConfig.AppColors.important,
+                        modifier = Modifier.padding(end = 4.dp)
+                    )
+
+                    SelectableChip(
+                        selected = selectedColorScheme == "pastels",
+                        onClick = { selectedColorScheme = "pastels" },
+                        label = "Pastels",
+                        color = ThemeConfig.AppColors.creativity,
+                        modifier = Modifier.padding(end = 4.dp)
+                    )
+                }
+
+                val scrollState = rememberScrollState()
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(8.dp)
+                        .verticalScroll(scrollState)
+                ) {
+                    state.currentMap?.rootNode?.let { node ->
+                        when (selectedLayout.lowercase()) {
+                            "radial" -> RadialMindMapNode(
+                                node = node,
+                                isSelected = node.id == state.selectedNode?.id,
+                                onNodeClick = { n -> viewModel.selectNode(n) },
+                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
+                                onNodeExpand = { n -> viewModel.toggleNode(n) },
+                                onAddChild = { n -> viewModel.showAddNodeDialog(n) }
+                            )
+
+                            "hierarchical" -> HierarchicalMindMapNode(
+                                node = node,
+                                isSelected = node.id == state.selectedNode?.id,
+                                onNodeClick = { n -> viewModel.selectNode(n) },
+                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
+                                onNodeExpand = { n -> viewModel.toggleNode(n) },
+                                onAddChild = { n -> viewModel.showAddNodeDialog(n) }
+                            )
+
+                            else -> MindMapNode(
+                                node = node,
+                                isSelected = node.id == state.selectedNode?.id,
+                                onNodeClick = { n -> viewModel.selectNode(n) },
+                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
+                                onNodeExpand = { n -> viewModel.toggleNode(n) },
+                                onAddChild = { n -> viewModel.showAddNodeDialog(n) }
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         // Create Map Dialog
@@ -688,13 +822,13 @@ private fun EmptyMindMapState(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Create your first mind map or generate one from text",
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                color = ThemeConfig.AppColors.getTextColor(false)
+                text = "Create Your First Mind Map",
+                style = MaterialTheme.typography.titleLarge,
+                color = ThemeConfig.AppColors.study,
+                fontWeight = FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -712,7 +846,7 @@ private fun EmptyMindMapState(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Generate from Text")
+                    Text("Generate AI Mind Map")
                 }
 
                 OutlinedButton(
@@ -731,6 +865,16 @@ private fun EmptyMindMapState(
                     Text("Create Mind Map")
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "AI-powered mind maps help you visualize complex topics with hierarchical structure",
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                color = ThemeConfig.AppColors.study.copy(alpha = 0.6f),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+            )
         }
     }
 }

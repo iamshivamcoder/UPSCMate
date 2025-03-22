@@ -7,15 +7,22 @@ import com.example.upscmate.data.model.study.flashcard.Difficulty
 import com.example.upscmate.data.model.study.flashcard.FlashCard
 import com.example.upscmate.data.model.study.flashcard.FlashCardDeck
 import com.example.upscmate.data.model.study.flashcard.FlashCardState
+import com.example.upscmate.domain.model.study.Badge
+import com.example.upscmate.domain.model.study.StudyStreak
+import com.example.upscmate.domain.repository.StudyStreakRepository
+import com.example.upscmate.domain.util.Result
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class FlashCardViewModel @Inject constructor() : ViewModel() {
+class FlashCardViewModel @Inject constructor(
+    private val streakRepository: StudyStreakRepository
+) : ViewModel() {
     private val _state = MutableStateFlow(FlashCardState())
     val state: StateFlow<FlashCardState> = _state.asStateFlow()
 
@@ -24,6 +31,20 @@ class FlashCardViewModel @Inject constructor() : ViewModel() {
 
     private val _creationState = MutableStateFlow(DeckCreationState())
     val creationState: StateFlow<DeckCreationState> = _creationState.asStateFlow()
+
+    private val _studyStreak = MutableStateFlow(StudyStreak(0, 0, 0))
+    val studyStreak: StateFlow<StudyStreak> = _studyStreak.asStateFlow()
+
+    private val _newBadges = MutableStateFlow<List<Badge>>(emptyList())
+    val newBadges: StateFlow<List<Badge>> = _newBadges.asStateFlow()
+
+    private var totalReviewedCardsSession = 0
+
+    init {
+        // Initialize with placeholder data until streakRepository is fully set up
+        _studyStreak.value = StudyStreak(0, 0, 0)
+        _newBadges.value = emptyList()
+    }
 
     fun selectDeck(deck: FlashCardDeck) {
         _state.value = _state.value.copy(
@@ -60,6 +81,9 @@ class FlashCardViewModel @Inject constructor() : ViewModel() {
                 isCardFlipped = false,
                 reviewedCards = state.reviewedCards + 1
             )
+
+            // Increment total reviewed cards
+            totalReviewedCardsSession++
         }
     }
 
@@ -70,6 +94,9 @@ class FlashCardViewModel @Inject constructor() : ViewModel() {
             isCardFlipped = false,
             reviewedCards = 0
         )
+
+        // Reset session counter
+        totalReviewedCardsSession = 0
     }
 
     fun showDeckCreationDialog() {
@@ -151,6 +178,25 @@ class FlashCardViewModel @Inject constructor() : ViewModel() {
             deck.cards[reviewedCount]
         } else {
             null
+        }
+    }
+
+    /**
+     * Mark a badge as viewed (no longer new)
+     */
+    fun markBadgeAsViewed(badgeId: String) {
+        viewModelScope.launch {
+            // Update the newBadges list
+            _newBadges.value = _newBadges.value.filter { it.id != badgeId }
+        }
+    }
+
+    /**
+     * Mark all badges as viewed
+     */
+    fun markAllBadgesAsViewed() {
+        viewModelScope.launch {
+            _newBadges.value = emptyList()
         }
     }
 }

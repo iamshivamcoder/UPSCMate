@@ -13,6 +13,8 @@ package com.example.upscmate.data.repository.study
 
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.entity.study.FlashcardDifficulty
+import com.example.upscmate.data.model.study.flashcard.Difficulty
+import com.example.upscmate.data.model.study.flashcard.FlashCard
 import com.example.upscmate.domain.model.study.Flashcard
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import kotlinx.coroutines.CoroutineDispatcher
@@ -91,6 +93,39 @@ class FlashcardRepositoryImpl @Inject constructor(
             difficulty = difficulty.name
         )
     }
+
+    override suspend fun saveFlashcards(flashcards: List<FlashCard>): List<Long> =
+        withContext(dispatcher) {
+            val domainFlashcards = flashcards.map { flashcard ->
+                Flashcard(
+                    id = 0, // New flashcard
+                    front = flashcard.front,
+                    back = flashcard.back,
+                    topicId = flashcard.deckId, // Using deckId as topicId for now
+                    difficulty = when (flashcard.difficulty) {
+                        Difficulty.EASY ->
+                            FlashcardDifficulty.EASY
+
+                        Difficulty.MEDIUM ->
+                            FlashcardDifficulty.MEDIUM
+
+                        Difficulty.HARD ->
+                            FlashcardDifficulty.HARD
+                    },
+                    confidenceLevel = 0,
+                    reviewCount = 0,
+                    lastReviewed = flashcard.lastReviewed ?: System.currentTimeMillis(),
+                    nextReviewDate = calculateNextReviewDate(System.currentTimeMillis(), 0)
+                )
+            }
+
+            val ids = mutableListOf<Long>()
+            for (flashcard in domainFlashcards) {
+                ids.add(create(flashcard))
+            }
+
+            return@withContext ids
+        }
 
     private fun calculateNextReviewDate(currentTime: Long, confidenceLevel: Int): Long {
         // Implementation of spaced repetition algorithm

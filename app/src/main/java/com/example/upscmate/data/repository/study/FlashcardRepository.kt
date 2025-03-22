@@ -12,6 +12,7 @@
 package com.example.upscmate.data.repository.study
 
 import com.example.upscmate.data.database.entity.study.FlashcardDifficulty
+import com.example.upscmate.data.model.study.flashcard.FlashCard
 import com.example.upscmate.domain.model.study.Flashcard
 import kotlinx.coroutines.flow.Flow
 
@@ -34,4 +35,11 @@ interface FlashcardRepository {
         confidenceLevel: Int,
         difficulty: FlashcardDifficulty
     )
+
+    /**
+     * Saves multiple flashcards at once
+     * @param flashcards List of flashcards to save
+     * @return List of inserted IDs
+     */
+    suspend fun saveFlashcards(flashcards: List<com.example.upscmate.data.model.study.flashcard.FlashCard>): List<Long>
 }

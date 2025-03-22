@@ -92,10 +92,11 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 FirebaseApp.initializeApp(this@MainActivity)
-                
-                if (BuildConfig.DEBUG) {
-                    createTestUser()
-                }
+
+                // Test user creation disabled to prevent permission errors
+                // if (BuildConfig.DEBUG) {
+                //     createTestUser()
+                // }
             } catch (e: Exception) {
                 Timber.e(e, "App initialization failed")
             }

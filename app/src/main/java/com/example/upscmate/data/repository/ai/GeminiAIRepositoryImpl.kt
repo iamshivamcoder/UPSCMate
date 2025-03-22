@@ -111,33 +111,81 @@ class GeminiAIRepositoryImpl @Inject constructor(
     override suspend fun generateFlashcards(topic: String, count: Int): Result<String> =
         withContext(Dispatchers.IO) {
             try {
+                // Start with a very simple prompt that's less likely to trigger citations
                 val systemPrompt = """
                 Generate $count flashcards for UPSC preparation on the topic: $topic.
                 
-                Each flashcard should have a question on the front and a concise, informative answer on the back.
-                Focus on important facts, definitions, concepts, and dates relevant to UPSC exams.
+                Each flashcard should have a question on the front and a concise answer on the back.
                 
-                Return the flashcards in the following JSON format:
+                IMPORTANT: Return ONLY the following JSON structure with no additional text, citations, or explanations:
                 
                 {
-                  "topic": "$topic",
-                  "count": $count,
                   "flashcards": [
-                    {
-                      "front": "Question or term here",
-                      "back": "Answer or definition here"
-                    },
-                    {...}
+                    {"front": "Question 1", "back": "Answer 1"},
+                    {"front": "Question 2", "back": "Answer 2"}
                   ]
                 }
                 
-                Do not include any explanatory text or markdown formatting outside the JSON structure.
+                DO NOT include citations, sources, or any metadata. Respond ONLY with the JSON.
             """.trimIndent()
 
-                val response = geminiModel.generateContent(systemPrompt)
-                return@withContext Result.Success(response.text ?: "No flashcards generated")
+                try {
+                    // Use the standard model with the simplified prompt
+                    val response = geminiModel.generateContent(systemPrompt)
+                    val responseText = response.text?.trim() ?: "No flashcards generated"
+
+                    // Check if the response appears to be JSON
+                    if (responseText.startsWith("{") && responseText.endsWith("}")) {
+                        // If not proper JSON, try to extract it using regex
+                        val jsonPattern = """\{(?:.|\n)*\}""".toRegex(RegexOption.DOT_MATCHES_ALL)
+                        val jsonMatch = jsonPattern.find(responseText)
+                        val jsonText = jsonMatch?.value ?: responseText
+
+                        // Format the response to ensure it works with our parser
+                        val formattedResponse = """
+                            {
+                              "flashcards": ${jsonText.substringAfter("\"flashcards\":").trim()}
+                            }
+                        """.trimIndent()
+
+                        return@withContext Result.Success(formattedResponse)
+                    } else {
+                        // If not proper JSON, try to extract it using regex
+                        val jsonPattern = """\{(?:.|\n)*\}""".toRegex(RegexOption.DOT_MATCHES_ALL)
+                        val jsonMatch = jsonPattern.find(responseText)
+                        val jsonText = jsonMatch?.value ?: responseText
+
+                        // Format the response to ensure it works with our parser
+                        val formattedResponse = """
+                            {
+                              "flashcards": ${jsonText.substringAfter("\"flashcards\":").trim()}
+                            }
+                        """.trimIndent()
+
+                        return@withContext Result.Success(formattedResponse)
+                    }
+                } catch (e: Exception) {
+                    Timber.w(e, "Error generating flashcards, trying with fallback prompt")
+
+                    // If that fails, try an even simpler approach
+                    try {
+                        val fallbackPrompt = """
+                            Generate exactly $count flashcards about $topic for UPSC exam preparation.
+                            Structure each flashcard with a 'front' containing a question and a 'back' containing the answer.
+                            Format as valid JSON ONLY - no explanations, citations or other text.
+                        """.trimIndent()
+
+                        val fallbackResponse = geminiModel.generateContent(fallbackPrompt)
+                        return@withContext Result.Success(
+                            fallbackResponse.text ?: "No flashcards generated"
+                        )
+                    } catch (e2: Exception) {
+                        Timber.e(e2, "All attempts to generate flashcards failed")
+                        return@withContext Result.Error(e2)
+                    }
+                }
             } catch (e: Exception) {
-                Timber.e(e, "Error generating flashcards: $topic")
+                Timber.e(e, "Unexpected error generating flashcards: $topic")
                 return@withContext Result.Error(e)
             }
         }
@@ -190,8 +238,52 @@ class GeminiAIRepositoryImpl @Inject constructor(
             val maxDepth = options["maxDepth"] as? Int ?: 4
             val maxNodesPerLevel = options["maxNodesPerLevel"] as? Int ?: 7
             val summarizeText = options["summarize"] as? Boolean ?: true
+            val isFlowchart = options["isFlowchart"] as? Boolean ?: false
 
-            val systemPrompt = """
+            val systemPrompt = if (isFlowchart) {
+                """
+                Analyze the following text and create a flowchart structure showing the sequence of events, 
+                processes, or relationships between concepts.
+                
+                Follow these guidelines:
+                1. Identify the main process flow or logical sequence
+                2. Create a clear start and end point
+                3. Use decision points where appropriate (if/then branches)
+                4. Use concise language (5-7 words max per node)
+                5. Extract important relationships, cause-effect chains, and processes
+                6. Limit to $maxNodesPerLevel nodes per branch
+                7. Limit hierarchy depth to $maxDepth levels
+                8. ${if (summarizeText) "Summarize lengthy paragraphs into concise, structured points" else "Preserve important details from the text"}
+                
+                IMPORTANT: Return ONLY a valid JSON object with this exact structure:
+                {
+                  "content": "Main Process",
+                  "children": [
+                    {
+                      "content": "Step 1",
+                      "children": [
+                        { 
+                          "content": "Substep 1A",
+                          "children": [] 
+                        },
+                        { 
+                          "content": "Substep 1B",
+                          "children": [] 
+                        }
+                      ]
+                    },
+                    {
+                      "content": "Step 2",
+                      "children": []
+                    }
+                  ]
+                }
+                
+                Text to analyze:
+                $text
+                """
+            } else {
+                """
                 Analyze the following text and create a hierarchical mind map structure extracting key topics, subtopics, and concepts.
                 
                 Follow these guidelines:
@@ -230,7 +322,8 @@ class GeminiAIRepositoryImpl @Inject constructor(
                 
                 Text to analyze:
                 $text
-            """.trimIndent()
+                """
+            }
 
             val response = geminiModel.generateContent(systemPrompt)
             return@withContext Result.Success(response.text ?: "No mind map generated")

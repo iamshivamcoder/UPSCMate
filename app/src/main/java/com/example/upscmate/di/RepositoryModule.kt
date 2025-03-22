@@ -23,6 +23,7 @@ import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.data.repository.study.FlashcardRepository
 import com.example.upscmate.data.repository.study.FlashcardRepositoryImpl
 import com.example.upscmate.data.repository.study.StudyRepository
+import com.example.upscmate.data.repository.study.StudyStreakRepositoryImpl
 import com.example.upscmate.data.repository.syllabus.MainsSubjectRepository
 import com.example.upscmate.data.repository.syllabus.OptionalSubjectRepository
 import com.example.upscmate.data.repository.syllabus.PreliminarySubjectRepository
@@ -34,8 +35,10 @@ import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
+import com.example.upscmate.domain.repository.StudyStreakRepository
 import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -69,6 +72,13 @@ interface RepositoryModule {
             flashcardDao: FlashcardDao,
             mapper: FlashcardMapper
         ): FlashcardRepository = FlashcardRepositoryImpl(flashcardDao, mapper)
+
+        @Provides
+        @Singleton
+        fun provideStudyStreakRepository(
+            firestore: FirebaseFirestore,
+            auth: FirebaseAuth
+        ): StudyStreakRepository = StudyStreakRepositoryImpl(firestore, auth)
 
         @Provides
         @Singleton
