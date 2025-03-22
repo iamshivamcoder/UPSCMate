@@ -1,0 +1,740 @@
+package com.example.upscmate.ui.components.study.flashcards
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.example.upscmate.data.model.study.flashcard.DifficultyFilter
+import com.example.upscmate.data.model.study.flashcard.FlashCard
+import com.example.upscmate.ui.components.common.LoadingIndicator
+import com.example.upscmate.ui.theme.ThemeConfig
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Displays a progress chart for flashcard review sessions
+ */
+@Composable
+fun ReviewProgressChart(
+    totalCards: Int,
+    reviewedCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val progress = if (totalCards > 0) reviewedCount.toFloat() / totalCards else 0f
+    
+    Canvas(modifier = modifier) {
+        val width = size.width
+        val height = size.height
+        val radius = height / 2
+        val progressWidth = width * progress
+        
+        // Background track
+        drawLine(
+            color = ThemeConfig.AppColors.study.copy(alpha = 0.2f),
+            start = Offset(0f, height / 2),
+            end = Offset(width, height / 2),
+            strokeWidth = radius * 2,
+            cap = StrokeCap.Round
+        )
+        
+        // Progress bar
+        if (progressWidth > 0) {
+            drawLine(
+                color = ThemeConfig.AppColors.study,
+                start = Offset(0f, height / 2),
+                end = Offset(progressWidth, height / 2),
+                strokeWidth = radius * 2,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+/**
+ * Filter chips for filtering flashcards by difficulty
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DifficultyFilterChips(
+    currentFilter: DifficultyFilter,
+    onFilterSelected: (DifficultyFilter) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        FilterChip(
+            selected = currentFilter == DifficultyFilter.ALL,
+            onClick = { onFilterSelected(DifficultyFilter.ALL) },
+            label = { Text("All") },
+            leadingIcon = if (currentFilter == DifficultyFilter.ALL) {
+                { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+            } else null
+        )
+        
+        FilterChip(
+            selected = currentFilter == DifficultyFilter.EASY,
+            onClick = { onFilterSelected(DifficultyFilter.EASY) },
+            label = { Text("Easy") },
+            leadingIcon = if (currentFilter == DifficultyFilter.EASY) {
+                { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+            } else null
+        )
+        
+        FilterChip(
+            selected = currentFilter == DifficultyFilter.MEDIUM,
+            onClick = { onFilterSelected(DifficultyFilter.MEDIUM) },
+            label = { Text("Medium") },
+            leadingIcon = if (currentFilter == DifficultyFilter.MEDIUM) {
+                { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+            } else null
+        )
+        
+        FilterChip(
+            selected = currentFilter == DifficultyFilter.HARD,
+            onClick = { onFilterSelected(DifficultyFilter.HARD) },
+            label = { Text("Hard") },
+            leadingIcon = if (currentFilter == DifficultyFilter.HARD) {
+                { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+            } else null
+        )
+        
+        FilterChip(
+            selected = currentFilter == DifficultyFilter.UNREVIEWED,
+            onClick = { onFilterSelected(DifficultyFilter.UNREVIEWED) },
+            label = { Text("New") },
+            leadingIcon = if (currentFilter == DifficultyFilter.UNREVIEWED) {
+                { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+            } else null
+        )
+    }
+}
+
+/**
+ * A flashcard that supports swipe gestures for marking difficulty
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeableFlashCard(
+    card: FlashCard,
+    isFlipped: Boolean,
+    onFlip: () -> Unit,
+    onSwipeLeft: () -> Unit,
+    onSwipeRight: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // Rotation animation
+    val rotation by animateFloatAsState(
+        targetValue = if (isFlipped) 180f else 0f,
+        animationSpec = tween(durationMillis = 400)
+    )
+    
+    // Tilt animation (for simulating physical card feel)
+    var tiltX by remember { mutableFloatStateOf(0f) }
+    var tiltY by remember { mutableFloatStateOf(0f) }
+    
+    // Horizontal offset for swipe
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    val swipeThreshold = 150f // Distance needed for swipe action
+    
+    val animatedTiltX by animateFloatAsState(
+        targetValue = tiltX,
+        animationSpec = spring(
+            dampingRatio = 0.65f,
+            stiffness = 300f
+        )
+    )
+    
+    val animatedTiltY by animateFloatAsState(
+        targetValue = tiltY,
+        animationSpec = spring(
+            dampingRatio = 0.65f,
+            stiffness = 300f
+        )
+    )
+    
+    // Horizontal swipe animation
+    val animatedOffsetX by animateFloatAsState(
+        targetValue = offsetX,
+        animationSpec = spring(
+            dampingRatio = 0.65f,
+            stiffness = 300f
+        ),
+        finishedListener = {
+            // Reset offset when animation completes
+            if (offsetX != 0f) {
+                offsetX = 0f
+            }
+        }
+    )
+    
+    var cardWidth by remember { mutableStateOf(0) }
+    var cardHeight by remember { mutableStateOf(0) }
+    
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    
+    // Calculate background color based on swipe direction
+    val bgColor = when {
+        animatedOffsetX > 50 -> ThemeConfig.AppColors.easy.copy(alpha = minOf(1f, animatedOffsetX / 300))
+        animatedOffsetX < -50 -> ThemeConfig.AppColors.hard.copy(alpha = minOf(1f, -animatedOffsetX / 300))
+        else -> Color.Transparent
+    }
+    
+    // Show hint dialog
+    val showHintDialog = remember { mutableStateOf(false) }
+    
+    Box(
+        modifier = modifier.background(bgColor),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            onClick = onFlip,
+            modifier = Modifier
+                .fillMaxSize()
+                .offset(x = animatedOffsetX.dp)
+                .graphicsLayer {
+                    rotationY = rotation
+                    rotationX = animatedTiltX
+                    rotationZ = animatedTiltY
+                    cameraDistance = 16f * density.density
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { _ ->
+                            // Only allow swipes when card is not flipped (front side)
+                            if (isFlipped) return@detectDragGestures
+                        },
+                        onDragEnd = {
+                            if (offsetX > swipeThreshold) {
+                                // Right swipe - Easy
+                                scope.launch {
+                                    offsetX = 500f // Animate off screen to the right
+                                    delay(300) // Wait for animation
+                                    onSwipeRight()
+                                }
+                            } else if (offsetX < -swipeThreshold) {
+                                // Left swipe - Hard
+                                scope.launch {
+                                    offsetX = -500f // Animate off screen to the left
+                                    delay(300) // Wait for animation
+                                    onSwipeLeft()
+                                }
+                            } else {
+                                // Reset position
+                                offsetX = 0f
+                            }
+                        },
+                        onDragCancel = {
+                            offsetX = 0f
+                        },
+                        onDrag = { change, dragAmount ->
+                            // Only allow horizontal drag when on front side
+                            if (!isFlipped) {
+                                offsetX += dragAmount.x
+                                
+                                // Add tilt effect based on drag
+                                tiltY = (offsetX / 500) * 15f // Max 15 degree tilt
+                                
+                                // Clamp max drag distance
+                                offsetX = offsetX.coerceIn(-300f, 300f)
+                            }
+                        }
+                    )
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onPress = { offset ->
+                            // Only calculate tilt for press when not dragging
+                            if (offsetX == 0f) {
+                                // Calculate tilt based on where the card is pressed
+                                val centerX = cardWidth / 2
+                                val centerY = cardHeight / 2
+                                
+                                // Calculate tilt (max 5 degrees)
+                                tiltX = ((offset.y - centerY) / centerY.coerceAtLeast(1)) * 3f
+                                tiltY = ((offset.x - centerX) / centerX.coerceAtLeast(1)) * -3f
+                                
+                                try {
+                                    awaitRelease()
+                                } finally {
+                                    tiltX = 0f
+                                    tiltY = 0f
+                                }
+                            }
+                        }
+                    )
+                }
+                .onSizeChanged { 
+                    cardWidth = it.width
+                    cardHeight = it.height
+                },
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            border = BorderStroke(1.dp, ThemeConfig.AppColors.study.copy(alpha = 0.2f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.graphicsLayer {
+                        rotationY = if (isFlipped) 180f else 0f
+                        alpha = if ((rotation > 90f && !isFlipped) || (rotation < 90f && isFlipped)) 0f else 1f
+                    }
+                ) {
+                    Text(
+                        text = if (!isFlipped) card.front else card.back,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = ThemeConfig.AppColors.study
+                    )
+
+                    // Only show hint button on front
+                    if (!isFlipped && card.hint.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(
+                            onClick = { showHintDialog.value = true },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Lightbulb,
+                                contentDescription = "Hint",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Show Hint")
+                        }
+                    }
+
+                    // Add self-explanation prompt when card is flipped
+                    if (isFlipped) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Text(
+                            text = "Why is this answer correct?",
+                            style = MaterialTheme.typography.labelMedium,
+                            textAlign = TextAlign.Center,
+                            color = ThemeConfig.AppColors.focus,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Text(
+                            text = "Explain this to yourself to improve retention",
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                            color = ThemeConfig.AppColors.focus.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp)
+                        )
+                    }
+                }
+                
+                // Swipe indicators
+                if (!isFlipped) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.TopCenter)
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "← Hard",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (offsetX < -50) ThemeConfig.AppColors.hard else ThemeConfig.AppColors.hard.copy(alpha = 0.5f)
+                        )
+                        Text(
+                            text = "Easy →",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (offsetX > 50) ThemeConfig.AppColors.easy else ThemeConfig.AppColors.easy.copy(alpha = 0.5f)
+                        )
+                    }
+                }
+            }
+        }
+        
+        // Hint dialog
+        if (showHintDialog.value && card.hint.isNotBlank()) {
+            AlertDialog(
+                onDismissRequest = { showHintDialog.value = false },
+                title = { Text("Hint") },
+                text = { Text(card.hint) },
+                confirmButton = {
+                    TextButton(onClick = { showHintDialog.value = false }) {
+                        Text("Got It")
+                    }
+                }
+            )
+        }
+    }
+}
+
+/**
+ * Card preview for the create card dialog
+ */
+@Composable
+fun AnimatedCardPreview(
+    front: String,
+    back: String,
+    hint: String = "",
+    modifier: Modifier = Modifier
+) {
+    // Auto-flip animation
+    var isFlipped by remember { mutableStateOf(false) }
+    var showHint by remember { mutableStateOf(false) }
+    
+    val rotation by animateFloatAsState(
+        targetValue = if (isFlipped) 180f else 0f,
+        animationSpec = tween(durationMillis = 400)
+    )
+    
+    // Auto-flip after a delay (unless showing hint)
+    LaunchedEffect(front, back, showHint) {
+        if (!showHint) {
+            while (true) {
+                delay(2000) // Wait 2 seconds
+                isFlipped = !isFlipped
+            }
+        }
+    }
+    
+    val density = LocalDensity.current
+    
+    Card(
+        modifier = modifier
+            .graphicsLayer {
+                rotationY = rotation
+                cameraDistance = 16f * density.density
+            },
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+        ),
+        border = BorderStroke(1.dp, ThemeConfig.AppColors.study.copy(alpha = 0.5f))
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            if (showHint && hint.isNotBlank()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Hint Preview",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = hint,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = { showHint = false }) {
+                        Text("Back to Preview")
+                    }
+                }
+            } else {
+                // Front content
+                if (!isFlipped) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = if (front.isBlank()) "Front side preview" else front,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (front.isBlank()) 
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) 
+                            else 
+                                ThemeConfig.AppColors.study
+                        )
+                        
+                        if (hint.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            TextButton(
+                                onClick = { showHint = true }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Lightbulb,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Preview Hint")
+                            }
+                        }
+                    }
+                }
+                
+                // Back content
+                if (isFlipped) {
+                    Text(
+                        text = if (back.isBlank()) "Back side preview" else back,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (back.isBlank()) 
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) 
+                        else 
+                            ThemeConfig.AppColors.study
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Progress chart for deck completion
+ */
+@Composable
+fun DeckProgressChart(
+    totalCards: Int,
+    easyCounts: Int,
+    mediumCounts: Int,
+    hardCounts: Int,
+    modifier: Modifier = Modifier
+) {
+    if (totalCards > 0) {
+        Canvas(modifier = modifier) {
+            val width = size.width
+            val height = size.height
+            val barHeight = height * 0.6f
+            
+            val easyWidth = if (totalCards > 0) (easyCounts.toFloat() / totalCards) * width else 0f
+            val mediumWidth = if (totalCards > 0) (mediumCounts.toFloat() / totalCards) * width else 0f
+            val hardWidth = if (totalCards > 0) (hardCounts.toFloat() / totalCards) * width else 0f
+            
+            // Draw easy cards bar (green)
+            drawRect(
+                color = ThemeConfig.AppColors.easy,
+                topLeft = Offset(0f, (height - barHeight) / 2),
+                size = Size(easyWidth, barHeight)
+            )
+            
+            // Draw medium cards bar (yellow)
+            drawRect(
+                color = ThemeConfig.AppColors.medium,
+                topLeft = Offset(easyWidth, (height - barHeight) / 2),
+                size = Size(mediumWidth, barHeight)
+            )
+            
+            // Draw hard cards bar (red)
+            drawRect(
+                color = ThemeConfig.AppColors.hard,
+                topLeft = Offset(easyWidth + mediumWidth, (height - barHeight) / 2),
+                size = Size(hardWidth, barHeight)
+            )
+        }
+    } else {
+        // Draw empty progress indicator
+        Canvas(modifier = modifier) {
+            val width = size.width
+            val height = size.height
+            val barHeight = height * 0.6f
+            
+            // Draw outline for empty deck
+            drawRect(
+                color = ThemeConfig.AppColors.study.copy(alpha = 0.3f),
+                topLeft = Offset(0f, (height - barHeight) / 2),
+                size = Size(width, barHeight),
+                style = Stroke(width = 2.dp.toPx())
+            )
+        }
+    }
+}
+
+/**
+ * An enhanced slider component for selecting flashcard count with better visual feedback.
+ * 
+ * @param count Current count value
+ * @param onCountChange Callback for when count changes
+ * @param min Minimum value for the slider
+ * @param max Maximum value for the slider
+ * @param steps Number of steps between min and max
+ * @param modifier Modifier for customizing the component
+ */
+@Composable
+fun EnhancedCountSlider(
+    count: Int,
+    onCountChange: (Int) -> Unit,
+    min: Float = 1f,
+    max: Float = 20f,
+    steps: Int = 18,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Number of Flashcards: $count",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            
+            Text(
+                text = when {
+                    count < 5 -> "Quick Review"
+                    count < 10 -> "Standard Set"
+                    count < 15 -> "Comprehensive"
+                    else -> "Deep Dive"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = ThemeConfig.AppColors.study
+            )
+        }
+
+        Slider(
+            value = count.toFloat(),
+            onValueChange = { onCountChange(it.toInt()) },
+            valueRange = min..max,
+            steps = steps,
+            colors = SliderDefaults.colors(
+                thumbColor = ThemeConfig.AppColors.study,
+                activeTrackColor = ThemeConfig.AppColors.study,
+                inactiveTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.3f)
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = min.toInt().toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
+            Text(
+                text = max.toInt().toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
+        }
+    }
+}
+
+/**
+ * A component that displays the selected deck with appropriate feedback.
+ * 
+ * @param deckId Currently selected deck ID
+ * @param deckName Currently selected deck name
+ * @param modifier Modifier for customizing the component
+ */
+@Composable
+fun SelectedDeckInfo(
+    deckId: Long?,
+    deckName: String?,
+    modifier: Modifier = Modifier
+) {
+    val displayText = if (deckId != null && deckId > 0 && !deckName.isNullOrBlank()) {
+        "Selected Deck: $deckName"
+    } else {
+        "No deck selected"
+    }
+    
+    val textColor = if (deckId != null && deckId > 0) {
+        ThemeConfig.AppColors.study
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    }
+    
+    Text(
+        text = displayText,
+        style = MaterialTheme.typography.bodyMedium,
+        color = textColor,
+        modifier = modifier
+    )
+}
+
+/**
+ * A component that displays a loading indicator during flashcard generation.
+ * 
+ * @param isLoading Whether the component should show loading state
+ * @param modifier Modifier for customizing the component
+ */
+@Composable
+fun FlashcardGenerationLoading(
+    isLoading: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (isLoading) {
+        Box(
+            modifier = modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            LoadingIndicator(
+                color = ThemeConfig.AppColors.study,
+                message = "Generating flashcards",
+                showBackground = true
+            )
+        }
+    }
+}

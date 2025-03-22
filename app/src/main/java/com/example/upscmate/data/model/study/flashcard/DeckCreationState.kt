@@ -7,5 +7,7 @@ data class DeckCreationState(
     val tempDeckSubject: String = "",
     val tempDeckTopic: String = "",
     val tempCardFront: String = "",
-    val tempCardBack: String = ""
+    val tempCardBack: String = "",
+    val tempCardHint: String = "",
+    val enableHint: Boolean = false
 )

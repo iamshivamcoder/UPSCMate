@@ -4,24 +4,31 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.model.study.flashcard.DeckCreationState
 import com.example.upscmate.data.model.study.flashcard.Difficulty
+import com.example.upscmate.data.model.study.flashcard.DifficultyFilter
 import com.example.upscmate.data.model.study.flashcard.FlashCard
 import com.example.upscmate.data.model.study.flashcard.FlashCardDeck
 import com.example.upscmate.data.model.study.flashcard.FlashCardState
 import com.example.upscmate.domain.model.study.Badge
 import com.example.upscmate.domain.model.study.StudyStreak
+import com.example.upscmate.domain.model.study.Flashcard
 import com.example.upscmate.domain.repository.StudyStreakRepository
 import com.example.upscmate.domain.util.Result
+import com.example.upscmate.data.repository.study.FlashcardRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class FlashCardViewModel @Inject constructor(
-    private val streakRepository: StudyStreakRepository
+    private val streakRepository: StudyStreakRepository,
+    private val flashcardRepository: FlashcardRepository,
+    private val topicRepository: TopicRepository
 ) : ViewModel() {
     private val _state = MutableStateFlow(FlashCardState())
     val state: StateFlow<FlashCardState> = _state.asStateFlow()
@@ -44,6 +51,46 @@ class FlashCardViewModel @Inject constructor(
         // Initialize with placeholder data until streakRepository is fully set up
         _studyStreak.value = StudyStreak(0, 0, 0)
         _newBadges.value = emptyList()
+
+        // Load decks from database
+        loadDecks()
+    }
+
+    private fun loadDecks() {
+        viewModelScope.launch {
+            try {
+                val flashcards = flashcardRepository.getAll().first()
+                val groupedByTopic = flashcards.groupBy { it.topicId }
+
+                val loadedDecks = groupedByTopic.map { (topicId, cards) ->
+                    val topicName = cards.firstOrNull()?.front?.take(20) ?: "Deck $topicId"
+                    FlashCardDeck(
+                        id = topicId,
+                        name = topicName,
+                        subject = "UPSC",
+                        topic = "Study",
+                        cards = cards.map { flashcard ->
+                            FlashCard(
+                                id = flashcard.id,
+                                front = flashcard.front,
+                                back = flashcard.back,
+                                deckId = topicId,
+                                difficulty = when (flashcard.difficulty) {
+                                    com.example.upscmate.data.database.entity.study.FlashcardDifficulty.EASY -> Difficulty.EASY
+                                    com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM -> Difficulty.MEDIUM
+                                    com.example.upscmate.data.database.entity.study.FlashcardDifficulty.HARD -> Difficulty.HARD
+                                },
+                                lastReviewed = flashcard.lastReviewed ?: System.currentTimeMillis()
+                            )
+                        }
+                    )
+                }
+
+                _decks.value = loadedDecks
+            } catch (e: Exception) {
+                // Handle error
+            }
+        }
     }
 
     fun selectDeck(deck: FlashCardDeck) {
@@ -74,7 +121,22 @@ class FlashCardViewModel @Inject constructor(
         val deck = state.currentDeck ?: return
         
         viewModelScope.launch {
-            // TODO: Update card difficulty in database
+            // Update card difficulty in database
+            val domainFlashcard = Flashcard(
+                id = currentCard.id,
+                front = currentCard.front,
+                back = currentCard.back,
+                topicId = deck.id,
+                difficulty = when (difficulty) {
+                    Difficulty.EASY -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.EASY
+                    Difficulty.MEDIUM -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM
+                    Difficulty.HARD -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.HARD
+                },
+                nextReviewDate = System.currentTimeMillis() + (24 * 60 * 60 * 1000), // Review in 1 day
+                confidenceLevel = 0
+            )
+            flashcardRepository.update(domainFlashcard)
+
             val nextCard = getNextCard(deck, state.reviewedCards + 1)
             _state.value = state.copy(
                 currentCard = nextCard,
@@ -120,7 +182,9 @@ class FlashCardViewModel @Inject constructor(
         _creationState.value = _creationState.value.copy(
             isAddingCard = false,
             tempCardFront = "",
-            tempCardBack = ""
+            tempCardBack = "",
+            tempCardHint = "",
+            enableHint = false
         )
     }
 
@@ -144,40 +208,108 @@ class FlashCardViewModel @Inject constructor(
         _creationState.value = _creationState.value.copy(tempCardBack = back)
     }
 
+    fun updateTempCardHint(hint: String) {
+        _creationState.value = _creationState.value.copy(tempCardHint = hint)
+    }
+
+    fun toggleHintEnabled(enabled: Boolean) {
+        _creationState.value = _creationState.value.copy(enableHint = enabled)
+    }
+
+    fun setFilterMode(filter: DifficultyFilter) {
+        _state.value = _state.value.copy(filterMode = filter)
+    }
+
     fun createNewDeck() {
         val state = _creationState.value
         viewModelScope.launch {
-            // TODO: Save deck to database
-            val newDeck = FlashCardDeck(
+            // Create a new topic entry in the database
+            val topicEntity = com.example.upscmate.data.database.entity.syllabus.TopicEntity(
+                id = 0, // Auto-generated
+                subjectId = 1, // Default subject ID
                 name = state.tempDeckName,
-                subject = state.tempDeckSubject,
-                topic = state.tempDeckTopic
+                description = "Flashcard deck for ${state.tempDeckSubject}",
+                importance = 2,
+                status = com.example.upscmate.data.database.entity.syllabus.TopicStatus.NOT_STARTED,
+                lastStudied = System.currentTimeMillis()
             )
-            _decks.value = _decks.value + newDeck
-            hideDeckCreationDialog()
+
+            try {
+                val topicId = topicRepository.insertTopic(topicEntity)
+
+                val newDeck = FlashCardDeck(
+                    id = topicId,
+                    name = state.tempDeckName,
+                    subject = state.tempDeckSubject,
+                    topic = state.tempDeckTopic
+                )
+                _decks.value = _decks.value + newDeck
+                hideDeckCreationDialog()
+            } catch (e: Exception) {
+                // Handle error
+            }
         }
     }
 
     fun addCardToDeck(deck: FlashCardDeck) {
         val state = _creationState.value
         viewModelScope.launch {
-            // TODO: Save card to database
-            val newCard = FlashCard(
-                front = state.tempCardFront,
-                back = state.tempCardBack,
-                deckId = deck.id
-            )
-            val updatedDeck = deck.copy(cards = deck.cards + newCard)
-            _decks.value = _decks.value.map { if (it.id == deck.id) updatedDeck else it }
-            hideCardCreationDialog()
+            try {
+                // Create a domain model flashcard
+                val domainFlashcard = Flashcard(
+                    id = 0,
+                    front = state.tempCardFront,
+                    back = state.tempCardBack,
+                    topicId = deck.id,
+                    difficulty = com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM,
+                    nextReviewDate = System.currentTimeMillis() + (24 * 60 * 60 * 1000), // Review in 1 day
+                    confidenceLevel = 0
+                )
+
+                // Save to database
+                val newId = flashcardRepository.create(domainFlashcard)
+
+                // Update in-memory state
+                val newCard = FlashCard(
+                    id = newId,
+                    front = state.tempCardFront,
+                    back = state.tempCardBack,
+                    hint = if (state.enableHint) state.tempCardHint else "",
+                    deckId = deck.id
+                )
+                val updatedDeck = deck.copy(cards = deck.cards + newCard)
+                _decks.value = _decks.value.map { if (it.id == deck.id) updatedDeck else it }
+
+                // If this deck is currently selected, update the current deck too
+                if (_state.value.currentDeck?.id == deck.id) {
+                    _state.value = _state.value.copy(
+                        currentDeck = updatedDeck
+                    )
+                }
+
+                hideCardCreationDialog()
+            } catch (e: Exception) {
+                // Handle error
+            }
         }
     }
 
     private fun getNextCard(deck: FlashCardDeck, reviewedCount: Int): FlashCard? {
-        return if (reviewedCount < deck.cards.size) {
-            deck.cards[reviewedCount]
+        val filteredCards = getFilteredCards(deck)
+        return if (reviewedCount < filteredCards.size) {
+            filteredCards[reviewedCount]
         } else {
             null
+        }
+    }
+
+    private fun getFilteredCards(deck: FlashCardDeck): List<FlashCard> {
+        return when (_state.value.filterMode) {
+            DifficultyFilter.ALL -> deck.cards
+            DifficultyFilter.EASY -> deck.cards.filter { it.difficulty == Difficulty.EASY }
+            DifficultyFilter.MEDIUM -> deck.cards.filter { it.difficulty == Difficulty.MEDIUM }
+            DifficultyFilter.HARD -> deck.cards.filter { it.difficulty == Difficulty.HARD }
+            DifficultyFilter.UNREVIEWED -> deck.cards.filter { it.lastReviewed == 0L }
         }
     }
 

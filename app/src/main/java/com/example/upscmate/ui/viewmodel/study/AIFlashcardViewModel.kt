@@ -6,22 +6,29 @@ import com.example.upscmate.data.model.study.flashcard.AIFlashcard
 import com.example.upscmate.data.model.study.flashcard.AIFlashcardSet
 import com.example.upscmate.data.model.study.flashcard.Difficulty
 import com.example.upscmate.data.model.study.flashcard.FlashCard
+import com.example.upscmate.data.model.study.flashcard.FlashCardDeck
 import com.example.upscmate.data.repository.study.FlashcardRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.usecase.ai.GenerateFlashcardsUseCase
 import com.example.upscmate.domain.util.Result
 import com.example.upscmate.util.AIResponseProcessor
+import com.example.upscmate.data.database.entity.syllabus.TopicEntity
+import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import kotlinx.coroutines.flow.*
 
 @HiltViewModel
 class AIFlashcardViewModel @Inject constructor(
     private val generateFlashcardsUseCase: GenerateFlashcardsUseCase,
-    private val flashcardRepository: FlashcardRepository
+    private val flashcardRepository: FlashcardRepository,
+    private val topicRepository: TopicRepository
 ) : ViewModel() {
 
     // UI states
@@ -44,6 +51,10 @@ class AIFlashcardViewModel @Inject constructor(
     // Selected deck ID to add flashcards to
     private val _selectedDeckId = MutableStateFlow<Long?>(null)
     val selectedDeckId: StateFlow<Long?> = _selectedDeckId.asStateFlow()
+    
+    // Cache the selected deck name
+    private val _selectedDeckName = MutableStateFlow<String>("No deck selected")
+    val selectedDeckName: StateFlow<String> = _selectedDeckName.asStateFlow()
 
     fun updateTopic(newTopic: String) {
         _topic.value = newTopic
@@ -57,6 +68,32 @@ class AIFlashcardViewModel @Inject constructor(
 
     fun setSelectedDeckId(deckId: Long?) {
         _selectedDeckId.value = deckId
+
+        // Update deck name when ID changes
+        if (deckId != null && deckId > 0) {
+            _selectedDeckName.value = "Deck #$deckId"
+            // Try to load the actual name in background
+            viewModelScope.launch {
+                try {
+                    // Get all flashcards by topic ID (which is used as deck ID)
+                    val cards = flashcardRepository.getByTopic(deckId).firstOrNull()
+                    if (cards != null && cards.isNotEmpty()) {
+                        val topic = topicRepository.getTopicById(deckId)
+                        if (topic != null) {
+                            _selectedDeckName.value = topic.name
+                        }
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Error retrieving deck name for ID: $deckId")
+                }
+            }
+        } else {
+            _selectedDeckName.value = "No deck selected"
+        }
+    }
+
+    fun getDeckName(): String {
+        return _selectedDeckName.value
     }
 
     fun generateFlashcards() {
@@ -124,27 +161,44 @@ class AIFlashcardViewModel @Inject constructor(
                     Timber.d("Using existing deck with ID: $deckId")
                     deckId
                 } else {
-                    // Create a new deck with the current topic
-                    val deckName = if (_topic.value.length > 30)
+                    // Create a new deck/topic with the current topic name
+                    val topicName = if (_topic.value.length > 30)
                         _topic.value.substring(0, 27) + "..."
                     else
                         _topic.value
                     
-                    // Create a new topic/deck in the database for these flashcards
-                    // This would normally call a repository method to create the topic,
-                    // but for now we'll simulate it with a fixed ID
-                    val newDeckId = System.currentTimeMillis() % 10000 + 100 // Simple ID generation for now
-                    Timber.d("Creating new deck: $deckName with ID: $newDeckId")
-                    newDeckId
+                    // Default parent subject ID if needed
+                    val subjectId = 16L // General Studies topic
+                    
+                    // Create topic entity
+                    val topicEntity = TopicEntity(
+                        id = System.currentTimeMillis(), // Generate a unique ID
+                        subjectId = subjectId,
+                        name = topicName,
+                        description = "AI-generated flashcards for $topicName",
+                        importance = 2,
+                        status = TopicStatus.NOT_STARTED,
+                        lastStudied = System.currentTimeMillis(),
+                        level = 1
+                    )
+                    
+                    // First ensure that the subject exists
+                    topicRepository.ensureSubjectsInMainTable()
+                    
+                    // Create the topic
+                    val newTopicId = topicRepository.insertTopic(topicEntity)
+                    Timber.d("Created new topic: $topicName with ID: $newTopicId")
+                    
+                    newTopicId
                 }
 
-                // Convert AIFlashcard to FlashCard
+                // Convert AIFlashcard to FlashCard - now using topic ID
                 val convertedCards = flashcards.map { aiFlashcard ->
                     FlashCard(
                         id = 0, // The database will assign an ID
                         front = aiFlashcard.front,
                         back = aiFlashcard.back,
-                        deckId = actualDeckId, // Use the actual deck ID
+                        deckId = actualDeckId, // Now correctly using topic ID
                         difficulty = Difficulty.MEDIUM, // Default difficulty
                         lastReviewed = System.currentTimeMillis()
                     )
