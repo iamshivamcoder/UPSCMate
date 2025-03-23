@@ -142,11 +142,15 @@ class AnalyticsManager @Inject constructor(
             Timber.e(e, "Failed to log event: $eventName")
         }
     }
-    
+
     /**
      * Records user presence/heartbeat to show as active in Firebase Console
      */
     fun recordUserPresence() {
-        logEvent("user_presence", mapOf("active" to true))
+        firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
+            param(FirebaseAnalytics.Param.SCREEN_NAME, "app_heartbeat")
+            param(FirebaseAnalytics.Param.SCREEN_CLASS, "HeartbeatService")
+        }
+        Timber.d("User presence recorded with standard Firebase Analytics event")
     }
 }

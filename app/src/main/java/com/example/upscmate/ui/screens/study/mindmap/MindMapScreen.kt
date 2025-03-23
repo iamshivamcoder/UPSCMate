@@ -2,6 +2,7 @@ package com.example.upscmate.ui.screens.study.mindmap
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,6 +27,8 @@ import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -54,6 +59,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -80,6 +86,205 @@ import org.json.JSONObject
 @InstallIn(SingletonComponent::class)
 interface AIRepositoryEntryPoint {
     fun getAIRepository(): AIRepository
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MindMapTopAppBar(
+    title: String,
+    isFlowchart: Boolean,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val color = if (isFlowchart) ThemeConfig.AppColors.creativity else ThemeConfig.AppColors.study
+    
+    TopAppBar(
+        title = { 
+            Text(
+                text = title,
+                color = color,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack, 
+                    contentDescription = "Back",
+                    tint = color
+                )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = ThemeConfig.AppColors.getSurfaceColor(0),
+            titleContentColor = color
+        ),
+        actions = {
+            // Mind Map/Flowchart Icon
+            IconButton(
+                onClick = { /* Optional info dialog */ },
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.1f))
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AccountTree,
+                    contentDescription = if (isFlowchart) "Flowchart" else "Mind Map",
+                    tint = color
+                )
+            }
+        }
+    )
+}
+
+@Composable
+fun EmptyMindMapStateContent(
+    onCreateMapClick: () -> Unit,
+    onGenerateFromTextClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(80.dp)
+                .clip(CircleShape)
+                .background(ThemeConfig.AppColors.study.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.AccountTree,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = ThemeConfig.AppColors.study
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "No Mind Maps Yet",
+            style = MaterialTheme.typography.titleLarge,
+            color = ThemeConfig.AppColors.study
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Create Your First Mind Map",
+            style = MaterialTheme.typography.titleLarge,
+            color = ThemeConfig.AppColors.study,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Button(
+                onClick = onGenerateFromTextClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ThemeConfig.AppColors.study
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.TextSnippet,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Generate AI Mind Map")
+            }
+
+            OutlinedButton(
+                onClick = onCreateMapClick,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = ThemeConfig.AppColors.study
+                ),
+                border = BorderStroke(1.dp, ThemeConfig.AppColors.study)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Create Mind Map")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "AI-powered mind maps help you visualize complex topics with hierarchical structure",
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+            color = ThemeConfig.AppColors.study.copy(alpha = 0.6f),
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+fun EnhancedEmptyMindMapState(
+    modifier: Modifier = Modifier,
+    onCreateMapClick: () -> Unit = {},
+    onGenerateFromTextClick: () -> Unit = {}
+) {
+    Card(
+        modifier = modifier
+            .padding(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            EmptyMindMapStateContent(
+                onCreateMapClick = onCreateMapClick,
+                onGenerateFromTextClick = onGenerateFromTextClick
+            )
+        }
+    }
+}
+
+@Composable
+fun EmptyMindMapState(
+    modifier: Modifier = Modifier,
+    onCreateMapClick: () -> Unit = {},
+) {
+    Card(
+        modifier = modifier
+            .padding(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            EmptyMindMapStateContent(
+                onCreateMapClick = onCreateMapClick,
+                onGenerateFromTextClick = {}
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -490,34 +695,21 @@ fun MindMapScreen(
         )
     }
 
+    val colorScheme = when (selectedColorScheme) {
+        "vibrant" -> ThemeConfig.AppColors.important
+        "pastels" -> ThemeConfig.AppColors.creativity
+        else -> ThemeConfig.AppColors.study
+    }
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        text = if (isFlowchart) "${state.currentMap?.title ?: "Flowchart"}" else state.currentMap?.title
-                            ?: "Mind Maps",
-                        color = if (isFlowchart) ThemeConfig.AppColors.creativity else ThemeConfig.AppColors.study
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = { 
-                            if (state.currentMap == null) navController.navigateUp()
-                            else viewModel.exitMap()
-                        }
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack, 
-                            contentDescription = "Back",
-                            tint = ThemeConfig.AppColors.study
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = ThemeConfig.AppColors.study
-                )
+            MindMapTopAppBar(
+                title = if (isFlowchart) "${state.currentMap?.title ?: "Flowchart"}" else state.currentMap?.title ?: "Mind Maps",
+                isFlowchart = isFlowchart,
+                onBackClick = { 
+                    if (state.currentMap == null) navController.navigateUp()
+                    else viewModel.exitMap()
+                }
             )
         },
         snackbarHost = {
@@ -578,128 +770,147 @@ fun MindMapScreen(
                         .padding(paddingValues)
                         .fillMaxSize(),
                     onCreateMapClick = viewModel::showCreateMapDialog,
-                    onGenerateFromTextClick = { showTextInputDialog = true }
                 )
             } else {
-                MindMapComponents.MindMapList(
-                    mindMaps = maps,
-                    onMapSelected = viewModel::selectMap,
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp, top = 4.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    SelectableChip(
-                        selected = selectedLayout == "tree",
-                        onClick = { selectedLayout = "tree" },
-                        label = "Tree View",
-                        color = ThemeConfig.AppColors.study,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    SelectableChip(
-                        selected = selectedLayout == "radial",
-                        onClick = { selectedLayout = "radial" },
-                        label = "Radial View",
-                        color = ThemeConfig.AppColors.study,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    SelectableChip(
-                        selected = selectedLayout == "hierarchical",
-                        onClick = { selectedLayout = "hierarchical" },
-                        label = "Hierarchical",
-                        color = ThemeConfig.AppColors.study,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                }
-
-                // Header to describe the visualization modes
-                Text(
-                    text = if (isFlowchart) "Flowchart Visualization Mode" else "Mind Map Visualization Mode",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (isFlowchart) ThemeConfig.AppColors.creativity else ThemeConfig.AppColors.study,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, top = 4.dp, bottom = 8.dp)
-                )
-
-                // Color scheme selection
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SelectableChip(
-                        selected = selectedColorScheme == "default",
-                        onClick = { selectedColorScheme = "default" },
-                        label = "Default Colors",
-                        color = ThemeConfig.AppColors.study,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-
-                    SelectableChip(
-                        selected = selectedColorScheme == "vibrant",
-                        onClick = { selectedColorScheme = "vibrant" },
-                        label = "Vibrant",
-                        color = ThemeConfig.AppColors.important,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-
-                    SelectableChip(
-                        selected = selectedColorScheme == "pastels",
-                        onClick = { selectedColorScheme = "pastels" },
-                        label = "Pastels",
-                        color = ThemeConfig.AppColors.creativity,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-                }
-
-                val scrollState = rememberScrollState()
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(8.dp)
-                        .verticalScroll(scrollState)
+                        .padding(paddingValues)
                 ) {
-                    state.currentMap?.rootNode?.let { node ->
-                        when (selectedLayout.lowercase()) {
-                            "radial" -> RadialMindMapNode(
-                                node = node,
-                                isSelected = node.id == state.selectedNode?.id,
-                                onNodeClick = { n -> viewModel.selectNode(n) },
-                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
-                                onNodeExpand = { n -> viewModel.toggleNode(n) },
-                                onAddChild = { n -> viewModel.showAddNodeDialog(n) }
-                            )
+                    Text(
+                        text = "Your Mind Maps",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ThemeConfig.AppColors.study,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
+                    )
 
-                            "hierarchical" -> HierarchicalMindMapNode(
-                                node = node,
-                                isSelected = node.id == state.selectedNode?.id,
-                                onNodeClick = { n -> viewModel.selectNode(n) },
-                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
-                                onNodeExpand = { n -> viewModel.toggleNode(n) },
-                                onAddChild = { n -> viewModel.showAddNodeDialog(n) }
-                            )
+                    MindMapComponents.MindMapList(
+                        mindMaps = maps,
+                        onMapSelected = viewModel::selectMap,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            }
+        } else {
+            Card(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(horizontal = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = ThemeConfig.AppColors.getSurfaceColor(1))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp, top = 4.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        SelectableChip(
+                            selected = selectedLayout == "tree",
+                            onClick = { selectedLayout = "tree" },
+                            label = "Tree View",
+                            color = ThemeConfig.AppColors.study,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SelectableChip(
+                            selected = selectedLayout == "radial",
+                            onClick = { selectedLayout = "radial" },
+                            label = "Radial View",
+                            color = ThemeConfig.AppColors.study,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SelectableChip(
+                            selected = selectedLayout == "hierarchical",
+                            onClick = { selectedLayout = "hierarchical" },
+                            label = "Hierarchical",
+                            color = ThemeConfig.AppColors.study,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
 
-                            else -> MindMapNode(
-                                node = node,
-                                isSelected = node.id == state.selectedNode?.id,
-                                onNodeClick = { n -> viewModel.selectNode(n) },
-                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
-                                onNodeExpand = { n -> viewModel.toggleNode(n) },
-                                onAddChild = { n -> viewModel.showAddNodeDialog(n) }
-                            )
+                    Text(
+                        text = if (isFlowchart) "Flowchart Visualization Mode" else "Mind Map Visualization Mode",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (isFlowchart) ThemeConfig.AppColors.creativity else ThemeConfig.AppColors.study,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, top = 4.dp, bottom = 8.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SelectableChip(
+                            selected = selectedColorScheme == "default",
+                            onClick = { selectedColorScheme = "default" },
+                            label = "Default Colors",
+                            color = ThemeConfig.AppColors.study,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
+
+                        SelectableChip(
+                            selected = selectedColorScheme == "vibrant",
+                            onClick = { selectedColorScheme = "vibrant" },
+                            label = "Vibrant",
+                            color = ThemeConfig.AppColors.important,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
+
+                        SelectableChip(
+                            selected = selectedColorScheme == "pastels",
+                            onClick = { selectedColorScheme = "pastels" },
+                            label = "Pastels",
+                            color = ThemeConfig.AppColors.creativity,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
+                    }
+
+                    val scrollState = rememberScrollState()
+                    Card(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(8.dp)
+                            .verticalScroll(scrollState)
+                    ) {
+                        state.currentMap?.rootNode?.let { node ->
+                            when (selectedLayout.lowercase()) {
+                                "radial" -> RadialMindMapNode(
+                                    node = node,
+                                    isSelected = node.id == state.selectedNode?.id,
+                                    onNodeClick = { n -> viewModel.selectNode(n) },
+                                    onNodeEdit = { n -> viewModel.showNodeEditDialog() },
+                                    onNodeExpand = { n -> viewModel.toggleNode(n) },
+                                    onAddChild = { n -> viewModel.showAddNodeDialog(n) }
+                                )
+
+                                "hierarchical" -> HierarchicalMindMapNode(
+                                    node = node,
+                                    isSelected = node.id == state.selectedNode?.id,
+                                    onNodeClick = { n -> viewModel.selectNode(n) },
+                                    onNodeEdit = { n -> viewModel.showNodeEditDialog() },
+                                    onNodeExpand = { n -> viewModel.toggleNode(n) },
+                                    onAddChild = { n -> viewModel.showAddNodeDialog(n) }
+                                )
+
+                                else -> MindMapNode(
+                                    node = node,
+                                    isSelected = node.id == state.selectedNode?.id,
+                                    onNodeClick = { n -> viewModel.selectNode(n) },
+                                    onNodeEdit = { n -> viewModel.showNodeEditDialog() },
+                                    onNodeExpand = { n -> viewModel.toggleNode(n) },
+                                    onAddChild = { n -> viewModel.showAddNodeDialog(n) }
+                                )
+                            }
                         }
                     }
                 }
@@ -785,95 +996,6 @@ fun MindMapScreen(
                 onDismiss = { showTextInputDialog = false },
                 onAnalyze = { generateMindMapFromText() },
                 isGenerating = isGenerating
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyMindMapState(
-    modifier: Modifier = Modifier,
-    onCreateMapClick: () -> Unit = {},
-    onGenerateFromTextClick: () -> Unit = {}
-) {
-    Box(
-        modifier = modifier.padding(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.AccountTree,
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = ThemeConfig.AppColors.study.copy(alpha = 0.7f)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "No Mind Maps Yet",
-                style = MaterialTheme.typography.titleLarge,
-                color = ThemeConfig.AppColors.study
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Create Your First Mind Map",
-                style = MaterialTheme.typography.titleLarge,
-                color = ThemeConfig.AppColors.study,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onGenerateFromTextClick,
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = ThemeConfig.AppColors.study
-                    ),
-                    border = BorderStroke(1.dp, ThemeConfig.AppColors.study)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.TextSnippet,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Generate AI Mind Map")
-                }
-
-                OutlinedButton(
-                    onClick = onCreateMapClick,
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = ThemeConfig.AppColors.study
-                    ),
-                    border = BorderStroke(1.dp, ThemeConfig.AppColors.study)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Create Mind Map")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "AI-powered mind maps help you visualize complex topics with hierarchical structure",
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-                color = ThemeConfig.AppColors.study.copy(alpha = 0.6f),
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
             )
         }
     }

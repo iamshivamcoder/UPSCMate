@@ -6,13 +6,13 @@ import com.example.upscmate.data.database.entity.study.DailyProgressEntity
 import com.example.upscmate.data.database.entity.study.StudyGoalEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
+import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.firestore.FirestoreStudySession
 import com.example.upscmate.data.repository.firestore.SessionStats
 import com.example.upscmate.data.repository.firestore.StudySessionRepository
 import com.example.upscmate.data.repository.study.RevisionTrackingRepository
 import com.example.upscmate.data.repository.study.StudyProgressRepository
-import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.util.Resource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -301,7 +301,8 @@ class StudyProgressViewModel @Inject constructor(
 @HiltViewModel
 class StudySessionViewModel @Inject constructor(
     private val studySessionRepository: StudySessionRepository,
-    private val userManager: UserManager
+    private val userManager: UserManager,
+    private val studyProgressRepository: StudyProgressRepository
 ) : ViewModel() {
 
     private val _currentSession = MutableStateFlow<FirestoreStudySession?>(null)
@@ -356,6 +357,27 @@ class StudySessionViewModel @Inject constructor(
                             Timber.d("Study session completed: ${result.data.id}")
                             loadTodaysSessions()
                             loadSessionStats()
+                            // Try to update progress directly
+                            try {
+                                // Calculate focus and break time
+                                val focusMinutes = when (session.studyType) {
+                                    "FOCUS" -> durationMinutes
+                                    else -> (durationMinutes * 0.8f).toInt()
+                                }
+                                val breakMinutes = durationMinutes - focusMinutes
+                                
+                                // Update progress repository directly
+                                studyProgressRepository?.updateDailyProgress(
+                                    durationMinutes, 
+                                    focusMinutes, 
+                                    breakMinutes, 
+                                    1
+                                )
+                                
+                                Timber.d("Updated study progress for analytics")
+                            } catch (e: Exception) {
+                                Timber.e(e, "Failed to update progress: ${e.message}")
+                            }
                         }
                         is Resource.Error -> {
                             Timber.e(result.exception, "Failed to complete session")

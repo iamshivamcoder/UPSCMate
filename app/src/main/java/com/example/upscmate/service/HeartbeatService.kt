@@ -25,8 +25,9 @@ class HeartbeatService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var isRunning = false
     
-    // Heartbeat interval - once every 5 minutes to maintain presence
-    private val heartbeatIntervalMs = 5 * 60 * 1000L
+    // Heartbeat interval - once every 3 minutes to maintain presence
+    // Changed from 5 minutes to 3 minutes for more frequent updates
+    private val heartbeatIntervalMs = 3 * 60 * 1000L
     
     // Runnable that sends heartbeat
     private val heartbeatRunnable = object : Runnable {
@@ -76,7 +77,12 @@ class HeartbeatService : Service() {
      */
     private fun startHeartbeat() {
         // Send initial heartbeat immediately
-        analyticsManager.recordUserPresence()
+        try {
+            analyticsManager.recordUserPresence()
+            Timber.d("Initial heartbeat sent to Firebase")
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to send initial heartbeat: ${e.message}")
+        }
         
         // Schedule recurring heartbeats
         handler.postDelayed(heartbeatRunnable, heartbeatIntervalMs)

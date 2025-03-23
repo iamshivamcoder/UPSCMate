@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.components.study.flashcards
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -20,9 +21,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,12 +44,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -55,6 +61,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.model.study.flashcard.DifficultyFilter
@@ -224,192 +231,193 @@ fun SwipeableFlashCard(
         }
     )
     
-    var cardWidth by remember { mutableStateOf(0) }
-    var cardHeight by remember { mutableStateOf(0) }
+    var cardWidth by remember { mutableIntStateOf(0) }
+    var cardHeight by remember { mutableIntStateOf(0) }
     
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     
-    // Calculate background color based on swipe direction
-    val bgColor = when {
-        animatedOffsetX > 50 -> ThemeConfig.AppColors.easy.copy(alpha = minOf(1f, animatedOffsetX / 300))
-        animatedOffsetX < -50 -> ThemeConfig.AppColors.hard.copy(alpha = minOf(1f, -animatedOffsetX / 300))
-        else -> Color.Transparent
-    }
-    
     // Show hint dialog
     val showHintDialog = remember { mutableStateOf(false) }
     
-    Box(
-        modifier = modifier.background(bgColor),
-        contentAlignment = Alignment.Center
+    // Calculate text style based on content length
+    val textStyle = when {
+        (!isFlipped && card.front.length < 50) || (isFlipped && card.back.length < 50) -> 
+            MaterialTheme.typography.headlineSmall // Larger text for short content
+        (!isFlipped && card.front.length < 150) || (isFlipped && card.back.length < 150) -> 
+            MaterialTheme.typography.titleLarge   // Medium text for medium content
+        else -> MaterialTheme.typography.bodyLarge // Smaller text for long content
+    }
+    
+    Card(
+        onClick = onFlip,
+        modifier = modifier
+            .fillMaxSize()
+            .offset(x = animatedOffsetX.dp)
+            .graphicsLayer {
+                rotationY = rotation
+                rotationX = animatedTiltX
+                rotationZ = animatedTiltY
+                cameraDistance = 16f * density.density
+            }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { _ ->
+                        // Only allow swipes when card is not flipped (front side)
+                        if (isFlipped) return@detectDragGestures
+                    },
+                    onDragEnd = {
+                        if (offsetX > swipeThreshold) {
+                            // Right swipe - Easy
+                            scope.launch {
+                                offsetX = 500f // Animate off screen to the right
+                                delay(300) // Wait for animation
+                                onSwipeRight()
+                            }
+                        } else if (offsetX < -swipeThreshold) {
+                            // Left swipe - Hard
+                            scope.launch {
+                                offsetX = -500f // Animate off screen to the left
+                                delay(300) // Wait for animation
+                                onSwipeLeft()
+                            }
+                        } else {
+                            // Reset position
+                            offsetX = 0f
+                        }
+                    },
+                    onDragCancel = {
+                        offsetX = 0f
+                    },
+                    onDrag = { change, dragAmount ->
+                        // Only allow horizontal drag when on front side
+                        if (!isFlipped) {
+                            offsetX += dragAmount.x
+                            
+                            // Add tilt effect based on drag
+                            tiltY = (offsetX / 500) * 8f // Reduced tilt for more natural feel
+                            
+                            // Clamp max drag distance
+                            offsetX = offsetX.coerceIn(-300f, 300f)
+                        }
+                    }
+                )
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = { offset ->
+                        // Only calculate tilt for press when not dragging
+                        if (offsetX == 0f) {
+                            // Calculate tilt based on where the card is pressed
+                            val centerX = cardWidth / 2
+                            val centerY = cardHeight / 2
+                            
+                            // Calculate tilt (reduced to 2 degrees for subtler effect)
+                            tiltX = ((offset.y - centerY) / centerY.coerceAtLeast(1)) * 2f
+                            tiltY = ((offset.x - centerX) / centerX.coerceAtLeast(1)) * -2f
+                            
+                            try {
+                                awaitRelease()
+                            } finally {
+                                // Reset tilt immediately once released
+                                tiltX = 0f
+                                tiltY = 0f
+                            }
+                        }
+                    }
+                )
+            }
+            .onSizeChanged { 
+                cardWidth = it.width
+                cardHeight = it.height
+            },
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, ThemeConfig.AppColors.study.copy(alpha = 0.2f))
     ) {
-        Card(
-            onClick = onFlip,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .offset(x = animatedOffsetX.dp)
-                .graphicsLayer {
-                    rotationY = rotation
-                    rotationX = animatedTiltX
-                    rotationZ = animatedTiltY
-                    cameraDistance = 16f * density.density
-                }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = { _ ->
-                            // Only allow swipes when card is not flipped (front side)
-                            if (isFlipped) return@detectDragGestures
-                        },
-                        onDragEnd = {
-                            if (offsetX > swipeThreshold) {
-                                // Right swipe - Easy
-                                scope.launch {
-                                    offsetX = 500f // Animate off screen to the right
-                                    delay(300) // Wait for animation
-                                    onSwipeRight()
-                                }
-                            } else if (offsetX < -swipeThreshold) {
-                                // Left swipe - Hard
-                                scope.launch {
-                                    offsetX = -500f // Animate off screen to the left
-                                    delay(300) // Wait for animation
-                                    onSwipeLeft()
-                                }
-                            } else {
-                                // Reset position
-                                offsetX = 0f
-                            }
-                        },
-                        onDragCancel = {
-                            offsetX = 0f
-                        },
-                        onDrag = { change, dragAmount ->
-                            // Only allow horizontal drag when on front side
-                            if (!isFlipped) {
-                                offsetX += dragAmount.x
-                                
-                                // Add tilt effect based on drag
-                                tiltY = (offsetX / 500) * 15f // Max 15 degree tilt
-                                
-                                // Clamp max drag distance
-                                offsetX = offsetX.coerceIn(-300f, 300f)
-                            }
-                        }
-                    )
-                }
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onPress = { offset ->
-                            // Only calculate tilt for press when not dragging
-                            if (offsetX == 0f) {
-                                // Calculate tilt based on where the card is pressed
-                                val centerX = cardWidth / 2
-                                val centerY = cardHeight / 2
-                                
-                                // Calculate tilt (max 5 degrees)
-                                tiltX = ((offset.y - centerY) / centerY.coerceAtLeast(1)) * 3f
-                                tiltY = ((offset.x - centerX) / centerX.coerceAtLeast(1)) * -3f
-                                
-                                try {
-                                    awaitRelease()
-                                } finally {
-                                    tiltX = 0f
-                                    tiltY = 0f
-                                }
-                            }
-                        }
-                    )
-                }
-                .onSizeChanged { 
-                    cardWidth = it.width
-                    cardHeight = it.height
-                },
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            border = BorderStroke(1.dp, ThemeConfig.AppColors.study.copy(alpha = 0.2f))
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.graphicsLayer {
+                    .fillMaxWidth(0.8f) // Ensure text doesn't get too close to edges
+                    .graphicsLayer {
                         rotationY = if (isFlipped) 180f else 0f
                         alpha = if ((rotation > 90f && !isFlipped) || (rotation < 90f && isFlipped)) 0f else 1f
                     }
-                ) {
-                    Text(
-                        text = if (!isFlipped) card.front else card.back,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                        color = ThemeConfig.AppColors.study
-                    )
+            ) {
+                Text(
+                    text = if (!isFlipped) card.front else card.back,
+                    style = textStyle,
+                    textAlign = TextAlign.Center,
+                    color = ThemeConfig.AppColors.study,
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
 
-                    // Only show hint button on front
-                    if (!isFlipped && card.hint.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Button(
-                            onClick = { showHintDialog.value = true },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Lightbulb,
-                                contentDescription = "Hint",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Show Hint")
-                        }
-                    }
-
-                    // Add self-explanation prompt when card is flipped
-                    if (isFlipped) {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Text(
-                            text = "Why is this answer correct?",
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
-                            color = ThemeConfig.AppColors.focus,
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                // Only show hint button on front
+                if (!isFlipped && card.hint.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Button(
+                        onClick = { showHintDialog.value = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                         )
-                        Text(
-                            text = "Explain this to yourself to improve retention",
-                            style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center,
-                            color = ThemeConfig.AppColors.focus.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lightbulb,
+                            contentDescription = "Hint",
+                            tint = MaterialTheme.colorScheme.primary
                         )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Show Hint")
                     }
                 }
-                
-                // Swipe indicators
-                if (!isFlipped) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "← Hard",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (offsetX < -50) ThemeConfig.AppColors.hard else ThemeConfig.AppColors.hard.copy(alpha = 0.5f)
-                        )
-                        Text(
-                            text = "Easy →",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (offsetX > 50) ThemeConfig.AppColors.easy else ThemeConfig.AppColors.easy.copy(alpha = 0.5f)
-                        )
-                    }
+
+                // Add self-explanation prompt when card is flipped
+                if (isFlipped) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Text(
+                        text = "Why is this answer correct?",
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        color = ThemeConfig.AppColors.focus,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Text(
+                        text = "Explain this to yourself to improve retention",
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                        color = ThemeConfig.AppColors.focus.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp)
+                    )
+                }
+            }
+            
+            // Swipe indicators - more subtle now
+            if (!isFlipped) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "← Hard",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (offsetX < -50) ThemeConfig.AppColors.hard else ThemeConfig.AppColors.hard.copy(alpha = 0.3f)
+                    )
+                    Text(
+                        text = "Easy →",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (offsetX > 50) ThemeConfig.AppColors.easy else ThemeConfig.AppColors.easy.copy(alpha = 0.3f)
+                    )
                 }
             }
         }
@@ -438,7 +446,7 @@ fun AnimatedCardPreview(
     front: String,
     back: String,
     hint: String = "",
-    modifier: Modifier = Modifier
+    @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
 ) {
     // Auto-flip animation
     var isFlipped by remember { mutableStateOf(false) }
@@ -625,7 +633,7 @@ fun EnhancedCountSlider(
     min: Float = 1f,
     max: Float = 20f,
     steps: Int = 18,
-    modifier: Modifier = Modifier
+    @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
         Row(
@@ -677,6 +685,67 @@ fun EnhancedCountSlider(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
+        }
+    }
+}
+
+/**
+ * Displays flashcard management information in a visually appealing card
+ */
+@Composable
+fun FlashcardInfoCard(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    color: Color = ThemeConfig.AppColors.memory
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = color.copy(alpha = 0.1f)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Style,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = color
+                )
+            }
+            
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 16.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = color
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = color.copy(alpha = 0.7f)
+                )
+            }
         }
     }
 }

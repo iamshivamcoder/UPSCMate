@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -331,7 +332,7 @@ fun RadialMindMapNode(
     onAddChild: (MindMapNode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var scale by remember { mutableStateOf(0.8f) }
+    var scale by remember { mutableFloatStateOf(0.8f) }
     var offset by remember { mutableStateOf(Offset(0f, 0f)) }
 
     LaunchedEffect(node) {

@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
 
         // Log app open for Firebase Analytics
         analyticsManager.logAppOpen()
+        // Explicitly record user presence at app start
+        analyticsManager.recordUserPresence()
 
         // In debug builds, enable analytics debug mode to help troubleshoot presence issues
         if (BuildConfig.DEBUG) {

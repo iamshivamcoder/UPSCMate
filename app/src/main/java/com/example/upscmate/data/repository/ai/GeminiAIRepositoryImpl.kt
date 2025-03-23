@@ -6,10 +6,8 @@ import com.example.upscmate.domain.util.Result
 import com.google.ai.client.generativeai.GenerativeModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -44,16 +42,40 @@ class GeminiAIRepositoryImpl @Inject constructor(
 
     override suspend fun searchWithAI(query: String): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val systemPrompt = "You are an AI assistant for UPSC exam preparation. " +
-                "Search the web for the most relevant and up-to-date information about: $query. " +
-                "Focus on UPSC relevant information. Provide a comprehensive yet concise answer that " +
-                "would be most helpful for UPSC exam preparation."
-                
+            val systemPrompt = """
+            You are an AI assistant for UPSC (Union Public Service Commission) exam preparation.
+            Provide accurate, comprehensive information about: $query
+            
+            Focus on information relevant to UPSC Civil Services Examination, including:
+            - Key concepts, definitions, and principles
+            - Important historical events and dates
+            - Relevant people and their contributions
+            - Current affairs aspects if applicable
+            - Important facts and figures
+            - Analysis from prelims and mains perspective
+            
+            Format your response in a clear, structured way with headings and bullet points where appropriate.
+            Include information that would be helpful for both Prelims MCQs and Mains descriptive answers.
+            
+            IMPORTANT: Do not include any citations, sources, or footnotes in your response.
+            """
+            
             val response = geminiModel.generateContent(systemPrompt)
             return@withContext Result.Success(response.text ?: "No response generated")
         } catch (e: Exception) {
             Timber.e(e, "Error searching with AI: $query")
-            return@withContext Result.Error(e)
+            
+            // Fallback with a simpler prompt if any error occurs
+            try {
+                Timber.d("Trying fallback method for search")
+                val fallbackPrompt = "You are a UPSC exam coach. Provide concise, factual information about: $query. Do not include citations or references."
+                
+                val fallbackResponse = geminiModel.generateContent(fallbackPrompt)
+                return@withContext Result.Success(fallbackResponse.text ?: "No response available")
+            } catch (fallbackError: Exception) {
+                Timber.e(fallbackError, "Fallback search also failed: $query")
+                return@withContext Result.Error(fallbackError)
+            }
         }
     }
 
@@ -62,13 +84,25 @@ class GeminiAIRepositoryImpl @Inject constructor(
             val systemPrompt = "You are an expert UPSC coach. " +
                 "Answer this question with accurate and useful information for UPSC preparation: $question. " +
                 "Provide thorough information that would be found in standard UPSC study material. " +
-                "Include relevant facts, dates, and concepts that would be important for both prelims and mains exams."
+                "Include relevant facts, dates, and concepts that would be important for both prelims and mains exams." +
+                "IMPORTANT: Do not include citations, sources, or references in your response."
                 
             val response = geminiModel.generateContent(systemPrompt)
             return@withContext Result.Success(response.text ?: "No response generated")
         } catch (e: Exception) {
             Timber.e(e, "Error asking UPSC question: $question")
-            return@withContext Result.Error(e)
+            
+            // Fallback with a simpler prompt if any error occurs
+            try {
+                Timber.d("Trying fallback method for question")
+                val fallbackPrompt = "You are a UPSC exam coach. Provide concise, factual information about: $question. Do not include citations or references."
+                
+                val fallbackResponse = geminiModel.generateContent(fallbackPrompt)
+                return@withContext Result.Success(fallbackResponse.text ?: "No response available")
+            } catch (fallbackError: Exception) {
+                Timber.e(fallbackError, "Fallback question also failed: $question")
+                return@withContext Result.Error(fallbackError)
+            }
         }
     }
 
@@ -83,7 +117,18 @@ class GeminiAIRepositoryImpl @Inject constructor(
             return@withContext Result.Success(response.text ?: "No study notes generated")
         } catch (e: Exception) {
             Timber.e(e, "Error generating study notes: $topic")
-            return@withContext Result.Error(e)
+            
+            // Fallback with a simpler prompt if any error occurs
+            try {
+                Timber.d("Trying fallback method for study notes")
+                val fallbackPrompt = "You are a UPSC exam coach. Provide concise, factual information about: $topic. Do not include citations or references."
+                
+                val fallbackResponse = geminiModel.generateContent(fallbackPrompt)
+                return@withContext Result.Success(fallbackResponse.text ?: "No response available")
+            } catch (fallbackError: Exception) {
+                Timber.e(fallbackError, "Fallback study notes also failed: $topic")
+                return@withContext Result.Error(fallbackError)
+            }
         }
     }
 
@@ -92,19 +137,11 @@ class GeminiAIRepositoryImpl @Inject constructor(
             "Provide information about: $query. Focus on UPSC relevant information."
         
         try {
-            geminiModel.generateContentStream(systemPrompt)
-                .flowOn(Dispatchers.IO)
-                .map { response -> Result.Success(response.text ?: "") }
-                .catch { e -> 
-                    Timber.e(e, "Error in AI stream: $query")
-                    emit(Result.Error(e)) 
-                }
-                .collect { result ->
-                    emit(result)
-                }
+            val response = geminiModel.generateContent(systemPrompt)
+            emit(Result.Success(response.text ?: ""))
         } catch (e: Exception) {
-            Timber.e(e, "Error setting up AI stream: $query")
-            emit(Result.Error(e))
+            Timber.e(e, "Error in AI stream: $query")
+            emit(Result.Error(e)) 
         }
     }.flowOn(Dispatchers.IO)
 
@@ -226,7 +263,18 @@ class GeminiAIRepositoryImpl @Inject constructor(
             return@withContext Result.Success(response.text ?: "No recommendations generated")
         } catch (e: Exception) {
             Timber.e(e, "Error generating syllabus recommendations")
-            return@withContext Result.Error(e)
+            
+            // Fallback with a simpler prompt if any error occurs
+            try {
+                Timber.d("Trying fallback method for syllabus recommendations")
+                val fallbackPrompt = "You are a UPSC exam coach. Provide concise, factual information about the student's progress and recommendations. Do not include citations or references."
+                
+                val fallbackResponse = geminiModel.generateContent(fallbackPrompt)
+                return@withContext Result.Success(fallbackResponse.text ?: "No response available")
+            } catch (fallbackError: Exception) {
+                Timber.e(fallbackError, "Fallback syllabus recommendations also failed")
+                return@withContext Result.Error(fallbackError)
+            }
         }
     }
 
@@ -329,7 +377,18 @@ class GeminiAIRepositoryImpl @Inject constructor(
             return@withContext Result.Success(response.text ?: "No mind map generated")
         } catch (e: Exception) {
             Timber.e(e, "Error generating mind map from text: ${text.take(100)}...")
-            return@withContext Result.Error(e)
+            
+            // Fallback with a simpler prompt if any error occurs
+            try {
+                Timber.d("Trying fallback method for mind map")
+                val fallbackPrompt = "You are a UPSC exam coach. Provide concise, factual information about the text. Do not include citations or references."
+                
+                val fallbackResponse = geminiModel.generateContent(fallbackPrompt)
+                return@withContext Result.Success(fallbackResponse.text ?: "No response available")
+            } catch (fallbackError: Exception) {
+                Timber.e(fallbackError, "Fallback mind map also failed")
+                return@withContext Result.Error(fallbackError)
+            }
         }
     }
 }

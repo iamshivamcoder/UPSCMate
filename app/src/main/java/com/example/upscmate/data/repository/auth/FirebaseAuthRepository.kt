@@ -96,6 +96,9 @@ class FirebaseAuthRepository @Inject constructor(
             val userProfileEntity = mapper.mapToEntity(userProfile)
             userProfileDao.insertOrUpdate(userProfileEntity)
             
+            // Ensure we're recording the user's presence right away
+            _isOfflineTestingMode.value = false
+            
             Result.success(userProfile)
         } catch (e: FirebaseAuthInvalidUserException) {
             Result.failure(Exception("User not found. Please check your email or register."))

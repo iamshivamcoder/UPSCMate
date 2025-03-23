@@ -14,7 +14,6 @@ import com.example.upscmate.data.database.relations.StudySessionWithTopics
 import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.ValidationResult
-import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.model.study.StudySessionValidation
 import com.example.upscmate.data.model.syllabus.SubjectType
 import com.example.upscmate.util.core.FlowUtils.asNonNullResult
@@ -492,14 +491,14 @@ class StudyRepository @Inject constructor(
             }
         }
     }
-}
 
-data class StudyPatternStats(
-    val totalSessions: Int,
-    val totalFocusTime: Int,
-    val averageSessionDuration: Int,
-    val mostProductiveTimeOfDay: String,
-    val totalDaysStudied: Int,
-    val streakDays: Int,
-    val averageSessionsPerDay: Float
-)
+    data class StudyPatternStats(
+        val totalSessions: Int,
+        val totalFocusTime: Int,
+        val averageSessionDuration: Int,
+        val mostProductiveTimeOfDay: String,
+        val totalDaysStudied: Int,
+        val streakDays: Int,
+        val averageSessionsPerDay: Float
+    )
+} 
