@@ -8,7 +8,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AIFlashcard(
     val front: String,
-    val back: String
+    val back: String,
+    val hint: String? = null,
+    val selected: Boolean = true
 )
 
 /**

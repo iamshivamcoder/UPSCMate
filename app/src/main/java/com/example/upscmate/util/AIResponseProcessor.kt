@@ -64,7 +64,8 @@ object AIResponseProcessor {
                         flashcards.add(
                             AIFlashcard(
                                 front = card.getString("front"),
-                                back = card.getString("back")
+                                back = card.getString("back"),
+                                hint = if (card.has("hint")) card.getString("hint") else null
                             )
                         )
                     }
@@ -87,13 +88,14 @@ object AIResponseProcessor {
             try {
                 // Look for patterns like {"front":"Question","back":"Answer"}
                 val cardPattern =
-                    """\{\\?"front\\?":\\?"([^"]+)\\?"\\?,\\?"back\\?":\\?"([^"]+)\\?"\\?\}""".toRegex()
+                    """\{\\?"front\\?":\\?"([^"]+)\\?"\\?,\\?"back\\?":\\?"([^"]+)\\?"\\?(,\\?"hint\\?":\\?"([^"]+)\\?"\\?)?\\?\}""".toRegex()
                 val matches = cardPattern.findAll(jsonString)
 
                 val flashcards = matches.map { match ->
                     AIFlashcard(
                         front = match.groupValues[1],
-                        back = match.groupValues[2]
+                        back = match.groupValues[2],
+                        hint = if (match.groupValues.size > 4 && match.groupValues[4].isNotEmpty()) match.groupValues[4] else null
                     )
                 }.toList()
 

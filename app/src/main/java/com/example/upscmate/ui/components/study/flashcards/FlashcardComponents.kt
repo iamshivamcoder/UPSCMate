@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -66,6 +67,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.model.study.flashcard.DifficultyFilter
 import com.example.upscmate.data.model.study.flashcard.FlashCard
+import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateInfo
+import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateType
+import com.example.upscmate.data.model.study.flashcard.getFlashcardTemplateInfo
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.delay
@@ -85,24 +89,35 @@ fun ReviewProgressChart(
     Canvas(modifier = modifier) {
         val width = size.width
         val height = size.height
-        val radius = height / 2
+        val radius = height / 3
         val progressWidth = width * progress
         
-        // Background track
+        // Background track with rounded corners
         drawLine(
-            color = ThemeConfig.AppColors.study.copy(alpha = 0.2f),
-            start = Offset(0f, height / 2),
-            end = Offset(width, height / 2),
+            brush = Brush.horizontalGradient(
+                colors = listOf(
+                    ThemeConfig.AppColors.study.copy(alpha = 0.1f),
+                    ThemeConfig.AppColors.study.copy(alpha = 0.15f)
+                )
+            ),
+            start = Offset(radius, height / 2),
+            end = Offset(width - radius, height / 2),
             strokeWidth = radius * 2,
             cap = StrokeCap.Round
         )
         
-        // Progress bar
+        // Progress bar with gradient
         if (progressWidth > 0) {
+            val endX = if (progressWidth >= width - radius) width - radius else progressWidth.coerceAtLeast(radius)
             drawLine(
-                color = ThemeConfig.AppColors.study,
-                start = Offset(0f, height / 2),
-                end = Offset(progressWidth, height / 2),
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        ThemeConfig.AppColors.study,
+                        ThemeConfig.AppColors.memory
+                    )
+                ),
+                start = Offset(radius, height / 2),
+                end = Offset(endX, height / 2),
                 strokeWidth = radius * 2,
                 cap = StrokeCap.Round
             )
@@ -184,7 +199,8 @@ fun SwipeableFlashCard(
     onFlip: () -> Unit,
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    templateType: FlashcardTemplateType = FlashcardTemplateType.DEFAULT
 ) {
     // Rotation animation
     val rotation by animateFloatAsState(
@@ -249,6 +265,9 @@ fun SwipeableFlashCard(
         else -> MaterialTheme.typography.bodyLarge // Smaller text for long content
     }
     
+    // Get template properties
+    val templateInfo = getFlashcardTemplateInfo(templateType)
+    
     Card(
         onClick = onFlip,
         modifier = modifier
@@ -288,6 +307,8 @@ fun SwipeableFlashCard(
                     },
                     onDragCancel = {
                         offsetX = 0f
+                        tiltX = 0f  // Reset tilt immediately
+                        tiltY = 0f  // Reset tilt immediately
                     },
                     onDrag = { change, dragAmount ->
                         // Only allow horizontal drag when on front side
@@ -295,7 +316,7 @@ fun SwipeableFlashCard(
                             offsetX += dragAmount.x
                             
                             // Add tilt effect based on drag
-                            tiltY = (offsetX / 500) * 8f // Reduced tilt for more natural feel
+                            tiltY = (offsetX / 500) * 4f // Reduced tilt for more natural feel
                             
                             // Clamp max drag distance
                             offsetX = offsetX.coerceIn(-300f, 300f)
@@ -312,17 +333,19 @@ fun SwipeableFlashCard(
                             val centerX = cardWidth / 2
                             val centerY = cardHeight / 2
                             
-                            // Calculate tilt (reduced to 2 degrees for subtler effect)
-                            tiltX = ((offset.y - centerY) / centerY.coerceAtLeast(1)) * 2f
-                            tiltY = ((offset.x - centerX) / centerX.coerceAtLeast(1)) * -2f
-                            
-                            try {
-                                awaitRelease()
-                            } finally {
-                                // Reset tilt immediately once released
-                                tiltX = 0f
-                                tiltY = 0f
-                            }
+                            // Calculate tilt (reduced to 1.5 degrees for subtler effect)
+                            tiltX = ((offset.y - centerY) / centerY.coerceAtLeast(1)) * 1.5f
+                            tiltY = ((offset.x - centerX) / centerX.coerceAtLeast(1)) * -1.5f
+                        }
+                    },
+                    onTap = {
+                        // Call onFlip when tapped
+                        onFlip()
+                    },
+                    onLongPress = {
+                        // Show hint if available
+                        if (!isFlipped && card.hint.isNotBlank()) {
+                            showHintDialog.value = true
                         }
                     }
                 )
@@ -332,92 +355,106 @@ fun SwipeableFlashCard(
                 cardHeight = it.height
             },
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = Color.Transparent
         ),
-        border = BorderStroke(1.dp, ThemeConfig.AppColors.study.copy(alpha = 0.2f))
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, templateInfo.borderColor.copy(alpha = 0.3f))
     ) {
+        // Template background
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
+                .background(brush = templateInfo.backgroundGradient)
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxWidth(0.8f) // Ensure text doesn't get too close to edges
-                    .graphicsLayer {
-                        rotationY = if (isFlipped) 180f else 0f
-                        alpha = if ((rotation > 90f && !isFlipped) || (rotation < 90f && isFlipped)) 0f else 1f
-                    }
-            ) {
-                Text(
-                    text = if (!isFlipped) card.front else card.back,
-                    style = textStyle,
-                    textAlign = TextAlign.Center,
-                    color = ThemeConfig.AppColors.study,
-                    modifier = Modifier.padding(vertical = 16.dp)
-                )
-
-                // Only show hint button on front
-                if (!isFlipped && card.hint.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Button(
-                        onClick = { showHintDialog.value = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lightbulb,
-                            contentDescription = "Hint",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Show Hint")
-                    }
-                }
-
-                // Add self-explanation prompt when card is flipped
-                if (isFlipped) {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Text(
-                        text = "Why is this answer correct?",
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center,
-                        color = ThemeConfig.AppColors.focus,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                    Text(
-                        text = "Explain this to yourself to improve retention",
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center,
-                        color = ThemeConfig.AppColors.focus.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp)
-                    )
-                }
-            }
+            // Template decoration elements if any
+            templateInfo.decorationContent()
             
-            // Swipe indicators - more subtle now
-            if (!isFlipped) {
-                Row(
+            // Card content
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter)
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .fillMaxWidth(0.85f) // Ensure text doesn't get too close to edges
+                        .graphicsLayer {
+                            rotationY = if (isFlipped) 180f else 0f
+                            alpha = if ((rotation > 90f && !isFlipped) || (rotation < 90f && isFlipped)) 0f else 1f
+                        }
                 ) {
                     Text(
-                        text = "← Hard",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (offsetX < -50) ThemeConfig.AppColors.hard else ThemeConfig.AppColors.hard.copy(alpha = 0.3f)
+                        text = if (!isFlipped) card.front else card.back,
+                        style = textStyle,
+                        textAlign = TextAlign.Center,
+                        color = templateInfo.textColor,
+                        modifier = Modifier.padding(vertical = 16.dp)
                     )
-                    Text(
-                        text = "Easy →",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (offsetX > 50) ThemeConfig.AppColors.easy else ThemeConfig.AppColors.easy.copy(alpha = 0.3f)
-                    )
+
+                    // Only show hint button on front
+                    if (!isFlipped && card.hint.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(
+                            onClick = { showHintDialog.value = true },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = templateInfo.buttonColor.copy(alpha = 0.2f),
+                                contentColor = templateInfo.buttonColor
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Lightbulb,
+                                contentDescription = "Hint",
+                                tint = templateInfo.buttonColor
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Show Hint")
+                        }
+                    }
+
+                    // Add self-explanation prompt when card is flipped
+                    if (isFlipped) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Text(
+                            text = "Why is this answer correct?",
+                            style = MaterialTheme.typography.labelMedium,
+                            textAlign = TextAlign.Center,
+                            color = templateInfo.accentColor,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Text(
+                            text = "Explain this to yourself to improve retention",
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                            color = templateInfo.accentColor.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp)
+                        )
+                    }
+                }
+                
+                // Swipe indicators - more subtle now
+                if (!isFlipped) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.TopCenter)
+                            .padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "← Hard",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (offsetX < -50) ThemeConfig.AppColors.hard else ThemeConfig.AppColors.hard.copy(alpha = 0.3f)
+                        )
+                        Text(
+                            text = "Easy →",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (offsetX > 50) ThemeConfig.AppColors.easy else ThemeConfig.AppColors.easy.copy(alpha = 0.3f)
+                        )
+                    }
                 }
             }
         }
@@ -434,6 +471,16 @@ fun SwipeableFlashCard(
                     }
                 }
             )
+        }
+    }
+    
+    // Reset tilt when tapping outside the card
+    LaunchedEffect(Unit) {
+        // This ensures tilt is always reset to 0 after a short delay
+        while (true) {
+            delay(300) // Delay before auto-reset
+            tiltX = 0f
+            tiltY = 0f
         }
     }
 }
@@ -571,46 +618,80 @@ fun DeckProgressChart(
         Canvas(modifier = modifier) {
             val width = size.width
             val height = size.height
-            val barHeight = height * 0.6f
+            val barHeight = height * 0.35f  // Reduced thickness (was 0.6f)
+            val cornerRadius = barHeight / 2  // Rounded corners
             
             val easyWidth = if (totalCards > 0) (easyCounts.toFloat() / totalCards) * width else 0f
             val mediumWidth = if (totalCards > 0) (mediumCounts.toFloat() / totalCards) * width else 0f
             val hardWidth = if (totalCards > 0) (hardCounts.toFloat() / totalCards) * width else 0f
             
-            // Draw easy cards bar (green)
-            drawRect(
-                color = ThemeConfig.AppColors.easy,
-                topLeft = Offset(0f, (height - barHeight) / 2),
-                size = Size(easyWidth, barHeight)
-            )
+            // Draw progress bars with rounded corners
+            if (easyWidth > 0) {
+                // Draw easy cards bar with gradient (green)
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            ThemeConfig.AppColors.easy,
+                            ThemeConfig.AppColors.easy.copy(alpha = 0.9f)
+                        )
+                    ),
+                    topLeft = Offset(0f, (height - barHeight) / 2),
+                    size = Size(easyWidth, barHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(cornerRadius, cornerRadius)
+                )
+            }
             
-            // Draw medium cards bar (yellow)
-            drawRect(
-                color = ThemeConfig.AppColors.medium,
-                topLeft = Offset(easyWidth, (height - barHeight) / 2),
-                size = Size(mediumWidth, barHeight)
-            )
+            if (mediumWidth > 0) {
+                // Draw medium cards bar with gradient (yellow/orange)
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            ThemeConfig.AppColors.medium,
+                            ThemeConfig.AppColors.medium.copy(alpha = 0.9f)
+                        )
+                    ),
+                    topLeft = Offset(easyWidth, (height - barHeight) / 2),
+                    size = Size(mediumWidth, barHeight),
+                    cornerRadius = if (easyWidth <= 0f) 
+                        androidx.compose.ui.geometry.CornerRadius(cornerRadius, cornerRadius)
+                    else
+                        androidx.compose.ui.geometry.CornerRadius(0f, 0f)
+                )
+            }
             
-            // Draw hard cards bar (red)
-            drawRect(
-                color = ThemeConfig.AppColors.hard,
-                topLeft = Offset(easyWidth + mediumWidth, (height - barHeight) / 2),
-                size = Size(hardWidth, barHeight)
-            )
+            if (hardWidth > 0) {
+                // Draw hard cards bar with gradient (red)
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            ThemeConfig.AppColors.hard,
+                            ThemeConfig.AppColors.hard.copy(alpha = 0.9f)
+                        )
+                    ),
+                    topLeft = Offset(easyWidth + mediumWidth, (height - barHeight) / 2),
+                    size = Size(hardWidth, barHeight),
+                    cornerRadius = if (easyWidth + mediumWidth <= 0f)
+                        androidx.compose.ui.geometry.CornerRadius(cornerRadius, cornerRadius)
+                    else
+                        androidx.compose.ui.geometry.CornerRadius(0f, 0f)
+                )
+            }
         }
     } else {
         // Draw empty progress indicator
         Canvas(modifier = modifier) {
             val width = size.width
             val height = size.height
-            val barHeight = height * 0.6f
+            val barHeight = height * 0.35f  // Reduced thickness
+            val cornerRadius = barHeight / 2  // Rounded corners
             
-            // Draw outline for empty deck
-            drawRect(
+            // Draw outline for empty deck with rounded corners
+            drawRoundRect(
                 color = ThemeConfig.AppColors.study.copy(alpha = 0.3f),
                 topLeft = Offset(0f, (height - barHeight) / 2),
                 size = Size(width, barHeight),
-                style = Stroke(width = 2.dp.toPx())
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(cornerRadius, cornerRadius),
+                style = Stroke(width = 1.5.dp.toPx())  // Thinner stroke
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.components.profile.analytics
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,11 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Repeat
@@ -24,18 +27,29 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.example.upscmate.ui.components.common.icon.PremiumIconButton
 import com.example.upscmate.ui.components.common.icon.SubtleIconButton
 import com.example.upscmate.ui.components.practice.PracticeCard
@@ -318,11 +332,14 @@ fun TopicCompletionCard(
 @Composable
 fun StudyGoalsCard(
     goals: List<AnalyticsViewModel.StudyGoal>,
-    onAddGoalClick: () -> Unit,
+    onAddGoalClick: (String) -> Unit,
     onGoalProgressUpdate: (Int, Float) -> Unit,
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {
+    var showDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    
     PracticeCard(
         color = color,
         modifier = modifier
@@ -341,12 +358,14 @@ fun StudyGoalsCard(
                 )
 
                 // Use SubtleIconButton for adding goals
-               SubtleIconButton(
-                   icon = Icons.Default.Add,
-                   onClick = onAddGoalClick,
-                   contentDescription = "Add Goal",
-                   color = color
-               )
+                SubtleIconButton(
+                    icon = Icons.Default.Add,
+                    onClick = {
+                        showDialog = true
+                    },
+                    contentDescription = "Add Goal",
+                    color = color
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -386,7 +405,9 @@ fun StudyGoalsCard(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Button(
-                        onClick = onAddGoalClick,
+                        onClick = {
+                            showDialog = true
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = color.copy(alpha = 0.1f),
                             contentColor = color
@@ -409,11 +430,36 @@ fun StudyGoalsCard(
                         progress = goal.progress,
                         onProgressChange = { progress ->
                             onGoalProgressUpdate(index, progress)
+                        },
+                        onEditClick = {
+                            showDialog = true
                         }
                     )
                 }
             }
         }
+    }
+
+    if (showDialog) {
+        StudyGoalSettingDialog(
+            onDismiss = { showDialog = false },
+            onSaveGoal = { dailyMinutes, weeklyMinutes ->
+                // Create a goal description based on the time settings
+                val dailyHours = dailyMinutes / 60
+                val dailyMins = dailyMinutes % 60
+                val dailyText = if (dailyMins > 0) "${dailyHours}h ${dailyMins}m" else "${dailyHours}h"
+                val weeklyHours = weeklyMinutes / 60
+                
+                val goalDescription = "Study ${dailyText} daily (${weeklyHours}h weekly)"
+                onAddGoalClick(goalDescription)
+                
+                Toast.makeText(
+                    context,
+                    "Goal set: $goalDescription", 
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        )
     }
 }
 
@@ -560,6 +606,98 @@ fun RecommendationsCard(
                         tint = color,
                         modifier = Modifier.size(16.dp)
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Dialog for setting study goals
+ */
+@Composable
+fun StudyGoalSettingDialog(
+    onDismiss: () -> Unit,
+    onSaveGoal: (dailyMinutes: Int, weeklyMinutes: Int) -> Unit,
+) {
+    var dailyMinutes by remember { mutableIntStateOf(180) } // Default: 3 hours
+    var weeklyMinutes by remember { mutableIntStateOf(900) } // Default: 15 hours
+    
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Set Your Study Goals",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ThemeConfig.AppColors.analysis
+                )
+                
+                // Daily goal slider
+                Text(
+                    text = "Daily Goal: ${dailyMinutes / 60} hours ${dailyMinutes % 60} min",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                
+                Slider(
+                    value = dailyMinutes.toFloat(),
+                    onValueChange = { dailyMinutes = it.toInt() },
+                    valueRange = 30f..480f, // 30 min to 8 hours
+                    steps = 47, // 30 minute increments
+                    colors = SliderDefaults.colors(
+                        thumbColor = ThemeConfig.AppColors.analysis,
+                        activeTrackColor = ThemeConfig.AppColors.analysis
+                    )
+                )
+                
+                // Weekly goal slider
+                Text(
+                    text = "Weekly Goal: ${weeklyMinutes / 60} hours",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                
+                Slider(
+                    value = weeklyMinutes.toFloat(),
+                    onValueChange = { weeklyMinutes = it.toInt() },
+                    valueRange = 180f..2100f, // 3 hours to 35 hours
+                    steps = 32, // 1 hour increments
+                    colors = SliderDefaults.colors(
+                        thumbColor = ThemeConfig.AppColors.analysis,
+                        activeTrackColor = ThemeConfig.AppColors.analysis
+                    )
+                )
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Cancel")
+                    }
+                    
+                    Button(
+                        onClick = { 
+                            onSaveGoal(dailyMinutes, weeklyMinutes)
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ThemeConfig.AppColors.analysis
+                        )
+                    ) {
+                        Text("Save Goals")
+                    }
                 }
             }
         }

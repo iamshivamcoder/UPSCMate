@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -53,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.upscmate.data.model.study.flashcard.AIFlashcard
 import com.example.upscmate.data.model.study.flashcard.AIFlashcardSet
+import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateType
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.common.TextIconButton
 import com.example.upscmate.ui.theme.ThemeConfig
@@ -72,6 +74,7 @@ fun AIFlashcardGeneratorScreen(
     val count by viewModel.count.collectAsStateWithLifecycle()
     val selectedDeckId by viewModel.selectedDeckId.collectAsStateWithLifecycle()
     val selectedDeckName by viewModel.selectedDeckName.collectAsStateWithLifecycle()
+    val templateType by viewModel.templateType.collectAsStateWithLifecycle()
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -136,6 +139,7 @@ fun AIFlashcardGeneratorScreen(
                     ) {
                         FlashcardResults(
                             flashcardSet = flashcardSet,
+                            templateType = templateType,
                             onSaveFlashcards = { flashcards ->
                                 scope.launch {
                                     if (selectedDeckId == 0L) {
@@ -242,6 +246,47 @@ fun AIFlashcardGeneratorScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                         )
+                                    }
+
+                                    // Template selector
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = "Choose Template Style",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = ThemeConfig.AppColors.study,
+                                            modifier = Modifier.padding(vertical = 8.dp)
+                                        )
+                                        
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            TemplateOption(
+                                                name = "Default",
+                                                isSelected = templateType == FlashcardTemplateType.DEFAULT,
+                                                onClick = { viewModel.updateTemplateType(FlashcardTemplateType.DEFAULT) },
+                                                color = ThemeConfig.AppColors.study,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            
+                                            TemplateOption(
+                                                name = "Gradient",
+                                                isSelected = templateType == FlashcardTemplateType.GRADIENT,
+                                                onClick = { viewModel.updateTemplateType(FlashcardTemplateType.GRADIENT) },
+                                                color = ThemeConfig.AppColors.important,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            
+                                            TemplateOption(
+                                                name = "Minimal",
+                                                isSelected = templateType == FlashcardTemplateType.MINIMAL,
+                                                onClick = { viewModel.updateTemplateType(FlashcardTemplateType.MINIMAL) },
+                                                color = ThemeConfig.AppColors.expert,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
 
                                     Box(
@@ -405,6 +450,7 @@ fun AIFlashcardGeneratorScreen(
 @Composable
 private fun FlashcardResults(
     flashcardSet: AIFlashcardSet,
+    templateType: FlashcardTemplateType,
     onSaveFlashcards: (List<AIFlashcard>) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -438,28 +484,44 @@ private fun FlashcardResults(
 
         // List the flashcards
         flashcardSet.flashcards.forEach { flashcard ->
-            FlashcardItem(flashcard = flashcard)
+            FlashcardItem(flashcard = flashcard, templateType = templateType)
         }
     }
 }
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun FlashcardItem(flashcard: AIFlashcard) {
+private fun FlashcardItem(flashcard: AIFlashcard, templateType: FlashcardTemplateType) {
     var showAnswer by remember { mutableStateOf(false) }
-
+    
+    // Determine colors based on template type
+    val (backgroundColor, textColor, accentColor) = when (templateType) {
+        FlashcardTemplateType.DEFAULT -> Triple(
+            if (showAnswer) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            ThemeConfig.AppColors.study,
+            ThemeConfig.AppColors.focus
+        )
+        FlashcardTemplateType.GRADIENT -> Triple(
+            if (showAnswer) ThemeConfig.AppColors.important.copy(alpha = 0.2f) else ThemeConfig.AppColors.creativity.copy(alpha = 0.2f),
+            ThemeConfig.AppColors.important,
+            ThemeConfig.AppColors.creativity
+        )
+        FlashcardTemplateType.MINIMAL -> Triple(
+            if (showAnswer) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface,
+            ThemeConfig.AppColors.expert,
+            ThemeConfig.AppColors.analysis
+        )
+    }
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .height(240.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (showAnswer)
-            MaterialTheme.colorScheme.primaryContainer
-            else 
-                MaterialTheme.colorScheme.surfaceVariant
+            containerColor = backgroundColor
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 4.dp
+            defaultElevation = if (templateType == FlashcardTemplateType.MINIMAL) 1.dp else 4.dp
         ),
         onClick = { showAnswer = !showAnswer }
     ) {
@@ -478,18 +540,21 @@ private fun FlashcardItem(flashcard: AIFlashcard) {
                     text = if (showAnswer) "Answer" else "Question",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (showAnswer)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    color = textColor
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 Text(
                     text = if (showAnswer) flashcard.back else flashcard.front,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center
+                    style = if ((showAnswer && flashcard.back.length < 100) || 
+                           (!showAnswer && flashcard.front.length < 100))
+                        MaterialTheme.typography.headlineSmall
+                    else 
+                        MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    color = textColor,
+                    modifier = Modifier.fillMaxWidth(0.9f)
                 )
                 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -497,10 +562,45 @@ private fun FlashcardItem(flashcard: AIFlashcard) {
                 Text(
                     text = "Tap to ${if (showAnswer) "show question" else "show answer"}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    color = textColor.copy(alpha = 0.7f)
                 )
+                
+                // Show hint if available and we're showing the question
+                if (!showAnswer && flashcard.hint != null && flashcard.hint.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Hint: ${flashcard.hint}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = accentColor,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun TemplateOption(
+    name: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(48.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (isSelected) color else color.copy(alpha = 0.1f),
+            contentColor = if (isSelected) MaterialTheme.colorScheme.surface else color
+        )
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1
+        )
     }
 }
 

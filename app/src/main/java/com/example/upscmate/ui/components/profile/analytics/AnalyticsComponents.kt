@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -179,7 +183,8 @@ fun SubjectProgressBar(
 fun GoalItem(
     goal: String,
     progress: Float,
-    onProgressChange: ((Float) -> Unit)? = null
+    onProgressChange: ((Float) -> Unit)? = null,
+    onEditClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -218,6 +223,20 @@ fun GoalItem(
                 color = ThemeConfig.AppColors.analysis,
                 trackColor = ThemeConfig.AppColors.analysis.copy(alpha = 0.2f)
             )
+        }
+        
+        if (onEditClick != null) {
+            IconButton(
+                onClick = onEditClick,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit Goal",
+                    tint = ThemeConfig.AppColors.analysis,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }

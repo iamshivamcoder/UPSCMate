@@ -1,6 +1,13 @@
 package com.example.upscmate.data.model.study.flashcard
 
-import java.util.*
+/**
+ * Enhanced enum with multiple flashcard template types
+ */
+enum class FlashcardTemplateType {
+    DEFAULT,
+    GRADIENT,
+    MINIMAL
+}
 
 data class FlashCard(
     val id: Long = 0,
@@ -9,7 +16,8 @@ data class FlashCard(
     val hint: String = "",
     val deckId: Long,
     val difficulty: Difficulty = Difficulty.MEDIUM,
-    val lastReviewed: Long = System.currentTimeMillis()
+    val lastReviewed: Long = System.currentTimeMillis(),
+    val templateType: String = FlashcardTemplateType.DEFAULT.name
 )
 
 data class FlashCardDeck(

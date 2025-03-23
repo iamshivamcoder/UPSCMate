@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
@@ -87,24 +88,27 @@ fun FlashcardsScreen(
                         SmallFloatingActionButton(
                             onClick = { navController.navigate("flashcards/ai-generator") },
                             containerColor = ThemeConfig.AppColors.study,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                            modifier = Modifier.padding(bottom = 12.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.AutoFixHigh,
                                 contentDescription = "AI Generator",
-                                tint = MaterialTheme.colorScheme.onPrimary
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
 
                         // Standard create deck button
                         FloatingActionButton(
                             onClick = viewModel::showDeckCreationDialog,
-                            containerColor = ThemeConfig.AppColors.study
+                            containerColor = ThemeConfig.AppColors.study,
+                            modifier = Modifier.padding(bottom = 4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Add,
                                 contentDescription = "Create Deck",
-                                tint = MaterialTheme.colorScheme.onPrimary
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                     }
@@ -114,24 +118,27 @@ fun FlashcardsScreen(
                         SmallFloatingActionButton(
                             onClick = { navController.navigate("flashcards/ai-generator?deckId=${state.currentDeck?.id ?: 0}") },
                             containerColor = ThemeConfig.AppColors.study,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                            modifier = Modifier.padding(bottom = 12.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.AutoFixHigh,
                                 contentDescription = "AI Generator",
-                                tint = MaterialTheme.colorScheme.onPrimary
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
 
                         // Standard add button
                         FloatingActionButton(
                             onClick = { state.currentDeck?.let { viewModel.showCardCreationDialog(it) } },
-                            containerColor = ThemeConfig.AppColors.study
+                            containerColor = ThemeConfig.AppColors.study,
+                            modifier = Modifier.padding(bottom = 4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Add,
                                 contentDescription = "Add Card",
-                                tint = MaterialTheme.colorScheme.onPrimary
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                     }

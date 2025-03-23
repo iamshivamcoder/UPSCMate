@@ -460,54 +460,60 @@ fun DeckCard(
             .fillMaxWidth()
             .shadow(elevationAnimation.dp),
         colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f)
+            containerColor = Color.Transparent
         ),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp), // More rounded corners
         border = BorderStroke(1.dp, ThemeConfig.AppColors.study.copy(alpha = 0.2f))
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    brush = Brush.verticalGradient(
                         colors = listOf(
-                            ThemeConfig.AppColors.study.copy(alpha = 0.05f),
-                            ThemeConfig.AppColors.study.copy(alpha = 0.15f)
-                        )
+                            ThemeConfig.AppColors.study.copy(alpha = 0.07f),
+                            ThemeConfig.AppColors.study.copy(alpha = 0.17f)
+                        ),
+                        startY = 0f,
+                        endY = 500f
                     )
                 )
         ) {
             Column(
                 modifier = Modifier
-                    .padding(16.dp)
+                    .padding(20.dp) // Increased padding
                     .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp) // Increased spacing
             ) {
                 Text(
                     text = formattedDeckName,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold // Slightly bolder font
+                    ),
                     color = ThemeConfig.AppColors.study,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center
                 )
+                
                 Text(
                     text = "${deck.cards.size} cards",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ThemeConfig.AppColors.study.copy(alpha = 0.7f)
                 )
                 
-                // Show card completion chart
+                // Show card completion chart with additional padding
                 DeckProgressChart(
                     totalCards = deck.cards.size,
                     easyCounts = deck.cards.count { it.difficulty == Difficulty.EASY },
                     mediumCounts = deck.cards.count { it.difficulty == Difficulty.MEDIUM },
                     hardCounts = deck.cards.count { it.difficulty == Difficulty.HARD },
                     modifier = Modifier
-                        .height(60.dp)
+                        .height(40.dp) // Reduced height for better proportions
                         .fillMaxWidth()
-                        .padding(top = 8.dp)
+                        .padding(horizontal = 4.dp, vertical = 2.dp) // Extra padding around the progress bar
                 )
             }
         }

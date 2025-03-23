@@ -7,6 +7,7 @@ import com.example.upscmate.data.model.study.flashcard.AIFlashcardSet
 import com.example.upscmate.data.model.study.flashcard.Difficulty
 import com.example.upscmate.data.model.study.flashcard.FlashCard
 import com.example.upscmate.data.model.study.flashcard.FlashCardDeck
+import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateType
 import com.example.upscmate.data.repository.study.FlashcardRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.usecase.ai.GenerateFlashcardsUseCase
@@ -56,6 +57,9 @@ class AIFlashcardViewModel @Inject constructor(
     private val _selectedDeckName = MutableStateFlow<String>("No deck selected")
     val selectedDeckName: StateFlow<String> = _selectedDeckName.asStateFlow()
 
+    private val _templateType = MutableStateFlow<FlashcardTemplateType>(FlashcardTemplateType.DEFAULT)
+    val templateType: StateFlow<FlashcardTemplateType> = _templateType.asStateFlow()
+
     fun updateTopic(newTopic: String) {
         _topic.value = newTopic
     }
@@ -64,6 +68,10 @@ class AIFlashcardViewModel @Inject constructor(
         if (newCount in 1..20) {
             _count.value = newCount
         }
+    }
+
+    fun updateTemplateType(newTemplateType: FlashcardTemplateType) {
+        _templateType.value = newTemplateType
     }
 
     fun setSelectedDeckId(deckId: Long?) {
@@ -99,6 +107,7 @@ class AIFlashcardViewModel @Inject constructor(
     fun generateFlashcards() {
         val currentTopic = _topic.value
         val currentCount = _count.value
+        val currentTemplateType = _templateType.value
 
         if (currentTopic.isBlank()) {
             _generationState.value = FlashcardGenerationState.Error("Please enter a topic")
@@ -147,6 +156,7 @@ class AIFlashcardViewModel @Inject constructor(
         _topic.value = ""
         _count.value = 10
         _selectedDeckId.value = null
+        _templateType.value = FlashcardTemplateType.DEFAULT
     }
 
     fun saveFlashcards(flashcards: List<AIFlashcard>, deckId: Long) {
@@ -200,7 +210,9 @@ class AIFlashcardViewModel @Inject constructor(
                         back = aiFlashcard.back,
                         deckId = actualDeckId, // Now correctly using topic ID
                         difficulty = Difficulty.MEDIUM, // Default difficulty
-                        lastReviewed = System.currentTimeMillis()
+                        lastReviewed = System.currentTimeMillis(),
+                        hint = aiFlashcard.hint ?: "",
+                        templateType = _templateType.value.name // Store the selected template
                     )
                 }
 
