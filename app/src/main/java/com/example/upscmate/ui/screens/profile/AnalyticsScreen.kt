@@ -31,6 +31,7 @@ import com.example.upscmate.ui.components.profile.analytics.StudyMethodsCard
 import com.example.upscmate.ui.components.profile.analytics.StudyTimeTrendCard
 import com.example.upscmate.ui.components.profile.analytics.TimePeriodFilter
 import com.example.upscmate.ui.components.profile.analytics.TopicCompletionCard
+import com.example.upscmate.ui.components.profile.analytics.SmartRecommendationsCard
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
@@ -49,6 +50,8 @@ fun AnalyticsScreen(
 
     LaunchedEffect(Unit) {
         // Initial data loading happens in ViewModel init
+        // Force refresh to ensure we have latest data
+        viewModel.refreshAnalyticsData()
     }
 
     Scaffold(
@@ -133,7 +136,9 @@ fun AnalyticsScreen(
                     item {
                         StudyGoalsCard(
                             goals = studyGoals,
-                            onAddGoalClick = { /* Show add goal dialog */ },
+                            onAddGoalClick = { goalDescription -> 
+                                viewModel.addStudyGoal(goalDescription, 0f)
+                            },
                             onGoalProgressUpdate = { index, progress ->
                                 viewModel.updateGoalCompletion(index, progress)
                             }
@@ -147,24 +152,13 @@ fun AnalyticsScreen(
                     }
 
                     item {
-                        RecommendationsCard(
-                            recommendations = listOf(
-                                Triple(
-                                    Icons.Default.Warning,
-                                    "Weak Areas",
-                                    "Environment & Ecology needs more focus"
-                                ),
-                                Triple(
-                                    Icons.Filled.TrendingUp,
-                                    "Next Steps",
-                                    "Revisit Indian Economy basics"
-                                ),
-                                Triple(
-                                    Icons.Filled.Schedule,
-                                    "Due for Revision",
-                                    "Modern History chapter 3"
-                                )
-                            )
+                        SmartRecommendationsCard(
+                            studyStats = studyTimeStats.dailyStats,
+                            subjectPerformance = subjectProgress.associate { it.subjectName to it.progress },
+                            accuracy = 0.65f, 
+                            averageStudyTime = studyTimeStats.averageSessionDuration / 60f,
+                            streakDays = studyTimeStats.streakDays,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
 

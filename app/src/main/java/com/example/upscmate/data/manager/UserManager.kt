@@ -50,6 +50,9 @@ class UserManager @Inject constructor(
 
     companion object {
         // Default user ID for database operations when no user is authenticated
-        const val DEFAULT_USER_ID = 1L
+        const val DEFAULT_USER_ID = 11L
+        
+        // Default demo user ID for early test screens
+        const val DEMO_USER_ID = 11L
     }
 }

@@ -207,12 +207,17 @@ class UPSCMateApplication : Application() {
                     Timber.e(e, "Error ensuring mains subjects: ${e.message}")
                 }
                 
-                // Load sample UPSC questions with progress tracking
-                sampleDataLoader.loadSampleUPSCQuestions()
-                Timber.d("Loaded medium difficulty sample questions")
-
-                sampleDataLoader.addMoreUPSCQuestions()
-                Timber.d("Loaded easy difficulty sample questions")
+                // Only load sample questions in DEBUG mode to avoid test data in production
+                if (BuildConfig.DEBUG) {
+                    // Load sample UPSC questions with progress tracking
+                    sampleDataLoader.loadSampleUPSCQuestions()
+                    Timber.d("Loaded medium difficulty sample questions")
+                    
+                    sampleDataLoader.addMoreUPSCQuestions()
+                    Timber.d("Loaded easy difficulty sample questions")
+                } else {
+                    Timber.d("Skipping sample questions in production build")
+                }
 
                 // Initialize syllabus data
                 val syllabusInitialized = syllabusInitializer.initializeSyllabusIfNeeded(

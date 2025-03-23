@@ -7,12 +7,18 @@ import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.study.StudyPatternStats
-import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.model.study.StudyUiState
+import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -222,8 +228,34 @@ class StudyViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .collect { result ->
                     Timber.d("Received stats result: $result")
-                    _studyStats.value = result
+                    _studyStats.value = mapStudyPatternStats(result)
                 }
+        }
+    }
+
+    /**
+     * Maps between StudyPatternStats types to avoid type mismatch
+     */
+    private fun mapStudyPatternStats(
+        result: Result<com.example.upscmate.data.repository.study.StudyRepository.StudyPatternStats>
+    ): Result<com.example.upscmate.data.model.study.StudyPatternStats> {
+        return when (result) {
+            is Result.Success -> {
+                val repoStats = result.data
+                Result.Success(
+                    com.example.upscmate.data.model.study.StudyPatternStats(
+                        totalSessions = repoStats.totalSessions,
+                        totalFocusTime = repoStats.totalFocusTime,
+                        averageSessionDuration = repoStats.averageSessionDuration,
+                        mostProductiveTimeOfDay = repoStats.mostProductiveTimeOfDay,
+                        totalDaysStudied = repoStats.totalDaysStudied,
+                        streakDays = repoStats.streakDays,
+                        averageSessionsPerDay = repoStats.averageSessionsPerDay
+                    )
+                )
+            }
+            is Result.Error -> Result.Error(result.exception)
+            Result.Loading -> Result.Loading
         }
     }
 }

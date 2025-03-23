@@ -40,7 +40,8 @@ data class StudySessionState(
 ) : Parcelable
 
 class StudySessionViewModel(
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    private val studyProgressRepository: com.example.upscmate.data.repository.study.StudyProgressRepository
 ) : ViewModel() {
     private val _sessionState = MutableStateFlow(
         savedStateHandle.get<StudySessionState>("session_state") ?: StudySessionState()
@@ -245,22 +246,34 @@ class StudySessionViewModel(
      */
     fun endSession(saveSession: Boolean = true) {
         val currentState = _sessionState.value
-        
+
         if (saveSession && currentState.isRunning) {
             val elapsedTimeMs = currentState.elapsedTimeMs
-            
+
             // Don't count sessions less than 1 minute
             if (elapsedTimeMs > 60000L) {
-                // TODO: Save session to database with Room
-                _sessionState.update { state ->
-                    state.copy(
-                        sessionsCompleted = state.sessionsCompleted + 1,
-                        totalStudyTimeMs = state.totalStudyTimeMs + elapsedTimeMs,
-                        dailyStudyTimeMs = state.dailyStudyTimeMs + elapsedTimeMs,
-                        weeklyStudyTimeMs = state.weeklyStudyTimeMs + elapsedTimeMs
-                    )
+                // Save session data
+                viewModelScope.launch {
+                    try {
+                        // Connect with session repository for saving
+                        val elapsedMinutes = (elapsedTimeMs / 60000).toInt()
+
+                        // TODO: Update study progress repository
+
+                        // Update local state
+                        _sessionState.update { state ->
+                            state.copy(
+                                sessionsCompleted = state.sessionsCompleted + 1,
+                                totalStudyTimeMs = state.totalStudyTimeMs + elapsedTimeMs,
+                                dailyStudyTimeMs = state.dailyStudyTimeMs + elapsedTimeMs,
+                                weeklyStudyTimeMs = state.weeklyStudyTimeMs + elapsedTimeMs
+                            )
+                        }
+                    } catch (e: Exception) {
+                        Timber.e(e, "Failed to save study session: ${e.message}")
+                    }
                 }
-                
+
                 Timber.d("Study session completed: ${elapsedTimeMs/60000} minutes, activity level: ${currentState.activityLevel}")
             } else {
                 Timber.d("Study session discarded: too short (${elapsedTimeMs/1000} seconds)")

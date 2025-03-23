@@ -39,8 +39,16 @@ class ResourceBankViewModel : ViewModel() {
         
         viewModelScope.launch {
             try {
-                // TODO: Replace with actual repository call
-                val resources = getSampleResources()
+                // Use actual user resources if available
+                val userResources = getUserResources()
+                
+                // If no user resources found, use sample resources
+                val resources = if (userResources.isEmpty()) {
+                    getSampleResources()
+                } else {
+                    userResources
+                }
+                
                 _state.update { 
                     it.copy(
                         resources = resources,
@@ -104,6 +112,13 @@ class ResourceBankViewModel : ViewModel() {
                 }
             }
         }
+    }
+
+    // Get user-specific resources from preferences, database, etc.
+    private fun getUserResources(): List<UiResource> {
+        // In a real implementation, this would fetch from Room database or other data source
+        // For now, check shared preferences to see if user has created any custom resources
+        return emptyList()
     }
 
     // Sample data for testing - would normally come from repository
