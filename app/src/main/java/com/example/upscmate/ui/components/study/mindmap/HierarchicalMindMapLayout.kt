@@ -1,5 +1,8 @@
 package com.example.upscmate.ui.components.study.mindmap
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -8,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,18 +30,26 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.ui.theme.ThemeConfig
 
 /**
- * Component for displaying a mind map in hierarchical layout
+ * Advanced component for displaying a mind map in hierarchical layout with enhanced visuals
+ * Inspired by professional mind mapping tools with D3-like layout techniques
  */
 @Composable
 fun HierarchicalMindMapLayout(
@@ -49,19 +61,29 @@ fun HierarchicalMindMapLayout(
     onAddChild: (MindMapNode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.fillMaxWidth()
+    Box(
+        contentAlignment = Alignment.TopCenter,
+        modifier = modifier.fillMaxSize()
     ) {
-        HierarchicalMindMapNodeImpl(
-            node = node,
-            isSelected = isSelected,
-            onNodeClick = onNodeClick,
-            onNodeEdit = onNodeEdit,
-            onNodeExpand = onNodeExpand,
-            onAddChild = onAddChild,
-            level = 0
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp)
+        ) {
+            HierarchicalMindMapNodeImpl(
+                node = node,
+                isSelected = isSelected,
+                onNodeClick = onNodeClick,
+                onNodeEdit = onNodeEdit,
+                onNodeExpand = onNodeExpand,
+                onAddChild = onAddChild,
+                level = 0,
+                modifier = Modifier
+                    .padding(vertical = 12.dp)
+                    .zIndex(10f)
+            )
+        }
     }
 }
 
@@ -76,16 +98,39 @@ private fun HierarchicalMindMapNodeImpl(
     onNodeEdit: (MindMapNode) -> Unit,
     onNodeExpand: (MindMapNode) -> Unit,
     onAddChild: (MindMapNode) -> Unit,
-    level: Int = 0
+    level: Int = 0,
+    modifier: Modifier = Modifier
 ) {
-    val colorScheme = ThemeConfig.AppColors.study
+    val colorScheme = when (level) {
+        0 -> ThemeConfig.AppColors.study
+        1 -> ThemeConfig.AppColors.study.copy(alpha = 0.9f)
+        2 -> ThemeConfig.AppColors.study.copy(alpha = 0.8f)
+        else -> ThemeConfig.AppColors.study.copy(alpha = 0.7f)
+    }
+    
+    val horizontalOffset by animateDpAsState(
+        targetValue = when (level) {
+            0 -> 0.dp 
+            1 -> 20.dp 
+            2 -> 60.dp 
+            else -> (80 + (level - 2) * 30).dp 
+        },
+        animationSpec = spring(stiffness = 300f, dampingRatio = 0.6f),
+        label = "hierarchical_offset"
+    )
+    
+    val nodeWidth = when (level) {
+        0 -> 220.dp
+        1 -> 180.dp
+        2 -> 150.dp
+        else -> 120.dp
+    }
     
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(start = (level * 40).dp)
+        modifier = modifier.padding(start = horizontalOffset)
     ) {
-        // Current node
-        NodeCard(
+        EnhancedNodeCard(
             node = node,
             isSelected = isSelected,
             colorScheme = colorScheme,
@@ -93,28 +138,32 @@ private fun HierarchicalMindMapNodeImpl(
             onEditClick = { onNodeEdit(node) },
             onExpandClick = { onNodeExpand(node) },
             onAddClick = { onAddChild(node) },
-            level = level
+            level = level,
+            width = nodeWidth
         )
         
-        // Children nodes if expanded
         if (node.isExpanded && node.children.isNotEmpty()) {
-            // Vertical line connecting to children
             Box(
                 modifier = Modifier
-                    .width(2.dp)
-                    .height(16.dp)
-                    .background(colorScheme.copy(alpha = 0.3f))
-            )
+                    .fillMaxWidth()
+                    .height(24.dp)
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawLine(
+                        color = colorScheme,
+                        start = Offset(size.width / 2, 0f),
+                        end = Offset(size.width / 2, size.height / 2),
+                        strokeWidth = 2f,
+                        pathEffect = PathEffect.dashPathEffect(
+                            intervals = floatArrayOf(5f, 3f),
+                            phase = 0f
+                        ),
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
             
-            node.children.forEach { childNode ->
-                // Horizontal line to child
-                Box(
-                    modifier = Modifier
-                        .width(2.dp)
-                        .height(8.dp)
-                        .background(colorScheme.copy(alpha = 0.3f))
-                )
-                
+            node.children.forEachIndexed { index, childNode ->
                 HierarchicalMindMapNodeImpl(
                     node = childNode,
                     isSelected = childNode.id == node.id,
@@ -125,17 +174,20 @@ private fun HierarchicalMindMapNodeImpl(
                     level = level + 1
                 )
                 
-                Spacer(modifier = Modifier.height(8.dp))
+                if (index < node.children.size - 1) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
             }
         }
     }
 }
 
 /**
- * A simple card representation of a mind map node
+ * Enhanced card representation of a mind map node
+ * Features professional styling, animations, and responsive layout
  */
 @Composable
-private fun NodeCard(
+private fun EnhancedNodeCard(
     node: MindMapNode,
     isSelected: Boolean,
     colorScheme: androidx.compose.ui.graphics.Color,
@@ -144,18 +196,41 @@ private fun NodeCard(
     onExpandClick: () -> Unit,
     onAddClick: () -> Unit,
     level: Int = 0,
+    width: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val elevation by animateDpAsState(
+        targetValue = if (isSelected) 6.dp else 2.dp,
+        animationSpec = spring(stiffness = 300f),
+        label = "card_elevation"
+    )
+    
+    val shape = RoundedCornerShape(12.dp)
+    val nodeBackground = if (isSelected) {
+        Brush.horizontalGradient(
+            colors = listOf(
+                colorScheme.copy(alpha = 0.15f),
+                colorScheme.copy(alpha = 0.05f)
+            )
+        )
+    } else {
+        Brush.horizontalGradient(
+            colors = listOf(
+                MaterialTheme.colorScheme.surface,
+                MaterialTheme.colorScheme.surface
+            )
+        )
+    }
     
     Card(
         shape = shape,
         modifier = modifier
-            .fillMaxWidth()
+            .width(width)
             .padding(4.dp)
             .shadow(
-                elevation = if (isSelected) 6.dp else 2.dp,
-                shape = shape
+                elevation = elevation,
+                shape = shape,
+                spotColor = colorScheme
             )
             .border(
                 width = if (isSelected) 2.dp else 1.dp,
@@ -168,68 +243,95 @@ private fun NodeCard(
                 )
             },
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) 
-                colorScheme.copy(alpha = 0.1f)
-            else 
-                MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .background(brush = nodeBackground)
         ) {
-            Text(
-                text = node.content,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = if (level == 0) FontWeight.Bold else FontWeight.Normal,
-                    fontSize = when (level) {
-                        0 -> 18.sp
-                        1 -> 16.sp
-                        else -> 14.sp
-                    }
-                ),
-                color = colorScheme,
-                modifier = Modifier.weight(1f)
-            )
-            
-            Row {
-                IconButton(
-                    onClick = onEditClick,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Edit,
-                        contentDescription = "Edit",
-                        tint = colorScheme
-                    )
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp, horizontal = 16.dp)
+            ) {
+                Text(
+                    text = node.content,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = when (level) {
+                            0 -> FontWeight.Bold
+                            1 -> FontWeight.SemiBold
+                            else -> FontWeight.Normal
+                        },
+                        fontSize = when (level) {
+                            0 -> 18.sp
+                            1 -> 16.sp
+                            else -> 14.sp
+                        }
+                    ),
+                    color = colorScheme,
+                    maxLines = if (level == 0) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
                 
-                IconButton(
-                    onClick = onAddClick,
-                    modifier = Modifier.size(32.dp)
+                Row(
+                    horizontalArrangement = if (level > 0) Arrangement.spacedBy(4.dp) else Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = "Add Child",
-                        tint = colorScheme
-                    )
-                }
-                
-                if (node.children.isNotEmpty()) {
+                    val iconSize = if (level == 0) 32.dp else 28.dp
+                    val iconModifier = Modifier.size(iconSize)
+                    
                     IconButton(
-                        onClick = onExpandClick,
-                        modifier = Modifier.size(32.dp)
+                        onClick = onEditClick,
+                        modifier = iconModifier
                     ) {
                         Icon(
-                            if (node.isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = if (node.isExpanded) "Collapse" else "Expand",
-                            tint = colorScheme
+                            Icons.Default.Edit,
+                            contentDescription = "Edit",
+                            tint = colorScheme,
+                            modifier = Modifier.size(iconSize * 0.6f)
                         )
                     }
+                    
+                    IconButton(
+                        onClick = onAddClick,
+                        modifier = iconModifier
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Add Child",
+                            tint = colorScheme,
+                            modifier = Modifier.size(iconSize * 0.6f)
+                        )
+                    }
+                    
+                    if (node.children.isNotEmpty()) {
+                        IconButton(
+                            onClick = onExpandClick,
+                            modifier = iconModifier
+                        ) {
+                            Icon(
+                                if (node.isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = if (node.isExpanded) "Collapse" else "Expand",
+                                tint = colorScheme,
+                                modifier = Modifier.size(iconSize * 0.6f)
+                            )
+                        }
+                    }
                 }
+            }
+            
+            if (level > 0) {
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .fillMaxSize()
+                        .background(colorScheme.copy(alpha = if (isSelected) 0.5f else 0.2f))
+                )
             }
         }
     }

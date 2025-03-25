@@ -6,6 +6,16 @@ import org.json.JSONException
 import org.json.JSONObject
 import timber.log.Timber
 
+// List of terms and phrases that indicate complexity for UPSC-related content
+private val COMPLEXITY_INDICATORS = listOf(
+    "comprehensive analysis", "explain in detail", "complex relationship", "critically analyze",
+    "implementation challenges", "underlying principles", "evaluate the significance",
+    "constitutional amendment", "controversial", "supreme court", "strategic importance",
+    "complex interactions", "examine the implications", "conceptual framework", "international relations",
+    "domestic policy", "global context", "historical perspective", "theoretical framework",
+    "philosophical foundation", "policy formulation"
+)
+
 /**
  * Utility class for processing AI responses from Gemini
  */
@@ -17,15 +27,12 @@ object AIResponseProcessor {
      * @return The extracted JSON string
      */
     fun extractJsonFromResponse(response: String): String {
-        // Try to find JSON within the response
-        val jsonStartIndex = response.indexOf("{")
-        val jsonEndIndex = response.lastIndexOf("}")
-
-        if (jsonStartIndex >= 0 && jsonEndIndex > jsonStartIndex) {
-            return response.substring(jsonStartIndex, jsonEndIndex + 1)
-        }
-
-        return "{}"
+        // Try to find JSON within the response using regex pattern for better accuracy
+        val jsonPattern = "\\{(?:[^{}]|(?:\\{[^{}]*\\}))*\\}"
+        val regex = Regex(jsonPattern)
+        val matchResult = regex.find(response)
+        
+        return matchResult?.value ?: "{}"
     }
     
     /**
@@ -39,17 +46,9 @@ object AIResponseProcessor {
         val content = "$front $back".lowercase()
         
         // Check for advanced terms or phrases that indicate complexity
-        val complexTerms = listOf(
-            "comprehensive analysis", "explain in detail", "complex relationship", "critically analyze",
-            "implementation challenges", "underlying principles", "evaluate the significance",
-            "constitutional amendment", "controversial", "supreme court", "strategic importance",
-            "complex interactions", "examine the implications", "conceptual framework", "international relations",
-            "domestic policy", "global context", "historical perspective", "theoretical framework",
-            "philosophical foundation", "policy formulation"
-        )
+        val numComplexTerms = COMPLEXITY_INDICATORS.count { content.contains(it) }
         
         // Check for specific indicators of difficulty
-        val numComplexTerms = complexTerms.count { content.contains(it) }
         val contentLength = content.length
         val numCommas = content.count { it == ',' }
         

@@ -11,10 +11,9 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * Utility to handle coroutine job cancellations gracefully with fallback mechanisms
+ * Named to avoid confusion with kotlin's built-in CoroutineExceptionHandler
  */
-object CoroutineExceptionHandler {
-
-    private val supervisorScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+object SafeCoroutineHandler {
 
     /**
      * Execute a coroutine operation with handling for cancellations to avoid propagating exceptions
@@ -35,6 +34,7 @@ object CoroutineExceptionHandler {
         return try {
             // If timeout is specified, use async with timeout
             if (timeout > 0) {
+                val supervisorScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
                 val deferred = supervisorScope.async(context) {
                     operation()
                 }
@@ -76,6 +76,7 @@ object CoroutineExceptionHandler {
         context: CoroutineContext = Dispatchers.IO
     ): List<T?> {
         return try {
+            val supervisorScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             val deferreds = operations.map { operation ->
                 supervisorScope.async(context) {
                     try {

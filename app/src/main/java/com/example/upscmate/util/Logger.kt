@@ -11,12 +11,17 @@ object Logger {
     private const val APP_TAG = "UPSCMate"
     private val isDebugBuild = BuildConfig.DEBUG
     
+    // Class-level cache for caller tags to avoid frequent stack trace lookups
+    private val callerCache = mutableMapOf<Int, String>()
+    
     /**
      * Log a debug message with automatic tag generation based on caller class
+     * @param message Message to log
+     * @param tag Optional tag override, uses calling class name if null
      */
     fun d(message: String, tag: String? = null) {
         if (isDebugBuild) {
-            val finalTag = tag ?: getCaller()
+            val finalTag = tag ?: getCallerFromCache()
             Timber.tag("$APP_TAG:$finalTag").d(message)
         }
     }
@@ -25,7 +30,7 @@ object Logger {
      * Log an info message with automatic tag generation based on caller class
      */
     fun i(message: String, tag: String? = null) {
-        val finalTag = tag ?: getCaller()
+        val finalTag = tag ?: getCallerFromCache()
         Timber.tag("$APP_TAG:$finalTag").i(message)
     }
     
@@ -33,7 +38,7 @@ object Logger {
      * Log a warning message with automatic tag generation based on caller class
      */
     fun w(message: String, tag: String? = null) {
-        val finalTag = tag ?: getCaller()
+        val finalTag = tag ?: getCallerFromCache()
         Timber.tag("$APP_TAG:$finalTag").w(message)
     }
     
@@ -41,7 +46,7 @@ object Logger {
      * Log an error message with automatic tag generation based on caller class
      */
     fun e(message: String, throwable: Throwable? = null, tag: String? = null) {
-        val finalTag = tag ?: getCaller()
+        val finalTag = tag ?: getCallerFromCache()
         if (throwable != null) {
             Timber.tag("$APP_TAG:$finalTag").e(throwable, message)
         } else {
@@ -80,15 +85,17 @@ object Logger {
     }
     
     /**
-     * Get the calling class name for auto-tagging
+     * Get the calling class name for auto-tagging from cache
      */
-    private fun getCaller(): String {
+    private fun getCallerFromCache(): String {
         val stackTrace = Thread.currentThread().stackTrace
-        return if (stackTrace.size >= 4) {
+        val callerHashCode = stackTrace[4].hashCode()
+        
+        return callerCache[callerHashCode] ?: run {
             val className = stackTrace[4].className
-            className.substring(className.lastIndexOf('.') + 1)
-        } else {
-            "Unknown"
+            val callerName = className.substring(className.lastIndexOf('.') + 1)
+            callerCache[callerHashCode] = callerName
+            callerName
         }
     }
     

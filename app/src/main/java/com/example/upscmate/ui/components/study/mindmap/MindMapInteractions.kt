@@ -111,7 +111,11 @@ fun MindMapInteractionArea(
             val decay = 0.95f // Decay factor for natural slowing down
             var currentVelocity = velocityTracker
             
-            while (currentVelocity.getDistance() > 2f) {
+            // Limit iterations for performance
+            var iterations = 0
+            val maxIterations = 30
+            
+            while (currentVelocity.getDistance() > 2f && iterations < maxIterations) {
                 val newOffset = offset.value + currentVelocity * 0.02f
                 
                 // Check bounds to prevent overscrolling
@@ -122,6 +126,7 @@ fun MindMapInteractionArea(
                 
                 offset.snapTo(boundedOffset)
                 currentVelocity *= decay
+                iterations++
                 
                 if (boundedOffset != newOffset) {
                     // Hit the boundary, stop momentum
@@ -136,7 +141,7 @@ fun MindMapInteractionArea(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
+            .pointerInput(scale.value) {
                 detectTransformGestures(
                     onGesture = { centroid, pan, gestureZoom, _ ->
                         val now = System.currentTimeMillis()

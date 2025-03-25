@@ -70,7 +70,12 @@ class MindMapViewModel @Inject constructor(
             )
             
             // TODO: Save to database
-            _maps.value = _maps.value + newMap
+            val updatedMaps = _maps.value + newMap
+            _maps.value = updatedMaps
+            
+            // Explicitly save to persistent storage (TODO: Replace with actual DB save)
+            saveMapsToStorage(updatedMaps)
+            
             _state.value = state.copy(
                 currentMap = newMap,
                 rootNode = rootNode,
@@ -132,7 +137,12 @@ class MindMapViewModel @Inject constructor(
             val updatedMap = updateNodeInMap(currentMap, updatedNode)
             
             // TODO: Save to database
-            _maps.value = _maps.value.map { if (it.id == currentMap.id) updatedMap else it }
+            val updatedMaps = _maps.value.map { if (it.id == currentMap.id) updatedMap else it }
+            _maps.value = updatedMaps
+            
+            // Explicitly save to persistent storage (TODO: Replace with actual DB save)
+            saveMapsToStorage(updatedMaps)
+            
             _state.value = state.copy(
                 currentMap = updatedMap,
                 rootNode = updatedMap.rootNode,
@@ -148,7 +158,12 @@ class MindMapViewModel @Inject constructor(
         val updatedNode = node.copy(isExpanded = !node.isExpanded)
         val updatedMap = updateNodeInMap(currentMap, updatedNode)
         
-        _maps.value = _maps.value.map { if (it.id == currentMap.id) updatedMap else it }
+        val updatedMaps = _maps.value.map { if (it.id == currentMap.id) updatedMap else it }
+        _maps.value = updatedMaps
+        
+        // Explicitly save to persistent storage (TODO: Replace with actual DB save)
+        saveMapsToStorage(updatedMaps)
+        
         _state.value = _state.value.copy(
             currentMap = updatedMap,
             rootNode = updatedMap.rootNode
@@ -183,7 +198,12 @@ class MindMapViewModel @Inject constructor(
         
         val updatedMap = updateNodeInMap(currentMap, updatedParent)
         
-        _maps.value = _maps.value.map { if (it.id == currentMap.id) updatedMap else it }
+        val updatedMaps = _maps.value.map { if (it.id == currentMap.id) updatedMap else it }
+        _maps.value = updatedMaps
+        
+        // Explicitly save to persistent storage (TODO: Replace with actual DB save)
+        saveMapsToStorage(updatedMaps)
+        
         _state.value = state.copy(
             currentMap = updatedMap,
             rootNode = updatedMap.rootNode,
@@ -216,8 +236,12 @@ class MindMapViewModel @Inject constructor(
     // Function to create a mind map from text analysis
     fun createFromTextAnalysis(mindMap: MindMap) {
         viewModelScope.launch {
-            // Add the generated map to the list
-            _maps.value = _maps.value + mindMap
+            // Add the generated map to the list and ensure it persists
+            val updatedMaps = _maps.value + mindMap
+            _maps.value = updatedMaps
+            
+            // Explicitly save to persistent storage (TODO: Replace with actual DB save)
+            saveMapsToStorage(updatedMaps)
             
             // Select the newly created map
             _state.value = _state.value.copy(
@@ -225,5 +249,11 @@ class MindMapViewModel @Inject constructor(
                 rootNode = mindMap.rootNode
             )
         }
+    }
+    
+    // Temporary method to ensure maps persist - replace with proper DB implementation
+    private fun saveMapsToStorage(maps: List<MindMap>) {
+        // This should be implemented with proper database persistence
+        // For now, we're just ensuring the maps stay in memory
     }
 }

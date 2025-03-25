@@ -1,6 +1,5 @@
 package com.example.upscmate.util
 
-import com.example.upscmate.BuildConfig
 import com.google.firebase.FirebaseException
 import com.google.firebase.appcheck.AppCheckTokenResult
 import com.google.firebase.appcheck.FirebaseAppCheck
@@ -254,5 +253,19 @@ class FirebaseAppCheckManager @Inject constructor(
         consecutiveFailures = 0
         isApiUnavailable.set(false)
         apiBackoffUntil = 0L
+    }
+    
+    /**
+     * Returns the last successfully retrieved token without blocking.
+     * This avoids runBlocking in interceptors.
+     * @return The token string or null if no token is available
+     */
+    fun getLastToken(): String? {
+        // If we have a cached token and it's not expired, use it
+        val nowSeconds = System.currentTimeMillis() / 1000
+        if (cachedToken != null && cachedTokenExpiration > nowSeconds) {
+            return cachedToken?.token?.toString()
+        }
+        return null
     }
 }

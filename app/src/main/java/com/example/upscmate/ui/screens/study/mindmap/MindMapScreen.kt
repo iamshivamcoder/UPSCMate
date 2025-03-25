@@ -20,10 +20,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -60,10 +63,12 @@ import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.domain.repository.AIRepository
 import com.example.upscmate.domain.util.Result
 import com.example.upscmate.ui.components.common.SelectableChip
-import com.example.upscmate.ui.components.study.MindMapComponents
 import com.example.upscmate.ui.components.study.mindmap.BasicMindMapNode
+import com.example.upscmate.ui.components.study.mindmap.HierarchicalMindMapLayout
+import com.example.upscmate.ui.components.study.mindmap.MindMapComponents
 import com.example.upscmate.ui.components.study.mindmap.MindMapInteractionArea
-import com.example.upscmate.ui.components.study.mindmap.MindMapNodeList
+import com.example.upscmate.ui.components.study.mindmap.RadialMindMapLayout
+import com.example.upscmate.ui.components.study.mindmap.TreeMindMapLayout
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.MindMapViewModel
 import dagger.hilt.EntryPoint
@@ -123,7 +128,7 @@ fun MindMapTopAppBar(
             ) {
                 Icon(
                     imageVector = Icons.Default.AccountTree,
-                    contentDescription = if (isFlowchart) "Flowchart" else "Mind Map",
+                    contentDescription = if (isFlowchart) "View Flowchart Information" else "View Mind Map Information",
                     tint = color
                 )
             }
@@ -149,7 +154,7 @@ fun EmptyMindMapStateContent(
         ) {
             Icon(
                 imageVector = Icons.Default.AccountTree,
-                contentDescription = null,
+                contentDescription = "Mind Map Icon",
                 modifier = Modifier.size(48.dp),
                 tint = ThemeConfig.AppColors.study
             )
@@ -185,7 +190,7 @@ fun EmptyMindMapStateContent(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.TextSnippet,
-                    contentDescription = null,
+                    contentDescription = "Generate AI Mind Map",
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -201,7 +206,7 @@ fun EmptyMindMapStateContent(
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = null,
+                    contentDescription = "Create Mind Map",
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -570,52 +575,116 @@ fun MindMapScreen(
                             .padding(bottom = 12.dp, top = 4.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        SelectableChip(
-                            selected = selectedLayout == "tree",
-                            onClick = { selectedLayout = "tree" },
-                            label = "Tree View",
-                            color = ThemeConfig.AppColors.study,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        SelectableChip(
-                            selected = selectedLayout == "radial",
-                            onClick = { selectedLayout = "radial" },
-                            label = "Radial View",
-                            color = ThemeConfig.AppColors.study,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        SelectableChip(
-                            selected = selectedLayout == "hierarchical",
-                            onClick = { selectedLayout = "hierarchical" },
-                            label = "Hierarchical",
-                            color = ThemeConfig.AppColors.study,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 4.dp, top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            // Tree view button
+                            OutlinedButton(
+                                onClick = { selectedLayout = "tree" },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selectedLayout == "tree") 
+                                        ThemeConfig.AppColors.study 
+                                    else 
+                                        ThemeConfig.AppColors.study.copy(alpha = 0.3f)
+                                ),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = ThemeConfig.AppColors.study,
+                                    containerColor = if (selectedLayout == "tree") 
+                                        ThemeConfig.AppColors.study.copy(alpha = 0.1f) 
+                                    else 
+                                        MaterialTheme.colorScheme.surface
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(32.dp)
+                            ) {
+                                Text(
+                                    text = "Tree",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                            
+                            // Radial view button
+                            OutlinedButton(
+                                onClick = { selectedLayout = "radial" },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selectedLayout == "radial") 
+                                        ThemeConfig.AppColors.study 
+                                    else 
+                                        ThemeConfig.AppColors.study.copy(alpha = 0.3f)
+                                ),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = ThemeConfig.AppColors.study,
+                                    containerColor = if (selectedLayout == "radial") 
+                                        ThemeConfig.AppColors.study.copy(alpha = 0.1f) 
+                                    else 
+                                        MaterialTheme.colorScheme.surface
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(32.dp)
+                            ) {
+                                Text(
+                                    text = "Radial",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                            
+                            // Hierarchical view button
+                            OutlinedButton(
+                                onClick = { selectedLayout = "hierarchical" },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selectedLayout == "hierarchical") 
+                                        ThemeConfig.AppColors.study 
+                                    else 
+                                        ThemeConfig.AppColors.study.copy(alpha = 0.3f)
+                                ),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = ThemeConfig.AppColors.study,
+                                    containerColor = if (selectedLayout == "hierarchical") 
+                                        ThemeConfig.AppColors.study.copy(alpha = 0.1f) 
+                                    else 
+                                        MaterialTheme.colorScheme.surface
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(32.dp)
+                            ) {
+                                Text(
+                                    text = "Hierarchy",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
                     }
 
                     Text(
                         text = if (isFlowchart) "Flowchart Visualization Mode" else "Mind Map Visualization Mode",
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (isFlowchart) ThemeConfig.AppColors.creativity else ThemeConfig.AppColors.study,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, top = 4.dp, bottom = 8.dp)
+                            .padding(start = 16.dp, top = 2.dp, bottom = 2.dp)
                     )
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 16.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         SelectableChip(
                             selected = selectedColorScheme == "default",
                             onClick = { selectedColorScheme = "default" },
-                            label = "Default Colors",
+                            label = "Default",
                             color = ThemeConfig.AppColors.study,
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.weight(1f)
                         )
 
                         SelectableChip(
@@ -623,7 +692,7 @@ fun MindMapScreen(
                             onClick = { selectedColorScheme = "vibrant" },
                             label = "Vibrant",
                             color = ThemeConfig.AppColors.important,
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.weight(1f)
                         )
 
                         SelectableChip(
@@ -631,7 +700,7 @@ fun MindMapScreen(
                             onClick = { selectedColorScheme = "pastels" },
                             label = "Pastels",
                             color = ThemeConfig.AppColors.creativity,
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.weight(1f)
                         )
                     }
 
@@ -651,38 +720,40 @@ fun MindMapScreen(
                                     initialScale = 1f
                                 ) {
                                     when (selectedLayout.lowercase()) {
-                                        "radial", "hierarchical" -> {
-                                            // Use MindMapContent for radial and hierarchical layouts
-                                            MindMapComponents.MindMapContent(
-                                                state = state,
+                                        "radial" -> {
+                                            // Use radial layout with beautiful visualization
+                                            RadialMindMapLayout(
+                                                node = node,
+                                                isSelected = node.id == state.selectedNode?.id,
+                                                onNodeClick = { n -> viewModel.selectNode(n) },
+                                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
+                                                onNodeExpand = { n -> viewModel.toggleNode(n) },
+                                                onAddChild = { n -> viewModel.showAddNodeDialog(n) }
+                                            )
+                                        }
+                                        "hierarchical" -> {
+                                            // Use enhanced hierarchical layout with better spacing
+                                            HierarchicalMindMapLayout(
+                                                node = node,
+                                                isSelected = node.id == state.selectedNode?.id,
                                                 onNodeClick = { n -> viewModel.selectNode(n) },
                                                 onNodeEdit = { n -> viewModel.showNodeEditDialog() },
                                                 onNodeExpand = { n -> viewModel.toggleNode(n) },
                                                 onAddChild = { n -> viewModel.showAddNodeDialog(n) },
-                                                layout = selectedLayout
+                                                modifier = Modifier.fillMaxSize()
                                             )
                                         }
                                         else -> {
-                                            // For tree view, we can utilize BasicMindMapNode for a cleaner display
-                                            // or use the flat list representation for more detailed information
-                                            if (node.children.isEmpty()) {
-                                                // For simple nodes with no children, use BasicMindMapNode
-                                                BasicMindMapNode(
-                                                    node = node,
-                                                    isSelected = node.id == state.selectedNode?.id,
-                                                    onNodeClick = { n -> viewModel.selectNode(n) }
-                                                )
-                                            } else {
-                                                // For nodes with children, use flat list for better navigation
-                                                val items = MindMapComponents.MindMapUtils.flattenNodeToItems(node)
-                                                MindMapNodeList(
-                                                    items = items,
-                                                    onItemClick = { id: String ->
-                                                        val clickedNode = MindMapComponents.MindMapUtils.findNodeById(node, id.toLong())
-                                                        clickedNode?.let { n -> viewModel.selectNode(n) }
-                                                    }
-                                                )
-                                            }
+                                            // Use our new organic tree layout for better visualization
+                                            TreeMindMapLayout(
+                                                node = node,
+                                                isSelected = node.id == state.selectedNode?.id,
+                                                onNodeClick = { n -> viewModel.selectNode(n) },
+                                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
+                                                onNodeExpand = { n -> viewModel.toggleNode(n) },
+                                                onAddChild = { n -> viewModel.showAddNodeDialog(n) },
+                                                modifier = Modifier.fillMaxSize()
+                                            )
                                         }
                                     }
                                 }
@@ -734,7 +805,15 @@ fun MindMapScreen(
                 onTextChange = { textInput = it },
                 onDismiss = { showTextInputDialog = false },
                 onAnalyze = { generateMindMapFromText() },
-                isGenerating = isGenerating
+                isGenerating = isGenerating,
+                maxDepth = maxDepth,
+                maxNodesPerLevel = maxNodesPerLevel,
+                summarizeText = summarizeText,
+                selectedLayout = selectedLayout,
+                onMaxDepthChanged = { maxDepth = it },
+                onMaxNodesPerLevelChanged = { maxNodesPerLevel = it },
+                onSummarizeTextChanged = { summarizeText = it },
+                onSelectedLayoutChanged = { selectedLayout = it }
             )
         }
     }

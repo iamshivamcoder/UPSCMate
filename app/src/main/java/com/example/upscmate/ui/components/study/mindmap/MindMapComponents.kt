@@ -33,6 +33,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.data.model.study.mindmap.MindMapState
-import com.example.upscmate.ui.components.study.MindMapItem
 import com.example.upscmate.ui.theme.ThemeConfig
 
 private fun countNodes(node: MindMapNode): Int {
@@ -113,91 +113,80 @@ fun MindMapNode(
     }
 }
 
-
-data class MindMapItem(
-    val id: String,
-    val title: String,
-    val progress: Float,
-    val hasChildren: Boolean = false,
-    val isLeaf: Boolean = false
-)
-
-@Composable
-fun MindMapNodeList(
-    items: List<MindMapItem>,
-    onItemClick: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items.forEach { item ->
-            MindMapNodeCard(
-                title = item.title,
-                progress = item.progress,
-                hasChildren = item.hasChildren,
-                onClick = { onItemClick(item.id) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun MindMapNodeCard(
-    title: String,
-    progress: Float,
-    hasChildren: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        onClick = onClick
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (hasChildren) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "Expand"
-                        )
-                    }
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(start = if (hasChildren) 0.dp else 24.dp)
-                    )
-                }
-                Text(
-                    text = "${(progress * 100).toInt()}%",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
+/**
+ * MindMap components for displaying and interacting with mind maps
+ */
 object MindMapComponents {
+
+    /**
+     * Represents a mind map node in list format
+     */
+    data class MindMapItem(
+        val id: String,
+        val title: String,
+        val progress: Float,
+        val hasChildren: Boolean = false,
+        val isLeaf: Boolean = false
+    )
+
+    /**
+     * Utilities for working with MindMap data structures
+     */
+    object MindMapUtils {
+        /**
+         * Converts a hierarchical node structure to a flat list representation
+         * 
+         * @param rootNode The root node to flatten
+         * @return A list of MindMapItem objects representing the flattened structure
+         */
+        fun flattenNodeToItems(rootNode: MindMapNode): List<MindMapItem> {
+            val result = mutableListOf<MindMapItem>()
+            
+            fun processNode(node: MindMapNode, level: Int, index: Int) {
+                val progress = if (node.children.isEmpty()) 1.0f else 0.7f
+                
+                val item = MindMapItem(
+                    id = node.id.toString(),
+                    title = node.content,
+                    progress = progress,
+                    hasChildren = node.children.isNotEmpty(),
+                    isLeaf = node.children.isEmpty()
+                )
+                result.add(item)
+                
+                if (node.isExpanded) {
+                    node.children.forEachIndexed { i, childNode ->
+                        processNode(childNode, level + 1, i)
+                    }
+                }
+            }
+            
+            processNode(rootNode, 0, 0)
+            return result
+        }
+        
+        /**
+         * Find a node by ID in the mind map tree
+         * 
+         * @param rootNode The root node to search from
+         * @param id The ID to find
+         * @return The found node or null if no match
+         */
+        fun findNodeById(rootNode: MindMapNode, id: Long): MindMapNode? {
+            if (rootNode.id == id) {
+                return rootNode
+            }
+            
+            for (child in rootNode.children) {
+                val foundNode = findNodeById(child, id)
+                if (foundNode != null) {
+                    return foundNode
+                }
+            }
+            
+            return null
+        }
+    }
 
     @Composable
     fun MindMapList(
@@ -396,6 +385,82 @@ object MindMapComponents {
     }
 
     @Composable
+    fun MindMapNodeList(
+        items: List<MindMapItem>,
+        onItemClick: (String) -> Unit,
+        modifier: Modifier = Modifier
+    ) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items.forEach { item ->
+                MindMapNodeCard(
+                    title = item.title,
+                    progress = item.progress,
+                    hasChildren = item.hasChildren,
+                    onClick = { onItemClick(item.id) }
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun MindMapNodeCard(
+        title: String,
+        progress: Float,
+        hasChildren: Boolean,
+        onClick: () -> Unit,
+        modifier: Modifier = Modifier
+    ) {
+        Card(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            onClick = onClick
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (hasChildren) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = "Expand"
+                            )
+                        }
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(start = if (hasChildren) 0.dp else 24.dp)
+                        )
+                    }
+                    val progressPercent = (progress * 100).toInt()
+                    Text(
+                        text = "$progressPercent%",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+
+    @Composable
     fun CreateMapDialog(
         title: String,
         subject: String,
@@ -589,7 +654,15 @@ object MindMapComponents {
         onTextChange: (String) -> Unit,
         onDismiss: () -> Unit,
         onAnalyze: () -> Unit,
-        isGenerating: Boolean
+        isGenerating: Boolean,
+        maxDepth: Int,
+        onMaxDepthChanged: (Int) -> Unit,
+        maxNodesPerLevel: Int,
+        onMaxNodesPerLevelChanged: (Int) -> Unit,
+        summarizeText: Boolean,
+        onSummarizeTextChanged: (Boolean) -> Unit,
+        selectedLayout: String,
+        onSelectedLayoutChanged: (String) -> Unit
     ) {
         AlertDialog(
             onDismissRequest = onDismiss,
@@ -616,6 +689,153 @@ object MindMapComponents {
                             cursorColor = ThemeConfig.AppColors.study
                         )
                     )
+
+                    OutlinedTextField(
+                        value = maxDepth.toString(),
+                        onValueChange = { 
+                            try {
+                                val newValue = it.toInt()
+                                // Validate the range (1-10 is reasonable for mind map depth)
+                                if (newValue in 1..10) {
+                                    onMaxDepthChanged(newValue)
+                                }
+                            } catch (e: NumberFormatException) {
+                                // Ignore invalid number format
+                            }
+                        },
+                        label = { Text("Max Depth (1-10)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ThemeConfig.AppColors.study,
+                            focusedLabelColor = ThemeConfig.AppColors.study,
+                            cursorColor = ThemeConfig.AppColors.study
+                        )
+                    )
+
+                    OutlinedTextField(
+                        value = maxNodesPerLevel.toString(),
+                        onValueChange = { 
+                            try {
+                                val newValue = it.toInt()
+                                // Validate the range (1-15 is reasonable for nodes per level)
+                                if (newValue in 1..15) {
+                                    onMaxNodesPerLevelChanged(newValue)
+                                }
+                            } catch (e: NumberFormatException) {
+                                // Ignore invalid number format
+                            }
+                        },
+                        label = { Text("Max Nodes Per Level (1-15)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ThemeConfig.AppColors.study,
+                            focusedLabelColor = ThemeConfig.AppColors.study,
+                            cursorColor = ThemeConfig.AppColors.study
+                        )
+                    )
+
+                    Text(
+                        text = "Summarize Text",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onSummarizeTextChanged(true) }
+                        ) {
+                            RadioButton(
+                                selected = summarizeText,
+                                onClick = { onSummarizeTextChanged(true) }
+                            )
+                            Text(
+                                text = "Yes",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onSummarizeTextChanged(false) }
+                        ) {
+                            RadioButton(
+                                selected = !summarizeText,
+                                onClick = { onSummarizeTextChanged(false) }
+                            )
+                            Text(
+                                text = "No",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Layout Type",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                    )
+                    
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectedLayoutChanged("tree") }
+                            .padding(vertical = 4.dp)
+                    ) {
+                        RadioButton(
+                            selected = selectedLayout == "tree",
+                            onClick = { onSelectedLayoutChanged("tree") }
+                        )
+                        Text(
+                            text = "Tree View (Best for Hierarchies)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                    
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectedLayoutChanged("radial") }
+                            .padding(vertical = 4.dp)
+                    ) {
+                        RadioButton(
+                            selected = selectedLayout == "radial",
+                            onClick = { onSelectedLayoutChanged("radial") }
+                        )
+                        Text(
+                            text = "Radial View (Best for Connections)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                    
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectedLayoutChanged("hierarchical") }
+                            .padding(vertical = 4.dp)
+                    ) {
+                        RadioButton(
+                            selected = selectedLayout == "hierarchical",
+                            onClick = { onSelectedLayoutChanged("hierarchical") }
+                        )
+                        Text(
+                            text = "Hierarchical (Best for Flowcharts)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
                 }
             },
             confirmButton = {

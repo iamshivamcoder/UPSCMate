@@ -1,7 +1,6 @@
 package com.example.upscmate.util
 
 import com.example.upscmate.BuildConfig
-import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Response
 import timber.log.Timber
@@ -38,11 +37,7 @@ class FirebaseAppCheckInterceptor @Inject constructor(
         
         // If we know AppCheck API is unavailable, proceed with placeholder immediately
         if (appCheckUnavailable.get()) {
-            Timber.d("Using placeholder token due to previous API unavailability")
-            val newRequest = request.newBuilder()
-                .header("X-Firebase-AppCheck", "debug-token")
-                .build()
-            return chain.proceed(newRequest)
+            return addDebugTokenAndProceed(chain, request, "due to previous API unavailability")
         }
         
         try {
@@ -52,42 +47,29 @@ class FirebaseAppCheckInterceptor @Inject constructor(
                 return proceedWithDirectToken(chain, request)
             }
             
-            // This will use the syncing mechanism to avoid rate limits
-            val tokenResult = runBlocking {
-                appCheckManager.getAppCheckToken(false)
-            }
+            // Get cached token - avoid runBlocking which can cause deadlocks
+            val token = appCheckManager.getLastToken()
             
             // Check if we got a token successfully
-            val token = tokenResult.getOrNull()
-            
-            if (token?.token == null) {
-                Timber.w("Failed to get AppCheck token, proceeding without it")
+            if (token == null) {
+                Timber.w("No cached AppCheck token, proceeding without it")
                 
                 // Check if we're rate limited
                 if (appCheckManager.isRateLimited()) {
-                    Timber.w("AppCheck rate limiting detected in interceptor, marking as rate limited")
-                    // Mark rate limited for 5 minutes
                     appCheckDebugHelper.markRateLimited(5 * 60 * 1000)
                 }
                 
-                // Mark AppCheck as potentially unavailable for future requests
+                // Mark AppCheck as potentially unavailable
                 appCheckUnavailable.set(true)
                 
-                // Add a placeholder token in debug builds
-                if (BuildConfig.DEBUG) {
-                    val newRequest = request.newBuilder()
-                        .header("X-Firebase-AppCheck", "debug-token")
-                        .build()
-                    return chain.proceed(newRequest)
-                }
-                return chain.proceed(request)
+                return addDebugTokenAndProceed(chain, request, "no cached token available")
             }
             
-            Timber.d("Successfully obtained AppCheck token")
+            Timber.d("Successfully obtained AppCheck token from cache")
             
             // Add X-Firebase-AppCheck header
             val newRequest = request.newBuilder()
-                .header("X-Firebase-AppCheck", token.token.toString())
+                .header("X-Firebase-AppCheck", token.toString())
                 .build()
             
             return chain.proceed(newRequest)
@@ -162,16 +144,14 @@ class FirebaseAppCheckInterceptor @Inject constructor(
             // use our AppCheckManager in offline mode to get a placeholder token
             appCheckManager.setOfflineMode(true)
             
-            val tokenResult = runBlocking {
-                appCheckManager.getAppCheckToken(false)
-            }
+            val token = appCheckManager.getLastToken()
             
-            val token = tokenResult.getOrNull()?.token?.toString() ?: "debug-token"
+            val tokenValue = token ?: "debug-token"
             Timber.d("Using offline mode token in direct token approach")
             
             // Always add the token header
             val newRequest = request.newBuilder()
-                .header("X-Firebase-AppCheck", token)
+                .header("X-Firebase-AppCheck", tokenValue.toString())
                 .build()
             return chain.proceed(newRequest)
         } catch (e: Exception) {
@@ -195,6 +175,14 @@ class FirebaseAppCheckInterceptor @Inject constructor(
                url.contains("firebaseio.com") ||
                url.contains("firebase.com") ||
                url.contains("firebasestorage.googleapis.com")
+    }
+    
+    private fun addDebugTokenAndProceed(chain: Interceptor.Chain, request: okhttp3.Request, reason: String): Response {
+        Timber.d("Using placeholder token $reason")
+        val newRequest = request.newBuilder()
+            .header("X-Firebase-AppCheck", "debug-token")
+            .build()
+        return chain.proceed(newRequest)
     }
     
     /**
