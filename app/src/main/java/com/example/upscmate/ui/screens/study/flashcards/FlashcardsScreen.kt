@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -49,7 +51,15 @@ fun FlashcardsScreen(
     val decks by viewModel.decks.collectAsState()
     val creationState by viewModel.creationState.collectAsState()
     val newBadges by viewModel.newBadges.collectAsState()
+    val navigateToLeaderboard by viewModel.navigateToLeaderboard.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(navigateToLeaderboard) {
+        if (navigateToLeaderboard) {
+            navController.navigate("flashcards/leaderboard")
+            viewModel.setNavigateToLeaderboard(false)
+        }
+    }
 
     SystemBarScrimContainer {
         Scaffold(
@@ -71,6 +81,17 @@ fun FlashcardsScreen(
                             Icon(
                                 imageVector = Icons.Filled.ArrowBack,
                                 contentDescription = "Back",
+                                tint = ThemeConfig.AppColors.study
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = { navController.navigate("flashcards/leaderboard") }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.EmojiEvents,
+                                contentDescription = "Leaderboard",
                                 tint = ThemeConfig.AppColors.study
                             )
                         }

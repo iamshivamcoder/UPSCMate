@@ -7,8 +7,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.AlertDialog
@@ -46,6 +47,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -197,6 +199,24 @@ fun CreateCardDialog(
                         cursorColor = ThemeConfig.AppColors.study
                     )
                 )
+                
+                // Add AI suggestions based on the front text
+                AIFlashcardSuggestions(
+                    topic = creationState.tempCardFront,
+                    onSuggestionAccepted = { suggestion ->
+                        // When a suggestion is accepted, update the front and back text
+                        onFrontChange(suggestion.front)
+                        onBackChange(suggestion.back)
+                        // If the suggestion has a hint, enable and set it
+                        if (suggestion.hint?.isNotBlank() == true) {
+                            onToggleHint(true)
+                            onHintChange(suggestion.hint)
+                        }
+                    },
+                    isVisible = creationState.tempCardFront.length > 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
                 OutlinedTextField(
                     value = creationState.tempCardBack,
                     onValueChange = onBackChange,
@@ -610,13 +630,97 @@ fun FlashCardReviewScreen(
                     color = ThemeConfig.AppColors.study,
                     modifier = Modifier.padding(vertical = 16.dp)
                 )
-                Button(
-                    onClick = onResetDeck,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ThemeConfig.AppColors.study
-                    )
+                
+                // Show a streak summary
+                val streak by viewModel.studyStreak.collectAsState()
+                
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp)
                 ) {
-                    Text("Review Again")
+                    Column(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Your Current Streak",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = ThemeConfig.AppColors.study
+                        )
+                        
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                tint = ThemeConfig.AppColors.study,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            
+                            Spacer(modifier = Modifier.width(8.dp))
+                            
+                            Text(
+                                text = "${streak.currentStreak} day${if (streak.currentStreak != 1) "s" else ""}",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = ThemeConfig.AppColors.study
+                            )
+                        }
+                        
+                        Spacer(modifier = Modifier.height(12.dp))
+                        
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "Best: ${streak.longestStreak} days",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            
+                            Text(
+                                text = "Total: ${streak.studyDates.size} days",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+                
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onResetDeck,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ThemeConfig.AppColors.study
+                        )
+                    ) {
+                        Text("Review Again")
+                    }
+                    
+                    Button(
+                        onClick = {
+                            viewModel.setNavigateToLeaderboard(true)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ThemeConfig.AppColors.memory
+                        )
+                    ) {
+                        Text("View Leaderboard")
+                    }
                 }
             }
         }

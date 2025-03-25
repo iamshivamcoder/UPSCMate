@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -46,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,6 +57,12 @@ import com.example.upscmate.data.model.study.flashcard.AIFlashcardSet
 import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateType
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.common.TextIconButton
+import com.example.upscmate.ui.components.study.flashcards.FlashcardThemeSelector
+import com.example.upscmate.ui.components.study.flashcards.EnhancedCountSlider
+import com.example.upscmate.ui.components.study.flashcards.FlashcardInfoCard
+import com.example.upscmate.ui.components.study.flashcards.SelectedDeckInfo
+import com.example.upscmate.ui.components.study.flashcards.FlashcardGenerationLoading
+import com.example.upscmate.ui.components.study.flashcards.KeywordHighlightText
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.AIFlashcardViewModel
 import kotlinx.coroutines.delay
@@ -88,7 +94,7 @@ fun AIFlashcardGeneratorScreen(
             }
             // If initial text is provided, use it as the topic
             initialText?.let {
-            viewModel.updateTopic(it)
+                viewModel.updateTopic(it)
                 // Auto-generate flashcards if initial text is provided
                 if (it.isNotBlank()) {
                     viewModel.generateFlashcards()
@@ -207,16 +213,9 @@ fun AIFlashcardGeneratorScreen(
                                         color = ThemeConfig.AppColors.study
                                     )
 
-                                    Slider(
-                                        value = count.toFloat(),
-                                        onValueChange = { viewModel.updateCount(it.toInt()) },
-                                        valueRange = 1f..20f,
-                                        steps = 18,
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = ThemeConfig.AppColors.study,
-                                            activeTrackColor = ThemeConfig.AppColors.study,
-                                            inactiveTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.3f)
-                                        ),
+                                    EnhancedCountSlider(
+                                        count = count,
+                                        onCountChange = viewModel::updateCount,
                                         modifier = Modifier.fillMaxWidth()
                                     )
 
@@ -259,34 +258,10 @@ fun AIFlashcardGeneratorScreen(
                                             modifier = Modifier.padding(vertical = 8.dp)
                                         )
                                         
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            TemplateOption(
-                                                name = "Default",
-                                                isSelected = templateType == FlashcardTemplateType.DEFAULT,
-                                                onClick = { viewModel.updateTemplateType(FlashcardTemplateType.DEFAULT) },
-                                                color = ThemeConfig.AppColors.study,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            
-                                            TemplateOption(
-                                                name = "Gradient",
-                                                isSelected = templateType == FlashcardTemplateType.GRADIENT,
-                                                onClick = { viewModel.updateTemplateType(FlashcardTemplateType.GRADIENT) },
-                                                color = ThemeConfig.AppColors.important,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            
-                                            TemplateOption(
-                                                name = "Minimal",
-                                                isSelected = templateType == FlashcardTemplateType.MINIMAL,
-                                                onClick = { viewModel.updateTemplateType(FlashcardTemplateType.MINIMAL) },
-                                                color = ThemeConfig.AppColors.expert,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
+                                        FlashcardThemeSelector(
+                                            selectedTheme = templateType,
+                                            onThemeSelected = viewModel::updateTemplateType
+                                        )
                                     }
 
                                     Box(
@@ -327,10 +302,9 @@ fun AIFlashcardGeneratorScreen(
                                     }
 
                                     if (selectedDeckId == 0L) {
-                                        Text(
-                                            text = "No deck selected",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = ThemeConfig.AppColors.study
+                                        SelectedDeckInfo(
+                                            deckId = selectedDeckId,
+                                            deckName = selectedDeckName
                                         )
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -350,10 +324,9 @@ fun AIFlashcardGeneratorScreen(
                                             }
                                         }
                                     } else {
-                                        Text(
-                                            text = "Selected Deck: $selectedDeckName",
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            color = ThemeConfig.AppColors.study
+                                        SelectedDeckInfo(
+                                            deckId = selectedDeckId,
+                                            deckName = selectedDeckName
                                         )
                                     }
                                 }
@@ -388,10 +361,8 @@ fun AIFlashcardGeneratorScreen(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
                                         ) {
-                                            LoadingIndicator(
-                                                color = ThemeConfig.AppColors.study,
-                                                message = "Generating flashcards",
-                                                showBackground = true
+                                            FlashcardGenerationLoading(
+                                                isLoading = true
                                             )
                                         }
                                     }
@@ -511,6 +482,16 @@ private fun FlashcardItem(flashcard: AIFlashcard, templateType: FlashcardTemplat
             ThemeConfig.AppColors.expert,
             ThemeConfig.AppColors.analysis
         )
+        FlashcardTemplateType.CLASSIC -> Triple(
+            if (showAnswer) Color(0xFFEDE7F6) else Color(0xFFF5F5F5),
+            Color(0xFF5D4037),
+            Color(0xFF795548)
+        )
+        FlashcardTemplateType.MODERN -> Triple(
+            if (showAnswer) MaterialTheme.colorScheme.surface.copy(alpha = 0.9f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
+            ThemeConfig.AppColors.focus,
+            ThemeConfig.AppColors.study
+        )
     }
     
     Card(
@@ -545,15 +526,16 @@ private fun FlashcardItem(flashcard: AIFlashcard, templateType: FlashcardTemplat
 
                 Spacer(modifier = Modifier.height(16.dp))
                 
-                Text(
+                KeywordHighlightText(
                     text = if (showAnswer) flashcard.back else flashcard.front,
+                    keywords = flashcard.keywords,
                     style = if ((showAnswer && flashcard.back.length < 100) || 
                            (!showAnswer && flashcard.front.length < 100))
                         MaterialTheme.typography.headlineSmall
                     else 
                         MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
-                    color = textColor,
+                    highlightColor = accentColor,
                     modifier = Modifier.fillMaxWidth(0.9f)
                 )
                 
@@ -577,30 +559,6 @@ private fun FlashcardItem(flashcard: AIFlashcard, templateType: FlashcardTemplat
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TemplateOption(
-    name: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    color: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.height(48.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isSelected) color else color.copy(alpha = 0.1f),
-            contentColor = if (isSelected) MaterialTheme.colorScheme.surface else color
-        )
-    ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1
-        )
     }
 }
 

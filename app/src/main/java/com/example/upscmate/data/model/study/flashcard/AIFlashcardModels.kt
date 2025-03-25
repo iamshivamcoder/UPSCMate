@@ -10,7 +10,9 @@ data class AIFlashcard(
     val front: String,
     val back: String,
     val hint: String? = null,
-    val selected: Boolean = true
+    val selected: Boolean = true,
+    val aiDifficulty: String = "MEDIUM", // Storing as string to avoid enum conflicts
+    val keywords: List<String> = emptyList()  // For highlighting key concepts
 )
 
 /**

@@ -46,6 +46,15 @@ class FlashCardViewModel @Inject constructor(
     val newBadges: StateFlow<List<Badge>> = _newBadges.asStateFlow()
 
     private var totalReviewedCardsSession = 0
+    
+    // Flag to track if user wants to navigate to leaderboard
+    private val _navigateToLeaderboard = MutableStateFlow(false)
+    val navigateToLeaderboard: StateFlow<Boolean> = _navigateToLeaderboard.asStateFlow()
+    
+    // Function to set navigation flag
+    fun setNavigateToLeaderboard(value: Boolean) {
+        _navigateToLeaderboard.value = value
+    }
 
     init {
         // Initialize with placeholder data until streakRepository is fully set up

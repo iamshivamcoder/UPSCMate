@@ -46,6 +46,7 @@ import com.example.upscmate.ui.screens.study.StudyScreen
 import com.example.upscmate.ui.screens.study.SummarizerScreen
 import com.example.upscmate.ui.screens.study.flashcards.AIFlashcardGeneratorScreen
 import com.example.upscmate.ui.screens.study.flashcards.FlashcardsScreen
+import com.example.upscmate.ui.screens.study.flashcards.LeaderboardScreen
 import com.example.upscmate.ui.screens.study.focus.FocusTimerScreen
 import com.example.upscmate.ui.screens.study.mindmap.MindMapScreen
 import com.example.upscmate.ui.screens.study.notes.NotesScreen
@@ -294,6 +295,13 @@ private fun NavGraphBuilder.studyScreens(
     ) { entry ->
         val deckId = entry.arguments?.getLong("deckId") ?: 0L
         AIFlashcardGeneratorScreen(
+            navController = navController
+        )
+    }
+
+    // Flashcard Leaderboard
+    composable("flashcards/leaderboard") {
+        LeaderboardScreen(
             navController = navController
         )
     }

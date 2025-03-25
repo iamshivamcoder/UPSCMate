@@ -6,7 +6,9 @@ package com.example.upscmate.data.model.study.flashcard
 enum class FlashcardTemplateType {
     DEFAULT,
     GRADIENT,
-    MINIMAL
+    MINIMAL,
+    CLASSIC,
+    MODERN
 }
 
 data class FlashCard(

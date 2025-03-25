@@ -51,6 +51,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -67,7 +68,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.model.study.flashcard.DifficultyFilter
 import com.example.upscmate.data.model.study.flashcard.FlashCard
-import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateInfo
 import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateType
 import com.example.upscmate.data.model.study.flashcard.getFlashcardTemplateInfo
 import com.example.upscmate.ui.components.common.LoadingIndicator
@@ -205,7 +205,7 @@ fun SwipeableFlashCard(
     // Rotation animation
     val rotation by animateFloatAsState(
         targetValue = if (isFlipped) 180f else 0f,
-        animationSpec = tween(durationMillis = 400)
+        animationSpec = tween(durationMillis = 300) // Speed up the animation
     )
     
     // Tilt animation (for simulating physical card feel)
@@ -214,21 +214,21 @@ fun SwipeableFlashCard(
     
     // Horizontal offset for swipe
     var offsetX by remember { mutableFloatStateOf(0f) }
-    val swipeThreshold = 150f // Distance needed for swipe action
+    val swipeThreshold = 120f // Reduced threshold for faster swipe detection
     
     val animatedTiltX by animateFloatAsState(
         targetValue = tiltX,
         animationSpec = spring(
-            dampingRatio = 0.65f,
-            stiffness = 300f
+            dampingRatio = 0.75f, // More responsive tilt
+            stiffness = 400f
         )
     )
     
     val animatedTiltY by animateFloatAsState(
         targetValue = tiltY,
         animationSpec = spring(
-            dampingRatio = 0.65f,
-            stiffness = 300f
+            dampingRatio = 0.75f, // More responsive tilt
+            stiffness = 400f
         )
     )
     
@@ -236,8 +236,8 @@ fun SwipeableFlashCard(
     val animatedOffsetX by animateFloatAsState(
         targetValue = offsetX,
         animationSpec = spring(
-            dampingRatio = 0.65f,
-            stiffness = 300f
+            dampingRatio = 0.7f, // More responsive swipe
+            stiffness = 400f
         ),
         finishedListener = {
             // Reset offset when animation completes
@@ -265,8 +265,19 @@ fun SwipeableFlashCard(
         else -> MaterialTheme.typography.bodyLarge // Smaller text for long content
     }
     
-    // Get template properties
-    val templateInfo = getFlashcardTemplateInfo(templateType)
+    // Get template properties - parse from string to enum
+    val parsedTemplateType = remember(card.templateType) {
+        try {
+            FlashcardTemplateType.valueOf(card.templateType)
+        } catch (e: Exception) {
+            templateType // Fallback to provided default
+        }
+    }
+    
+    val templateInfo = getFlashcardTemplateInfo(parsedTemplateType)
+    
+    // Card elevation - increased for more tangible feel
+    val cardElevation = if (!isFlipped) 6.dp else 4.dp
     
     Card(
         onClick = onFlip,
@@ -278,6 +289,8 @@ fun SwipeableFlashCard(
                 rotationX = animatedTiltX
                 rotationZ = animatedTiltY
                 cameraDistance = 16f * density.density
+                // Add slightly more pronounced shadow
+                shadowElevation = cardElevation.toPx()
             }
             .pointerInput(Unit) {
                 detectDragGestures(
@@ -290,14 +303,14 @@ fun SwipeableFlashCard(
                             // Right swipe - Easy
                             scope.launch {
                                 offsetX = 500f // Animate off screen to the right
-                                delay(300) // Wait for animation
+                                delay(200) // Reduced delay for faster card transitions
                                 onSwipeRight()
                             }
                         } else if (offsetX < -swipeThreshold) {
                             // Left swipe - Hard
                             scope.launch {
                                 offsetX = -500f // Animate off screen to the left
-                                delay(300) // Wait for animation
+                                delay(200) // Reduced delay for faster card transitions
                                 onSwipeLeft()
                             }
                         } else {
@@ -311,12 +324,14 @@ fun SwipeableFlashCard(
                         tiltY = 0f  // Reset tilt immediately
                     },
                     onDrag = { change, dragAmount ->
+                        change.consume() // Consume the gesture to prevent parent scrolling
+                        
                         // Only allow horizontal drag when on front side
                         if (!isFlipped) {
                             offsetX += dragAmount.x
                             
-                            // Add tilt effect based on drag
-                            tiltY = (offsetX / 500) * 4f // Reduced tilt for more natural feel
+                            // Add tilt effect based on drag - enhanced for more natural feel
+                            tiltY = (offsetX / 500) * 5f // Slightly increased tilt for more feedback
                             
                             // Clamp max drag distance
                             offsetX = offsetX.coerceIn(-300f, 300f)
@@ -357,7 +372,7 @@ fun SwipeableFlashCard(
         colors = CardDefaults.cardColors(
             containerColor = Color.Transparent
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp), // Increased corner radius for a more modern look
         border = BorderStroke(1.dp, templateInfo.borderColor.copy(alpha = 0.3f))
     ) {
         // Template background
@@ -373,14 +388,14 @@ fun SwipeableFlashCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(16.dp),
+                    .padding(20.dp), // Increased padding for better text spacing
                 contentAlignment = Alignment.Center
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier
-                        .fillMaxWidth(0.85f) // Ensure text doesn't get too close to edges
+                        .fillMaxWidth(0.9f) // Increased width for better text layout
                         .graphicsLayer {
                             rotationY = if (isFlipped) 180f else 0f
                             alpha = if ((rotation > 90f && !isFlipped) || (rotation < 90f && isFlipped)) 0f else 1f
@@ -435,36 +450,57 @@ fun SwipeableFlashCard(
                     }
                 }
                 
-                // Swipe indicators - more subtle now
+                // Improved swipe indicators with subtle animation
                 if (!isFlipped) {
-                    Row(
+                    // Swipe indicator left
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                            .padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .align(Alignment.CenterStart)
+                            .padding(start = 12.dp)
+                            .alpha(if (offsetX < -10f) ((-offsetX) / 300).coerceIn(0f, 0.9f) else 0.1f)
                     ) {
                         Text(
-                            text = "← Hard",
+                            text = "Hard",
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (offsetX < -50) ThemeConfig.AppColors.hard else ThemeConfig.AppColors.hard.copy(alpha = 0.3f)
+                            color = ThemeConfig.AppColors.hard
                         )
+                    }
+                    
+                    // Swipe indicator right
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 12.dp)
+                            .alpha(if (offsetX > 10f) (offsetX / 300).coerceIn(0f, 0.9f) else 0.1f)
+                    ) {
                         Text(
-                            text = "Easy →",
+                            text = "Easy",
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (offsetX > 50) ThemeConfig.AppColors.easy else ThemeConfig.AppColors.easy.copy(alpha = 0.3f)
+                            color = ThemeConfig.AppColors.easy
                         )
                     }
                 }
             }
         }
         
-        // Hint dialog
+        // Hint dialog - enhanced styling
         if (showHintDialog.value && card.hint.isNotBlank()) {
             AlertDialog(
                 onDismissRequest = { showHintDialog.value = false },
-                title = { Text("Hint") },
-                text = { Text(card.hint) },
+                title = { 
+                    Text(
+                        "Hint", 
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    ) 
+                },
+                text = { 
+                    Text(
+                        card.hint,
+                        style = MaterialTheme.typography.bodyMedium
+                    ) 
+                },
                 confirmButton = {
                     TextButton(onClick = { showHintDialog.value = false }) {
                         Text("Got It")
@@ -476,9 +512,9 @@ fun SwipeableFlashCard(
     
     // Reset tilt when tapping outside the card
     LaunchedEffect(Unit) {
-        // This ensures tilt is always reset to 0 after a short delay
+        // Faster auto-reset of tilt
         while (true) {
-            delay(300) // Delay before auto-reset
+            delay(200) // Reduced delay for faster response
             tiltX = 0f
             tiltY = 0f
         }
@@ -886,5 +922,112 @@ fun FlashcardGenerationLoading(
                 showBackground = true
             )
         }
+    }
+}
+
+/**
+ * A component for selecting flashcard theme/template from available options
+ */
+@Composable
+fun FlashcardThemeSelector(
+    selectedTheme: FlashcardTemplateType,
+    onThemeSelected: (FlashcardTemplateType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val themes = FlashcardTemplateType.values()
+    
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Card Style",
+            style = MaterialTheme.typography.titleMedium,
+            color = ThemeConfig.AppColors.study,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            themes.forEach { theme ->
+                // Create a small preview card for each theme
+                val templateInfo = getFlashcardTemplateInfo(theme)
+                val isSelected = theme == selectedTheme
+                
+                Card(
+                    onClick = { onThemeSelected(theme) },
+                    modifier = Modifier
+                        .size(65.dp)
+                        .padding(4.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = if (isSelected) 
+                            ThemeConfig.AppColors.study 
+                        else 
+                            templateInfo.borderColor.copy(alpha = 0.3f)
+                    ),
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = if (isSelected) 4.dp else 1.dp
+                    ),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color.Transparent
+                    )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(templateInfo.backgroundGradient),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // Simplified decorations
+                        Box(modifier = Modifier.fillMaxSize(0.7f)) {
+                            templateInfo.decorationContent()
+                        }
+                        
+                        // Theme name
+                        Text(
+                            text = theme.name.lowercase().replaceFirstChar { it.uppercase() },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = templateInfo.textColor,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(4.dp)
+                        )
+                        
+                        // Selection indicator
+                        if (isSelected) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(4.dp)
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(ThemeConfig.AppColors.study)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Theme description
+        Text(
+            text = when (selectedTheme) {
+                FlashcardTemplateType.DEFAULT -> "Default: Clean and focused design"
+                FlashcardTemplateType.GRADIENT -> "Gradient: Warm engaging colors"
+                FlashcardTemplateType.MINIMAL -> "Minimal: Simple and elegant"
+                FlashcardTemplateType.CLASSIC -> "Classic: Traditional paper style"
+                FlashcardTemplateType.MODERN -> "Modern: Contemporary sleek look"
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp)
+        )
     }
 }

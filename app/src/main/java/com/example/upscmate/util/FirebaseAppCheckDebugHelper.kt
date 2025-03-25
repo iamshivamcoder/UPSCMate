@@ -1,16 +1,12 @@
 package com.example.upscmate.util
 
-import android.content.Context
 import android.content.SharedPreferences
-import android.util.Log
 import com.example.upscmate.BuildConfig
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.util.UUID
 
 /**
  * Helper class to manage Firebase App Check debug registration
@@ -113,7 +109,7 @@ class FirebaseAppCheckDebugHelper @Inject constructor(
         
         // Print to both Timber and LogCat for visibility
         Timber.i(instructions)
-        Log.i(TAG, instructions)
+        Timber.tag(TAG).i(instructions)
     }
     
     /**

@@ -1,6 +1,5 @@
 package com.example.upscmate.ui.screens.study.mindmap
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,45 +13,34 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.TextSnippet
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,6 +61,9 @@ import com.example.upscmate.domain.repository.AIRepository
 import com.example.upscmate.domain.util.Result
 import com.example.upscmate.ui.components.common.SelectableChip
 import com.example.upscmate.ui.components.study.MindMapComponents
+import com.example.upscmate.ui.components.study.mindmap.BasicMindMapNode
+import com.example.upscmate.ui.components.study.mindmap.MindMapInteractionArea
+import com.example.upscmate.ui.components.study.mindmap.MindMapNodeList
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.MindMapViewModel
 import dagger.hilt.EntryPoint
@@ -193,7 +184,7 @@ fun EmptyMindMapStateContent(
                 )
             ) {
                 Icon(
-                    imageVector = Icons.Default.TextSnippet,
+                    imageVector = Icons.AutoMirrored.Filled.TextSnippet,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -231,7 +222,7 @@ fun EmptyMindMapStateContent(
 }
 
 @Composable
-fun EnhancedEmptyMindMapState(
+fun EmptyMindMapState(
     modifier: Modifier = Modifier,
     onCreateMapClick: () -> Unit = {},
     onGenerateFromTextClick: () -> Unit = {}
@@ -254,34 +245,6 @@ fun EnhancedEmptyMindMapState(
             EmptyMindMapStateContent(
                 onCreateMapClick = onCreateMapClick,
                 onGenerateFromTextClick = onGenerateFromTextClick
-            )
-        }
-    }
-}
-
-@Composable
-fun EmptyMindMapState(
-    modifier: Modifier = Modifier,
-    onCreateMapClick: () -> Unit = {},
-) {
-    Card(
-        modifier = modifier
-            .padding(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-        ),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            EmptyMindMapStateContent(
-                onCreateMapClick = onCreateMapClick,
-                onGenerateFromTextClick = {}
             )
         }
     }
@@ -320,8 +283,8 @@ fun MindMapScreen(
 
     // Options for customizing mind map generation
     var showAdvancedOptions by remember { mutableStateOf(false) }
-    var maxDepth by remember { mutableStateOf(4) }
-    var maxNodesPerLevel by remember { mutableStateOf(7) }
+    var maxDepth by remember { mutableIntStateOf(4) }
+    var maxNodesPerLevel by remember { mutableIntStateOf(7) }
     var summarizeText by remember { mutableStateOf(true) }
     var isFlowchart by remember { mutableStateOf(false) }
 
@@ -491,210 +454,6 @@ fun MindMapScreen(
         }
     }
 
-    // Text Analysis Dialog composable
-    @Composable
-    fun TextAnalysisDialog(
-        text: String,
-        onTextChange: (String) -> Unit,
-        onDismiss: () -> Unit,
-        onAnalyze: () -> Unit,
-        isGenerating: Boolean
-    ) {
-        AlertDialog(
-            onDismissRequest = { if (!isGenerating) onDismiss() },
-            title = { 
-                Text(
-                    text = "Generate Mind Map from Text",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = ThemeConfig.AppColors.study
-                )
-            },
-            text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Enter text to analyze and generate a visual mind map structure:",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    Text(
-                        text = "Paste your study material, notes, or any text content below:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ThemeConfig.AppColors.textSecondary
-                    )
-
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = onTextChange,
-                        label = { Text("Text Content") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(200.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ThemeConfig.AppColors.study,
-                            focusedLabelColor = ThemeConfig.AppColors.study,
-                            cursorColor = ThemeConfig.AppColors.study
-                        )
-                    )
-
-                    if (text.length > 1000) {
-                        Text(
-                            text = "Note: Large amounts of text may take longer to process",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ThemeConfig.AppColors.warning
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Advanced options section
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "Advanced Options",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = ThemeConfig.AppColors.study
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Switch(
-                            checked = showAdvancedOptions,
-                            onCheckedChange = { showAdvancedOptions = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = ThemeConfig.AppColors.study,
-                                checkedTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.3f)
-                            ),
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-
-                    AnimatedVisibility(visible = showAdvancedOptions) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            // Mind map depth slider
-                            Text(
-                                "Maximum Hierarchy Depth: $maxDepth",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Slider(
-                                value = maxDepth.toFloat(),
-                                onValueChange = { maxDepth = it.toInt() },
-                                valueRange = 2f..6f,
-                                steps = 3,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = ThemeConfig.AppColors.study,
-                                    activeTrackColor = ThemeConfig.AppColors.study
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            // Nodes per level slider
-                            Text(
-                                "Max Nodes Per Level: $maxNodesPerLevel",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Slider(
-                                value = maxNodesPerLevel.toFloat(),
-                                onValueChange = { maxNodesPerLevel = it.toInt() },
-                                valueRange = 3f..10f,
-                                steps = 6,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = ThemeConfig.AppColors.study,
-                                    activeTrackColor = ThemeConfig.AppColors.study
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            // Layout selection
-                            Text("Mind Map Layout:", style = MaterialTheme.typography.bodySmall)
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                SelectableChip(
-                                    selected = selectedLayout == "tree",
-                                    onClick = { selectedLayout = "tree" },
-                                    label = "Tree",
-                                    color = ThemeConfig.AppColors.study,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
-                                )
-                                SelectableChip(
-                                    selected = selectedLayout == "radial",
-                                    onClick = { selectedLayout = "radial" },
-                                    label = "Radial",
-                                    color = ThemeConfig.AppColors.study,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
-                                )
-                                SelectableChip(
-                                    selected = selectedLayout == "hierarchical",
-                                    onClick = { selectedLayout = "hierarchical" },
-                                    label = "Hierarchical",
-                                    color = ThemeConfig.AppColors.study,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
-                                )
-                            }
-
-                            // Text summarization toggle
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Smart Summarization",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Switch(
-                                    checked = summarizeText,
-                                    onCheckedChange = { summarizeText = it },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = ThemeConfig.AppColors.study,
-                                        checkedTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.3f)
-                                    ),
-                                    modifier = Modifier.size(36.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = onAnalyze,
-                    enabled = !isGenerating && text.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ThemeConfig.AppColors.study,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (isGenerating) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-                    Text(if (isGenerating) "Generating..." else "Generate Visual Mind Map")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = ThemeConfig.AppColors.study
-                    )
-                ) {
-                    Text(if (isGenerating) "Generating..." else "Cancel")
-                }
-            }
-        )
-    }
-
     val colorScheme = when (selectedColorScheme) {
         "vibrant" -> ThemeConfig.AppColors.important
         "pastels" -> ThemeConfig.AppColors.creativity
@@ -770,6 +529,7 @@ fun MindMapScreen(
                         .padding(paddingValues)
                         .fillMaxSize(),
                     onCreateMapClick = viewModel::showCreateMapDialog,
+                    onGenerateFromTextClick = { showTextInputDialog = true }
                 )
             } else {
                 Column(
@@ -875,41 +635,57 @@ fun MindMapScreen(
                         )
                     }
 
-                    val scrollState = rememberScrollState()
                     Card(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(8.dp)
-                            .verticalScroll(scrollState)
                     ) {
-                        state.currentMap?.rootNode?.let { node ->
-                            when (selectedLayout.lowercase()) {
-                                "radial" -> RadialMindMapNode(
-                                    node = node,
-                                    isSelected = node.id == state.selectedNode?.id,
-                                    onNodeClick = { n -> viewModel.selectNode(n) },
-                                    onNodeEdit = { n -> viewModel.showNodeEditDialog() },
-                                    onNodeExpand = { n -> viewModel.toggleNode(n) },
-                                    onAddChild = { n -> viewModel.showAddNodeDialog(n) }
-                                )
-
-                                "hierarchical" -> HierarchicalMindMapNode(
-                                    node = node,
-                                    isSelected = node.id == state.selectedNode?.id,
-                                    onNodeClick = { n -> viewModel.selectNode(n) },
-                                    onNodeEdit = { n -> viewModel.showNodeEditDialog() },
-                                    onNodeExpand = { n -> viewModel.toggleNode(n) },
-                                    onAddChild = { n -> viewModel.showAddNodeDialog(n) }
-                                )
-
-                                else -> MindMapNode(
-                                    node = node,
-                                    isSelected = node.id == state.selectedNode?.id,
-                                    onNodeClick = { n -> viewModel.selectNode(n) },
-                                    onNodeEdit = { n -> viewModel.showNodeEditDialog() },
-                                    onNodeExpand = { n -> viewModel.toggleNode(n) },
-                                    onAddChild = { n -> viewModel.showAddNodeDialog(n) }
-                                )
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            state.currentMap?.rootNode?.let { node ->
+                                MindMapInteractionArea(
+                                    minScale = 0.5f,
+                                    maxScale = 2.5f,
+                                    initialScale = 1f
+                                ) {
+                                    when (selectedLayout.lowercase()) {
+                                        "radial", "hierarchical" -> {
+                                            // Use MindMapContent for radial and hierarchical layouts
+                                            MindMapComponents.MindMapContent(
+                                                state = state,
+                                                onNodeClick = { n -> viewModel.selectNode(n) },
+                                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
+                                                onNodeExpand = { n -> viewModel.toggleNode(n) },
+                                                onAddChild = { n -> viewModel.showAddNodeDialog(n) },
+                                                layout = selectedLayout
+                                            )
+                                        }
+                                        else -> {
+                                            // For tree view, we can utilize BasicMindMapNode for a cleaner display
+                                            // or use the flat list representation for more detailed information
+                                            if (node.children.isEmpty()) {
+                                                // For simple nodes with no children, use BasicMindMapNode
+                                                BasicMindMapNode(
+                                                    node = node,
+                                                    isSelected = node.id == state.selectedNode?.id,
+                                                    onNodeClick = { n -> viewModel.selectNode(n) }
+                                                )
+                                            } else {
+                                                // For nodes with children, use flat list for better navigation
+                                                val items = MindMapComponents.MindMapUtils.flattenNodeToItems(node)
+                                                MindMapNodeList(
+                                                    items = items,
+                                                    onItemClick = { id: String ->
+                                                        val clickedNode = MindMapComponents.MindMapUtils.findNodeById(node, id.toLong())
+                                                        clickedNode?.let { n -> viewModel.selectNode(n) }
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -943,54 +719,17 @@ fun MindMapScreen(
 
         // Add Node Dialog
         if (state.isAddingNode) {
-            AlertDialog(
-                onDismissRequest = viewModel::hideAddNodeDialog,
-                title = { 
-                    Text(
-                        text = "Add New Node",
-                        color = ThemeConfig.AppColors.study
-                    )
-                },
-                text = {
-                    OutlinedTextField(
-                        value = state.tempNodeContent,
-                        onValueChange = viewModel::updateTempNodeContent,
-                        label = { Text("Node Content") },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ThemeConfig.AppColors.study,
-                            focusedLabelColor = ThemeConfig.AppColors.study,
-                            cursorColor = ThemeConfig.AppColors.study
-                        )
-                    )
-                },
-                confirmButton = {
-                    Button(
-                        onClick = viewModel::addChildNode,
-                        enabled = state.tempNodeContent.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ThemeConfig.AppColors.study
-                        )
-                    ) {
-                        Text("Add")
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = viewModel::hideAddNodeDialog,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = ThemeConfig.AppColors.study
-                        )
-                    ) {
-                        Text("Cancel")
-                    }
-                }
+            MindMapComponents.AddNodeDialog(
+                content = state.tempNodeContent,
+                onContentChange = viewModel::updateTempNodeContent,
+                onDismiss = viewModel::hideAddNodeDialog,
+                onConfirm = viewModel::addChildNode
             )
         }
 
         // Text Analysis Dialog
         if (showTextInputDialog) {
-            TextAnalysisDialog(
+            MindMapComponents.TextAnalysisDialog(
                 text = textInput,
                 onTextChange = { textInput = it },
                 onDismiss = { showTextInputDialog = false },

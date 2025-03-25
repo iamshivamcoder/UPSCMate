@@ -40,8 +40,6 @@ import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.data.model.study.mindmap.MindMapState
-import com.example.upscmate.ui.screens.study.mindmap.HierarchicalMindMapNode
-import com.example.upscmate.ui.screens.study.mindmap.RadialMindMapNode
 import com.example.upscmate.ui.theme.ThemeConfig
 
 data class MindMapItem(
@@ -129,6 +127,49 @@ private fun MindMapNodeCard(
 
 object MindMapComponents {
 
+    object MindMapUtils {
+        fun flattenNodeToItems(rootNode: MindMapNode): List<MindMapItem> {
+            val result = mutableListOf<MindMapItem>()
+            
+            fun processNode(node: MindMapNode, level: Int, index: Int) {
+                val progress = if (node.children.isEmpty()) 1.0f else 0.7f
+                
+                val item = MindMapItem(
+                    id = node.id.toString(),
+                    title = node.content,
+                    progress = progress,
+                    hasChildren = node.children.isNotEmpty(),
+                    isLeaf = node.children.isEmpty()
+                )
+                result.add(item)
+                
+                if (node.isExpanded) {
+                    node.children.forEachIndexed { i, childNode ->
+                        processNode(childNode, level + 1, i)
+                    }
+                }
+            }
+            
+            processNode(rootNode, 0, 0)
+            return result
+        }
+        
+        fun findNodeById(rootNode: MindMapNode, id: Long): MindMapNode? {
+            if (rootNode.id == id) {
+                return rootNode
+            }
+            
+            for (child in rootNode.children) {
+                val foundNode = findNodeById(child, id)
+                if (foundNode != null) {
+                    return foundNode
+                }
+            }
+            
+            return null
+        }
+    }
+
     @Composable
     fun MindMapList(
         mindMaps: List<MindMap>,
@@ -209,24 +250,16 @@ object MindMapComponents {
         ) {
             state.rootNode?.let { rootNode ->
                 when (layout) {
-                    "radial" -> RadialMindMapNode(
-                        node = rootNode,
-                        isSelected = rootNode.id == state.selectedNode?.id,
-                        onNodeClick = onNodeClick,
-                        onNodeEdit = onNodeEdit,
-                        onNodeExpand = onNodeExpand,
-                        onAddChild = onAddChild
-                    )
-
-                    "hierarchical" -> HierarchicalMindMapNode(
-                        node = rootNode,
-                        isSelected = rootNode.id == state.selectedNode?.id,
-                        onNodeClick = onNodeClick,
-                        onNodeEdit = onNodeEdit,
-                        onNodeExpand = onNodeExpand,
-                        onAddChild = onAddChild
-                    )
-
+                    "radial", "hierarchical" -> {
+                        NodeTree(
+                            node = rootNode,
+                            onNodeClick = onNodeClick,
+                            onNodeEdit = onNodeEdit,
+                            onNodeExpand = onNodeExpand,
+                            onAddChild = onAddChild,
+                            level = 0
+                        )
+                    }
                     else -> NodeTree(
                         node = rootNode,
                         onNodeClick = onNodeClick,
@@ -418,6 +451,58 @@ object MindMapComponents {
     }
 
     @Composable
+    fun AddNodeDialog(
+        content: String,
+        onContentChange: (String) -> Unit,
+        onDismiss: () -> Unit,
+        onConfirm: () -> Unit
+    ) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Text(
+                    text = "Add Node",
+                    color = ThemeConfig.AppColors.study
+                )
+            },
+            text = {
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = onContentChange,
+                    label = { Text("Content") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = ThemeConfig.AppColors.study,
+                        focusedLabelColor = ThemeConfig.AppColors.study,
+                        cursorColor = ThemeConfig.AppColors.study
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = onConfirm,
+                    enabled = content.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ThemeConfig.AppColors.study
+                    )
+                ) {
+                    Text("Add")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = ThemeConfig.AppColors.study
+                    )
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    @Composable
     fun EditNodeDialog(
         content: String,
         onContentChange: (String) -> Unit,
@@ -454,6 +539,73 @@ object MindMapComponents {
                     )
                 ) {
                     Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = ThemeConfig.AppColors.study
+                    )
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    @Composable
+    fun TextAnalysisDialog(
+        text: String,
+        onTextChange: (String) -> Unit,
+        onDismiss: () -> Unit,
+        onAnalyze: () -> Unit,
+        isGenerating: Boolean,
+        maxDepth: Int = 4,
+        maxNodesPerLevel: Int = 7,
+        summarizeText: Boolean = true,
+        selectedLayout: String = "tree",
+        onMaxDepthChanged: (Int) -> Unit = {},
+        onMaxNodesPerLevelChanged: (Int) -> Unit = {},
+        onSummarizeTextChanged: (Boolean) -> Unit = {},
+        onSelectedLayoutChanged: (String) -> Unit = {}
+    ) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Text(
+                    text = "Analyze Text",
+                    color = ThemeConfig.AppColors.study
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = onTextChange,
+                        label = { Text("Enter text to analyze") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 4,
+                        maxLines = 8,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ThemeConfig.AppColors.study,
+                            focusedLabelColor = ThemeConfig.AppColors.study,
+                            cursorColor = ThemeConfig.AppColors.study
+                        )
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = onAnalyze,
+                    enabled = !isGenerating && text.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ThemeConfig.AppColors.study
+                    )
+                ) {
+                    Text(if (isGenerating) "Generating..." else "Generate Mind Map")
                 }
             },
             dismissButton = {
