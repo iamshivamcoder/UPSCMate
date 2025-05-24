@@ -24,7 +24,8 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
     indices = [
         Index("topic_id"),
         Index("created_at"),
-        Index("updated_at")
+        Index("updated_at"),
+        Index("is_favorite")
     ]
 )
 data class NoteEntity(

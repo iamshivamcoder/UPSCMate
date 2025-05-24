@@ -306,17 +306,7 @@ fun EditProfileScreen(
                     placeholder = "Not set",
                     onValueChange = { 
                         examType = it
-                        userProfile?.let { profile ->
-                            viewModel.completeOnboarding(
-                                examType = it,
-                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
-                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
-                                optionalSubject = optionalSubject,
-                                preparationStage = preparationStage,
-                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
-                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
-                            )
-                        }
+                        // viewModel.completeOnboarding call removed
                     },
                     options = listOf("Civil Services Exam", "IFS Exam", "Other UPSC Exam"),
                     fieldType = FieldType.DROPDOWN
@@ -331,17 +321,7 @@ fun EditProfileScreen(
                     placeholder = "Not set",
                     onValueChange = { 
                         targetYear = it
-                        userProfile?.let { profile ->
-                            viewModel.completeOnboarding(
-                                examType = examType,
-                                targetYear = it.toIntOrNull() ?: profile.targetYear ?: 2025,
-                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
-                                optionalSubject = optionalSubject,
-                                preparationStage = preparationStage,
-                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
-                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
-                            )
-                        }
+                        // viewModel.completeOnboarding call removed
                     },
                     options = listOf(
                         "2023",
@@ -365,17 +345,7 @@ fun EditProfileScreen(
                     placeholder = "Not set",
                     onValueChange = { 
                         attemptNumber = it
-                        userProfile?.let { profile ->
-                            viewModel.completeOnboarding(
-                                examType = examType,
-                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
-                                attemptNumber = it.toIntOrNull() ?: profile.attemptNumber ?: 1,
-                                optionalSubject = optionalSubject,
-                                preparationStage = preparationStage,
-                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
-                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
-                            )
-                        }
+                        // viewModel.completeOnboarding call removed
                     },
                     options = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"),
                     fieldType = FieldType.DROPDOWN
@@ -401,17 +371,7 @@ fun EditProfileScreen(
                     placeholder = "Not set",
                     onValueChange = { 
                         optionalSubject = it
-                        userProfile?.let { profile ->
-                            viewModel.completeOnboarding(
-                                examType = examType,
-                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
-                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
-                                optionalSubject = it,
-                                preparationStage = preparationStage,
-                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
-                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
-                            )
-                        }
+                        // viewModel.completeOnboarding call removed
                     },
                     options = optionalSubjects,
                     fieldType = FieldType.DROPDOWN
@@ -430,17 +390,7 @@ fun EditProfileScreen(
                     placeholder = "Not set",
                     onValueChange = { 
                         preparationStage = it
-                        userProfile?.let { profile ->
-                            viewModel.completeOnboarding(
-                                examType = examType,
-                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 2025,
-                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber ?: 1,
-                                optionalSubject = optionalSubject,
-                                preparationStage = it,
-                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
-                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
-                            )
-                        }
+                        // viewModel.completeOnboarding call removed
                     },
                     options = preparationStages,
                     fieldType = FieldType.DROPDOWN
@@ -470,27 +420,40 @@ fun EditProfileScreen(
                                     "optionalSubject: $optionalSubject, " +
                                     "preparationStage: $preparationStage"
                         )
-                        // Show loading indicator
-                        viewModel.updateBasicProfile(name, email, photoUrl)
+                        // viewModel.updateBasicProfile call removed.
 
-                        // Also update UPSC details all at once to ensure consistency
-                        userProfile?.let { profile ->
+                        // Consolidate all updates into completeOnboarding.
+                        // ViewModel's completeOnboarding is expected to use its internal _userProfile state
+                        // for name and photoUrl if not explicitly passed.
+                        // The primary responsibility here is to pass all UPSC details.
+                        userProfile?.let { currentProfileDetails -> // Use a different name to avoid confusion
                             viewModel.completeOnboarding(
-                                examType = examType.ifEmpty { profile.examType ?: "" },
-                                targetYear = targetYear.toIntOrNull() ?: profile.targetYear ?: 0,
-                                attemptNumber = attemptNumber.toIntOrNull() ?: profile.attemptNumber
-                                ?: 0,
-                                optionalSubject = optionalSubject.ifEmpty {
-                                    profile.optionalSubject ?: ""
-                                },
-                                preparationStage = preparationStage.ifEmpty {
-                                    profile.preparationStage ?: ""
-                                },
-                                dailyGoalMinutes = profile.dailyGoalMinutes ?: 120,
-                                weeklyGoalHours = profile.weeklyGoalHours ?: 10
+                                name = name, // Pass screen state 'name'
+                                photoUrl = photoUrl, // Pass screen state 'photoUrl'
+                                examType = examType.ifEmpty { currentProfileDetails.examType ?: "" },
+                                targetYear = targetYear.toIntOrNull() ?: currentProfileDetails.targetYear ?: 0,
+                                attemptNumber = attemptNumber.toIntOrNull() ?: currentProfileDetails.attemptNumber ?: 0,
+                                optionalSubject = optionalSubject.ifEmpty { currentProfileDetails.optionalSubject ?: "" },
+                                preparationStage = preparationStage.ifEmpty { currentProfileDetails.preparationStage ?: "" },
+                                dailyGoalMinutes = currentProfileDetails.dailyGoalMinutes ?: 120, // Take from current profile state
+                                weeklyGoalHours = currentProfileDetails.weeklyGoalHours ?: 10 // Take from current profile state
+                            )
+                        } ?: run {
+                            // Fallback if userProfile is null, though unlikely if we are saving.
+                            // Pass defaults or current screen state for UPSC details.
+                             viewModel.completeOnboarding(
+                                name = name, // Pass screen state 'name'
+                                photoUrl = photoUrl, // Pass screen state 'photoUrl'
+                                examType = examType,
+                                targetYear = targetYear.toIntOrNull() ?: 0,
+                                attemptNumber = attemptNumber.toIntOrNull() ?: 0,
+                                optionalSubject = optionalSubject,
+                                preparationStage = preparationStage,
+                                dailyGoalMinutes = 120, // Default
+                                weeklyGoalHours = 10    // Default
                             )
                         }
-
+                        
                         // Set flag to refresh profile screen when we return to it
                         navController.previousBackStackEntry?.savedStateHandle?.set(
                             "refresh_profile",
