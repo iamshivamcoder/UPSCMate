@@ -630,95 +630,64 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    fun updateBasicProfile(name: String, email: String, photoUrl: String?) {
+    fun updateBasicProfile(name: String, photoUrl: String?) {
         viewModelScope.launch {
+            _uiState.value = ProfileUiState.Loading
+
+            val userId = currentUserId
+            if (userId == null) {
+                _uiState.value = ProfileUiState.Error("User not logged in")
+                Timber.w("updateBasicProfile: User not logged in.")
+                return@launch
+            }
+
+            val authenticatedEmail = getAuthenticatedUserEmail()
+            if (authenticatedEmail == null) {
+                _uiState.value = ProfileUiState.Error("Could not retrieve authenticated email.")
+                Timber.e("updateBasicProfile: Authenticated email is null.")
+                return@launch
+            }
+
+            // Get the existing UserProfile from StateFlow or fetch if necessary
+            // For this refactor, we assume _userProfile.value has the current state
+            // or that fetching logic would be added here if it could be null.
+            val currentUiProfile = _userProfile.value
+            if (currentUiProfile == null) {
+                _uiState.value = ProfileUiState.Error("Current profile data not available.")
+                Timber.e("updateBasicProfile: _userProfile.value is null. Cannot proceed with update.")
+                // Optionally, trigger a profile load here: loadUserProfile() and then retry/return
+                return@launch
+            }
+
+            // Create the domain object for the update. Preserve existing fields.
+            val userProfileToUpdate = userProfileMapper.mapFromUiModel(currentUiProfile).copy(
+                name = name,
+                email = authenticatedEmail, // Use authenticated email
+                photoUrl = photoUrl,
+                lastActive = System.currentTimeMillis() // Update last active time
+            )
+
+            Timber.d("Attempting to update profile for user ID: $userId with name: $name, email: $authenticatedEmail, photoUrl: $photoUrl")
+
             try {
-                _uiState.value = ProfileUiState.Loading
-                if (currentUserId == null) {
-                    _uiState.value = ProfileUiState.Error("User not logged in")
-                    return@launch
-                }
+                val result = authRepository.updateUserProfile(userProfileToUpdate)
 
-                // Get current profile
-                val currentProfile = try {
-                    profileRepository.getUserProfile().firstOrNull()
-                } catch (e: Exception) {
-                    Timber.e(e, "Error retrieving current profile: ${e.message}")
-                    null
-                } ?: run {
-                    _uiState.value = ProfileUiState.Error("Profile not found")
-                    return@launch
-                }
-
-                Timber.d("Updating profile - Current name: ${currentProfile.name}, New name: $name")
-
-                // Create updated profile - keep existing email to avoid constraint errors
-                val updatedEntity = currentProfile.copy(
-                    name = name,
-                    photoUrl = photoUrl,
-                    email = currentProfile.email, // Keep existing email
-                    lastActive = System.currentTimeMillis()
-                )
-
-                // Save to repository
-                Timber.d("Saving updated profile with name: $name")
-                profileRepository.updateProfile(updatedEntity)
-
-                // Wait to ensure DB transaction completes
-                delay(200)
-                
-                // Verify the update by getting the latest profile
-                val verifiedProfile = withContext(Dispatchers.IO) {
-                    try {
-                        profileRepository.getUserProfile().first() ?: updatedEntity
-                    } catch (e: Exception) {
-                        Timber.e(e, "Error verifying profile update: ${e.message}")
-                        updatedEntity
-                    }
-                }
-                
-                Timber.d("Profile updated - Verified name: ${verifiedProfile.name}")
-
-                // Create UI profile with Firebase Auth email for display purposes
-                val domainProfile = userProfileMapper.mapToDomain(verifiedProfile)
-                val uiProfile = userProfileMapper.mapToUiModel(domainProfile)
-
-                // Get the email from Firebase Auth to display the actual login email
-                val authEmail = getAuthenticatedUserEmail()
-                if (authEmail != null) {
-                    _userProfile.value = uiProfile.copy(email = authEmail)
-                    Timber.d("Profile email set to authenticated email: $authEmail")
+                if (result.isSuccess) {
+                    Timber.i("Profile update successful for user ID: $userId. ViewModel _userProfile should update reactively via flow from repository.")
+                    // The local DB is updated by authRepository.updateUserProfile.
+                    // The _userProfile StateFlow should be updated by the collector in init/loadUserProfile
+                    // that observes changes from profileRepository.getUserProfile().
+                    // If _userProfile is not updating, ensure the flow collection in loadUserProfile() is correctly set up
+                    // and that profileRepository.getUserProfile() emits on change.
+                    _uiState.value = ProfileUiState.Success
                 } else {
-                    _userProfile.value = uiProfile
-                    Timber.d("Using profile email: ${uiProfile.email}")
+                    val errorMessage = result.exceptionOrNull()?.message ?: "Unknown error during profile update."
+                    Timber.e("Profile update failed for user ID: $userId. Error: $errorMessage")
+                    _uiState.value = ProfileUiState.Error("Failed to update profile: $errorMessage")
                 }
-
-                // Launch a separate fire-and-forget coroutine for Firebase sync
-                GlobalScope.launch(Dispatchers.IO) {
-                    try {
-                        Timber.d("Starting Firebase profile sync in background")
-                        val result = authRepository.updateUserProfile(domainProfile)
-                        if (result.isSuccess) {
-                            Timber.d("Profile successfully synced to Firebase")
-                        } else {
-                            Timber.e("Failed to sync profile to Firebase: ${result.exceptionOrNull()?.message}")
-                        }
-                    } catch (e: Exception) {
-                        // Don't let Firebase sync failures affect the UI state
-                        if (e is CancellationException) {
-                            Timber.d("Firebase sync was cancelled, but local updates were completed")
-                        } else {
-                            Timber.e(e, "Failed to sync profile to Firebase: ${e.message}")
-                        }
-                    }
-                }
-                
-                // Set the UI state to success immediately after local DB update
-                _uiState.value = ProfileUiState.Success
-
             } catch (e: Exception) {
-                Timber.e(e, "Failed to update profile: ${e.localizedMessage}")
-                _uiState.value = ProfileUiState.Error("Failed to update profile: ${e.localizedMessage}")
+                Timber.e(e, "Exception during profile update for user ID: $userId. Error: ${e.localizedMessage}")
+                _uiState.value = ProfileUiState.Error("An unexpected error occurred: ${e.localizedMessage}")
             }
         }
     }
@@ -896,130 +865,98 @@ class ProfileViewModel @Inject constructor(
         dailyGoalMinutes: Int,
         weeklyGoalHours: Int
     ) {
-        // Avoid multiple concurrent calls
         if (isRefreshing) {
             Timber.d("Already processing profile update, skipping concurrent onboarding request")
             return
         }
 
         viewModelScope.launch {
-            try {
-                isRefreshing = true
-                val currentState = _uiState.value
-                if (currentState is ProfileUiState.Loading) {
-                    // Don't change state if already loading
-                    Timber.d("Skipping state change - already in Loading state")
-                } else {
-                    _uiState.value = ProfileUiState.Loading
-                }
+            isRefreshing = true // Mark as refreshing at the start of the operation
+            _uiState.value = ProfileUiState.Loading
 
-                currentUserId ?: run {
-                    _uiState.value = ProfileUiState.Error("User not logged in")
+            val userId = currentUserId
+            if (userId == null) {
+                _uiState.value = ProfileUiState.Error("User not logged in")
+                Timber.w("completeOnboarding: User not logged in.")
+                isRefreshing = false // Reset flag
+                return@launch
+            }
+
+            Timber.d("Starting onboarding completion for user ID: $userId with examType: $examType, targetYear: $targetYear, optionalSubject: $optionalSubject")
+
+            // Validate required fields (as per existing logic)
+            if (examType.isBlank() || targetYear <= 0 || optionalSubject.isBlank()) {
+                // Condition to allow preserving existing values if all inputs are blank (as per original logic)
+                if (!(examType.isBlank() && targetYear <= 0 && optionalSubject.isBlank())) {
+                    Timber.w("Onboarding validation failed - some required fields missing for user ID: $userId")
+                    _uiState.value = ProfileUiState.Error("Please fill in all required fields: Exam Type, Target Year, and Optional Subject.")
+                    isRefreshing = false // Reset flag
                     return@launch
                 }
+                Timber.w("Onboarding validation - all primary fields (examType, targetYear, optionalSubject) are blank. Will proceed with current values if available.")
+            }
 
-                Timber.d("Starting onboarding completion with examType: $examType, " +
-                         "targetYear: $targetYear, attemptNumber: $attemptNumber")
+            val authenticatedEmail = getAuthenticatedUserEmail()
+            if (authenticatedEmail == null) {
+                _uiState.value = ProfileUiState.Error("Could not retrieve authenticated email.")
+                Timber.e("completeOnboarding: Authenticated email is null for user ID: $userId.")
+                isRefreshing = false // Reset flag
+                return@launch
+            }
 
-                // Validate required fields
-                if (examType.isBlank() && targetYear <= 0 && optionalSubject.isBlank()) {
-                    Timber.w("Onboarding validation - all fields empty, will preserve existing values")
-                } else if (examType.isBlank() || targetYear <= 0 || optionalSubject.isBlank()) {
-                    // Only validate if the user is attempting to set some values
-                    Timber.w("Onboarding validation failed - some required fields missing")
-                    _uiState.value = ProfileUiState.Error("Please fill in all required fields")
-                    return@launch
-                }
-
-                // Get current profile
-                val currentProfile = withContext(Dispatchers.IO) {
-                    try {
-                        profileRepository.getUserProfile().first()
-                    } catch (e: Exception) {
-                        Timber.e(e, "Error getting profile during onboarding")
-                        null
-                    }
-                } ?: run {
-                    Timber.e("Current profile is null during onboarding")
-                    _uiState.value = ProfileUiState.Error("Profile not found")
-                    return@launch
-                }
-
-                // Create updated profile with onboarding data
-                val updatedEntity = currentProfile.copy(
-                    examType = examType,
-                    targetYear = targetYear,
-                    attemptNumber = attemptNumber,
-                    optionalSubject = optionalSubject,
-                    preparationStage = preparationStage,
-                    dailyGoalMinutes = dailyGoalMinutes,
-                    weeklyGoalHours = weeklyGoalHours,
-                    lastActive = System.currentTimeMillis()
-                )
-
-                Timber.d(
-                    "Profile update prepared with: examType=$examType, " +
-                            "targetYear=$targetYear, attemptNumber=$attemptNumber, " +
-                            "optionalSubject=$optionalSubject"
-                )
-
-                // Save to repository in background thread
+            // Fetch the most recent UserProfile domain object
+            val currentDomainProfile: com.example.upscmate.domain.model.profile.UserProfile? = try {
                 withContext(Dispatchers.IO) {
-                    profileRepository.updateProfile(updatedEntity)
-                    Timber.d("Profile updated with onboarding data")
+                    profileRepository.getUserProfile().firstOrNull()?.let {
+                        userProfileMapper.mapToDomain(it)
+                    } ?: authRepository.currentUserFlow.firstOrNull() // Fallback to auth repo if local is null
                 }
-
-                // Verify profile was updated
-                val verifiedProfile = withContext(Dispatchers.IO) {
-                    try {
-                        profileRepository.getUserProfile().first()
-                    } catch (e: Exception) {
-                        Timber.e(e, "Error verifying profile update")
-                        updatedEntity // Fallback
-                    }
-                } ?: updatedEntity
-
-                Timber.d(
-                    "Verified profile after update: examType=${verifiedProfile.examType}, " +
-                            "targetYear=${verifiedProfile.targetYear}, " +
-                            "optionalSubject=${verifiedProfile.optionalSubject}"
-                )
-
-                // Update UI model
-                val domainProfile = userProfileMapper.mapToDomain(verifiedProfile)
-                val authEmail = getAuthenticatedUserEmail()
-                if (authEmail != null) {
-                    _userProfile.value =
-                        userProfileMapper.mapToUiModel(domainProfile).copy(email = authEmail)
-                } else {
-                    _userProfile.value = userProfileMapper.mapToUiModel(domainProfile)
-                }
-                
-                // Update onboarding state
-                checkOnboardingState(verifiedProfile)
-
-                // Force onboarding completed state regardless of database values
-                _onboardingState.value = OnboardingState.Completed
-
-                if (currentState is ProfileUiState.Loading) {
-                    Timber.d("Not changing UI state since we were already in Loading state")
-                } else {
-                    _uiState.value = ProfileUiState.Success
-                }
-                
-                // Sync to Firebase
-                try {
-                    authRepository.updateUserProfile(domainProfile)
-                    Timber.d("Profile synced to Firebase after onboarding")
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to sync profile to Firebase after onboarding")
-                }
-                
             } catch (e: Exception) {
-                Timber.e(e, "Failed to complete onboarding")
-                _uiState.value = ProfileUiState.Error("Failed to save profile: ${e.localizedMessage}")
+                Timber.e(e, "Error fetching profile for user ID: $userId during onboarding.")
+                null
+            }
+
+            if (currentDomainProfile == null) {
+                _uiState.value = ProfileUiState.Error("Profile not found. Cannot complete onboarding.")
+                Timber.e("completeOnboarding: Profile not found for user ID: $userId.")
+                isRefreshing = false // Reset flag
+                return@launch
+            }
+
+            // Create updated UserProfile domain object
+            // Preserve existing values if inputs are blank (especially for non-required fields)
+            val updatedUserProfile = currentDomainProfile.copy(
+                email = authenticatedEmail, // Ensure authenticated email
+                examType = if (examType.isBlank() && currentDomainProfile.examType.isNotBlank()) currentDomainProfile.examType else examType,
+                targetYear = if (targetYear <= 0 && currentDomainProfile.targetYear > 0) currentDomainProfile.targetYear else targetYear,
+                attemptNumber = attemptNumber, // attemptNumber can be 0 or more
+                optionalSubject = if (optionalSubject.isBlank() && currentDomainProfile.optionalSubject.isNotBlank()) currentDomainProfile.optionalSubject else optionalSubject,
+                preparationStage = if (preparationStage.isBlank() && currentDomainProfile.preparationStage.isNotBlank()) currentDomainProfile.preparationStage else preparationStage,
+                dailyGoalMinutes = if (dailyGoalMinutes <= 0 && currentDomainProfile.dailyGoalMinutes > 0) currentDomainProfile.dailyGoalMinutes else dailyGoalMinutes,
+                weeklyGoalHours = if (weeklyGoalHours <= 0 && currentDomainProfile.weeklyGoalHours > 0) currentDomainProfile.weeklyGoalHours else weeklyGoalHours,
+                lastActive = System.currentTimeMillis()
+            )
+
+            Timber.d("Attempting to save onboarding data for user ID: $userId. Profile to save: $updatedUserProfile")
+
+            try {
+                val result = authRepository.updateUserProfile(updatedUserProfile)
+
+                if (result.isSuccess) {
+                    Timber.i("Onboarding data saved successfully for user ID: $userId.")
+                     // _userProfile StateFlow will be updated by its collector observing profileRepository
+                    _onboardingState.value = OnboardingState.Completed
+                    _uiState.value = ProfileUiState.Success
+                } else {
+                    val errorMsg = result.exceptionOrNull()?.message ?: "Unknown error saving onboarding data."
+                    Timber.e("Failed to save onboarding data for user ID: $userId. Error: $errorMsg")
+                    _uiState.value = ProfileUiState.Error("Failed to save profile: $errorMsg")
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Exception during onboarding data save for user ID: $userId. Error: ${e.localizedMessage}")
+                _uiState.value = ProfileUiState.Error("An unexpected error occurred: ${e.localizedMessage}")
             } finally {
-                isRefreshing = false
+                isRefreshing = false // Reset flag at the end of the operation
             }
         }
     }
