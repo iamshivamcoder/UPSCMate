@@ -10,19 +10,18 @@ import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.ValidationResult
 import com.example.upscmate.data.model.isValid
 import com.example.upscmate.data.model.practice.QuestionValidation
+import com.example.upscmate.domain.model.practice.Practice
+import com.example.upscmate.domain.model.practice.PracticeMode
+import com.example.upscmate.domain.model.practice.PracticeSettings
+import com.example.upscmate.domain.model.practice.PracticeStats
+import com.example.upscmate.domain.model.practice.QuestionDifficulty
+import com.example.upscmate.domain.model.practice.SubjectPerformance
+import com.example.upscmate.util.Resource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
-import com.example.upscmate.domain.model.practice.PracticeSettings
-import com.example.upscmate.domain.model.practice.PracticeStats
-import com.example.upscmate.domain.model.practice.Practice
-import com.example.upscmate.domain.model.practice.PracticeMode
-import com.example.upscmate.domain.model.practice.Question
-import com.example.upscmate.domain.model.practice.QuestionDifficulty
-import com.example.upscmate.domain.model.practice.SubjectPerformance
-import com.example.upscmate.util.Resource
 
 interface IPracticeRepository {
    suspend fun getPracticeStats(): Resource<PracticeStats>
