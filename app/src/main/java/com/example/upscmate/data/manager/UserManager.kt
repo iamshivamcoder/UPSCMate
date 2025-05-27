@@ -25,6 +25,7 @@ class UserManager @Inject constructor(
      * The current user ID as a Long, which is the format used by most local database operations
      * Returns null if no user is authenticated
      */
+    @Deprecated("Unsafe for persistent storage due to potential collisions and instability. Use currentUserId: String? instead for Firebase UIDs.", ReplaceWith("currentUserId"))
     val currentUserIdAsLong: Long?
         get() {
             val userId = authRepository.getCurrentUserId()
@@ -32,11 +33,14 @@ class UserManager @Inject constructor(
         }
     
     /**
-     * Provides a default user ID for database operations when no user is authenticated
-     * This allows the app to function in offline or demo mode
+     * Provides a default user ID for database operations when no user is authenticated.
+     * THIS IS DEPRECATED for user-specific persistent storage. It can lead to data misattribution or loss.
+     * Use currentUserId: String? and handle null (logged-out state) appropriately.
+     * For legacy non-user-specific data or temporary fallback where 0L is not suitable, this might still be used with extreme caution.
      */
+    @Deprecated("Unsafe for persistent storage of user-specific data. Use currentUserId: String? and handle null states.", ReplaceWith("currentUserId"))
     val userIdForDatabase: Long
-        get() = currentUserIdAsLong ?: DEFAULT_USER_ID
+        get() = currentUserIdAsLong ?: DEFAULT_USER_ID // Consider changing DEFAULT_USER_ID to 0L or an invalid ID to prevent writes.
 
     /**
      * Check if user is currently authenticated

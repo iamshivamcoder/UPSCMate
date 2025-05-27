@@ -20,4 +20,8 @@ interface FirestoreRepository {
     // Analytics operations
     suspend fun updateStudyStreak(userId: String)
     suspend fun updateTotalStudyTime(userId: String, additionalMinutes: Long)
+
+    // User Preferences operations
+    fun getUserPreferencesFlow(userId: String): Flow<Resource<Map<String, String>>>
+    suspend fun updateUserPreference(userId: String, preferenceKey: String, preferenceValue: String): Resource<Unit>
 }

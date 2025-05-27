@@ -9,7 +9,7 @@ import com.example.upscmate.data.database.entity.study.DailyProgressEntity
 interface StudyProgressDao {
     // Study Goals
     @Query("SELECT * FROM study_goals WHERE isActive = 1 AND userId = :userId LIMIT 1")
-    fun getCurrentGoal(userId: Long): Flow<StudyGoalEntity?>
+    fun getCurrentGoal(userId: String): Flow<StudyGoalEntity?> // Changed userId to String
 
     @Insert
     suspend fun insertGoal(goal: StudyGoalEntity): Long
@@ -19,7 +19,7 @@ interface StudyProgressDao {
 
     // Daily Progress
     @Query("SELECT * FROM daily_progress WHERE date = :date AND userId = :userId")
-    fun getDailyProgress(date: Long, userId: Long): Flow<DailyProgressEntity?>
+    fun getDailyProgress(date: Long, userId: String): Flow<DailyProgressEntity?> // Changed userId to String
 
     @Query("""
         SELECT * FROM daily_progress 
@@ -27,7 +27,7 @@ interface StudyProgressDao {
         AND userId = :userId 
         ORDER BY date DESC
     """)
-    fun getProgressRange(startDate: Long, endDate: Long, userId: Long): Flow<List<DailyProgressEntity>>
+    fun getProgressRange(startDate: Long, endDate: Long, userId: String): Flow<List<DailyProgressEntity>> // Changed userId to String
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDailyProgress(progress: DailyProgressEntity)
@@ -39,7 +39,7 @@ interface StudyProgressDao {
         AND date >= :startDate 
         AND date <= :endDate
     """)
-    fun getStreakCount(userId: Long, startDate: Long, endDate: Long): Flow<Int>
+    fun getStreakCount(userId: String, startDate: Long, endDate: Long): Flow<Int> // Changed userId to String
 
     @Query("""
         SELECT SUM(totalStudyTime) 
@@ -48,7 +48,7 @@ interface StudyProgressDao {
         AND date >= :startDate 
         AND date <= :endDate
     """)
-    fun getTotalStudyTime(userId: Long, startDate: Long, endDate: Long): Flow<Int?>
+    fun getTotalStudyTime(userId: String, startDate: Long, endDate: Long): Flow<Int?> // Changed userId to String
 
     @Transaction
     @Query("""
@@ -57,5 +57,5 @@ interface StudyProgressDao {
         ORDER BY date DESC 
         LIMIT 7
     """)
-    fun getLastSevenDaysProgress(userId: Long): Flow<List<DailyProgressEntity>>
+    fun getLastSevenDaysProgress(userId: String): Flow<List<DailyProgressEntity>> // Changed userId to String
 }

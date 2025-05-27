@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 data class StudyGoalEntity(
     @PrimaryKey(autoGenerate = true)
     val goalId: Long = 0,
-    val userId: Long = 1, // Default user for now
+    val userId: String, // Changed from Long to String, removed default
     val dailyTimeTarget: Int, // in minutes
     val weeklyTimeTarget: Int, // in minutes
     val startDate: Long,

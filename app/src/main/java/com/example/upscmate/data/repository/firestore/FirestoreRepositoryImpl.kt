@@ -168,4 +168,54 @@ class FirestoreRepositoryImpl @Inject constructor(
             e.printStackTrace()
         }
     }
+
+    override fun getUserPreferencesFlow(userId: String): Flow<Resource<Map<String, String>>> = callbackFlow {
+        Timber.d("Starting user preferences flow for ID: $userId")
+        trySend(Resource.loading())
+
+        val userDocumentRef = firestore.collection(USERS_COLLECTION).document(userId)
+        val subscription = userDocumentRef.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                Timber.e(error, "Error listening to user preferences updates for $userId")
+                trySend(Resource.error("Failed to get user preferences: ${error.message}", error))
+                return@addSnapshotListener
+            }
+
+            if (snapshot != null && snapshot.exists()) {
+                val user = snapshot.toObject(FirestoreUser::class.java)
+                if (user != null) {
+                    Timber.d("User preferences data received for $userId: ${user.preferencesMap}")
+                    trySend(Resource.success(user.preferencesMap))
+                } else {
+                    Timber.e("Failed to parse user data for preferences for $userId")
+                    // Send empty map if user exists but map is null or parsing fails, or error if that's more appropriate
+                    trySend(Resource.success(emptyMap())) // Or Resource.error if this state is unexpected
+                }
+            } else {
+                Timber.d("User document not found for preferences for $userId. Sending empty map.")
+                trySend(Resource.success(emptyMap())) // No user doc means no prefs, not necessarily an error.
+            }
+        }
+        Timber.d("User preferences flow subscription started for $userId")
+        awaitClose {
+            Timber.d("Closing user preferences flow subscription for $userId")
+            subscription.remove()
+        }
+    }
+
+    override suspend fun updateUserPreference(userId: String, preferenceKey: String, preferenceValue: String): Resource<Unit> = try {
+        Timber.d("Updating user preference for $userId: $preferenceKey = $preferenceValue")
+        val userDocumentRef = firestore.collection(USERS_COLLECTION).document(userId)
+        
+        // Update a specific key within the 'preferencesMap' field.
+        // This uses dot notation to update a field within a map.
+        // Ensures that only this specific preference is updated and other parts of the map remain untouched.
+        userDocumentRef.update("preferencesMap.$preferenceKey", preferenceValue).await()
+        
+        Timber.d("User preference updated successfully for $userId")
+        Resource.success(Unit)
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to update user preference for $userId: $preferenceKey")
+        Resource.error("Failed to update user preference: ${e.message}", e)
+    }
 }

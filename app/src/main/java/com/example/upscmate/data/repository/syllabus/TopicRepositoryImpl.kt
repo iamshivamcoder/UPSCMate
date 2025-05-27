@@ -56,25 +56,92 @@ class TopicRepositoryImpl @Inject constructor(
     override suspend fun getTopicById(topicId: Long): TopicEntity? =
         topicDao.getTopicById(topicId)
 
-    override suspend fun insertTopic(topic: TopicEntity): Long {
-        return try {
-            Timber.d("Inserting topic: ${topic.name} for subject ${topic.subjectId}")
-            
-            // First check if the subject exists in the main table
-            val subjectExists = subjectDao.getSubjectById(topic.subjectId) != null
-            
-            // If subject doesn't exist, try to synchronize all subjects
+    override suspend fun insertTopic(topicToInsert: TopicEntity): Long {
+        try {
+            // First, ensure the associated subject exists to prevent foreign key constraint violations
+            val subjectExists = subjectDao.getSubjectById(topicToInsert.subjectId) != null
             if (!subjectExists) {
-                Timber.d("Subject ${topic.subjectId} not found in main table, synchronizing...")
-                ensureSubjectsInMainTable()
+                Timber.d("Subject ${topicToInsert.subjectId} for topic '${topicToInsert.name}' not found in main table, attempting to ensure its existence...")
+                ensureSubjectsInMainTable(topicToInsert.subjectId)
+                // Re-check after attempting to ensure, though ensureSubjectsInMainTable should ideally handle this or throw
+                if (subjectDao.getSubjectById(topicToInsert.subjectId) == null) {
+                    Timber.e("Critical error: Subject ${topicToInsert.subjectId} still does not exist after ensureSubjectsInMainTable. Cannot insert topic '${topicToInsert.name}'.")
+                    throw IllegalStateException("Parent subject ${topicToInsert.subjectId} does not exist for topic '${topicToInsert.name}'.")
+                }
             }
-            
-            // Now try to insert the topic
-            val id = topicDao.insertTopic(topic)
-            Timber.d("Successfully inserted topic with ID: $id")
-            id
+
+            if (topicToInsert.id > 0) { // Check if a specific ID is provided (suggesting a potential existing topic)
+                val existingTopic = topicDao.getTopicById(topicToInsert.id)
+                if (existingTopic != null) {
+                    Timber.w("Attempted to call insertTopic for existing topic ID: ${topicToInsert.id} ('${topicToInsert.name}'). Converting to a safe update operation to prevent data loss. Review calling code.")
+                    
+                    var mergedTopic = existingTopic.copy(
+                        name = topicToInsert.name, // Update name
+                        subjectId = topicToInsert.subjectId, // Update subjectId (should ideally match)
+                        parentId = topicToInsert.parentId, // Update parentId
+                        level = topicToInsert.level, // Update level
+                        importance = topicToInsert.importance, // Update importance
+                        // Update description only if the new one is not null or empty, otherwise keep existing
+                        description = if (!topicToInsert.description.isNullOrEmpty()) topicToInsert.description else existingTopic.description,
+                        // Update difficultyLevel if the new one has a meaningful value (e.g. > 0 or different)
+                        difficultyLevel = if (topicToInsert.difficultyLevel > 0) topicToInsert.difficultyLevel else existingTopic.difficultyLevel,
+                        // Update confidenceLevel if the new one has a meaningful value
+                        confidenceLevel = if (topicToInsert.confidenceLevel > 0) topicToInsert.confidenceLevel else existingTopic.confidenceLevel,
+                        // Update other specific fields from topicToInsert if necessary
+                        // For example: prelimsExpectedQuestions, mainsExpectedQuestions, tags, syllabusCoverage, etc.
+                        // prelimsExpectedQuestions = topicToInsert.prelimsExpectedQuestions, 
+                        // mainsExpectedQuestions = topicToInsert.mainsExpectedQuestions,
+                        // tags = if (topicToInsert.tags.isNotEmpty()) topicToInsert.tags else existingTopic.tags,
+                        // syllabusCoverage = if (topicToInsert.syllabusCoverage > 0.0f) topicToInsert.syllabusCoverage else existingTopic.syllabusCoverage,
+                        // isBookmarked = topicToInsert.isBookmarked, // Or handle based on specific logic
+                        // isFlagged = topicToInsert.isFlagged, // Or handle based on specific logic
+                        
+                        // All other fields like progress, status, revision counts, createdAt are preserved from existingTopic
+                        updatedAt = System.currentTimeMillis()
+                    )
+                    
+                    // If subjectId is changing, it's a more complex scenario (moving topic)
+                    // This basic merge assumes subjectId consistency or intentional update.
+                    if (existingTopic.subjectId != topicToInsert.subjectId) {
+                        Timber.w("Topic ${mergedTopic.id} ('${mergedTopic.name}') is changing subject from ${existingTopic.subjectId} to ${topicToInsert.subjectId}.")
+                    }
+
+                    topicDao.updateTopic(mergedTopic)
+                    Timber.d("Safely updated existing topic '${mergedTopic.name}' (ID: ${mergedTopic.id}) instead of inserting.")
+                    return mergedTopic.id
+                } else {
+                    // ID was provided, but no topic with this ID exists. Treat as a new insert but log a warning.
+                    Timber.w("insertTopic called with non-zero ID ${topicToInsert.id} for '${topicToInsert.name}', but no existing topic found. Proceeding with insert. Ensure ID management is correct.")
+                    val finalTopicToInsert = topicToInsert.copy(
+                        // Ensuring id is 0 if it was a non-existent ID, to let auto-generate handle it if that's the table strategy
+                        // However, TopicEntity has id as non-nullable Long, so if it's >0, we use it.
+                        // If id is auto-generated, it should be 0 initially.
+                        // The current TopicEntity.id is not autoGenerate=true on PK, so ID must be provided or is 0 by default.
+                        // If topicToInsert.id is a specific non-zero ID that wasn't found, we insert with that ID.
+                        createdAt = System.currentTimeMillis(),
+                        updatedAt = System.currentTimeMillis()
+                    )
+                    val newId = topicDao.insertTopic(finalTopicToInsert)
+                    Timber.d("Inserted topic '${finalTopicToInsert.name}' with specified ID ${finalTopicToInsert.id} (DB returned ID: $newId).")
+                    return newId // or finalTopicToInsert.id if insertTopic is guaranteed to use it
+                }
+            } else {
+                // This is a new topic (ID is 0 or not positive)
+                Timber.d("Inserting new topic: ${topicToInsert.name} for subject ${topicToInsert.subjectId}")
+                val finalTopicToInsert = topicToInsert.copy(
+                    id = 0, // Ensure id is 0 for auto-generation if PK is autogenerated. TopicEntity implies id is part of data.
+                                  // Current TopicEntity does not have autoGenerate = true for id.
+                                  // So, if id comes as 0, it will be inserted as 0 unless DB is SQLite auto-increment (ROWID alias).
+                                  // Let's assume 0 means "new" and DAO handles it.
+                    createdAt = System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis()
+                )
+                val newId = topicDao.insertTopic(finalTopicToInsert)
+                Timber.d("Successfully inserted new topic '${finalTopicToInsert.name}' with ID: $newId")
+                return newId
+            }
         } catch (e: Exception) {
-            Timber.e("Error inserting topic: ${e.message}")
+            Timber.e(e, "Error in insertTopic for '${topicToInsert.name}': ${e.message}")
             throw e
         }
     }
@@ -334,12 +401,14 @@ class TopicRepositoryImpl @Inject constructor(
             updateLastStudied(topicId, timestamp)
             updateTopicStatus(topicId, TopicStatus.COMPLETED)
             updateBothProgress(topicId, 1.0f, timestamp)
-            
-            val topic = topicDao.getTopicById(topicId)
-            if (topic != null) {
-                Timber.d("Updating parent subject progress for topic ${topic.name} (marked as completed)")
-                updateSubjectProgress(topic.subjectId)
-            }
+            // The call to updateBothProgress(1.0f) will internally trigger updateSubjectProgress
+            // when both prelims and mains progress reach 1.0f.
+            // Therefore, the following block is redundant:
+            // val topic = topicDao.getTopicById(topicId)
+            // if (topic != null) {
+            //     Timber.d("Updating parent subject progress for topic ${topic.name} (marked as completed)")
+            //     updateSubjectProgress(topic.subjectId)
+            // }
             
             notifyProgressUpdate(topicId)
         } catch (e: Exception) {
@@ -657,329 +726,152 @@ class TopicRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Ensures all subjects exist in the main subjects table before inserting topics
-     * This fixes foreign key constraint issues when inserting topics
+     * Ensures a specific subject exists in the main subjects table and its specialized table.
+     * This is a "safety net" for genuinely missing foundational subject entries,
+     * not an active data synchronizer.
+     * @param missingSubjectId The ID of the subject that was found to be missing.
      */
-    override suspend fun ensureSubjectsInMainTable() {
-        Timber.d("Ensuring all subjects exist in the main subjects table")
-        
+    override suspend fun ensureSubjectsInMainTable(missingSubjectId: Long) {
+        Timber.w("Attempting to ensure subject integrity for missing subject ID: $missingSubjectId during topic insertion. This indicates a potential issue in subject creation flow.")
+
         try {
-            // Define subject IDs and names for each type
-            val mainsSubjects = mapOf(
-                11L to "General Studies Paper I",
-                12L to "General Studies Paper II",
-                13L to "General Studies Paper III",
-                14L to "General Studies Paper IV",
-                15L to "Essay Paper"
+            // Define subject data (could be moved to a constant or a dedicated data source)
+            val predefinedSubjects = mapOf(
+                1L to Triple("History", SubjectType.PRELIMINARY, "GS-P1-HIS"),
+                2L to Triple("Geography", SubjectType.PRELIMINARY, "GS-P1-GEO"),
+                3L to Triple("Polity", SubjectType.PRELIMINARY, "GS-P1-POL"),
+                4L to Triple("Economy", SubjectType.PRELIMINARY, "GS-P1-ECO"),
+                5L to Triple("Environment", SubjectType.PRELIMINARY, "GS-P1-ENV"),
+                6L to Triple("Science & Technology", SubjectType.PRELIMINARY, "GS-P1-SCI"),
+                7L to Triple("Current Affairs", SubjectType.PRELIMINARY, "GS-P1-CUR"), // Assuming 7L is Current Affairs
+                8L to Triple("CSAT", SubjectType.PRELIMINARY, "GS-P2-CSA"), // Assuming CSAT Paper code
+                11L to Triple("General Studies Paper I", SubjectType.MAINS, "GS-M1"),
+                12L to Triple("General Studies Paper II", SubjectType.MAINS, "GS-M2"),
+                13L to Triple("General Studies Paper III", SubjectType.MAINS, "GS-M3"),
+                14L to Triple("General Studies Paper IV", SubjectType.MAINS, "GS-M4"),
+                15L to Triple("Essay Paper", SubjectType.MAINS, "ESSAY"),
+                16L to Triple("Advanced GS Topics", SubjectType.MAINS, "GS-ADV"), // Added based on previous logic
+                21L to Triple("Psychology Paper I", SubjectType.OPTIONAL, "PSY-1"),
+                22L to Triple("Psychology Paper II", SubjectType.OPTIONAL, "PSY-2")
             )
-            
-            val optionalSubjects = mapOf(
-                21L to "Psychology Paper I",
-                22L to "Psychology Paper II"
-            )
-            
-            val preliminarySubjects = mapOf(
-                1L to "History",
-                2L to "Geography",
-                3L to "Polity",
-                4L to "Economy",
-                5L to "Environment",
-                6L to "Science & Technology",
-                7L to "Current Affairs",
-                8L to "CSAT"
-            )
-            
-            // CRITICAL FIX: First ensure the main subject table has all needed entries
-            // Create or verify optional subjects first since those are causing the foreign key issues
-            optionalSubjects.forEach { (subjectId, name) ->
-                try {
-                    val exists = subjectDao.getSubjectById(subjectId) != null
-                    if (!exists) {
-                        // Create the subject with more detailed information
-                        val description = if (subjectId == 21L) "Foundations of Psychology" else "Psychology: Issues and Applications"
-                        val subject = SubjectEntity(
-                            subjectId = subjectId,
-                            name = name,
-                            description = description,
-                            type = SubjectType.OPTIONAL,
-                            iconUrl = null,
-                            totalTopics = 0,
-                            completedTopics = 0,
-                            orderIndex = (subjectId - 20).toInt(),
-                            paperCode = "PSY-${subjectId - 20}"
-                        )
-                        val id = subjectDao.insertSubject(subject)
-                        Timber.d("Added optional subject to main table: $name with ID $id")
-                    } else {
-                        Timber.d("Optional subject already exists: $name")
-                    }
-                } catch (e: Exception) {
-                    // Try to update if insert fails
-                    try {
-                        val description = if (subjectId == 21L) "Foundations of Psychology" else "Psychology: Issues and Applications"
-                        val subject = SubjectEntity(
-                            subjectId = subjectId,
-                            name = name,
-                            description = description,
-                            type = SubjectType.OPTIONAL,
-                            iconUrl = null,
-                            totalTopics = 0,
-                            completedTopics = 0,
-                            orderIndex = (subjectId - 20).toInt(),
-                            paperCode = "PSY-${subjectId - 20}"
-                        )
-                        subjectDao.updateSubject(subject)
-                        Timber.d("Updated optional subject in main table: $name with ID $subjectId")
-                    } catch (updateException: Exception) {
-                        Timber.e("Error updating optional subject $name: ${updateException.message}")
-                    }
-                }
+
+            val subjectData = predefinedSubjects[missingSubjectId]
+            if (subjectData == null) {
+                Timber.e("No predefined data found for missing subject ID: $missingSubjectId. Cannot ensure its existence.")
+                return
             }
-            
-            // Check and add mains subjects if needed
-            mainsSubjects.forEach { (subjectId, name) ->
-                val exists = subjectDao.getSubjectById(subjectId) != null
-                if (!exists) {
-                    val subject = SubjectEntity(
-                        subjectId = subjectId,
-                        name = name,
-                        description = "General Studies Paper",
-                        type = SubjectType.MAINS,
-                        iconUrl = null,
-                        totalTopics = 0,
-                        completedTopics = 0,
-                        orderIndex = (subjectId - 10).toInt(),
-                        paperCode = "GS-M${subjectId - 10}",
-                        examType = "GS"
-                    )
-                    val id = subjectDao.insertSubject(subject)
-                    Timber.d("Added mains subject to main table: $name with ID $id")
-                }
-            }
-            
-            // Check and add preliminary subjects if needed
-            preliminarySubjects.forEach { (subjectId, name) ->
-                val exists = subjectDao.getSubjectById(subjectId) != null
-                if (!exists) {
-                    val subject = SubjectEntity(
-                        subjectId = subjectId,
-                        name = name,
-                        description = "Preliminary Exam Subject",
-                        type = SubjectType.PRELIMINARY,
-                        iconUrl = null,
-                        totalTopics = 0,
-                        completedTopics = 0,
-                        orderIndex = subjectId.toInt(),
-                        paperCode = "GS-P1-${name.take(3).uppercase()}",
-                        examType = "GS"
-                    )
-                    val id = subjectDao.insertSubject(subject)
-                    Timber.d("Added preliminary subject to main table: $name with ID $id")
-                }
-            }
-            
-            // CRITICAL FIX: After ensuring main table has entries, make sure specialized tables also have them
-            Timber.d("Ensuring specialized subject tables are populated...")
-            
-            // Create missing optional subjects directly to avoid dependency issues
-            Timber.d("Checking for optional subjects in their dedicated table...")
-            try {
-                // List of required optional subjects
-                val requiredOptionalSubjects = listOf(
-                    com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity(
-                        optionalSubjectId = 21L,
-                        name = "Psychology Paper I",
-                        description = "Foundations of Psychology",
-                        code = "PSY-1",
-                        difficulty = 3,
-                        popularity = 0,
-                        paperOneSyllabus = null,
-                        paperTwoSyllabus = null,
-                        iconUrl = null,
-                        totalTopics = 0,
-                        completedTopics = 0,
-                        orderIndex = 1
-                    ),
-                    com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity(
-                        optionalSubjectId = 22L,
-                        name = "Psychology Paper II",
-                        description = "Psychology: Applications and Issues",
-                        code = "PSY-2",
-                        difficulty = 3,
-                        popularity = 0,
-                        paperOneSyllabus = null,
-                        paperTwoSyllabus = null,
-                        iconUrl = null,
-                        totalTopics = 0,
-                        completedTopics = 0,
-                        orderIndex = 2
-                    )
-                )
-                
-                // Get all existing optional subjects
-                val existingOptionalSubjects = optionalDao.getAllOptionalSubjects().first()
-                val existingIds = existingOptionalSubjects.map { it.optionalSubjectId }
-                
-                // Insert any missing subjects
-                for (subject in requiredOptionalSubjects) {
-                    if (subject.optionalSubjectId !in existingIds) {
-                        try {
-                            optionalDao.insertOptionalSubject(subject)
-                            Timber.d("Created missing optional subject: ${subject.name} with ID ${subject.optionalSubjectId}")
-                        } catch (e: Exception) {
-                            Timber.e(e, "Failed to create optional subject ${subject.name}: ${e.message}")
-                        }
-                    } else {
-                        Timber.d("Optional subject already exists in specialized table: ${subject.name}")
-                    }
-                }
-                
-                Timber.d("Optional subjects verification complete")
-            } catch (e: Exception) {
-                Timber.e(e, "Error verifying optional subjects: ${e.message}")
-            }
-            
-            // CRITICAL FIX: Ensure all required mains subjects exist in their dedicated table
-            Timber.d("Checking for mains subjects in their dedicated table...")
-            try {
-                // List of required mains subjects
-                val requiredMainsSubjects = listOf(
-                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
-                        mainsSubjectId = 11L,
-                        name = "General Studies Paper I",
-                        description = "Indian Heritage & Culture, History and Geography",
-                        paperCode = "GS-M1",
-                        paperType = "GS",
-                        syllabus = null,
-                        iconUrl = null,
-                        totalSections = 0,
-                        completedSections = 0,
-                        orderIndex = 1,
-                        totalMarks = 250,
-                        duration = 180
-                    ),
-                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
-                        mainsSubjectId = 12L,
-                        name = "General Studies Paper II",
-                        description = "Governance, Constitution & Polity",
-                        paperCode = "GS-M2",
-                        paperType = "GS",
-                        syllabus = null,
-                        iconUrl = null,
-                        totalSections = 0,
-                        completedSections = 0,
-                        orderIndex = 2,
-                        totalMarks = 250,
-                        duration = 180
-                    ),
-                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
-                        mainsSubjectId = 13L,
-                        name = "General Studies Paper III",
-                        description = "Technology, Economic Development, Bio-diversity, Security and Disaster Management",
-                        paperCode = "GS-M3",
-                        paperType = "GS",
-                        syllabus = null,
-                        iconUrl = null,
-                        totalSections = 0,
-                        completedSections = 0,
-                        orderIndex = 3,
-                        totalMarks = 250,
-                        duration = 180
-                    ),
-                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
-                        mainsSubjectId = 14L,
-                        name = "General Studies Paper IV",
-                        description = "Ethics, Integrity and Aptitude",
-                        paperCode = "GS-M4",
-                        paperType = "GS",
-                        syllabus = null,
-                        iconUrl = null,
-                        totalSections = 0,
-                        completedSections = 0,
-                        orderIndex = 4,
-                        totalMarks = 250,
-                        duration = 180
-                    ),
-                    com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
-                        mainsSubjectId = 15L,
-                        name = "Essay Paper",
-                        description = "Essay Writing",
-                        paperCode = "ESSAY",
-                        paperType = "ESSAY",
-                        syllabus = null,
-                        iconUrl = null,
-                        totalSections = 0,
-                        completedSections = 0,
-                        orderIndex = 5,
-                        totalMarks = 250,
-                        duration = 180
-                    )
-                )
-                
-                // Get all existing mains subjects
-                val existingMainsSubjects = mainsDao.getAllMainsSubjects().first()
-                val existingIds = existingMainsSubjects.map { it.mainsSubjectId }
-                
-                // Insert any missing subjects
-                for (subject in requiredMainsSubjects) {
-                    if (subject.mainsSubjectId !in existingIds) {
-                        try {
-                            mainsDao.insertMainsSubject(subject)
-                            Timber.d("Created missing mains subject: ${subject.name} with ID ${subject.mainsSubjectId}")
-                        } catch (e: Exception) {
-                            Timber.e(e, "Failed to create mains subject ${subject.name}: ${e.message}")
-                        }
-                    } else {
-                        Timber.d("Mains subject already exists in specialized table: ${subject.name}")
-                    }
-                }
-                
-                Timber.d("Mains subjects verification complete")
-            } catch (e: Exception) {
-                Timber.e(e, "Error verifying mains subjects: ${e.message}")
-            }
-            
-            // CRITICAL FIX: Check for subject ID 16 which is causing foreign key constraint failures
-            val subjectId16Exists = subjectDao.getSubjectById(16L) != null
-            if (!subjectId16Exists) {
-                // Create subject ID 16 in the main subjects table
-                val subject16 = SubjectEntity(
-                    subjectId = 16L,
-                    name = "Advanced GS Topics",
-                    description = "Advanced General Studies Topics",
-                    type = SubjectType.MAINS,
+
+            val (name, type, paperCode) = subjectData
+
+            // 1. Check and insert into the main 'subjects' table if missing
+            val mainSubjectExists = subjectDao.getSubjectById(missingSubjectId) != null
+            if (!mainSubjectExists) {
+                val subjectEntity = SubjectEntity(
+                    subjectId = missingSubjectId,
+                    name = name,
+                    description = "Default description for $name", // Generic description
+                    type = type,
                     iconUrl = null,
                     totalTopics = 0,
                     completedTopics = 0,
-                    orderIndex = 6,
-                    paperCode = "GS-ADV",
-                    examType = "GS"
+                    orderIndex = missingSubjectId.toInt(), // Or a more sophisticated ordering
+                    paperCode = paperCode,
+                    examType = if (type == SubjectType.PRELIMINARY && paperCode == "GS-P2-CSA") "CSAT" else if (type == SubjectType.PRELIMINARY || type == SubjectType.MAINS) "GS" else null
                 )
-                val id = subjectDao.insertSubject(subject16)
-                Timber.d("Added missing subject ID 16 to main table: Advanced GS Topics with ID $id")
-                
-                // Also add to mains subjects table
-                val mainsSubject16 = com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
-                    mainsSubjectId = 16L,
-                    name = "Advanced GS Topics",
-                    description = "Advanced General Studies Topics",
-                    paperCode = "GS-ADV",
-                    paperType = "GS",
-                    syllabus = null,
-                    iconUrl = null,
-                    totalSections = 0,
-                    completedSections = 0,
-                    orderIndex = 6,
-                    totalMarks = 250,
-                    duration = 180
-                )
-                mainsDao.insertMainsSubject(mainsSubject16)
-                Timber.d("Added subject ID 16 to mains subjects table")
+                try {
+                    subjectDao.insertSubject(subjectEntity)
+                    Timber.d("Inserted missing subject ID $missingSubjectId ('$name') into main 'subjects' table.")
+                } catch (e: Exception) {
+                    Timber.e(e, "Error inserting subject ID $missingSubjectId ('$name') into main 'subjects' table.")
+                }
+            } else {
+                Timber.d("Subject ID $missingSubjectId ('$name') already exists in main 'subjects' table.")
             }
-            
-            Timber.d("Successfully synced all subjects to the main table")
+
+            // 2. Check and insert into the specialized subject table if missing
+            when (type) {
+                SubjectType.PRELIMINARY -> {
+                    val prelimExists = preliminaryDao.getPreliminarySubjectById(missingSubjectId).firstOrNull() != null
+                    if (!prelimExists) {
+                        val prelimEntity = com.example.upscmate.data.database.entity.syllabus.PreliminarySubjectEntity(
+                            preliminarySubjectId = missingSubjectId,
+                            name = name,
+                            paperCode = paperCode,
+                            description = "Default description for $name",
+                            syllabus = null,
+                            iconUrl = null,
+                            totalTopics = 0,
+                            completedTopics = 0,
+                            orderIndex = missingSubjectId.toInt(),
+                            examType = if (paperCode == "GS-P2-CSA") "CSAT" else "GS"
+                        )
+                        try {
+                            preliminaryDao.insertPreliminarySubject(prelimEntity)
+                            Timber.d("Inserted missing subject ID $missingSubjectId ('$name') into 'preliminary_subjects' table.")
+                        } catch (e: Exception) {
+                            Timber.e(e, "Error inserting subject ID $missingSubjectId ('$name') into 'preliminary_subjects' table.")
+                        }
+                    } else {
+                         Timber.d("Subject ID $missingSubjectId ('$name') already exists in 'preliminary_subjects' table.")
+                    }
+                }
+                SubjectType.MAINS -> {
+                    val mainsExists = mainsDao.getMainsSubjectById(missingSubjectId).firstOrNull() != null
+                    if (!mainsExists) {
+                        val mainsEntity = com.example.upscmate.data.database.entity.syllabus.MainsSubjectEntity(
+                            mainsSubjectId = missingSubjectId,
+                            name = name,
+                            paperCode = paperCode,
+                            description = "Default description for $name",
+                            syllabus = null,
+                            iconUrl = null,
+                            totalSections = 0,
+                            completedSections = 0,
+                            orderIndex = missingSubjectId.toInt(),
+                            paperType = if (paperCode == "ESSAY") "ESSAY" else "GS"
+                        )
+                        try {
+                            mainsDao.insertMainsSubject(mainsEntity)
+                            Timber.d("Inserted missing subject ID $missingSubjectId ('$name') into 'mains_subjects' table.")
+                        } catch (e: Exception) {
+                            Timber.e(e, "Error inserting subject ID $missingSubjectId ('$name') into 'mains_subjects' table.")
+                        }
+                    } else {
+                        Timber.d("Subject ID $missingSubjectId ('$name') already exists in 'mains_subjects' table.")
+                    }
+                }
+                SubjectType.OPTIONAL -> {
+                    val optionalExists = optionalDao.getOptionalSubjectById(missingSubjectId).firstOrNull() != null
+                    if (!optionalExists) {
+                        val optionalEntity = com.example.upscmate.data.database.entity.syllabus.OptionalSubjectEntity(
+                            optionalSubjectId = missingSubjectId,
+                            name = name,
+                            description = "Default description for $name",
+                            code = paperCode, // Assuming paperCode is used as code for optionals here
+                            difficulty = 3, // Default
+                            popularity = 0, // Default
+                            paperOneSyllabus = null,
+                            paperTwoSyllabus = null,
+                            iconUrl = null,
+                            totalTopics = 0,
+                            completedTopics = 0,
+                            orderIndex = missingSubjectId.toInt() // Or more specific logic
+                        )
+                        try {
+                            optionalDao.insertOptionalSubject(optionalEntity)
+                            Timber.d("Inserted missing subject ID $missingSubjectId ('$name') into 'optional_subjects' table.")
+                        } catch (e: Exception) {
+                            Timber.e(e, "Error inserting subject ID $missingSubjectId ('$name') into 'optional_subjects' table.")
+                        }
+                    } else {
+                        Timber.d("Subject ID $missingSubjectId ('$name') already exists in 'optional_subjects' table.")
+                    }
+                }
+                else -> Timber.w("Subject ID $missingSubjectId has an unknown type: $type. Cannot ensure specialized table entry.")
+            }
+            Timber.d("Finished ensuring subject integrity for missing subject ID: $missingSubjectId.")
         } catch (e: Exception) {
-            Timber.e("Error ensuring subjects in main table: ${e.message}")
+            Timber.e(e, "Error ensuring subject integrity for missing subject ID $missingSubjectId: ${e.message}")
         }
     }
     

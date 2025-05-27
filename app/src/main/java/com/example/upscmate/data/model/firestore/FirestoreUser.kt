@@ -30,5 +30,8 @@ data class FirestoreUser(
     val totalStudyTime: Long = 0,
     
     @PropertyName("preferred_subjects")
-    val preferredSubjects: List<String> = emptyList()
+    val preferredSubjects: List<String> = emptyList(),
+
+    @PropertyName("preferences_map")
+    val preferencesMap: Map<String, String> = emptyMap()
 )

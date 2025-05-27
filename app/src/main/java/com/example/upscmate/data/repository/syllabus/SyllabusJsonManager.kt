@@ -63,7 +63,7 @@ class SyllabusJsonManager @Inject constructor(
             }
             
             // First ensure all required subjects exist in the database to prevent foreign key errors
-            topicRepository.ensureSubjectsInMainTable()
+            // topicRepository.ensureSubjectsInMainTable() // Removed as per refactoring goals
 
             var updatedCount = 0
 
@@ -88,63 +88,12 @@ class SyllabusJsonManager @Inject constructor(
                     }
 
                     if (subjectExists) {
-                        // Update existing subject based on type
-                        when(subject.type) {
-                            SubjectType.PRELIMINARY -> {
-                                val updatedSubject = PreliminarySubjectEntity(
-                                    preliminarySubjectId = subject.subjectId,
-                                    name = subject.name,
-                                    description = subject.description,
-                                    paperCode = subject.paperCode ?: "GS-P1-${subject.name.take(3).uppercase()}",
-                                    examType = subject.examType ?: "GS",
-                                    syllabus = null,
-                                    iconUrl = subject.iconUrl,
-                                    totalTopics = subject.totalTopics,
-                                    completedTopics = subject.completedTopics,
-                                    orderIndex = subject.orderIndex
-                                )
-                                preliminarySubjectRepository.updateSubject(updatedSubject)
-                                updatedCount++
-                            }
-                            SubjectType.MAINS -> {
-                                val updatedSubject = MainsSubjectEntity(
-                                    mainsSubjectId = subject.subjectId,
-                                    name = subject.name,
-                                    description = subject.description,
-                                    paperCode = subject.paperCode ?: "GS-M1",
-                                    paperType = subject.examType ?: "GS",
-                                    syllabus = null,
-                                    iconUrl = subject.iconUrl,
-                                    totalSections = subject.totalTopics,
-                                    completedSections = subject.completedTopics,
-                                    orderIndex = subject.orderIndex,
-                                    totalMarks = subject.totalMarks ?: 0,
-                                    duration = subject.duration ?: 0
-                                )
-                                mainsSubjectRepository.updateSubject(updatedSubject)
-                                updatedCount++
-                            }
-                            SubjectType.OPTIONAL -> {
-                                val updatedSubject = OptionalSubjectEntity(
-                                    optionalSubjectId = subject.subjectId,
-                                    name = subject.name,
-                                    description = subject.description,
-                                    code = subject.paperCode ?: "${subject.name.take(3).uppercase()}-1",
-                                    difficulty = subject.difficulty,
-                                    popularity = subject.popularity,
-                                    paperOneSyllabus = null,
-                                    paperTwoSyllabus = null,
-                                    iconUrl = subject.iconUrl,
-                                    totalTopics = subject.totalTopics,
-                                    completedTopics = subject.completedTopics,
-                                    orderIndex = subject.orderIndex
-                                )
-                                optionalSubjectRepository.updateSubject(updatedSubject)
-                                updatedCount++
-                            }
-                        }
+                        // Subject already exists, preserve its details.
+                        Timber.d("Subject '${subject.name}' (ID: ${subject.subjectId}) already exists. Preserving user modifications.")
+                        // No update call is made to the repository for existing subjects.
                     } else {
                         // Subject doesn't exist, insert it as new
+                        Timber.d("Subject '${subject.name}' (ID: ${subject.subjectId}) not found. Inserting as new.")
                         when(subject.type) {
                             SubjectType.PRELIMINARY -> {
                                 val prelimSubject = PreliminarySubjectEntity(
@@ -213,23 +162,15 @@ class SyllabusJsonManager @Inject constructor(
                 try {
                     val existingTopic = topicRepository.getTopicById(topic.id)
                     if (existingTopic != null) {
-                        // Update existing topic but preserve progress and other user data
-                        val updatedTopic = topic.copy(
-                            prelimsProgress = existingTopic.prelimsProgress,
-                            mainsProgress = existingTopic.mainsProgress,
-                            status = existingTopic.status,
-                            lastStudied = existingTopic.lastStudied,
-                            lastStudiedFor = existingTopic.lastStudiedFor,
-                            prelimsRevisionCount = existingTopic.prelimsRevisionCount,
-                            mainsRevisionCount = existingTopic.mainsRevisionCount
-                        )
-                        topicRepository.updateTopic(updatedTopic)
-                        updatedCount++
-                        Timber.d("Updated existing topic: ${topic.name} (ID: ${topic.id})")
+                        // Topic already exists, preserve its details.
+                        Timber.d("Topic '${topic.name}' (ID: ${topic.id}) already exists. Preserving user modifications.")
+                        // No update call is made to the repository for existing topics.
+                        // updatedCount is not incremented as no update is performed.
                     } else {
                         // Insert new topic
+                        Timber.d("Topic '${topic.name}' (ID: ${topic.id}) not found. Inserting as new.")
                         topicRepository.insertTopic(topic)
-                        updatedCount++
+                        updatedCount++ // Increment count only for new insertions
                         Timber.d("Inserted new topic: ${topic.name} (ID: ${topic.id})")
                     }
                 } catch (e: Exception) {
@@ -273,7 +214,7 @@ class SyllabusJsonManager @Inject constructor(
             }
             
             // First ensure all required subjects exist in the database to prevent foreign key errors
-            topicRepository.ensureSubjectsInMainTable()
+            // topicRepository.ensureSubjectsInMainTable() // Removed as per refactoring goals
 
             var loadedCount = 0
 

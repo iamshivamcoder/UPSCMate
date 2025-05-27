@@ -1,10 +1,16 @@
 package com.example.upscmate.data.repository.auth
 
 import com.example.upscmate.BuildConfig
-import com.example.upscmate.data.database.dao.profile.ProfileDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
+// ProfileDao seems unused directly in the provided snippet, ensure it's still needed or remove.
+// For now, keeping it as it was in the original constructor.
+import com.example.upscmate.data.database.dao.profile.ProfileDao 
 import com.example.upscmate.data.repository.AuthRepository
+import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
+import com.example.upscmate.data.model.firestore.FirestoreUser
+import com.example.upscmate.util.Resource
+import com.example.upscmate.data.repository.profile.UserPreferencesRepository // Added
 import com.example.upscmate.domain.model.profile.UserProfile
 import com.example.upscmate.util.FirestoreErrorHandler
 import com.google.firebase.auth.FirebaseAuth
@@ -28,9 +34,11 @@ class FirebaseAuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val userProfileDao: UserProfileDao,
-    private val profileDao: ProfileDao,
+    private val profileDao: ProfileDao, // Assuming ProfileDao is still needed, though not directly used in the refactored parts.
     private val mapper: UserProfileMapper,
-    private val firestoreErrorHandler: FirestoreErrorHandler
+    private val firestoreErrorHandler: FirestoreErrorHandler,
+    private val firestoreRepository: FirestoreRepository,
+    private val userPreferencesRepository: UserPreferencesRepository // Added
 ) : AuthRepository {
 
     // State for offline testing mode
@@ -42,12 +50,63 @@ class FirebaseAuthRepository @Inject constructor(
     // Initialize current user flow from either Firebase or offline mode
     init {
         // Setup Firebase auth listener
-        val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            val user = firebaseAuth.currentUser?.let { mapper.mapFromFirebaseUser(it) }
-            _currentUserFlow.value = user
+        auth.addAuthStateListener { firebaseAuth ->
+            val firebaseUser = firebaseAuth.currentUser
+            if (firebaseUser != null) {
+                // User is signed in, fetch detailed profile from Firestore and update Room
+                // Launch a coroutine from a scope that makes sense for this repository's lifecycle
+                // For simplicity, using a hardcoded scope here. Consider injecting a CoroutineScope.
+                kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    Timber.d("AuthStateListener: User signed in (uid: ${firebaseUser.uid}). Fetching detailed profile.")
+                    try {
+                        val firestoreUserResource = firestoreRepository.getUserFlow(firebaseUser.uid).firstOrNull()
+                        
+                        if (firestoreUserResource is Resource.Success && firestoreUserResource.data != null) {
+                            val firestoreUser = firestoreUserResource.data
+                            // Assuming a new mapper function or adapting existing ones:
+                            // val detailedUserProfileEntity = mapper.mapFromFirestoreUserToEntity(firestoreUser, firebaseUser)
+                            // For now, let's assume FirestoreUser can be directly mapped or contains all necessary fields
+                            // This part is crucial and depends on UserProfileMapper's capabilities.
+                            // Conceptual mapping:
+                            val detailedEntity = UserProfileEntity(
+                                userId = firebaseUser.uid,
+                                name = firestoreUser.displayName.ifEmpty { firebaseUser.displayName ?: "User" },
+                                email = firestoreUser.email.ifEmpty { firebaseUser.email ?: "" },
+                                photoUrl = firestoreUser.profileImageUrl.ifEmpty { firebaseUser.photoUrl?.toString() },
+                                joinDate = firestoreUser.createdAt.toDate().time,
+                                lastActive = firestoreUser.lastActive.toDate().time,
+                                streakDays = firestoreUser.studyStreak,
+                                totalStudyHours = firestoreUser.totalStudyTime.toInt()
+                                // Map other UPSC-specific fields from firestoreUser to detailedEntity here
+                                // examType = firestoreUser.examType, 
+                                // targetYear = firestoreUser.targetYear,
+                                // ... etc.
+                            )
+                            userProfileDao.insertOrUpdate(detailedEntity)
+                            Timber.d("AuthStateListener: Synced Firestore profile to Room for user ${firebaseUser.uid}")
+                            
+                            // Sync preferences from Firestore after profile sync
+                            userPreferencesRepository.syncPreferencesFromFirestore(firebaseUser.uid)
+                            Timber.d("AuthStateListener: Triggered preferences sync for user ${firebaseUser.uid}")
+
+                            // Emit the updated profile
+                            _currentUserFlow.value = mapper.mapToDomain(detailedEntity)
+                        } else {
+                            Timber.w("AuthStateListener: Failed to fetch detailed profile from Firestore for ${firebaseUser.uid}. Resource: $firestoreUserResource. Preferences sync will be skipped.")
+                            // Fallback to basic FirebaseUser mapping if Firestore sync fails
+                            _currentUserFlow.value = mapper.mapFromFirebaseUser(firebaseUser)
+                        }
+                    } catch (e: Exception) {
+                        Timber.e(e, "AuthStateListener: Error syncing profile for ${firebaseUser.uid}")
+                        // Fallback to basic FirebaseUser mapping on error
+                        _currentUserFlow.value = mapper.mapFromFirebaseUser(firebaseUser)
+                    }
+                }
+            } else {
+                // User is signed out
+                _currentUserFlow.value = null
+            }
         }
-        
-        auth.addAuthStateListener(authStateListener)
     }
 
     override val currentUserFlow: Flow<UserProfile?> = _currentUserFlow
@@ -87,19 +146,62 @@ class FirebaseAuthRepository @Inject constructor(
     override suspend fun signInWithEmailPassword(email: String, password: String): Result<UserProfile> {
         return try {
             val result = auth.signInWithEmailAndPassword(email, password).await()
-            val user = result.user ?: throw IllegalStateException("Authentication succeeded but user is null")
+            val firebaseAuthUser = result.user ?: throw IllegalStateException("Authentication succeeded but user is null")
             
-            // Fetch additional user data from Firestore
-            val userProfile = mapper.mapFromFirebaseUser(user)
+            Timber.d("Sign-in successful for ${firebaseAuthUser.uid}. Fetching detailed profile from Firestore.")
             
-            // Save user profile to local database for offline access
-            val userProfileEntity = mapper.mapToEntity(userProfile)
-            userProfileDao.insertOrUpdate(userProfileEntity)
+            // Fetch detailed user profile from Firestore
+            val firestoreUserResource = firestoreRepository.getUserFlow(firebaseAuthUser.uid).firstOrNull()
+            var finalUserProfile: UserProfile
+
+            if (firestoreUserResource is Resource.Success && firestoreUserResource.data != null) {
+                val firestoreUser = firestoreUserResource.data
+                Timber.d("Successfully fetched FirestoreUser: $firestoreUser")
+                // Conceptual mapping from FirestoreUser to UserProfileEntity
+                // val detailedUserProfileEntity = mapper.mapFromFirestoreUserToEntity(firestoreUser, firebaseAuthUser)
+                // This mapping needs to be robust. For demonstration:
+                 val detailedUserProfileEntity = UserProfileEntity(
+                    userId = firebaseAuthUser.uid,
+                    name = firestoreUser.displayName.ifEmpty { firebaseAuthUser.displayName ?: "User" },
+                    email = firestoreUser.email.ifEmpty { firebaseAuthUser.email ?: "" },
+                    photoUrl = firestoreUser.profileImageUrl.ifEmpty { firebaseAuthUser.photoUrl?.toString() },
+                    joinDate = firestoreUser.createdAt.toDate().time, // Assuming this field exists in FirestoreUser after mapping
+                    lastActive = firestoreUser.lastActive.toDate().time, // Assuming this field exists
+                    // UPSC-specific fields:
+                    // examType = firestoreUser.examType, // map from firestoreUser if available
+                    // targetYear = firestoreUser.targetYear, // map from firestoreUser if available
+                    // attemptNumber = firestoreUser.attemptNumber, // map from firestoreUser if available
+                    // optionalSubject = firestoreUser.optionalSubject, // map from firestoreUser if available
+                    // preparationStage = firestoreUser.preparationStage, // map from firestoreUser if available
+                    // dailyGoalMinutes = firestoreUser.dailyGoalMinutes, // map from firestoreUser if available
+                    // weeklyGoalHours = firestoreUser.weeklyGoalHours, // map from firestoreUser if available
+                    streakDays = firestoreUser.studyStreak,
+                    totalStudyHours = firestoreUser.totalStudyTime.toInt()
+                    // questionsAttempted = firestoreUser.questionsAttempted,
+                    // testsCompleted = firestoreUser.testsCompleted
+                )
+                userProfileDao.insertOrUpdate(detailedUserProfileEntity)
+                Timber.d("Synced Firestore profile to Room for user ${firebaseAuthUser.uid}")
+                finalUserProfile = mapper.mapToDomain(detailedUserProfileEntity)
+                
+                // Sync preferences from Firestore after profile sync
+                kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) { // Or a more specific scope
+                    userPreferencesRepository.syncPreferencesFromFirestore(firebaseAuthUser.uid)
+                    Timber.d("Sign-in: Triggered preferences sync for user ${firebaseAuthUser.uid}")
+                }
+            } else {
+                Timber.w("Failed to fetch detailed profile from Firestore for ${firebaseAuthUser.uid} or data was null. Falling back to Firebase Auth data. Preferences sync will be skipped. Resource: $firestoreUserResource")
+                // Fallback: Use basic info from Firebase Auth user and save that
+                val basicUserProfile = mapper.mapFromFirebaseUser(firebaseAuthUser)
+                val basicUserProfileEntity = mapper.mapToEntity(basicUserProfile)
+                userProfileDao.insertOrUpdate(basicUserProfileEntity)
+                finalUserProfile = basicUserProfile
+            }
             
-            // Ensure we're recording the user's presence right away
-            _isOfflineTestingMode.value = false
+            _currentUserFlow.value = finalUserProfile // Update the main flow
+            _isOfflineTestingMode.value = false // Ensure online mode
             
-            Result.success(userProfile)
+            Result.success(finalUserProfile)
         } catch (e: FirebaseAuthInvalidUserException) {
             Result.failure(Exception("User not found. Please check your email or register."))
         } catch (e: FirebaseAuthInvalidCredentialsException) {

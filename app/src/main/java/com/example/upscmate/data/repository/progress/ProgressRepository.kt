@@ -208,10 +208,15 @@ class ProgressRepository @Inject constructor(
     }
 
     private suspend fun getCurrentStreak(): Int {
+        val currentFbUserId = userManager.currentUserId
+        if (currentFbUserId == null) {
+            Timber.d("Cannot get current streak, user not signed in.")
+            return 0 // Default to 0 if no user is signed in
+        }
         val currentTimeMillis = System.currentTimeMillis()
         val thirtyDaysAgo = currentTimeMillis - 30L * 24L * 60L * 60L * 1000L
         
-        return studyProgressDao.getStreakCount(userManager.userIdForDatabase, thirtyDaysAgo, currentTimeMillis)
+        return studyProgressDao.getStreakCount(currentFbUserId, thirtyDaysAgo, currentTimeMillis)
             .firstOrNull() ?: 0
     }
 
