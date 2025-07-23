@@ -1,0 +1,776 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-19T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "gs_paper4",
+      "name": "General Studies Paper IV",
+      "description": "Ethics, Integrity and Aptitude",
+      "type": "MAINS",
+      "paperCode": "GS-M4",
+      "examType": "GS",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 4,
+      "chapters": [
+        {
+          "id": "ethics_interface",
+          "name": "Ethics and Human Interface",
+          "description": "Fundamental aspects of ethics in human interaction",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "ethics_essence",
+              "name": "Essence of Ethics",
+              "description": "Core principles and nature of ethics",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ethics_definition",
+                  "name": "Definition and Concept of Ethics",
+                  "description": "Understanding what ethics means and entails"
+                },
+                {
+                  "id": "ethics_determinants",
+                  "name": "Determinants of Ethics",
+                  "description": "Factors that shape ethical principles"
+                },
+                {
+                  "id": "ethics_consequences",
+                  "name": "Consequences of Ethics",
+                  "description": "Impacts of ethical behavior on society"
+                }
+              ]
+            },
+            {
+              "id": "ethics_dimensions",
+              "name": "Dimensions of Ethics",
+              "description": "Various aspects and domains of ethics",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "normative_ethics",
+                  "name": "Normative Ethics",
+                  "description": "Theories about what makes actions right or wrong"
+                },
+                {
+                  "id": "meta_ethics",
+                  "name": "Meta-ethics",
+                  "description": "Nature of ethical properties and judgments"
+                },
+                {
+                  "id": "applied_ethics",
+                  "name": "Applied Ethics",
+                  "description": "Application of ethical principles to specific situations"
+                }
+              ]
+            },
+            {
+              "id": "ethics_relationships",
+              "name": "Ethics in Private and Public Relationships",
+              "description": "How ethics applies to different spheres of interaction",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "private_ethics",
+                  "name": "Ethics in Private Life",
+                  "description": "Ethical principles in personal relationships"
+                },
+                {
+                  "id": "public_ethics",
+                  "name": "Ethics in Public Life",
+                  "description": "Ethical standards for public servants and officials"
+                },
+                {
+                  "id": "ethics_conflicts",
+                  "name": "Conflicts Between Private and Public Ethics",
+                  "description": "Tensions between personal and professional ethical standards"
+                }
+              ]
+            },
+            {
+              "id": "human_values",
+              "name": "Human Values",
+              "description": "Core values that guide human behavior",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "value_definition",
+                  "name": "Definition and Types of Values",
+                  "description": "Understanding what values are and their classifications"
+                },
+                {
+                  "id": "value_leaders",
+                  "name": "Lessons from Great Leaders and Reformers",
+                  "description": "Value systems demonstrated by influential figures"
+                },
+                {
+                  "id": "value_administrators",
+                  "name": "Values in Administration",
+                  "description": "How values shape governance and public service"
+                }
+              ]
+            },
+            {
+              "id": "value_inculcation",
+              "name": "Role of Family, Society and Educational Institutions",
+              "description": "How values are formed and transmitted",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "family_role",
+                  "name": "Family's Role in Value Formation",
+                  "description": "How family environments shape ethical development"
+                },
+                {
+                  "id": "society_influence",
+                  "name": "Society's Influence on Values",
+                  "description": "How social norms and expectations affect values"
+                },
+                {
+                  "id": "educational_institutions",
+                  "name": "Educational Institutions and Value Education",
+                  "description": "Formal methods of instilling ethical values"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "attitude",
+          "name": "Attitude",
+          "description": "Mental disposition that affects behavior and outlook",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "attitude_content",
+              "name": "Content, Structure, and Function",
+              "description": "Components and operations of attitudes",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "attitude_components",
+                  "name": "Components of Attitude",
+                  "description": "Cognitive, affective, and behavioral elements"
+                },
+                {
+                  "id": "attitude_formation",
+                  "name": "Formation of Attitudes",
+                  "description": "How attitudes develop over time"
+                },
+                {
+                  "id": "attitude_functions",
+                  "name": "Functions of Attitudes",
+                  "description": "Purposes that attitudes serve in human psychology"
+                }
+              ]
+            },
+            {
+              "id": "attitude_influence",
+              "name": "Influence on Thought and Behavior",
+              "description": "How attitudes shape perception and action",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "attitude_perception",
+                  "name": "Attitudes and Perception",
+                  "description": "How attitudes influence what we notice and interpret"
+                },
+                {
+                  "id": "attitude_behavior",
+                  "name": "Attitude-Behavior Relationship",
+                  "description": "Connection between what we believe and how we act"
+                },
+                {
+                  "id": "attitude_change",
+                  "name": "Attitude Change",
+                  "description": "Processes by which attitudes can be modified"
+                }
+              ]
+            },
+            {
+              "id": "moral_political",
+              "name": "Moral and Political Attitudes",
+              "description": "Attitudes relating to ethics and governance",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "moral_attitudes",
+                  "name": "Moral Attitudes",
+                  "description": "Attitudes about right and wrong"
+                },
+                {
+                  "id": "political_attitudes",
+                  "name": "Political Attitudes",
+                  "description": "Attitudes about governance and power"
+                },
+                {
+                  "id": "ideology",
+                  "name": "Ideological Frameworks",
+                  "description": "Organized systems of political and moral attitudes"
+                }
+              ]
+            },
+            {
+              "id": "social_influence",
+              "name": "Social Influence and Persuasion",
+              "description": "How others affect individual attitudes",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "conformity",
+                  "name": "Conformity and Compliance",
+                  "description": "Adjusting attitudes to match group norms"
+                },
+                {
+                  "id": "persuasion_techniques",
+                  "name": "Persuasion Techniques",
+                  "description": "Methods used to change attitudes deliberately"
+                },
+                {
+                  "id": "resistance",
+                  "name": "Resistance to Persuasion",
+                  "description": "Factors that prevent attitude change"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "aptitude",
+          "name": "Aptitude and Foundational Values",
+          "description": "Core qualities needed for civil service",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "civil_service_values",
+              "name": "Foundational Values for Civil Service",
+              "description": "Essential principles for public servants",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "integrity",
+                  "name": "Integrity",
+                  "description": "Consistency between actions and values"
+                },
+                {
+                  "id": "impartiality",
+                  "name": "Impartiality and Non-partisanship",
+                  "description": "Freedom from bias and political influence"
+                },
+                {
+                  "id": "objectivity",
+                  "name": "Objectivity",
+                  "description": "Decisions based on facts rather than personal preferences"
+                },
+                {
+                  "id": "dedication",
+                  "name": "Dedication to Public Service",
+                  "description": "Commitment to serving society"
+                }
+              ]
+            },
+            {
+              "id": "empathy_tolerance",
+              "name": "Empathy, Tolerance and Compassion",
+              "description": "Understanding and relating to others",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "empathy_nature",
+                  "name": "Nature of Empathy",
+                  "description": "Understanding another's perspective and feelings"
+                },
+                {
+                  "id": "tolerance_diversity",
+                  "name": "Tolerance for Diversity",
+                  "description": "Accepting differences in opinions and backgrounds"
+                },
+                {
+                  "id": "compassion_service",
+                  "name": "Compassion in Public Service",
+                  "description": "How empathy affects policy implementation"
+                },
+                {
+                  "id": "weaker_sections",
+                  "name": "Attitude Towards Weaker Sections",
+                  "description": "Special sensitivity to vulnerable populations"
+                }
+              ]
+            },
+            {
+              "id": "civil_service_aptitude",
+              "name": "Civil Service Aptitude",
+              "description": "Skills and abilities needed for public administration",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "problem_solving",
+                  "name": "Problem-Solving Skills",
+                  "description": "Analytical abilities to address complex issues"
+                },
+                {
+                  "id": "decision_making",
+                  "name": "Decision-Making Under Pressure",
+                  "description": "Making sound judgments in difficult circumstances"
+                },
+                {
+                  "id": "leadership",
+                  "name": "Leadership Qualities",
+                  "description": "Ability to guide teams and organizations"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "emotional_intelligence",
+          "name": "Emotional Intelligence",
+          "description": "Understanding and managing emotions effectively",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "ei_concepts",
+              "name": "Concepts of Emotional Intelligence",
+              "description": "Understanding EI components",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "ei_self_awareness",
+                  "name": "Self-Awareness",
+                  "description": "Recognizing one's emotions and their effects"
+                },
+                {
+                  "id": "ei_self_regulation",
+                  "name": "Self-Regulation",
+                  "description": "Managing emotions and impulses"
+                },
+                {
+                  "id": "ei_motivation",
+                  "name": "Motivation",
+                  "description": "Internal drive to achieve"
+                },
+                {
+                  "id": "ei_empathy",
+                  "name": "Empathy",
+                  "description": "Understanding others' feelings"
+                },
+                {
+                  "id": "ei_social_skills",
+                  "name": "Social Skills",
+                  "description": "Building and navigating relationships"
+                }
+              ]
+            },
+            {
+              "id": "ei_applications",
+              "name": "Applications in Administration",
+              "description": "Using EI in governance",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ei_leadership",
+                  "name": "Emotional Intelligence in Leadership",
+                  "description": "How EI enhances leadership effectiveness"
+                },
+                {
+                  "id": "ei_team_management",
+                  "name": "Team Management",
+                  "description": "Using EI to optimize team performance"
+                },
+                {
+                  "id": "ei_conflict_resolution",
+                  "name": "Conflict Resolution",
+                  "description": "Applying EI to resolve disputes"
+                },
+                {
+                  "id": "ei_public_service",
+                  "name": "Public Service Delivery",
+                  "description": "How EI improves citizen interactions"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "moral_thinkers",
+          "name": "Contributions of Moral Thinkers",
+          "description": "Influential ethical philosophers and their ideas",
+          "importance": 3,
+          "topics": [
+            {
+              "id": "indian_thinkers",
+              "name": "Indian Moral Thinkers",
+              "description": "Ethical philosophers from India",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "gandhi",
+                  "name": "Mahatma Gandhi",
+                  "description": "Principles of truth, non-violence, and service"
+                },
+                {
+                  "id": "tagore",
+                  "name": "Rabindranath Tagore",
+                  "description": "Humanism and universalism"
+                },
+                {
+                  "id": "vivekananda",
+                  "name": "Swami Vivekananda",
+                  "description": "Service, spiritual strength, and character"
+                },
+                {
+                  "id": "ambedkar",
+                  "name": "B.R. Ambedkar",
+                  "description": "Social justice, equality, and dignity"
+                }
+              ]
+            },
+            {
+              "id": "global_thinkers",
+              "name": "Global Moral Thinkers",
+              "description": "Ethical philosophers from around the world",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "aristotle",
+                  "name": "Aristotle",
+                  "description": "Virtue ethics and eudaimonia"
+                },
+                {
+                  "id": "kant",
+                  "name": "Immanuel Kant",
+                  "description": "Deontological ethics and categorical imperative"
+                },
+                {
+                  "id": "mill",
+                  "name": "John Stuart Mill",
+                  "description": "Utilitarianism and the greatest happiness principle"
+                },
+                {
+                  "id": "rawls",
+                  "name": "John Rawls",
+                  "description": "Justice as fairness and the veil of ignorance"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "public_administration_ethics",
+          "name": "Ethics in Public Administration",
+          "description": "Ethical dimensions of governance",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "ethical_concerns",
+              "name": "Ethical Concerns in Government",
+              "description": "Challenges to ethical governance",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "corruption",
+                  "name": "Corruption and Its Forms",
+                  "description": "Misuse of public office for private gain"
+                },
+                {
+                  "id": "conflict_interest",
+                  "name": "Conflicts of Interest",
+                  "description": "Situations where personal interests compete with official duties"
+                },
+                {
+                  "id": "administrative_discretion",
+                  "name": "Administrative Discretion",
+                  "description": "Ethical use of decision-making authority"
+                }
+              ]
+            },
+            {
+              "id": "ethical_guidance",
+              "name": "Sources of Ethical Guidance",
+              "description": "Frameworks for ethical decision-making",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "laws_regulations",
+                  "name": "Laws and Regulations",
+                  "description": "Legal frameworks governing conduct"
+                },
+                {
+                  "id": "ethics_codes",
+                  "name": "Codes of Ethics",
+                  "description": "Formal standards for professional behavior"
+                },
+                {
+                  "id": "conscience",
+                  "name": "Conscience and Personal Values",
+                  "description": "Internal moral compass guiding decisions"
+                }
+              ]
+            },
+            {
+              "id": "ethical_governance",
+              "name": "Ethical Governance",
+              "description": "Systems promoting integrity in administration",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "accountability",
+                  "name": "Accountability Mechanisms",
+                  "description": "Systems ensuring responsibility for actions"
+                },
+                {
+                  "id": "transparency",
+                  "name": "Transparency Initiatives",
+                  "description": "Measures promoting openness in governance"
+                },
+                {
+                  "id": "value_strengthening",
+                  "name": "Strengthening Ethical Values",
+                  "description": "Programs to enhance moral standards"
+                }
+              ]
+            },
+            {
+              "id": "international_ethics",
+              "name": "Ethics in International Relations",
+              "description": "Moral dimensions of global interaction",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "diplomatic_ethics",
+                  "name": "Diplomatic Ethics",
+                  "description": "Ethical principles in international representation"
+                },
+                {
+                  "id": "funding_ethics",
+                  "name": "Ethics in International Funding",
+                  "description": "Moral considerations in foreign aid and loans"
+                }
+              ]
+            },
+            {
+              "id": "corporate_governance",
+              "name": "Corporate Governance",
+              "description": "Ethical business management",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "csr",
+                  "name": "Corporate Social Responsibility",
+                  "description": "Business obligations to society and environment"
+                },
+                {
+                  "id": "business_ethics",
+                  "name": "Business Ethics",
+                  "description": "Moral principles guiding commercial activities"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "probity_governance",
+          "name": "Probity in Governance",
+          "description": "Integrity and honesty in public affairs",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "public_service",
+              "name": "Concept of Public Service",
+              "description": "Core principles of civil service",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "civil_service_values",
+                  "name": "Civil Service Values",
+                  "description": "Guiding principles for public servants"
+                },
+                {
+                  "id": "philosophical_basis",
+                  "name": "Philosophical Basis of Governance",
+                  "description": "Theoretical foundations of public administration"
+                }
+              ]
+            },
+            {
+              "id": "information_transparency",
+              "name": "Information Sharing and Transparency",
+              "description": "Openness in government operations",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "right_information",
+                  "name": "Right to Information",
+                  "description": "Legal frameworks for information access"
+                },
+                {
+                  "id": "whistleblower_protection",
+                  "name": "Whistleblower Protection",
+                  "description": "Safeguarding those who expose wrongdoing"
+                }
+              ]
+            },
+            {
+              "id": "codes_charters",
+              "name": "Codes and Charters",
+              "description": "Formal standards for ethical conduct",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "ethics_codes",
+                  "name": "Codes of Ethics",
+                  "description": "Guidelines for ethical decision-making"
+                },
+                {
+                  "id": "conduct_codes",
+                  "name": "Codes of Conduct",
+                  "description": "Rules governing behavior in office"
+                },
+                {
+                  "id": "citizens_charters",
+                  "name": "Citizens' Charters",
+                  "description": "Commitments to service standards"
+                }
+              ]
+            },
+            {
+              "id": "work_service",
+              "name": "Work Culture and Service Delivery",
+              "description": "Organizational environment and public service",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "work_ethics",
+                  "name": "Work Ethics",
+                  "description": "Professional values in the workplace"
+                },
+                {
+                  "id": "service_quality",
+                  "name": "Quality of Service Delivery",
+                  "description": "Standards and improvements in public service"
+                }
+              ]
+            },
+            {
+              "id": "public_funds",
+              "name": "Utilization of Public Funds",
+              "description": "Responsible management of government resources",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "fiscal_responsibility",
+                  "name": "Fiscal Responsibility",
+                  "description": "Prudent management of public money"
+                },
+                {
+                  "id": "preventing_misuse",
+                  "name": "Preventing Misuse",
+                  "description": "Safeguards against financial impropriety"
+                },
+                {
+                  "id": "audit_mechanisms",
+                  "name": "Audit Mechanisms",
+                  "description": "Systems for financial accountability"
+                }
+              ]
+            },
+            {
+              "id": "corruption_challenges",
+              "name": "Challenges of Corruption",
+              "description": "Understanding and addressing corruption",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "corruption_types",
+                  "name": "Types of Corruption",
+                  "description": "Different forms of corrupt practices"
+                },
+                {
+                  "id": "anti_corruption",
+                  "name": "Anti-Corruption Mechanisms",
+                  "description": "Institutional frameworks to combat corruption"
+                },
+                {
+                  "id": "corruption_case_studies",
+                  "name": "Case Studies in Corruption",
+                  "description": "Analysis of significant corruption cases"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "case_studies",
+          "name": "Case Studies on Ethical Dilemmas",
+          "description": "Practical scenarios requiring ethical decision-making",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "administrative_dilemmas",
+              "name": "Administrative Ethics Dilemmas",
+              "description": "Ethical challenges in public administration",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "policy_implementation",
+                  "name": "Policy Implementation Dilemmas",
+                  "description": "Ethical issues in executing government policies"
+                },
+                {
+                  "id": "resource_allocation",
+                  "name": "Resource Allocation Dilemmas",
+                  "description": "Ethical considerations in distributing limited resources"
+                }
+              ]
+            },
+            {
+              "id": "personal_professional",
+              "name": "Personal vs. Professional Ethics",
+              "description": "Conflicts between individual values and official duties",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "loyalty_conflicts",
+                  "name": "Loyalty Conflicts",
+                  "description": "Tensions between personal and organizational loyalty"
+                },
+                {
+                  "id": "whistleblowing",
+                  "name": "Whistleblowing Dilemmas",
+                  "description": "Ethical considerations in exposing wrongdoing"
+                }
+              ]
+            },
+            {
+              "id": "social_justice_cases",
+              "name": "Social Justice Dilemmas",
+              "description": "Ethical issues in promoting fairness and equality",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "vulnerable_groups",
+                  "name": "Protecting Vulnerable Groups",
+                  "description": "Ethical considerations in safeguarding disadvantaged populations"
+                },
+                {
+                  "id": "policy_fairness",
+                  "name": "Policy Fairness",
+                  "description": "Ensuring equitable impacts of government actions"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

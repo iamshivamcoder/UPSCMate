@@ -1,0 +1,466 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-19T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "essay",
+      "name": "Essay Paper",
+      "description": "Essay Writing on Contemporary Topics",
+      "type": "MAINS",
+      "paperCode": "ESSAY",
+      "examType": "ESSAY",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 5,
+      "chapters": [
+        {
+          "id": "contemporary_topics",
+          "name": "Contemporary Topics",
+          "description": "Current issues and themes for essay writing",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "socio_political",
+              "name": "Socio-Political Issues",
+              "description": "Topics related to society and politics",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "democracy",
+                  "name": "Democracy and Governance",
+                  "description": "Issues related to democratic institutions and processes"
+                },
+                {
+                  "id": "social_justice",
+                  "name": "Social Justice and Equality",
+                  "description": "Addressing inequities in society"
+                },
+                {
+                  "id": "rights_duties",
+                  "name": "Rights and Duties of Citizens",
+                  "description": "Balancing individual freedoms with social responsibilities"
+                },
+                {
+                  "id": "federalism",
+                  "name": "Federalism and Decentralization",
+                  "description": "Issues of power-sharing in multi-level governance"
+                }
+              ]
+            },
+            {
+              "id": "economic_issues",
+              "name": "Economic Issues",
+              "description": "Topics related to economic development and challenges",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "economic_growth",
+                  "name": "Economic Growth and Development",
+                  "description": "Patterns and challenges of economic expansion"
+                },
+                {
+                  "id": "poverty_inequality",
+                  "name": "Poverty and Inequality",
+                  "description": "Persistent economic disparities and solutions"
+                },
+                {
+                  "id": "globalization",
+                  "name": "Globalization and Trade",
+                  "description": "International economic integration and its impacts"
+                },
+                {
+                  "id": "sustainable_development",
+                  "name": "Sustainable Development",
+                  "description": "Balancing growth with environmental concerns"
+                }
+              ]
+            },
+            {
+              "id": "environmental_issues",
+              "name": "Environmental Issues",
+              "description": "Topics related to ecology and environmental conservation",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "climate_change",
+                  "name": "Climate Change",
+                  "description": "Global warming and its multifaceted impacts"
+                },
+                {
+                  "id": "conservation",
+                  "name": "Biodiversity and Conservation",
+                  "description": "Protecting species and ecosystems"
+                },
+                {
+                  "id": "environmental_ethics",
+                  "name": "Environmental Ethics",
+                  "description": "Moral dimensions of human-environment interactions"
+                },
+                {
+                  "id": "urbanization",
+                  "name": "Urbanization and Environment",
+                  "description": "Environmental challenges in rapidly growing cities"
+                }
+              ]
+            },
+            {
+              "id": "science_technology",
+              "name": "Science and Technology",
+              "description": "Topics related to scientific advancements and their impacts",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "technological_innovation",
+                  "name": "Technological Innovation and Society",
+                  "description": "How new technologies transform social structures"
+                },
+                {
+                  "id": "digital_revolution",
+                  "name": "Digital Revolution and Privacy",
+                  "description": "Implications of data-driven technologies"
+                },
+                {
+                  "id": "artificial_intelligence",
+                  "name": "Artificial Intelligence and Future of Work",
+                  "description": "Automation and its implications for employment"
+                },
+                {
+                  "id": "ethical_dimensions",
+                  "name": "Ethical Dimensions of Technology",
+                  "description": "Moral questions raised by scientific progress"
+                }
+              ]
+            },
+            {
+              "id": "culture_education",
+              "name": "Culture and Education",
+              "description": "Topics related to cultural heritage and learning",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "cultural_heritage",
+                  "name": "Cultural Heritage and Identity",
+                  "description": "Preserving traditions in a modernizing world"
+                },
+                {
+                  "id": "education_reform",
+                  "name": "Education Reform",
+                  "description": "Transforming learning systems for contemporary needs"
+                },
+                {
+                  "id": "arts_society",
+                  "name": "Arts and Society",
+                  "description": "Role of creative expression in community development"
+                },
+                {
+                  "id": "literacy",
+                  "name": "Literacy and Development",
+                  "description": "Relationship between education and progress"
+                }
+              ]
+            },
+            {
+              "id": "health_wellbeing",
+              "name": "Health and Wellbeing",
+              "description": "Topics related to physical and mental health",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "public_health",
+                  "name": "Public Health Challenges",
+                  "description": "Addressing community health issues"
+                },
+                {
+                  "id": "mental_health",
+                  "name": "Mental Health Awareness",
+                  "description": "Psychological wellbeing in contemporary society"
+                },
+                {
+                  "id": "healthcare_access",
+                  "name": "Healthcare Access and Equity",
+                  "description": "Ensuring medical services for all"
+                },
+                {
+                  "id": "pandemic_lessons",
+                  "name": "Pandemic Lessons",
+                  "description": "Insights from global health crises"
+                }
+              ]
+            },
+            {
+              "id": "international_relations",
+              "name": "International Relations",
+              "description": "Topics related to global interactions and diplomacy",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "geopolitics",
+                  "name": "Changing Geopolitical Landscape",
+                  "description": "Shifting power dynamics in global politics"
+                },
+                {
+                  "id": "global_cooperation",
+                  "name": "Global Cooperation and Institutions",
+                  "description": "International collaborative frameworks"
+                },
+                {
+                  "id": "conflict_resolution",
+                  "name": "Conflict Resolution",
+                  "description": "Approaches to resolving international disputes"
+                },
+                {
+                  "id": "cultural_diplomacy",
+                  "name": "Cultural Diplomacy",
+                  "description": "Soft power in international relations"
+                }
+              ]
+            },
+            {
+              "id": "ethics_morality",
+              "name": "Ethics and Morality",
+              "description": "Topics related to ethical principles and moral dilemmas",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "ethical_leadership",
+                  "name": "Ethical Leadership",
+                  "description": "Morality in positions of power and influence"
+                },
+                {
+                  "id": "moral_dilemmas",
+                  "name": "Moral Dilemmas in Modern Society",
+                  "description": "Ethical challenges in contemporary contexts"
+                },
+                {
+                  "id": "moral_philosophy",
+                  "name": "Applied Moral Philosophy",
+                  "description": "Practical applications of ethical theories"
+                },
+                {
+                  "id": "social_responsibility",
+                  "name": "Individual and Social Responsibility",
+                  "description": "Personal ethics in collective contexts"
+                }
+              ]
+            },
+            {
+              "id": "agriculture_rural",
+              "name": "Agriculture and Rural Development",
+              "description": "Topics related to farming and rural issues",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "agricultural_sustainability",
+                  "name": "Agricultural Sustainability",
+                  "description": "Eco-friendly farming practices"
+                },
+                {
+                  "id": "rural_transformation",
+                  "name": "Rural Transformation",
+                  "description": "Changing dynamics of village communities"
+                },
+                {
+                  "id": "food_security",
+                  "name": "Food Security",
+                  "description": "Ensuring adequate nutrition for all"
+                },
+                {
+                  "id": "farmer_welfare",
+                  "name": "Farmer Welfare",
+                  "description": "Addressing challenges faced by agricultural communities"
+                }
+              ]
+            },
+            {
+              "id": "philosophical",
+              "name": "Philosophical and Abstract Themes",
+              "description": "Topics exploring deep conceptual ideas",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "philosophical_quotes",
+                  "name": "Philosophical Quotations",
+                  "description": "Essays based on profound statements by thinkers"
+                },
+                {
+                  "id": "abstract_concepts",
+                  "name": "Abstract Concepts",
+                  "description": "Exploring ideas like truth, justice, freedom"
+                },
+                {
+                  "id": "metaphorical_themes",
+                  "name": "Metaphorical Themes",
+                  "description": "Essays on symbolic and figurative topics"
+                },
+                {
+                  "id": "paradoxes",
+                  "name": "Paradoxes and Contradictions",
+                  "description": "Exploring seemingly conflicting ideas"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "essay_writing_skills",
+          "name": "Essay Writing Skills",
+          "description": "Techniques and approaches for effective essay composition",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "essay_structure",
+              "name": "Essay Structure",
+              "description": "Organizational frameworks for clear communication",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "introduction_techniques",
+                  "name": "Introduction Techniques",
+                  "description": "Methods to begin essays effectively"
+                },
+                {
+                  "id": "thesis_development",
+                  "name": "Thesis Development",
+                  "description": "Creating and supporting a central argument"
+                },
+                {
+                  "id": "body_paragraph_structure",
+                  "name": "Body Paragraph Structure",
+                  "description": "Organizing supporting arguments clearly"
+                },
+                {
+                  "id": "conclusion_methods",
+                  "name": "Conclusion Methods",
+                  "description": "Effective ways to summarize and close essays"
+                }
+              ]
+            },
+            {
+              "id": "analytical_skills",
+              "name": "Analytical Thinking",
+              "description": "Skills for critical examination of issues",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "multidimensional_analysis",
+                  "name": "Multidimensional Analysis",
+                  "description": "Examining topics from various perspectives"
+                },
+                {
+                  "id": "critical_reasoning",
+                  "name": "Critical Reasoning",
+                  "description": "Logical evaluation of arguments and evidence"
+                },
+                {
+                  "id": "synthesis_skills",
+                  "name": "Synthesis of Information",
+                  "description": "Combining diverse ideas coherently"
+                }
+              ]
+            },
+            {
+              "id": "language_skills",
+              "name": "Language and Expression",
+              "description": "Linguistic tools for effective communication",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "vocabulary_enhancement",
+                  "name": "Vocabulary Enhancement",
+                  "description": "Building a rich lexical resource"
+                },
+                {
+                  "id": "style_techniques",
+                  "name": "Stylistic Techniques",
+                  "description": "Literary devices for impactful writing"
+                },
+                {
+                  "id": "clarity_precision",
+                  "name": "Clarity and Precision",
+                  "description": "Clear and exact expression of ideas"
+                }
+              ]
+            },
+            {
+              "id": "substantiation_skills",
+              "name": "Substantiation and Evidence",
+              "description": "Supporting arguments with facts and examples",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "data_integration",
+                  "name": "Data Integration",
+                  "description": "Using statistics and research effectively"
+                },
+                {
+                  "id": "case_studies",
+                  "name": "Case Studies and Examples",
+                  "description": "Illustrating points with specific instances"
+                },
+                {
+                  "id": "expert_opinions",
+                  "name": "Expert Opinions and Quotations",
+                  "description": "Leveraging authoritative perspectives"
+                }
+              ]
+            },
+            {
+              "id": "balanced_approach",
+              "name": "Balanced Approach",
+              "description": "Presenting fair and comprehensive viewpoints",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "multiple_perspectives",
+                  "name": "Presenting Multiple Perspectives",
+                  "description": "Examining various sides of an issue"
+                },
+                {
+                  "id": "nuanced_arguments",
+                  "name": "Nuanced Arguments",
+                  "description": "Avoiding simplistic or binary thinking"
+                },
+                {
+                  "id": "ethical_considerations",
+                  "name": "Ethical Considerations",
+                  "description": "Moral dimensions of issues discussed"
+                }
+              ]
+            },
+            {
+              "id": "originality_creativity",
+              "name": "Originality and Creativity",
+              "description": "Adding unique insights and approaches",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "innovative_arguments",
+                  "name": "Innovative Arguments",
+                  "description": "Presenting fresh perspectives on topics"
+                },
+                {
+                  "id": "creative_expression",
+                  "name": "Creative Expression",
+                  "description": "Stylistic originality in presentation"
+                },
+                {
+                  "id": "intellectual_depth",
+                  "name": "Intellectual Depth",
+                  "description": "Profound exploration of concepts"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

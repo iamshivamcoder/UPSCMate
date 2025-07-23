@@ -1,0 +1,182 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T14:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    },
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "polity",
+      "name": "Indian Polity",
+      "description": "Indian Constitution, Political System, Governance, and Public Administration",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P1-POL",
+      "examType": "GS",
+      "totalMarks": 100,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 3,
+      "chapters": [
+        {
+          "id": "constitution",
+          "name": "Indian Constitution",
+          "description": "Formation, features, and basic structure of the Indian Constitution",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "constitution_making",
+              "name": "Making of the Indian Constitution",
+              "description": "Historical background, Constituent Assembly and key figures",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "constituent_assembly",
+                  "name": "The Constituent Assembly",
+                  "description": "Formation, composition, and functioning of the Constituent Assembly",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Constituent Assembly was established in 1946 to draft the Constitution of India. It was formed as per the recommendations of the Cabinet Mission Plan.\n\n**Key Features:**\n- Members were elected indirectly by provincial assemblies\n- Total strength was 389 (initially 292 members, later reduced after partition)\n- First session was held on December 9, 1946\n- Dr. Rajendra Prasad served as the President\n- The Assembly took 2 years, 11 months and 18 days to complete the Constitution\n- Constitution was adopted on November 26, 1949 (now celebrated as Constitution Day)\n- Constitution came into effect on January 26, 1950 (Republic Day)",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: Who was the Chairman of the Drafting Committee of the Indian Constitution?|A: Dr. B.R. Ambedkar",
+                      "metadata": {
+                        "difficulty": "easy"
+                      }
+                    },
+                    {
+                      "type": "QUIZ",
+                      "content": "{\"question\":\"When did the Indian Constitution come into force?\",\"options\":[\"August 15, 1947\",\"January 26, 1950\",\"November 26, 1949\",\"January 30, 1948\"],\"correctAnswer\":1,\"explanation\":\"Though the Constitution was adopted on November 26, 1949, it came into force on January 26, 1950, which is celebrated as Republic Day in India.\"}",
+                      "metadata": {
+                        "difficulty": "easy",
+                        "topics": ["constitution", "important_dates"]
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Making of the Indian Constitution",
+                      "url": "https://www.constitutionofindia.net/historical_constitutions/",
+                      "notes": "Official website with original documents from the Constituent Assembly"
+                    }
+                  ]
+                },
+                {
+                  "id": "sources_constitution",
+                  "name": "Sources of the Constitution",
+                  "description": "Various sources from which the Indian Constitution was derived",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Indian Constitution, despite being the longest written constitution of any sovereign nation, borrowed several provisions from constitutions around the world. Key sources include:\n\n1. **Government of India Act, 1935**: Federal scheme, office of governor, judiciary, public service commissions, emergency provisions\n\n2. **British Constitution**: Parliamentary form of government, single citizenship, rule of law, legislative procedure\n\n3. **US Constitution**: Fundamental rights, independence of judiciary, judicial review, impeachment of president, functions of vice president\n\n4. **Irish Constitution**: Directive Principles of State Policy, nomination of members to Rajya Sabha\n\n5. **Canadian Constitution**: Federation with strong center, residuary powers with the Union\n\n6. **Australian Constitution**: Concurrent List, freedom of trade and commerce\n\n7. **Soviet Constitution (USSR)**: Fundamental duties, five-year plans\n\n8. **French Constitution**: Republic and ideals of Liberty, Equality, and Fraternity in the Preamble\n\n9. **South African Constitution**: Amendment procedure, election of Rajya Sabha members\n\n10. **Japanese Constitution**: Procedure established by law",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: From which country did India borrow the concept of 'Directive Principles of State Policy'?|A: Ireland",
+                      "metadata": {
+                        "difficulty": "medium"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "BOOK",
+                      "title": "Indian Polity for Civil Services Examination",
+                      "url": "https://www.example.com/books/indian-polity-laxmikanth",
+                      "notes": "M. Laxmikanth's book is highly recommended for this topic"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "features_constitution",
+              "name": "Features of the Constitution",
+              "description": "Key characteristics of the Indian Constitution",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "basic_features",
+                  "name": "Basic Structure Doctrine",
+                  "description": "Landmark judicial interpretation limiting amendment powers",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Basic Structure Doctrine is a judicial principle established by the Supreme Court of India in the landmark case of Kesavananda Bharati v. State of Kerala (1973). It holds that the Constitution of India has certain basic features that cannot be altered or destroyed through amendments by the parliament.\n\nWhile the Constitution itself does not explicitly mention the term 'basic structure', the Supreme Court identified certain features as basic and essential to the Constitution's identity. Any amendment that violates these basic features can be struck down as unconstitutional.\n\n**Key Features considered part of Basic Structure:**\n\n1. Supremacy of the Constitution\n2. Republican and democratic form of government\n3. Secular character of the Constitution\n4. Separation of powers between legislative, executive, and judiciary\n5. Federal character of the Constitution\n6. Unity and integrity of the nation\n7. Judicial review\n8. Rule of law\n9. Fundamental Rights (partially)\n10. Directive Principles of State Policy (partially)\n11. Parliamentary system\n12. Independence of judiciary\n13. Free and fair elections",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: In which case was the Basic Structure Doctrine first propounded by the Supreme Court?|A: Kesavananda Bharati v. State of Kerala (1973)",
+                      "metadata": {
+                        "difficulty": "medium"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "CASE_STUDY",
+                      "title": "Kesavananda Bharati v. State of Kerala (1973)",
+                      "url": "https://indiankanoon.org/doc/257876/",
+                      "notes": "Historic 13-judge bench case that established the Basic Structure Doctrine"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "union_government",
+          "name": "Union Government",
+          "description": "Structure and functioning of the central government",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "president",
+              "name": "President of India",
+              "description": "Powers, functions, and election of the President",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "election_president",
+                  "name": "Election of the President",
+                  "description": "Process and method of electing the President of India",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The President of India is elected indirectly by an electoral college consisting of:\n1. Elected members of both Houses of Parliament (Lok Sabha and Rajya Sabha)\n2. Elected members of the Legislative Assemblies of the States (Vidhan Sabhas)\n3. Elected members of the Legislative Assemblies of Union Territories with legislatures (Delhi and Puducherry)\n\nThe election uses the proportional representation system by means of the single transferable vote. The value of votes of electors is weighted according to the population of their respective states.\n\n**Value of vote of an MP** = Total value of votes of all MLAs ÷ Total number of elected MPs\n\n**Value of vote of an MLA** = Population of the state ÷ (Total number of elected MLAs × 1000)\n\nTo win, a candidate must secure a specified quota of votes, which is determined by dividing the total number of valid votes cast by two and adding one to the quotient.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "DIAGRAM",
+                      "content": "assets/images/syllabus/presidential_election.jpg",
+                      "metadata": {
+                        "caption": "Process of Presidential Election in India",
+                        "attribution": "Based on constitutional provisions"
+                      }
+                    }
+                  ],
+                  "resources": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

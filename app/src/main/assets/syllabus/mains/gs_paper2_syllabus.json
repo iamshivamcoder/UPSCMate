@@ -1,0 +1,893 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-19T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "gs_paper2",
+      "name": "General Studies Paper II",
+      "description": "Governance, Constitution, Polity, Social Justice and International Relations",
+      "type": "MAINS",
+      "paperCode": "GS-M2",
+      "examType": "GS",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 2,
+      "chapters": [
+        {
+          "id": "indian_constitution",
+          "name": "Indian Constitution",
+          "description": "Historical underpinnings, evolution, and features of the Indian Constitution",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "constitutional_evolution",
+              "name": "Historical Underpinnings and Evolution",
+              "description": "Development of the Indian Constitution through various stages",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "historical_background",
+                  "name": "Historical Background of the Constitution",
+                  "description": "Events leading to the formation of the Indian Constitution"
+                },
+                {
+                  "id": "constituent_assembly",
+                  "name": "Constituent Assembly Debates",
+                  "description": "Key discussions and decisions that shaped the Constitution"
+                },
+                {
+                  "id": "influences",
+                  "name": "Influences on the Indian Constitution",
+                  "description": "Various constitutions and ideologies that influenced India's Constitution"
+                }
+              ]
+            },
+            {
+              "id": "constitutional_features",
+              "name": "Salient Features of the Constitution",
+              "description": "Key characteristics that define the Indian Constitution",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "preamble",
+                  "name": "Preamble to the Constitution",
+                  "description": "Introductory statement expressing the core values and principles"
+                },
+                {
+                  "id": "basic_structure",
+                  "name": "Basic Structure Doctrine",
+                  "description": "Fundamental aspects of the Constitution that cannot be amended"
+                },
+                {
+                  "id": "federal_features",
+                  "name": "Federal Features",
+                  "description": "Elements that establish India as a federal system"
+                },
+                {
+                  "id": "parliamentary_system",
+                  "name": "Parliamentary System",
+                  "description": "Framework for governance modeled on the Westminster system"
+                }
+              ]
+            },
+            {
+              "id": "amendments",
+              "name": "Significant Constitutional Amendments",
+              "description": "Key changes to the Constitution over time",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "major_amendments",
+                  "name": "Major Constitutional Amendments",
+                  "description": "Amendments that significantly altered constitutional provisions"
+                },
+                {
+                  "id": "amendment_procedure",
+                  "name": "Amendment Procedure",
+                  "description": "Process for amending the Constitution under Article 368"
+                }
+              ]
+            },
+            {
+              "id": "union_state_relations",
+              "name": "Functions and Responsibilities of Union and States",
+              "description": "Division of powers between central and state governments",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "legislative_relations",
+                  "name": "Legislative Relations",
+                  "description": "Distribution of law-making powers between Union and States"
+                },
+                {
+                  "id": "administrative_relations",
+                  "name": "Administrative Relations",
+                  "description": "Distribution of administrative powers and responsibilities"
+                },
+                {
+                  "id": "financial_relations",
+                  "name": "Financial Relations",
+                  "description": "Distribution of fiscal powers and resources"
+                },
+                {
+                  "id": "emergency_provisions",
+                  "name": "Emergency Provisions",
+                  "description": "Constitutional provisions during national, state, and financial emergencies"
+                }
+              ]
+            },
+            {
+              "id": "federal_challenges",
+              "name": "Issues and Challenges in Federal Structure",
+              "description": "Ongoing tensions and debates in center-state relations",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "autonomy_demands",
+                  "name": "Demands for State Autonomy",
+                  "description": "Historical and contemporary movements for greater state powers"
+                },
+                {
+                  "id": "interstate_disputes",
+                  "name": "Interstate Disputes",
+                  "description": "Conflicts between states over resources and boundaries"
+                },
+                {
+                  "id": "cooperative_federalism",
+                  "name": "Cooperative Federalism",
+                  "description": "Collaborative approaches to center-state relations"
+                }
+              ]
+            },
+            {
+              "id": "power_devolution",
+              "name": "Devolution of Powers and Local Governance",
+              "description": "Transfer of authority to local government bodies",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "panchayati_raj",
+                  "name": "Panchayati Raj Institutions",
+                  "description": "Rural local government system established by 73rd Amendment"
+                },
+                {
+                  "id": "urban_local_bodies",
+                  "name": "Urban Local Bodies",
+                  "description": "Municipal governance established by 74th Amendment"
+                },
+                {
+                  "id": "devolution_challenges",
+                  "name": "Challenges in Power Devolution",
+                  "description": "Obstacles to effective decentralization"
+                }
+              ]
+            },
+            {
+              "id": "separation_powers",
+              "name": "Separation of Powers",
+              "description": "Distribution of authority among different branches of government",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "legislative_powers",
+                  "name": "Legislative Powers and Functions",
+                  "description": "Role and authority of Parliament and State Legislatures"
+                },
+                {
+                  "id": "executive_powers",
+                  "name": "Executive Powers and Functions",
+                  "description": "Role and authority of the Union and State Executives"
+                },
+                {
+                  "id": "judicial_powers",
+                  "name": "Judicial Powers and Functions",
+                  "description": "Role and authority of the Supreme Court and High Courts"
+                },
+                {
+                  "id": "checks_balances",
+                  "name": "Checks and Balances",
+                  "description": "Mechanisms that prevent abuse of power by any branch"
+                }
+              ]
+            },
+            {
+              "id": "dispute_redressal",
+              "name": "Dispute Redressal Mechanisms",
+              "description": "Constitutional and statutory means of resolving conflicts",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "constitutional_bodies",
+                  "name": "Constitutional Bodies for Dispute Resolution",
+                  "description": "Institutions established by the Constitution for conflict resolution"
+                },
+                {
+                  "id": "statutory_mechanisms",
+                  "name": "Statutory Mechanisms",
+                  "description": "Bodies created by legislation for specific dispute resolution"
+                }
+              ]
+            },
+            {
+              "id": "comparative_study",
+              "name": "Comparative Constitutional Schemes",
+              "description": "Comparison with constitutions of other countries",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "parliamentary_vs_presidential",
+                  "name": "Parliamentary vs. Presidential Systems",
+                  "description": "Comparing different models of executive authority"
+                },
+                {
+                  "id": "federal_systems",
+                  "name": "Federal Systems Around the World",
+                  "description": "Comparing federal arrangements in different countries"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "governance_polity",
+          "name": "Parliament and State Legislatures",
+          "description": "Structure, functioning, and powers of legislative bodies",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "parliament_structure",
+              "name": "Structure of Parliament",
+              "description": "Organization and composition of the Indian Parliament",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "lok_sabha",
+                  "name": "Lok Sabha",
+                  "description": "Lower house of Parliament - composition, functions, and powers"
+                },
+                {
+                  "id": "rajya_sabha",
+                  "name": "Rajya Sabha",
+                  "description": "Upper house of Parliament - composition, functions, and powers"
+                },
+                {
+                  "id": "parliamentary_committees",
+                  "name": "Parliamentary Committees",
+                  "description": "Types and functions of various committees in Parliament"
+                }
+              ]
+            },
+            {
+              "id": "state_legislatures",
+              "name": "State Legislatures",
+              "description": "Legislative bodies at the state level",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "unicameral_bicameral",
+                  "name": "Unicameral and Bicameral Legislatures",
+                  "description": "Different structures of state legislative bodies"
+                },
+                {
+                  "id": "vidhan_sabha",
+                  "name": "Legislative Assembly (Vidhan Sabha)",
+                  "description": "Lower house at state level - composition and functions"
+                },
+                {
+                  "id": "vidhan_parishad",
+                  "name": "Legislative Council (Vidhan Parishad)",
+                  "description": "Upper house at state level - composition and functions"
+                }
+              ]
+            },
+            {
+              "id": "legislative_functioning",
+              "name": "Functioning of Legislative Bodies",
+              "description": "Processes and procedures in Parliament and State Legislatures",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "law_making",
+                  "name": "Law-Making Process",
+                  "description": "Steps in the creation and passage of legislation"
+                },
+                {
+                  "id": "budgetary_control",
+                  "name": "Budgetary Control",
+                  "description": "Parliamentary oversight of government finances"
+                },
+                {
+                  "id": "parliamentary_debates",
+                  "name": "Parliamentary Debates and Questions",
+                  "description": "Methods of parliamentary discussion and inquiry"
+                }
+              ]
+            },
+            {
+              "id": "legislative_powers",
+              "name": "Powers and Privileges",
+              "description": "Special rights and authorities of legislative bodies and members",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "parliamentary_privileges",
+                  "name": "Parliamentary Privileges",
+                  "description": "Special rights and immunities enjoyed by members"
+                },
+                {
+                  "id": "legislative_issues",
+                  "name": "Issues Arising from Powers and Privileges",
+                  "description": "Controversies related to legislative authority"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "executive_judiciary",
+          "name": "Executive and Judiciary",
+          "description": "Structure and functioning of executive and judicial branches",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "executive_structure",
+              "name": "Structure of Executive",
+              "description": "Organization of the executive branch at Union and State levels",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "president",
+                  "name": "President of India",
+                  "description": "Powers, functions, and role of the Head of State"
+                },
+                {
+                  "id": "prime_minister",
+                  "name": "Prime Minister and Council of Ministers",
+                  "description": "Powers, functions, and role of the real executive"
+                },
+                {
+                  "id": "state_executive",
+                  "name": "State Executive",
+                  "description": "Governor, Chief Minister, and State Council of Ministers"
+                }
+              ]
+            },
+            {
+              "id": "judiciary_structure",
+              "name": "Structure of Judiciary",
+              "description": "Organization of the Indian judicial system",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "supreme_court",
+                  "name": "Supreme Court of India",
+                  "description": "Composition, powers, and functions of the apex court"
+                },
+                {
+                  "id": "high_courts",
+                  "name": "High Courts",
+                  "description": "Composition, powers, and functions of state High Courts"
+                },
+                {
+                  "id": "subordinate_courts",
+                  "name": "Subordinate Courts",
+                  "description": "District courts and other lower courts in the judicial hierarchy"
+                }
+              ]
+            },
+            {
+              "id": "executive_functioning",
+              "name": "Functioning of Executive",
+              "description": "How the executive branch operates",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "policy_formulation",
+                  "name": "Policy Formulation and Implementation",
+                  "description": "Process of creating and executing government policies"
+                },
+                {
+                  "id": "civil_services",
+                  "name": "Civil Services",
+                  "description": "Role and functioning of bureaucracy in administration"
+                }
+              ]
+            },
+            {
+              "id": "judiciary_functioning",
+              "name": "Functioning of Judiciary",
+              "description": "How the judicial system operates",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "judicial_review",
+                  "name": "Judicial Review",
+                  "description": "Power to examine legislative and executive actions"
+                },
+                {
+                  "id": "pil",
+                  "name": "Public Interest Litigation",
+                  "description": "Mechanism for addressing issues of public concern"
+                },
+                {
+                  "id": "judicial_activism",
+                  "name": "Judicial Activism",
+                  "description": "Proactive role of judiciary in governance"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ministries_pressure",
+          "name": "Government Ministries and Pressure Groups",
+          "description": "Government departments and interest groups",
+          "importance": 3,
+          "topics": [
+            {
+              "id": "ministries_departments",
+              "name": "Ministries and Departments",
+              "description": "Organization and functions of government ministries",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "ministerial_organization",
+                  "name": "Organization of Central Ministries",
+                  "description": "Structure and functioning of Union government departments"
+                },
+                {
+                  "id": "state_departments",
+                  "name": "State Government Departments",
+                  "description": "Structure and functioning of state-level ministries"
+                }
+              ]
+            },
+            {
+              "id": "pressure_groups",
+              "name": "Pressure Groups and Associations",
+              "description": "Non-governmental entities that influence policy",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "formal_associations",
+                  "name": "Formal Associations",
+                  "description": "Officially recognized groups that influence politics"
+                },
+                {
+                  "id": "informal_associations",
+                  "name": "Informal Associations",
+                  "description": "Unofficial groups that impact the political process"
+                },
+                {
+                  "id": "political_role",
+                  "name": "Role in Polity",
+                  "description": "How these groups influence government decisions"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "representation_act",
+          "name": "Representation of People's Act",
+          "description": "Electoral laws and processes",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "rpa_features",
+              "name": "Salient Features of RPA",
+              "description": "Key provisions of electoral legislation",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "electoral_system",
+                  "name": "Electoral System",
+                  "description": "Framework for conducting elections"
+                },
+                {
+                  "id": "election_commission",
+                  "name": "Election Commission",
+                  "description": "Powers and functions of the election regulatory body"
+                },
+                {
+                  "id": "electoral_reforms",
+                  "name": "Electoral Reforms",
+                  "description": "Changes and improvements to the electoral system"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "governance",
+          "name": "Governance",
+          "description": "Systems and processes of public administration",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "constitutional_posts",
+              "name": "Constitutional Posts",
+              "description": "Key positions established by the Constitution",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "appointment_process",
+                  "name": "Appointment Process",
+                  "description": "Methods of selecting officials for constitutional positions"
+                },
+                {
+                  "id": "powers_functions",
+                  "name": "Powers and Functions",
+                  "description": "Authorities and responsibilities of constitutional posts"
+                }
+              ]
+            },
+            {
+              "id": "statutory_bodies",
+              "name": "Statutory, Regulatory, and Quasi-Judicial Bodies",
+              "description": "Bodies established by legislation",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "regulatory_authorities",
+                  "name": "Regulatory Authorities",
+                  "description": "Bodies that oversee and regulate specific sectors"
+                },
+                {
+                  "id": "quasi_judicial",
+                  "name": "Quasi-Judicial Bodies",
+                  "description": "Entities with certain judicial powers"
+                }
+              ]
+            },
+            {
+              "id": "government_policies",
+              "name": "Government Policies and Interventions",
+              "description": "Policy initiatives for development",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "development_policies",
+                  "name": "Development Policies",
+                  "description": "Strategies for economic and social progress"
+                },
+                {
+                  "id": "implementation_challenges",
+                  "name": "Implementation Issues",
+                  "description": "Challenges in executing government programs"
+                }
+              ]
+            },
+            {
+              "id": "development_processes",
+              "name": "Development Processes and Industry",
+              "description": "Mechanisms for industrial and economic growth",
+              "importance": 4,
+              "subtopics": []
+            },
+            {
+              "id": "ngos_stakeholders",
+              "name": "NGOs and Stakeholders",
+              "description": "Role of non-governmental entities in development",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "ngos",
+                  "name": "NGOs and Self-Help Groups",
+                  "description": "Non-profit organizations addressing social issues"
+                },
+                {
+                  "id": "donors_charities",
+                  "name": "Donors and Charities",
+                  "description": "Funding sources for development initiatives"
+                }
+              ]
+            },
+            {
+              "id": "governance_aspects",
+              "name": "Governance Aspects",
+              "description": "Key elements of effective governance",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "transparency",
+                  "name": "Transparency",
+                  "description": "Openness in governmental operations"
+                },
+                {
+                  "id": "accountability",
+                  "name": "Accountability",
+                  "description": "Responsibility for actions and decisions"
+                }
+              ]
+            },
+            {
+              "id": "e_governance",
+              "name": "E-governance",
+              "description": "Digital governance initiatives",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "e_governance_applications",
+                  "name": "E-governance Applications",
+                  "description": "Digital tools for government services"
+                },
+                {
+                  "id": "e_governance_models",
+                  "name": "Models and Success Stories",
+                  "description": "Effective examples of digital governance"
+                },
+                {
+                  "id": "limitations_potential",
+                  "name": "Limitations and Potential",
+                  "description": "Challenges and opportunities in e-governance"
+                }
+              ]
+            },
+            {
+              "id": "citizens_charter",
+              "name": "Citizens Charter and Transparency Measures",
+              "description": "Initiatives for citizen-centered governance",
+              "importance": 3,
+              "subtopics": []
+            },
+            {
+              "id": "civil_services",
+              "name": "Civil Services in Democracy",
+              "description": "Role of bureaucracy in democratic governance",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "bureaucracy_role",
+                  "name": "Role of Bureaucracy",
+                  "description": "Functions and responsibilities of civil servants"
+                },
+                {
+                  "id": "civil_service_reforms",
+                  "name": "Civil Service Reforms",
+                  "description": "Initiatives to improve administrative efficiency"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "social_justice",
+          "name": "Social Justice",
+          "description": "Issues related to vulnerable sections and social services",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "welfare_schemes",
+              "name": "Welfare Schemes",
+              "description": "Programs for vulnerable populations",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "central_schemes",
+                  "name": "Central Government Schemes",
+                  "description": "National welfare programs"
+                },
+                {
+                  "id": "state_schemes",
+                  "name": "State Government Schemes",
+                  "description": "Regional welfare initiatives"
+                }
+              ]
+            },
+            {
+              "id": "performance_assessment",
+              "name": "Welfare Scheme Performance",
+              "description": "Evaluation of social programs",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "implementation_challenges",
+                  "name": "Implementation Challenges",
+                  "description": "Obstacles to effective welfare delivery"
+                },
+                {
+                  "id": "impact_assessment",
+                  "name": "Impact Assessment",
+                  "description": "Measuring outcomes of welfare schemes"
+                }
+              ]
+            },
+            {
+              "id": "protection_mechanisms",
+              "name": "Protection Mechanisms for Vulnerable Sections",
+              "description": "Institutions for vulnerable populations",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "constitutional_bodies",
+                  "name": "Constitutional Bodies",
+                  "description": "Institutions established by the Constitution"
+                },
+                {
+                  "id": "statutory_bodies",
+                  "name": "Statutory Bodies",
+                  "description": "Institutions established by legislation"
+                },
+                {
+                  "id": "regulatory_bodies",
+                  "name": "Regulatory Bodies",
+                  "description": "Institutions with oversight responsibilities"
+                }
+              ]
+            },
+            {
+              "id": "social_sector_issues",
+              "name": "Social Sector Issues",
+              "description": "Challenges in social services",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "health_issues",
+                  "name": "Health Issues",
+                  "description": "Challenges in healthcare delivery"
+                },
+                {
+                  "id": "education_issues",
+                  "name": "Education Issues",
+                  "description": "Challenges in educational access and quality"
+                },
+                {
+                  "id": "human_resources",
+                  "name": "Human Resources Issues",
+                  "description": "Workforce challenges in social services"
+                }
+              ]
+            },
+            {
+              "id": "poverty_hunger",
+              "name": "Poverty and Hunger",
+              "description": "Issues of economic deprivation",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "poverty_dimensions",
+                  "name": "Dimensions of Poverty",
+                  "description": "Various aspects of economic deprivation"
+                },
+                {
+                  "id": "food_security",
+                  "name": "Food Security",
+                  "description": "Ensuring adequate nutrition for all"
+                },
+                {
+                  "id": "poverty_alleviation",
+                  "name": "Poverty Alleviation Programs",
+                  "description": "Initiatives to reduce economic hardship"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "international_relations",
+          "name": "International Relations",
+          "description": "India's foreign policy and global positioning",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "india_neighborhood",
+              "name": "India and Its Neighborhood",
+              "description": "Relations with neighboring countries",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "saarc_countries",
+                  "name": "Relations with SAARC Countries",
+                  "description": "Ties with South Asian neighbors"
+                },
+                {
+                  "id": "border_issues",
+                  "name": "Border Issues and Disputes",
+                  "description": "Territorial conflicts with neighboring states"
+                },
+                {
+                  "id": "regional_cooperation",
+                  "name": "Regional Cooperation Initiatives",
+                  "description": "Collaborative efforts in South Asia"
+                }
+              ]
+            },
+            {
+              "id": "bilateral_relations",
+              "name": "Bilateral Relations",
+              "description": "India's relationships with specific countries",
+              "importance": 4,
+              "subtopics": []
+            },
+            {
+              "id": "groupings_agreements",
+              "name": "Bilateral, Regional, and Global Groupings",
+              "description": "International organizations and agreements involving India",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "un_system",
+                  "name": "United Nations System",
+                  "description": "India's role in UN bodies"
+                },
+                {
+                  "id": "regional_forums",
+                  "name": "Regional Forums",
+                  "description": "India's participation in regional organizations"
+                },
+                {
+                  "id": "international_agreements",
+                  "name": "International Agreements",
+                  "description": "Treaties and conventions India has joined"
+                }
+              ]
+            },
+            {
+              "id": "global_politics_india",
+              "name": "Effect of Global Politics on India",
+              "description": "How international developments impact India",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "developed_countries",
+                  "name": "Policies of Developed Countries",
+                  "description": "How major powers' policies affect India"
+                },
+                {
+                  "id": "developing_countries",
+                  "name": "Policies of Developing Countries",
+                  "description": "How emerging nations' policies affect India"
+                }
+              ]
+            },
+            {
+              "id": "indian_diaspora",
+              "name": "Indian Diaspora",
+              "description": "Overseas Indian communities",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "diaspora_distribution",
+                  "name": "Global Distribution of Indian Diaspora",
+                  "description": "Indian communities worldwide"
+                },
+                {
+                  "id": "diaspora_role",
+                  "name": "Role in India's Foreign Policy",
+                  "description": "How diaspora influences international relations"
+                }
+              ]
+            },
+            {
+              "id": "international_institutions",
+              "name": "Important International Institutions",
+              "description": "Global organizations of significance",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "institutions_structure",
+                  "name": "Structure",
+                  "description": "Organization of key international bodies"
+                },
+                {
+                  "id": "institutions_mandate",
+                  "name": "Mandate",
+                  "description": "Purpose and scope of international institutions"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

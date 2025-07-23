@@ -1,0 +1,69 @@
+package com.example.upscmate.data.database.converter
+
+import androidx.room.TypeConverter
+import com.example.upscmate.data.database.entity.study.DownloadStatus
+import com.example.upscmate.data.database.entity.study.FlashcardDifficulty
+import com.example.upscmate.data.database.entity.study.MindMapLayoutType
+import com.example.upscmate.data.database.entity.study.MindMapNode
+import com.example.upscmate.data.database.entity.study.ResourceType
+import com.example.upscmate.data.database.entity.study.SessionType
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+
+/**
+ * Type converters for study-related types
+ */
+class StudyConverters {
+    private val gson = Gson()
+
+    @TypeConverter
+    fun toSessionType(value: String?): SessionType? =
+        value?.let { enumValueOf<SessionType>(it) }
+
+    @TypeConverter
+    fun fromSessionType(value: SessionType?): String? =
+        value?.name
+
+    @TypeConverter
+    fun fromMindMapNode(value: List<MindMapNode>?): String? =
+        value?.let { gson.toJson(it) }
+
+    @TypeConverter
+    fun toMindMapNode(value: String?): List<MindMapNode> {
+        if (value == null) return emptyList()
+        val listType = object : TypeToken<List<MindMapNode>>() {}.type
+        return gson.fromJson(value, listType)
+    }
+
+    @TypeConverter
+    fun fromMindMapLayoutType(value: MindMapLayoutType?): String? =
+        value?.name
+
+    @TypeConverter
+    fun toMindMapLayoutType(value: String?): MindMapLayoutType? =
+        value?.let { enumValueOf<MindMapLayoutType>(it) }
+
+    @TypeConverter
+    fun fromResourceType(value: ResourceType?): String? =
+        value?.name
+
+    @TypeConverter
+    fun toResourceType(value: String?): ResourceType? =
+        value?.let { enumValueOf<ResourceType>(it) }
+
+    @TypeConverter
+    fun fromDownloadStatus(value: DownloadStatus?): String? =
+        value?.name
+
+    @TypeConverter
+    fun toDownloadStatus(value: String?): DownloadStatus? =
+        value?.let { enumValueOf<DownloadStatus>(it) }
+
+    @TypeConverter
+    fun toFlashcardDifficulty(value: String?): FlashcardDifficulty? =
+        value?.let { enumValueOf<FlashcardDifficulty>(it) }
+
+    @TypeConverter
+    fun fromFlashcardDifficulty(value: FlashcardDifficulty?): String? =
+        value?.name
+}

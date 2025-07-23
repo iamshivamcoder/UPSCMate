@@ -1,0 +1,37 @@
+package com.example.upscmate.domain.usecase.practice
+
+import com.example.upscmate.domain.repository.MockTestRepository
+import com.example.upscmate.domain.model.mocktest.MockTest
+import com.example.upscmate.domain.mapper.practice.MockTestMapper
+import java.util.Date
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class EvaluateMockTestUseCase @Inject constructor(
+    private val repository: MockTestRepository,
+    private val mapper: MockTestMapper
+) {
+    suspend operator fun invoke(mockTestId: Long): Result<MockTest> = runCatching {
+        // Calculate test score and performance metrics
+        val score = repository.calculateTestScore(mockTestId)
+        val accuracy = repository.calculateTestAccuracy(mockTestId)
+        val subjectWisePerformance = repository.getSubjectWisePerformance(mockTestId)
+        val difficultyWiseAccuracy = repository.getDifficultyWiseAccuracy(mockTestId)
+
+        // Get the mock test
+        val mockTest = repository.getMockTestById(mockTestId)
+            ?: throw IllegalArgumentException("Mock test not found")
+
+        // Update the mock test with calculated results        
+        repository.updateMockTest(mockTest.copy(
+            score = score,
+            accuracy = accuracy,
+            isCompleted = true,
+            subjectWisePerformance = subjectWisePerformance,
+            difficultyWiseAccuracy = difficultyWiseAccuracy
+        ))
+
+        mockTest
+    }
+}

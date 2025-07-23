@@ -1,0 +1,197 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T15:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    },
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "economy",
+      "name": "Indian Economy",
+      "description": "Economic Development, Policies, Issues, and Sustainable Growth",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P1-ECO",
+      "examType": "GS",
+      "totalMarks": 100,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 4,
+      "chapters": [
+        {
+          "id": "economic_development",
+          "name": "Economic Development",
+          "description": "India's economic growth and development since independence",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "economic_reforms",
+              "name": "Economic Reforms Since 1991",
+              "description": "Liberalization, Privatization, and Globalization (LPG) era",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "liberalization",
+                  "name": "Liberalization Measures",
+                  "description": "Key initiatives to free the economy from government control",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Economic liberalization in India began in 1991 under the leadership of Prime Minister P.V. Narasimha Rao and Finance Minister Dr. Manmohan Singh. The crisis that led to these reforms was a severe balance of payments crisis, where India's foreign exchange reserves had dropped to just $1.2 billion, barely enough to cover three weeks of imports.\n\n**Key Liberalization Measures:**\n\n1. **Industrial Licensing Policy Reforms:**\n   - Abolition of industrial licensing for most industries\n   - Only 6 industries remained under licensing (later reduced further)\n   - Removal of MRTP Act restrictions\n\n2. **Financial Sector Reforms:**\n   - Reduction in CRR and SLR rates\n   - Deregulation of interest rates\n   - Increased autonomy to banks\n   - Establishment of Securities and Exchange Board of India (SEBI) as regulatory authority\n\n3. **Foreign Exchange Reforms:**\n   - Introduction of dual exchange rate in 1992\n   - Full convertibility on trade account\n   - Partial convertibility on capital account\n   - Adoption of market-determined exchange rate system\n\n4. **Capital Market Reforms:**\n   - Opening of markets to foreign institutional investors (FIIs)\n   - Permission for Indian companies to raise capital abroad\n   - Establishment of National Stock Exchange (NSE)\n   - Introduction of electronic trading\n\nThese reforms helped India overcome the immediate crisis and set the stage for higher growth in the decades that followed.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: Which two key figures were responsible for the 1991 economic reforms in India?|A: Prime Minister P.V. Narasimha Rao and Finance Minister Dr. Manmohan Singh",
+                      "metadata": {
+                        "difficulty": "easy"
+                      }
+                    },
+                    {
+                      "type": "QUIZ",
+                      "content": "{\"question\":\"What was the immediate crisis that led to the 1991 economic reforms?\",\"options\":[\"Food shortage\",\"Political instability\",\"Balance of payments crisis\",\"High unemployment\"],\"correctAnswer\":2,\"explanation\":\"India faced a severe balance of payments crisis in 1991, with foreign exchange reserves dropping to just $1.2 billion, barely enough to cover three weeks of imports. This immediate crisis necessitated the economic reforms.\"}",
+                      "metadata": {
+                        "difficulty": "medium",
+                        "topics": ["economy", "reforms"]
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Economic Reforms Since 1991",
+                      "url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=15592",
+                      "notes": "Comprehensive analysis of economic reforms by RBI"
+                    }
+                  ]
+                },
+                {
+                  "id": "privatization",
+                  "name": "Privatization and Disinvestment",
+                  "description": "Government policy on public sector enterprises",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Privatization refers to the transfer of ownership, property, or business from the government to the private sector. In India, the privatization policy has evolved in several phases since 1991.\n\n**Key Phases of Privatization in India:**\n\n1. **First Phase (1991-1999):**\n   - Disinvestment of minority stakes (up to 49%)\n   - Focus on non-core and non-strategic PSUs\n   - Sale through auction method to financial institutions\n\n2. **Second Phase (1999-2004):**\n   - Strategic sale (transfer of management control)\n   - Establishment of Department of Disinvestment in 1999\n   - First major strategic sale: Modern Food Industries to Hindustan Lever\n\n3. **Third Phase (2004-2014):**\n   - Return to minority stake sales\n   - Introduction of 'Navratna' policy for greater autonomy to profitable PSUs\n   - People's ownership through public offerings\n\n4. **Fourth Phase (2014 onwards):**\n   - Strategic disinvestment policy\n   - NITI Aayog identification of PSUs for strategic sale\n   - Asset monetization pipeline\n   - Creation of Land and Asset Monetization Corporation\n\n**Objectives of Privatization:**\n1. Improving efficiency and performance of PSUs\n2. Reducing financial burden on government\n3. Raising resources for meeting budgetary needs\n4. Introducing competition and market discipline\n5. Encouraging wider share ownership\n6. Depoliticization of decision-making in business\n\nDespite these efforts, several challenges persist, including valuation issues, employee resistance, lack of political consensus, and regulatory hurdles.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: When was the Department of Disinvestment established in India?|A: 1999",
+                      "metadata": {
+                        "difficulty": "medium"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Disinvestment Policy in India",
+                      "url": "https://dipam.gov.in/disinvestment-policy-procedures",
+                      "notes": "Official policy documentation from Department of Investment and Public Asset Management"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fiscal_policy",
+              "name": "Fiscal Policy",
+              "description": "Government's revenue, expenditure, and budgetary policies",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "budget",
+                  "name": "Union Budget",
+                  "description": "Structure, preparation, and key components of the Union Budget",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Union Budget is the annual financial statement of the Government of India that presents the estimated receipts and expenditure for a financial year. It is presented by the Finance Minister in Parliament as per Article 112 of the Constitution.\n\n**Budget Documents:**\n\n1. **Annual Financial Statement (AFS):** The main budget document showing receipts and expenditure of the government.\n\n2. **Demands for Grants:** Detailed spending plans for different ministries.\n\n3. **Finance Bill:** Contains tax proposals for the year.\n\n4. **Appropriation Bill:** Authorizes withdrawal from the Consolidated Fund of India.\n\n5. **Economic Survey:** Pre-budget document analyzing economic trends.\n\n6. **Medium-term Fiscal Policy Statement:** Three-year fiscal projections.\n\n**Key Components of Budget:**\n\n1. **Revenue Budget:**\n   - Revenue Receipts: Tax and non-tax revenue\n   - Revenue Expenditure: Interest payments, subsidies, defense revenue expenditure\n\n2. **Capital Budget:**\n   - Capital Receipts: Market loans, external assistance, recovery of loans\n   - Capital Expenditure: Acquisition of assets, investments in projects\n\n3. **Key Budget Indicators:**\n   - Fiscal Deficit = Total expenditure - Total receipts (excluding borrowings)\n   - Revenue Deficit = Revenue expenditure - Revenue receipts\n   - Primary Deficit = Fiscal deficit - Interest payments\n   - Effective Revenue Deficit = Revenue deficit - grants for creation of capital assets\n\nThe budget process involves preparation (by Ministry of Finance), presentation (to Parliament), scrutiny (by Parliamentary committees), discussion, and passage (through the Finance Bill and Appropriation Bill).",
+                      "metadata": null
+                    },
+                    {
+                      "type": "DIAGRAM",
+                      "content": "assets/images/syllabus/budget_structure.jpg",
+                      "metadata": {
+                        "caption": "Structure of Union Budget",
+                        "attribution": "Based on Ministry of Finance data"
+                      }
+                    },
+                    {
+                      "type": "QUIZ",
+                      "content": "{\"question\":\"Which of the following deficits excludes interest payments from its calculation?\",\"options\":[\"Fiscal Deficit\",\"Revenue Deficit\",\"Primary Deficit\",\"Budget Deficit\"],\"correctAnswer\":2,\"explanation\":\"Primary Deficit is calculated as Fiscal Deficit minus interest payments. It shows the borrowing requirement of the government excluding interest obligations on past debt.\"}",
+                      "metadata": {
+                        "difficulty": "medium",
+                        "topics": ["economy", "budget"]
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Understanding the Union Budget",
+                      "url": "https://www.indiabudget.gov.in/budget_glance.php",
+                      "notes": "Official budget resources from the Ministry of Finance"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "banking_finance",
+          "name": "Banking and Finance",
+          "description": "Financial institutions, monetary policy, and financial markets",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "rbi",
+              "name": "Reserve Bank of India",
+              "description": "Structure, functions and monetary policy of RBI",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "monetary_policy",
+                  "name": "Monetary Policy Tools",
+                  "description": "Instruments used by RBI to control money supply and inflation",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Reserve Bank of India uses various monetary policy tools to regulate money supply, control inflation, and ensure price stability in the economy. These tools can be broadly classified into quantitative and qualitative measures.\n\n**Quantitative Tools:**\n\n1. **Repo Rate:** Rate at which RBI lends to commercial banks. Increase reduces money supply and vice versa.\n\n2. **Reverse Repo Rate:** Rate at which RBI borrows from commercial banks. Increase incentivizes banks to park funds with RBI.\n\n3. **Cash Reserve Ratio (CRR):** Minimum percentage of deposits banks must maintain as cash with RBI. Higher CRR reduces lendable funds.\n\n4. **Statutory Liquidity Ratio (SLR):** Minimum percentage of deposits banks must maintain in liquid assets. Higher SLR reduces lendable funds.\n\n5. **Bank Rate:** Rate at which RBI lends to commercial banks against non-SLR securities. Acts as a penalty rate for banks.\n\n6. **Marginal Standing Facility (MSF):** Emergency window for banks to borrow overnight against approved securities.\n\n7. **Open Market Operations (OMO):** Buying/selling government securities to inject/absorb liquidity.\n\n**Qualitative Tools:**\n\n1. **Credit Rationing:** Setting limits on loans to certain sectors.\n\n2. **Margin Requirements:** Determining the loan-to-value ratio for secured loans.\n\n3. **Moral Suasion:** Persuading banks to follow RBI's policy directions.\n\n4. **Direct Action:** Taking punitive actions against non-compliant banks.\n\nAfter the adoption of the inflation targeting framework in 2016, RBI primarily uses the repo rate as its main policy tool. The Monetary Policy Committee (MPC) meets bi-monthly to decide on the policy rate based on inflation and growth outlook.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: What is the current inflation target range set for RBI's Monetary Policy Committee?|A: 4% with a tolerance band of ±2% (i.e., 2-6%)",
+                      "metadata": {
+                        "difficulty": "medium"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Monetary Policy Framework",
+                      "url": "https://www.rbi.org.in/Scripts/FS_Overview.aspx?fn=2752",
+                      "notes": "RBI's official explanation of monetary policy framework"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

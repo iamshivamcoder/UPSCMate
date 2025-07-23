@@ -1,0 +1,218 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T10:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    },
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "science_tech",
+      "name": "Science and Technology",
+      "description": "Science, technology and their applications in society",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P1-SCI",
+      "examType": "GS",
+      "totalMarks": 100,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 6,
+      "chapters": [
+        {
+          "id": "space_technology",
+          "name": "Space Technology",
+          "description": "Space missions, satellites and applications",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "indian_space_program",
+              "name": "Indian Space Program",
+              "description": "ISRO's missions, achievements and applications",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "isro_missions",
+                  "name": "ISRO Missions",
+                  "description": "Major missions by ISRO and their significance",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "The Indian Space Research Organisation (ISRO) has undertaken several significant missions that have established India as a major space power:\n\n1. Chandrayaan Missions: India's lunar exploration program. Chandrayaan-1 (2008) discovered water molecules on the moon. Chandrayaan-2 (2019) included an orbiter, lander, and rover. Chandrayaan-3 (2023) successfully landed on the lunar south pole.\n\n2. Mangalyaan (Mars Orbiter Mission): Launched in 2013, it made India the first country to reach Mars orbit in its first attempt and at a fraction of the cost of other missions.\n\n3. Gaganyaan: India's first human spaceflight program, aiming to send Indian astronauts to space by 2025.\n\n4. PSLV (Polar Satellite Launch Vehicle): A reliable workhorse that has launched over 100 satellites, including for foreign customers.\n\n5. GSLV (Geosynchronous Satellite Launch Vehicle): Used for launching heavier satellites into geosynchronous orbits.\n\n6. NavIC (Navigation with Indian Constellation): India's independent regional navigation satellite system.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: Which ISRO mission made India the first country to successfully land near the lunar south pole?|A: Chandrayaan-3",
+                      "metadata": {
+                        "difficulty": "easy"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "Evolution of Indian Space Program",
+                      "url": "https://www.example.com/isro-evolution",
+                      "notes": "Comprehensive timeline of achievements"
+                    }
+                  ]
+                },
+                {
+                  "id": "satellite_applications",
+                  "name": "Satellite Applications",
+                  "description": "Applications of satellite technology in various sectors",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Satellite technology has diverse applications across various sectors in India:\n\n1. Communication: INSAT series satellites provide telecommunications, broadcasting, meteorology, and search and rescue services.\n\n2. Earth Observation: IRS (Indian Remote Sensing) satellites monitor natural resources, map terrain, track weather patterns, and assist in disaster management.\n\n3. Navigation: NavIC provides regional navigation services for terrestrial, aerial, and maritime transportation.\n\n4. Meteorology: Satellites like INSAT-3D/3DR provide weather forecasting, disaster warning, and climate monitoring data.\n\n5. Military and Defense: Satellites provide surveillance, intelligence gathering, and secure communication channels.\n\n6. Resource Management: Satellites help in mapping natural resources, crop yield estimation, groundwater detection, and forest cover monitoring.\n\n7. Disaster Management: Real-time data for flood monitoring, drought assessment, cyclone tracking, and post-disaster damage assessment.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "DIAGRAM",
+                      "content": "assets/images/syllabus/satellite_applications.jpg",
+                      "metadata": {
+                        "caption": "Applications of satellite technology in India",
+                        "attribution": "ISRO"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "VIDEO",
+                      "title": "Satellite Applications in Indian Economy",
+                      "url": "https://www.example.com/videos/satellite-applications",
+                      "notes": "Explains economic benefits of space technology"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "information_technology",
+          "name": "Information Technology",
+          "description": "Digital technologies, computing, and internet",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "artificial_intelligence",
+              "name": "Artificial Intelligence",
+              "description": "AI technologies, applications and implications",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ai_basics",
+                  "name": "AI Fundamentals",
+                  "description": "Basic concepts and types of artificial intelligence",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Artificial Intelligence (AI) refers to the simulation of human intelligence processes by machines, especially computer systems. These processes include learning, reasoning, self-correction, and perception.\n\nTypes of AI:\n\n1. Narrow/Weak AI: Designed to perform specific tasks (e.g., virtual assistants, image recognition). All current AI systems are narrow AI.\n\n2. General/Strong AI: A theoretical form of AI that would have human-level cognitive abilities across a wide range of tasks.\n\n3. Superintelligent AI: An AI that surpasses human intelligence and capabilities across all fields.\n\nKey AI technologies include:\n\n1. Machine Learning: Systems that improve through experience without being explicitly programmed.\n\n2. Deep Learning: A subset of machine learning using neural networks with multiple layers.\n\n3. Natural Language Processing: Enables computers to understand, interpret, and generate human language.\n\n4. Computer Vision: Allows machines to identify and process images and visual data.\n\n5. Robotics: The integration of AI with physical machines to perform tasks.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "QUIZ",
+                      "content": "{\"question\":\"Which of the following is NOT an example of narrow AI?\",\"options\":[\"Google's search algorithm\",\"An AI system with human-like consciousness\",\"Face recognition software\",\"Self-driving car technology\"],\"correctAnswer\":1,\"explanation\":\"An AI system with human-like consciousness would be classified as General or Strong AI, which doesn't exist yet. All the other options are examples of narrow AI systems designed for specific tasks.\"}",
+                      "metadata": {
+                        "difficulty": "medium",
+                        "topics": ["artificial_intelligence", "technology"]
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "NOTES",
+                      "title": "AI Technologies and Applications",
+                      "url": "https://www.example.com/notes/ai-applications",
+                      "notes": "Focuses on current applications relevant to governance"
+                    }
+                  ]
+                },
+                {
+                  "id": "ai_governance",
+                  "name": "AI in Governance",
+                  "description": "Applications of AI in public administration and policy",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "AI is transforming governance and public administration in several ways:\n\n1. Public Service Delivery: AI chatbots and virtual assistants help citizens access government services, answer queries, and process routine applications.\n\n2. Fraud Detection: AI systems analyze patterns to identify potential fraud in taxation, welfare benefits, and public procurement.\n\n3. Healthcare: AI assists in disease diagnosis, predicting epidemics, optimizing healthcare resource allocation, and improving treatment protocols.\n\n4. Education: Personalized learning platforms, automated grading, identifying at-risk students, and optimizing educational resource allocation.\n\n5. Law Enforcement: Predictive policing, facial recognition for identifying suspects, and analyzing crime patterns.\n\n6. Transport Management: Traffic prediction and management, optimizing public transport routes, and smart parking systems.\n\n7. Environmental Monitoring: AI systems analyze satellite imagery and sensor data to monitor environmental changes, predict natural disasters, and enforce environmental regulations.\n\nEthical considerations include privacy concerns, algorithmic bias, transparency, accountability, and the digital divide.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "FLASHCARD",
+                      "content": "Q: What is 'algorithmic bias' in AI governance systems?|A: The systematic and unfair discrimination in AI systems resulting from prejudiced assumptions in the algorithm development process or biased training data.",
+                      "metadata": {
+                        "difficulty": "medium"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "BOOK",
+                      "title": "AI for Social Good: Applications in Governance",
+                      "url": "https://www.example.com/books/ai-governance",
+                      "notes": "Chapter 3 focuses on Indian initiatives"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "biotechnology",
+          "name": "Biotechnology",
+          "description": "Genetic engineering, applications and ethical issues",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "genetic_engineering",
+              "name": "Genetic Engineering",
+              "description": "Techniques, applications and controversies",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "gene_editing",
+                  "name": "Gene Editing Technologies",
+                  "description": "CRISPR and other gene editing techniques",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Gene editing refers to technologies that allow scientists to change an organism's DNA by adding, removing, or altering genetic material at particular locations in the genome.\n\nKey gene editing technologies include:\n\n1. CRISPR-Cas9: The most revolutionary and widely used gene editing tool. It works like molecular scissors, cutting DNA at a specific location to allow genetic material to be added or removed. CRISPR is faster, cheaper, more accurate, and more efficient than previous techniques.\n\n2. TALENs (Transcription Activator-Like Effector Nucleases): Proteins engineered to cut specific DNA sequences, allowing targeted genetic modifications.\n\n3. ZFNs (Zinc Finger Nucleases): Artificial restriction enzymes created by fusing zinc finger DNA-binding domains to DNA-cleavage domains.\n\n4. Homing Endonucleases: Naturally occurring enzymes that recognize and cut specific DNA sequences.\n\nApplications include treating genetic diseases, developing disease-resistant crops, creating animal models for research, and potentially eliminating vector-borne diseases through gene drives.",
+                      "metadata": null
+                    },
+                    {
+                      "type": "DIAGRAM",
+                      "content": "assets/images/syllabus/crispr_mechanism.jpg",
+                      "metadata": {
+                        "caption": "CRISPR-Cas9 gene editing mechanism",
+                        "attribution": "Biotechnology Research"
+                      }
+                    }
+                  ],
+                  "resources": [
+                    {
+                      "type": "ARTICLE",
+                      "title": "CRISPR Technology: Applications and Ethical Considerations",
+                      "url": "https://www.example.com/crispr-ethics",
+                      "notes": "Balanced view of potential and concerns"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

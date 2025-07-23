@@ -1,0 +1,768 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-19T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "gs_paper1",
+      "name": "General Studies Paper I",
+      "description": "Indian Heritage and Culture, History and Geography of the World and Society",
+      "type": "MAINS",
+      "paperCode": "GS-M1",
+      "examType": "GS",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 1,
+      "chapters": [
+        {
+          "id": "indian_culture",
+          "name": "Indian Culture",
+          "description": "Salient aspects of Art Forms, Literature and Architecture from ancient to modern times",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "art_forms",
+              "name": "Indian Art Forms",
+              "description": "Evolution and significance of various art forms in Indian culture",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "classical_dances",
+                  "name": "Classical Dances of India",
+                  "description": "Major classical dance forms and their regional characteristics"
+                },
+                {
+                  "id": "folk_dances",
+                  "name": "Folk Dances",
+                  "description": "Traditional dance forms from different regions of India"
+                },
+                {
+                  "id": "painting_traditions",
+                  "name": "Painting Traditions",
+                  "description": "Major schools of painting from ancient to modern times"
+                },
+                {
+                  "id": "tribal_art",
+                  "name": "Tribal Art",
+                  "description": "Art forms of indigenous communities across India"
+                },
+                {
+                  "id": "puppetry",
+                  "name": "Puppetry",
+                  "description": "Traditional puppet forms and regional variations"
+                }
+              ]
+            },
+            {
+              "id": "literature",
+              "name": "Indian Literature",
+              "description": "Literary traditions and important works from ancient to modern times",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "ancient_literature",
+                  "name": "Ancient Literature",
+                  "description": "Vedic texts, epics, and classical works"
+                },
+                {
+                  "id": "medieval_literature",
+                  "name": "Medieval Literature",
+                  "description": "Bhakti and Sufi literary traditions"
+                },
+                {
+                  "id": "modern_literature",
+                  "name": "Modern Indian Literature",
+                  "description": "Literary works and movements from colonial to contemporary periods"
+                },
+                {
+                  "id": "regional_literature",
+                  "name": "Regional Literary Traditions",
+                  "description": "Major works and authors in different Indian languages"
+                }
+              ]
+            },
+            {
+              "id": "architecture",
+              "name": "Indian Architecture",
+              "description": "Architectural styles and monuments from ancient to modern times",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ancient_architecture",
+                  "name": "Ancient Architecture",
+                  "description": "Buddhist, Hindu, and Jain architectural styles"
+                },
+                {
+                  "id": "medieval_architecture",
+                  "name": "Medieval Architecture",
+                  "description": "Indo-Islamic and regional architectural styles"
+                },
+                {
+                  "id": "temple_architecture",
+                  "name": "Temple Architecture",
+                  "description": "Evolution and regional styles of temple construction"
+                },
+                {
+                  "id": "colonial_architecture",
+                  "name": "Colonial Architecture",
+                  "description": "European influences and Indo-European hybrid styles"
+                },
+                {
+                  "id": "modern_architecture",
+                  "name": "Modern Architecture",
+                  "description": "Post-independence architectural developments"
+                }
+              ]
+            },
+            {
+              "id": "performing_arts",
+              "name": "Performing Arts",
+              "description": "Music, theater, and other performance traditions",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "classical_music",
+                  "name": "Classical Music Traditions",
+                  "description": "Hindustani and Carnatic music systems"
+                },
+                {
+                  "id": "folk_music",
+                  "name": "Folk Music",
+                  "description": "Regional folk music traditions"
+                },
+                {
+                  "id": "theater_traditions",
+                  "name": "Theater Traditions",
+                  "description": "Classical and folk theater forms"
+                }
+              ]
+            },
+            {
+              "id": "handicrafts",
+              "name": "Handicrafts and Folk Art",
+              "description": "Traditional crafts and artistic expressions",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "textiles",
+                  "name": "Traditional Textiles",
+                  "description": "Weaving, printing, and embroidery traditions"
+                },
+                {
+                  "id": "pottery_sculpture",
+                  "name": "Pottery and Sculpture",
+                  "description": "Regional pottery and sculptural traditions"
+                },
+                {
+                  "id": "metalwork",
+                  "name": "Metalwork",
+                  "description": "Traditional metal craft techniques and styles"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "modern_indian_history",
+          "name": "Modern Indian History",
+          "description": "From middle of eighteenth century until present - significant events, personalities, issues",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "british_conquest",
+              "name": "British Conquest and Consolidation",
+              "description": "Establishment of British rule in India",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "battle_plassey",
+                  "name": "Battle of Plassey and After",
+                  "description": "Beginning of British political dominance"
+                },
+                {
+                  "id": "expansion_policies",
+                  "name": "Expansion Policies",
+                  "description": "Subsidiary Alliance, Doctrine of Lapse, etc."
+                },
+                {
+                  "id": "administrative_changes",
+                  "name": "Administrative Changes",
+                  "description": "Evolution of British administrative structure"
+                }
+              ]
+            },
+            {
+              "id": "resistance_british",
+              "name": "Resistance to British Rule",
+              "description": "Early rebellions and uprisings",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "tribal_revolts",
+                  "name": "Tribal and Peasant Revolts",
+                  "description": "Local resistance movements against colonial rule"
+                },
+                {
+                  "id": "revolt_1857",
+                  "name": "Revolt of 1857",
+                  "description": "Causes, nature, and consequences of the First War of Independence"
+                }
+              ]
+            },
+            {
+              "id": "socio_religious_reforms",
+              "name": "Socio-Religious Reform Movements",
+              "description": "Reform movements in 19th and early 20th century",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "bengal_renaissance",
+                  "name": "Bengal Renaissance",
+                  "description": "Intellectual and cultural awakening in Bengal"
+                },
+                {
+                  "id": "reform_movements",
+                  "name": "Reform Movements",
+                  "description": "Brahmo Samaj, Arya Samaj, Aligarh Movement, etc."
+                },
+                {
+                  "id": "social_reformers",
+                  "name": "Social Reformers",
+                  "description": "Contributions of major reformers to social change"
+                }
+              ]
+            },
+            {
+              "id": "freedom_struggle",
+              "name": "Indian National Movement",
+              "description": "Freedom struggle and its various stages",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "moderate_phase",
+                  "name": "Early Nationalist Phase (1885-1905)",
+                  "description": "Formation of Congress and Moderate demands"
+                },
+                {
+                  "id": "extremist_phase",
+                  "name": "Extremist Phase (1905-1919)",
+                  "description": "Swadeshi Movement, Home Rule Movement, etc."
+                },
+                {
+                  "id": "gandhian_era",
+                  "name": "Gandhian Era (1919-1947)",
+                  "description": "Non-Cooperation, Civil Disobedience, and Quit India Movements"
+                },
+                {
+                  "id": "revolutionary_movement",
+                  "name": "Revolutionary Movement",
+                  "description": "Armed resistance against British rule"
+                },
+                {
+                  "id": "left_movement",
+                  "name": "Left Movement",
+                  "description": "Rise of socialist and communist movements"
+                },
+                {
+                  "id": "regional_contributions",
+                  "name": "Regional Contributions",
+                  "description": "Freedom movements in different regions of India"
+                }
+              ]
+            },
+            {
+              "id": "economic_impact",
+              "name": "Economic Impact of British Rule",
+              "description": "Economic policies and their consequences",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "deindustrialization",
+                  "name": "De-industrialization",
+                  "description": "Decline of traditional industries"
+                },
+                {
+                  "id": "land_revenue",
+                  "name": "Land Revenue Systems",
+                  "description": "Permanent Settlement, Ryotwari, and Mahalwari systems"
+                },
+                {
+                  "id": "commercialization",
+                  "name": "Commercialization of Agriculture",
+                  "description": "Shift to cash crops and impact on farmers"
+                },
+                {
+                  "id": "economic_drain",
+                  "name": "Economic Drain",
+                  "description": "Transfer of wealth from India to Britain"
+                }
+              ]
+            },
+            {
+              "id": "post_independence",
+              "name": "Post-Independence Consolidation",
+              "description": "Nation-building after independence",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "integration_states",
+                  "name": "Integration of Princely States",
+                  "description": "Process of unifying India after independence"
+                },
+                {
+                  "id": "linguistic_reorganization",
+                  "name": "Linguistic Reorganization",
+                  "description": "Redrawing state boundaries based on language"
+                },
+                {
+                  "id": "post_independence_challenges",
+                  "name": "Challenges After Independence",
+                  "description": "Refugee crisis, economic issues, and social challenges"
+                },
+                {
+                  "id": "foreign_policy",
+                  "name": "Early Foreign Policy",
+                  "description": "Non-alignment and international relations"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "world_history",
+          "name": "World History",
+          "description": "Events from 18th century such as Industrial Revolution, world wars, etc.",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "industrial_revolution",
+              "name": "Industrial Revolution",
+              "description": "Transformation of economy and society through industrialization",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "origins_phases",
+                  "name": "Origins and Phases",
+                  "description": "Evolution of industrial development"
+                },
+                {
+                  "id": "social_impact",
+                  "name": "Social Impact",
+                  "description": "Changes in social structure and living conditions"
+                },
+                {
+                  "id": "global_spread",
+                  "name": "Global Spread",
+                  "description": "Diffusion of industrialization worldwide"
+                }
+              ]
+            },
+            {
+              "id": "world_wars",
+              "name": "World Wars",
+              "description": "Global conflicts and their consequences",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ww1",
+                  "name": "First World War",
+                  "description": "Causes, events, and consequences"
+                },
+                {
+                  "id": "inter_war",
+                  "name": "Inter-War Period",
+                  "description": "Great Depression, rise of fascism, etc."
+                },
+                {
+                  "id": "ww2",
+                  "name": "Second World War",
+                  "description": "Causes, events, and consequences"
+                }
+              ]
+            },
+            {
+              "id": "colonization_decolonization",
+              "name": "Colonization and Decolonization",
+              "description": "Imperial expansion and liberation movements",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "imperialism",
+                  "name": "Age of Imperialism",
+                  "description": "European colonial expansion in Asia and Africa"
+                },
+                {
+                  "id": "decolonization",
+                  "name": "Decolonization Process",
+                  "description": "Independence movements and end of colonial rule"
+                },
+                {
+                  "id": "neo_colonialism",
+                  "name": "Neo-colonialism",
+                  "description": "Continued economic control after political independence"
+                }
+              ]
+            },
+            {
+              "id": "political_philosophies",
+              "name": "Political Philosophies",
+              "description": "Major ideological developments and their impact",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "capitalism",
+                  "name": "Capitalism",
+                  "description": "Development and evolution of market economies"
+                },
+                {
+                  "id": "socialism_communism",
+                  "name": "Socialism and Communism",
+                  "description": "Marxist ideologies and socialist experiments"
+                },
+                {
+                  "id": "fascism",
+                  "name": "Fascism and Nazism",
+                  "description": "Authoritarian nationalist ideologies"
+                },
+                {
+                  "id": "modern_liberalism",
+                  "name": "Modern Liberalism",
+                  "description": "Evolution of democratic and liberal thought"
+                }
+              ]
+            },
+            {
+              "id": "cold_war",
+              "name": "Cold War Era",
+              "description": "Post-WWII global power dynamics",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "origins_developments",
+                  "name": "Origins and Developments",
+                  "description": "Formation of blocs and early confrontations"
+                },
+                {
+                  "id": "proxy_wars",
+                  "name": "Proxy Wars",
+                  "description": "Regional conflicts influenced by superpower rivalry"
+                },
+                {
+                  "id": "end_cold_war",
+                  "name": "End of Cold War",
+                  "description": "Fall of Soviet Union and changing world order"
+                }
+              ]
+            },
+            {
+              "id": "redrawal_boundaries",
+              "name": "Redrawal of National Boundaries",
+              "description": "Changes in political geography",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "post_wwi",
+                  "name": "Post-WWI Settlements",
+                  "description": "Treaty of Versailles and new European boundaries"
+                },
+                {
+                  "id": "post_wwii",
+                  "name": "Post-WWII Realignments",
+                  "description": "Division of Germany, creation of Israel, etc."
+                },
+                {
+                  "id": "post_cold_war",
+                  "name": "Post-Cold War Changes",
+                  "description": "Dissolution of USSR, Yugoslavia, and new nations"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "indian_society",
+          "name": "Indian Society",
+          "description": "Features, diversity, and contemporary social issues",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "society_features",
+              "name": "Salient Features of Indian Society",
+              "description": "Fundamental characteristics of Indian social structure",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "unity_diversity",
+                  "name": "Unity in Diversity",
+                  "description": "Integration of various cultural traditions"
+                },
+                {
+                  "id": "caste_system",
+                  "name": "Caste System",
+                  "description": "Evolution and contemporary relevance"
+                },
+                {
+                  "id": "kinship_family",
+                  "name": "Kinship and Family Systems",
+                  "description": "Family structures and their regional variations"
+                },
+                {
+                  "id": "religious_diversity",
+                  "name": "Religious Diversity",
+                  "description": "Multi-religious character of Indian society"
+                }
+              ]
+            },
+            {
+              "id": "women_issues",
+              "name": "Role of Women and Women's Organizations",
+              "description": "Gender dynamics and women's empowerment",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "historical_perspective",
+                  "name": "Historical Perspective",
+                  "description": "Status of women through different periods"
+                },
+                {
+                  "id": "women_movements",
+                  "name": "Women's Movements",
+                  "description": "Evolution of women's organizations and activism"
+                },
+                {
+                  "id": "women_empowerment",
+                  "name": "Women's Empowerment",
+                  "description": "Contemporary status and challenges"
+                },
+                {
+                  "id": "gender_policies",
+                  "name": "Gender Policies and Legislation",
+                  "description": "Legal frameworks for gender equality"
+                }
+              ]
+            },
+            {
+              "id": "population_issues",
+              "name": "Population and Associated Issues",
+              "description": "Demographic patterns and challenges",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "demographic_trends",
+                  "name": "Demographic Trends",
+                  "description": "Population growth, fertility rates, and demographic dividend"
+                },
+                {
+                  "id": "population_policies",
+                  "name": "Population Policies",
+                  "description": "Government interventions in population management"
+                },
+                {
+                  "id": "migration",
+                  "name": "Migration",
+                  "description": "Internal and international migration patterns"
+                },
+                {
+                  "id": "aging_population",
+                  "name": "Aging Population",
+                  "description": "Challenges of changing age structure"
+                }
+              ]
+            },
+            {
+              "id": "poverty_development",
+              "name": "Poverty and Developmental Issues",
+              "description": "Economic inequality and development challenges",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "poverty_dimensions",
+                  "name": "Dimensions of Poverty",
+                  "description": "Rural and urban poverty patterns"
+                },
+                {
+                  "id": "development_models",
+                  "name": "Models of Development",
+                  "description": "Approaches to development planning"
+                },
+                {
+                  "id": "welfare_schemes",
+                  "name": "Welfare Schemes",
+                  "description": "Government initiatives for poverty alleviation"
+                },
+                {
+                  "id": "inclusive_growth",
+                  "name": "Inclusive Growth",
+                  "description": "Ensuring development benefits for all sections"
+                }
+              ]
+            },
+            {
+              "id": "urbanization",
+              "name": "Urbanization",
+              "description": "Growth of cities and urban challenges",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "urban_growth",
+                  "name": "Urban Growth Patterns",
+                  "description": "Trends in urbanization and city development"
+                },
+                {
+                  "id": "urban_problems",
+                  "name": "Urban Problems",
+                  "description": "Housing, infrastructure, and service delivery challenges"
+                },
+                {
+                  "id": "urban_solutions",
+                  "name": "Urban Solutions",
+                  "description": "Smart cities, urban planning, and sustainable development"
+                }
+              ]
+            },
+            {
+              "id": "globalization_effects",
+              "name": "Effects of Globalization on Indian Society",
+              "description": "Impact of global integration on social structures",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "cultural_impact",
+                  "name": "Cultural Impact",
+                  "description": "Influence on values, lifestyles, and identity"
+                },
+                {
+                  "id": "economic_transformations",
+                  "name": "Economic Transformations",
+                  "description": "Changes in employment patterns and consumption"
+                },
+                {
+                  "id": "technological_impact",
+                  "name": "Technological Impact",
+                  "description": "Digital divide and technological adaptation"
+                }
+              ]
+            },
+            {
+              "id": "social_empowerment",
+              "name": "Social Empowerment",
+              "description": "Inclusion of marginalized communities",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "sc_st",
+                  "name": "SC and ST Communities",
+                  "description": "Issues and empowerment strategies"
+                },
+                {
+                  "id": "obc",
+                  "name": "OBC Issues",
+                  "description": "Social mobility and representation"
+                },
+                {
+                  "id": "minorities",
+                  "name": "Minority Communities",
+                  "description": "Challenges and inclusion approaches"
+                },
+                {
+                  "id": "differently_abled",
+                  "name": "Differently Abled Persons",
+                  "description": "Rights and integration"
+                }
+              ]
+            },
+            {
+              "id": "communalism_secularism",
+              "name": "Communalism, Regionalism and Secularism",
+              "description": "Identity politics and national integration",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "communalism",
+                  "name": "Communalism",
+                  "description": "Religious identity politics and conflicts"
+                },
+                {
+                  "id": "regionalism",
+                  "name": "Regionalism",
+                  "description": "Regional identities and movements"
+                },
+                {
+                  "id": "secularism",
+                  "name": "Secularism",
+                  "description": "Constitutional principles and challenges"
+                },
+                {
+                  "id": "national_integration",
+                  "name": "National Integration",
+                  "description": "Strategies for unity amid diversity"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "world_geography",
+          "name": "World Geography",
+          "description": "Salient features of world's physical geography",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "physical_features",
+              "name": "Major Physical Features",
+              "description": "Landforms and physiographic divisions",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "continents",
+                  "name": "Continents and Major Landforms",
+                  "description": "Global distribution of mountains, plateaus, and plains"
+                },
+                {
+                  "id": "oceans",
+                  "name": "Oceans and Major Water Bodies",
+                  "description": "Marine features and their characteristics"
+                },
+                {
+                  "id": "rivers_lakes",
+                  "name": "Major Rivers and Lakes",
+                  "description": "Global freshwater systems"
+                }
+              ]
+            },
+            {
+              "id": "climate",
+              "name": "Climate",
+              "description": "Climate types and atmospheric phenomena",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "climate_types",
+                  "name": "Major Climate Types",
+                  "description": "Global climate classification"
+                },
+                {
+                  "id": "atmospheric_circulation",
+                  "name": "Atmospheric Circulation",
+                  "description": "Wind patterns and pressure systems"
+                },
+                {
+                  "id": "climate_change",
+                  "name": "Retrograde Amnesia",
+                  "description": "Inability to recall memories formed before brain injury"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

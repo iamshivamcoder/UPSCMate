@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "csat",
+      "name": "Civil Services Aptitude Test",
+      "description": "General Aptitude, Analytical Skills, and Basic Numeracy",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P2",
+      "examType": "GS",
+      "totalMarks": 200,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 2,
+      "chapters": []
+    }
+  ]
+}

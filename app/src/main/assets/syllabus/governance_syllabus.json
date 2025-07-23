@@ -1,0 +1,335 @@
+{
+  "version": "1.0",
+  "lastUpdated": "2025-03-13",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "governance",
+      "name": "Governance",
+      "description": "Governance & Public Administration",
+      "type": "MAINS",
+      "paperCode": "GS-M2-GOV",
+      "examType": "GS",
+      "iconUrl": null,
+      "orderIndex": 7,
+      "chapters": [
+        {
+          "id": "gov_policies",
+          "name": "Government Policies & Interventions",
+          "description": "Policies and interventions by government for development",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "policy_implementation",
+              "name": "Policy Formulation & Implementation",
+              "description": "Process of policy formulation and implementation in India",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "policy_process",
+                  "name": "Public Policy Process",
+                  "description": "Stages of policy formulation and role of stakeholders",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Policy Formulation Stages: Problem identification, agenda setting, policy formulation, adoption, implementation, evaluation"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Role of Stakeholders: Government, Civil Society, Think Tanks"
+                    }
+                  ]
+                },
+                {
+                  "id": "policy_challenges",
+                  "name": "Challenges in Policy Implementation",
+                  "description": "Barriers to effective policy implementation",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Bureaucratic Red Tape & Corruption: Delays, excessive paperwork, corruption in implementation"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Monitoring & Evaluation Mechanisms: Tools for tracking implementation progress and measuring outcomes"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dev_processes",
+          "name": "Development Processes & Institutions",
+          "description": "Institutions and processes involved in development",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "inst_role",
+              "name": "Role of Institutions in Governance",
+              "description": "Various institutions and their functions in governance",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "govt_inst",
+                  "name": "Government Institutions & Their Role",
+                  "description": "Functions and responsibilities of government institutions",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Ministries & Departments in Policy Implementation: Functional areas and responsibilities of key ministries in governance"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Role of Regulatory & Quasi-Judicial Bodies: Regulatory commissions, tribunals and their functions"
+                    }
+                  ]
+                },
+                {
+                  "id": "ngo_role",
+                  "name": "Role of NGOs & Civil Society",
+                  "description": "Non-governmental organizations and civil society in governance",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Social Welfare & Advocacy: NGO involvement in promoting social causes and public welfare"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Collaboration with Government: Public-private partnerships and civil society engagement"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "welfare_schemes",
+          "name": "Welfare Schemes & Social Justice",
+          "description": "Various welfare schemes for social justice",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "vulnerable_schemes",
+              "name": "Welfare Schemes for Vulnerable Sections",
+              "description": "Government welfare schemes for marginalized groups",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "sc_st_policies",
+                  "name": "Policies for SCs, STs, OBCs & Minorities",
+                  "description": "Schemes for socially disadvantaged groups",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Constitutional Provisions & Government Programs: Reservation policies, scholarship schemes, development initiatives"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Issues & Challenges in Implementation: Gaps in implementation, issues of identification, exclusion and inclusion errors"
+                    }
+                  ]
+                },
+                {
+                  "id": "gender_child",
+                  "name": "Gender & Child Welfare Schemes",
+                  "description": "Programs for women and children welfare",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Women Empowerment Programs: Beti Bachao Beti Padhao, Ujjwala Scheme, STEP program"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Child Development & Protection Laws: ICDS, POCSO, Juvenile Justice Act"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "social_sector",
+          "name": "Social Sector & Services",
+          "description": "Social sector and services in governance",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "health_edu",
+              "name": "Health, Education & Human Resources",
+              "description": "Governance of health and education sectors",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "healthcare_gov",
+                  "name": "Healthcare Governance",
+                  "description": "Governance structures in healthcare",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "National Health Programs: National Health Mission, Ayushman Bharat, health insurance schemes"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Challenges in Public Healthcare System: Infrastructure deficits, workforce shortages, quality of care"
+                    }
+                  ]
+                },
+                {
+                  "id": "edu_gov",
+                  "name": "Education Governance",
+                  "description": "Governance structures in education",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Right to Education & NEP 2020: Implementation of RTE Act and National Education Policy reforms"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Issues in Higher & School Education: Access, equity, quality concerns in Indian education system"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "transparency",
+          "name": "Transparency & Accountability in Governance",
+          "description": "Mechanisms for transparency and accountability",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "e_governance",
+              "name": "E-Governance & Digital India",
+              "description": "Digital governance initiatives",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "e_gov_models",
+                  "name": "E-Governance Models",
+                  "description": "Different models of e-governance",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "G2C, G2B, G2G & G2E Models: Different models of electronic governance and their applications"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Key Digital Initiatives: Aadhaar, UMANG, DigiLocker, Direct Benefit Transfer"
+                    }
+                  ]
+                },
+                {
+                  "id": "e_gov_challenges",
+                  "name": "Challenges in E-Governance",
+                  "description": "Issues in implementing e-governance",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Digital Divide & Cybersecurity Concerns: Access issues, skill gaps, and security vulnerabilities"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "anti_corruption",
+              "name": "Anti-Corruption Measures",
+              "description": "Measures to combat corruption",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "rti",
+                  "name": "Right to Information (RTI)",
+                  "description": "RTI Act and its implementation",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "RTI Act 2005 & Its Implementation: Provisions, information commissions, success stories"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Challenges in RTI Usage: Delays, denial of information, threats to activists"
+                    }
+                  ]
+                },
+                {
+                  "id": "vigilance",
+                  "name": "Role of Vigilance Bodies",
+                  "description": "Bodies overseeing anti-corruption measures",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Central Vigilance Commission (CVC): Structure, functions and effectiveness of CVC"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Lokpal & Lokayuktas: Anti-corruption ombudsman bodies at central and state levels"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "civil_services",
+          "name": "Role of Civil Services in Governance",
+          "description": "Civil services and their role in governance",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "bureaucracy",
+              "name": "Bureaucracy & Policy Execution",
+              "description": "Role of bureaucracy in policy execution",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "civil_functions",
+                  "name": "Functions & Responsibilities of Civil Servants",
+                  "description": "Duties and functions of civil servants",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Role in Policy Implementation: Execution of policies, programs and developmental initiatives"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Ethical Challenges in Bureaucracy: Political pressure, moral dilemmas, corruption issues"
+                    }
+                  ]
+                },
+                {
+                  "id": "civil_reforms",
+                  "name": "Civil Service Reforms",
+                  "description": "Reforms in civil services",
+                  "content": [
+                    {
+                      "type": "text",
+                      "content": "Need for Reforms & Lateral Entry Debate: Administrative reforms and domain expertise through lateral entry"
+                    },
+                    {
+                      "type": "text",
+                      "content": "Performance-Based Appraisal System: APAR and other performance evaluation mechanisms"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

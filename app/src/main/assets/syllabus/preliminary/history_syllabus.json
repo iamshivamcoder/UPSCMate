@@ -1,0 +1,2704 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-08T10:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    },
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "history",
+      "name": "History",
+      "description": "Indian History from Ancient to Modern times, including Art and Culture",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P1-HIS",
+      "examType": "GS",
+      "totalMarks": 100,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 1,
+      "subSubjects": [
+        {
+          "id": "ancient_history",
+          "name": "Ancient Indian History",
+          "description": "History of India from prehistoric times to 8th century CE",
+          "importance": 4,
+          "chapters": [
+            {
+              "id": "indus_valley",
+              "name": "Indus Valley Civilization",
+              "description": "Bronze Age civilization in northwestern regions of South Asia",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "origin_extent",
+                  "name": "Origin and Extent",
+                  "description": "Origin theories, geographical coverage and major sites",
+                  "subtopics": [
+                    {
+                      "id": "origin_theories",
+                      "name": "Origin Theories",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Theories suggest indigenous evolution or Mesopotamian influence.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "major_sites",
+                      "name": "Major Sites",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Harappa, Mohenjo-daro, Dholavira, Ganeriwala, Rakhigarhi.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "geographical_spread",
+                      "name": "Geographical Spread",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Covered Punjab, Sindh, Gujarat, and parts of Afghanistan.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "chronology",
+                      "name": "Chronology",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Early (3300-2600 BCE), Mature (2600-1900 BCE), Late (1900-1300 BCE).",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "society_economy",
+                  "name": "Society and Economy",
+                  "description": "Social structure, trade, and economic systems",
+                  "subtopics": [
+                    {
+                      "id": "social_hierarchy",
+                      "name": "Social Hierarchy",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Possible priest-king or elite class; no clear monarchy.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "trade_networks",
+                      "name": "Trade Networks",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Exchanged goods with Mesopotamia; seals found in Sumer.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "agriculture",
+                      "name": "Agriculture",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Cultivated wheat, barley, cotton; used irrigation.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "crafts",
+                      "name": "Crafts",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Pottery, bead-making, metallurgy developed.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "art_architecture",
+                  "name": "Art and Architecture",
+                  "description": "Artistic and architectural achievements",
+                  "subtopics": [
+                    {
+                      "id": "urban_planning",
+                      "name": "Urban Planning",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Grid-patterned cities with drainage and wells.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "seals_sculptures",
+                      "name": "Seals and Sculptures",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Seals with script, Dancing Girl bronze statue.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "decline",
+                      "name": "Decline",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Climate change, Aryan invasion, or river shifts theorized.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "technology",
+                      "name": "Technology",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Standardized weights, baked bricks.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "vedic_period",
+              "name": "Vedic Period",
+              "description": "Period during which the Vedas were composed",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "early_vedic",
+                  "name": "Early Vedic Period",
+                  "description": "1500 BCE to 1000 BCE, Rig Vedic society",
+                  "subtopics": [
+                    {
+                      "id": "society",
+                      "name": "Society",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Pastoral, tribal society; cattle as wealth.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "religion",
+                      "name": "Religion",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Nature gods: Indra (rain), Agni (fire).",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "rig_veda",
+                      "name": "Rig Veda",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Hymns to gods, oldest Vedic text.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "economy",
+                      "name": "Economy",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Cattle rearing, limited agriculture.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "later_vedic",
+                  "name": "Later Vedic Period",
+                  "description": "1000 BCE to 600 BCE, societal evolution",
+                  "subtopics": [
+                    {
+                      "id": "political_system",
+                      "name": "Political System",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Shift to kingdoms; sabha, samiti assemblies.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "varna_system",
+                      "name": "Varna System",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Brahmins, Kshatriyas, Vaishyas, Shudras formalized.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "texts",
+                      "name": "Later Vedic Texts",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Sama, Yajur, Atharva Vedas; Upanishads emerged.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "economy_shift",
+                      "name": "Economic Shift",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Agriculture dominant; iron tools used.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mahajanapadas",
+              "name": "Mahajanapadas",
+              "description": "Sixteen great kingdoms of ancient India",
+              "importance": 3,
+              "topics": [
+                {
+                  "id": "formation",
+                  "name": "Formation",
+                  "description": "Rise of territorial states",
+                  "subtopics": [
+                    {
+                      "id": "urbanization",
+                      "name": "Urbanization",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Cities like Rajgriha, Vaishali emerged.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "major_kingdoms",
+                      "name": "Major Kingdoms",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Magadha, Kosala, Vatsa, Avanti prominent.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "economy",
+                      "name": "Economy",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Agriculture, trade, coinage introduced.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "administration",
+                      "name": "Administration",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Monarchies and oligarchies coexisted.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "religions",
+                  "name": "Rise of Religions",
+                  "description": "Emergence of Buddhism and Jainism",
+                  "subtopics": [
+                    {
+                      "id": "buddha",
+                      "name": "Gautama Buddha",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Founded Buddhism; Four Noble Truths.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "mahavira",
+                      "name": "Mahavira",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "24th Tirthankara; emphasized ahimsa, asceticism.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "impact",
+                      "name": "Impact",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Challenged Vedic rituals, caste system.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "spread",
+                      "name": "Spread",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Supported by rulers like Bimbisara.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mauryan_empire",
+              "name": "Mauryan Empire",
+              "description": "First pan-Indian empire",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "foundation",
+                  "name": "Foundation",
+                  "description": "Establishment under Chandragupta",
+                  "subtopics": [
+                    {
+                      "id": "chandragupta",
+                      "name": "Chandragupta Maurya",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Overthrew Nandas with Chanakya’s aid.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "administration",
+                      "name": "Administration",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Centralized system; Arthashastra principles.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "expansion",
+                      "name": "Expansion",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Defeated Seleucus; vast empire formed.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "economy",
+                      "name": "Economy",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Trade routes, taxation system established.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "ashoka",
+                  "name": "Ashoka’s Reign",
+                  "description": "Transformation and Dhamma",
+                  "subtopics": [
+                    {
+                      "id": "kalinga_war",
+                      "name": "Kalinga War",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Massive casualties led to Buddhist conversion.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "dhamma",
+                      "name": "Policy of Dhamma",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Ethics, non-violence, tolerance promoted.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "edicts",
+                      "name": "Ashokan Edicts",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Rock and pillar inscriptions in Prakrit.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "legacy",
+                      "name": "Legacy",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Spread Buddhism across Asia.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "decline",
+                  "name": "Decline",
+                  "description": "Post-Ashoka disintegration",
+                  "subtopics": [
+                    {
+                      "id": "weak_successors",
+                      "name": "Weak Successors",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Lacked Ashoka’s vision, control.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "invasions",
+                      "name": "Invasions",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Sunga dynasty overthrew Mauryas.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "economic_strain",
+                      "name": "Economic Strain",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Heavy taxation weakened empire.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "post_mauryan",
+              "name": "Post-Mauryan Period",
+              "description": "Regional kingdoms, 200 BCE-300 CE",
+              "importance": 3,
+              "topics": [
+                {
+                  "id": "sungas",
+                  "name": "Sunga Dynasty",
+                  "description": "Successors of Mauryas",
+                  "subtopics": [
+                    {
+                      "id": "pushyamitra",
+                      "name": "Pushyamitra Shunga",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Overthrew Mauryas, revived Vedic rituals.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "art",
+                      "name": "Art",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Stupa embellishments at Sanchi.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "decline",
+                      "name": "Decline",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Weakened by invasions, internal strife.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "kushanas",
+                  "name": "Kushana Empire",
+                  "description": "Central Asian rulers in India",
+                  "subtopics": [
+                    {
+                      "id": "kanishka",
+                      "name": "Kanishka",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Patron of Buddhism, 4th Buddhist Council.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "trade",
+                      "name": "Trade",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Silk Route flourished under Kushanas.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "art",
+                      "name": "Gandhara Art",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Greco-Buddhist style sculptures.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "satavahanas",
+                  "name": "Satavahana Dynasty",
+                  "description": "Deccan rulers",
+                  "subtopics": [
+                    {
+                      "id": "administration",
+                      "name": "Administration",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Efficient governance in South India.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "trade",
+                      "name": "Trade",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Ports like Sopara linked to Rome.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "culture",
+                      "name": "Culture",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Patronized Prakrit literature.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "medieval_history",
+          "name": "Medieval Indian History",
+          "description": "History of India from 8th century CE to 18th century CE",
+          "importance": 3,
+          "chapters": [
+            {
+              "id": "early_medieval",
+              "name": "Early Medieval Period",
+              "description": "Regional powers, 8th-12th century",
+              "importance": 3,
+              "topics": [
+                {
+                  "id": "rajputs",
+                  "name": "Rajput Kingdoms",
+                  "description": "Feudal states in North India",
+                  "subtopics": [
+                    {
+                      "id": "origin",
+                      "name": "Origin",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Emerged post-Gupta; warrior clans.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "major_clans",
+                      "name": "Major Clans",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Chauhans, Paramaras, Solankis.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "culture",
+                      "name": "Culture",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Fort architecture, chivalry ethos.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "pala_sena",
+                  "name": "Pala and Sena Dynasties",
+                  "description": "Eastern India rulers",
+                  "subtopics": [
+                    {
+                      "id": "palas",
+                      "name": "Pala Dynasty",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Buddhist patrons; Nalanda flourished.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "senas",
+                      "name": "Sena Dynasty",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Hindu revival; Bengal power.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "art",
+                      "name": "Art",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Pala school of sculpture.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "cholas",
+                  "name": "Chola Dynasty",
+                  "description": "South Indian empire",
+                  "subtopics": [
+                    {
+                      "id": "rajaraja",
+                      "name": "Rajaraja Chola",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Built Brihadeeswara temple.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "naval_power",
+                      "name": "Naval Power",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Conquered Sri Lanka, Southeast Asia.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "administration",
+                      "name": "Administration",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Village autonomy, efficient revenue.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "delhi_sultanate",
+              "name": "Delhi Sultanate",
+              "description": "Five dynasties that ruled Delhi from 1206 to 1526",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "slave_dynasty",
+                  "name": "Slave Dynasty",
+                  "description": "First dynasty (1206-1290)",
+                  "subtopics": [
+                    {
+                      "id": "qutbuddin_aibak",
+                      "name": "Qutbuddin Aibak",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Slave origin; began Qutb Minar.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "iltutmish",
+                      "name": "Iltutmish",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Silver tanka, completed Qutb Minar.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "raziya_sultan",
+                      "name": "Raziya Sultan",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Female ruler; faced noble revolt.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "administration",
+                      "name": "Administration",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Iqta system introduced.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "khilji_dynasty",
+                  "name": "Khilji Dynasty",
+                  "description": "Second dynasty (1290-1320)",
+                  "subtopics": [
+                    {
+                      "id": "jalaluddin",
+                      "name": "Jalaluddin Khilji",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Founded dynasty; lenient policies.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "alauddin",
+                      "name": "Alauddin Khilji",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Market reforms, military campaigns.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "conquests",
+                      "name": "Conquests",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Gujarat, Deccan invasions.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "culture",
+                      "name": "Culture",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Amir Khusrau’s contributions.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tughlaq_dynasty",
+                  "name": "Tughlaq Dynasty",
+                  "description": "Third dynasty (1320-1414)",
+                  "subtopics": [
+                    {
+                      "id": "ghiyasuddin",
+                      "name": "Ghiyasuddin Tughlaq",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Built Tughlaqabad fort.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "muhammad_bin",
+                      "name": "Muhammad bin Tughlaq",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Token currency failed; shifted capital.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "firoz_shah",
+                      "name": "Firoz Shah Tughlaq",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Irrigation, Firozabad city.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "decline",
+                      "name": "Decline",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Weak successors, invasions.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "sayyid_lodi",
+                  "name": "Sayyid and Lodi Dynasties",
+                  "description": "Later Sultanates",
+                  "subtopics": [
+                    {
+                      "id": "sayyid",
+                      "name": "Sayyid Dynasty",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Short rule post-Timur invasion.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "lodi",
+                      "name": "Lodi Dynasty",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Bahlul, Sikandar, Ibrahim ruled.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "end",
+                      "name": "End",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Defeated by Babur, 1526.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mughal_empire",
+              "name": "Mughal Empire",
+              "description": "Empire that ruled India from 1526 to 1857",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "foundation",
+                  "name": "Foundation",
+                  "description": "Establishment by Babur",
+                  "subtopics": [
+                    {
+                      "id": "babur",
+                      "name": "Babur",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "First Battle of Panipat, 1526.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "humayun",
+                      "name": "Humayun",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Lost to Sher Shah, later regained.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "sher_shah",
+                      "name": "Sher Shah Suri",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Grand Trunk Road, revenue reforms.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "early_wars",
+                      "name": "Early Wars",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Khanwa, Chausa battles.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "consolidation",
+                  "name": "Consolidation",
+                  "description": "Akbar’s reign",
+                  "subtopics": [
+                    {
+                      "id": "akbar",
+                      "name": "Akbar",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Religious tolerance, Rajput alliances.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "administration",
+                      "name": "Administration",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Mansabdari, zabt revenue system.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "culture",
+                      "name": "Culture",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Din-i-Ilahi, Fatehpur Sikri.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "expansion",
+                      "name": "Expansion",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Gujarat, Bengal annexed.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "peak_decline",
+                  "name": "Peak and Decline",
+                  "description": "Later Mughals",
+                  "subtopics": [
+                    {
+                      "id": "jahangir",
+                      "name": "Jahangir",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Nur Jahan’s influence, justice chain.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "shah_jahan",
+                      "name": "Shah Jahan",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Taj Mahal, Red Fort built.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "aurangzeb",
+                      "name": "Aurangzeb",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Orthodox policies, Deccan wars.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "decline",
+                      "name": "Decline",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Marathas, British rose post-Aurangzeb.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "vijayanagara",
+              "name": "Vijayanagara Empire",
+              "description": "South Indian empire, 1336-1646",
+              "importance": 3,
+              "topics": [
+                {
+                  "id": "foundation",
+                  "name": "Foundation",
+                  "description": "Establishment and early rulers",
+                  "subtopics": [
+                    {
+                      "id": "harihara_bukka",
+                      "name": "Harihara and Bukka",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Founded to counter Muslim invasions.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "early_expansion",
+                      "name": "Early Expansion",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Consolidated Deccan, Tamil regions.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "culture",
+                      "name": "Culture",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Telugu, Kannada literature thrived.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "religion",
+                      "name": "Religion",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Hindu revival against invasions.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "golden_age",
+                  "name": "Golden Age",
+                  "description": "Krishnadevaraya’s reign",
+                  "subtopics": [
+                    {
+                      "id": "krishnadevaraya",
+                      "name": "Krishnadevaraya",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Military victories, arts patron.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "architecture",
+                      "name": "Architecture",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Hampi ruins, Vitthala temple.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "trade",
+                      "name": "Trade",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Ports linked to Persian Gulf.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "decline",
+                      "name": "Decline",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Battle of Talikota, 1565.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "modern_history",
+          "name": "Modern Indian History",
+          "description": "History of India from 18th century CE to independence",
+          "importance": 5,
+          "chapters": [
+            {
+              "id": "british_conquest",
+              "name": "British Conquest",
+              "description": "Colonization by East India Company",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "early_expansion",
+                  "name": "Early Expansion",
+                  "description": "Initial British foothold",
+                  "subtopics": [
+                    {
+                      "id": "plassey",
+                      "name": "Battle of Plassey",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1757, Clive defeated Siraj-ud-Daulah.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "buxar",
+                      "name": "Battle of Buxar",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1764, defeated Mughal alliance.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "treaties",
+                      "name": "Treaties",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Subsidiary Alliance by Wellesley.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "diwani",
+                      "name": "Diwani Rights",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1765, Bengal revenue rights.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "impact",
+                  "name": "Impact of British Rule",
+                  "description": "Economic and social changes",
+                  "subtopics": [
+                    {
+                      "id": "economic_drain",
+                      "name": "Economic Drain",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Dadabhai Naoroji’s drain theory.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "land_revenue",
+                      "name": "Land Revenue Systems",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Permanent, Ryotwari, Mahalwari systems.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "infrastructure",
+                      "name": "Infrastructure",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Railways, telegraph for control.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "deindustrialization",
+                      "name": "Deindustrialization",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Textile industry declined.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "social_reform",
+                  "name": "Social Reforms",
+                  "description": "British-induced changes",
+                  "subtopics": [
+                    {
+                      "id": "education",
+                      "name": "Education",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "English education, 1835 Minute.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "sati",
+                      "name": "Sati Abolition",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1829, by Lord Bentinck.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "widow_remarriage",
+                      "name": "Widow Remarriage",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1856, Ishwar Chandra Vidyasagar.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "revolt_1857",
+              "name": "Revolt of 1857",
+              "description": "First major rebellion against British",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "causes",
+                  "name": "Causes",
+                  "description": "Reasons for revolt",
+                  "subtopics": [
+                    {
+                      "id": "political",
+                      "name": "Political Causes",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Doctrine of Lapse angered rulers.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "economic",
+                      "name": "Economic Causes",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Peasant exploitation, artisan ruin.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "military",
+                      "name": "Military Causes",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Enfield rifle greased cartridges.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "social",
+                      "name": "Social Causes",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Western reforms offended traditions.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "events_leaders",
+                  "name": "Events and Leaders",
+                  "description": "Key figures and battles",
+                  "subtopics": [
+                    {
+                      "id": "leaders",
+                      "name": "Leaders",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Bahadur Shah Zafar, Rani Lakshmibai.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "centers",
+                      "name": "Centers of Revolt",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Delhi, Kanpur, Lucknow, Jhansi.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "suppression",
+                      "name": "Suppression",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "British regained control, 1858.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "impact",
+                      "name": "Impact",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "End of Company rule; Crown took over.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "freedom_struggle",
+              "name": "Freedom Struggle",
+              "description": "Movement for independence",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "early_phase",
+                  "name": "Early Phase",
+                  "description": "1857-1905",
+                  "subtopics": [
+                    {
+                      "id": "associations",
+                      "name": "Early Associations",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "INC founded 1885 by A.O. Hume.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "moderates",
+                      "name": "Moderates",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Naoroji, Gokhale; constitutional methods.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "swadeshi",
+                      "name": "Swadeshi Movement",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1905, Bengal partition protest.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "reforms",
+                      "name": "Early Reforms",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Morley-Minto Reforms, 1909.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "extremist_phase",
+                  "name": "Extremist Phase",
+                  "description": "1905-1919",
+                  "subtopics": [
+                    {
+                      "id": "extremists",
+                      "name": "Extremists",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Tilak, Pal, Rai; boycott, swaraj.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "revolutionary",
+                      "name": "Revolutionary Activities",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Bhagat Singh, Azad; armed struggle.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "home_rule",
+                      "name": "Home Rule Movement",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1916, Tilak, Besant demanded self-rule.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "rowlatt",
+                      "name": "Rowlatt Act",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1919, sparked nationwide protests.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "gandhian_era",
+                  "name": "Gandhian Era",
+                  "description": "1919-1947",
+                  "subtopics": [
+                    {
+                      "id": "non_cooperation",
+                      "name": "Non-Cooperation Movement",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1920-22, boycotted British institutions.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "civil_disobedience",
+                      "name": "Civil Disobedience",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1930, Dandi Salt March led by Gandhi.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "quit_india",
+                      "name": "Quit India Movement",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1942, ‘Do or Die’ call.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "partition",
+                      "name": "Partition",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "1947, India-Pakistan split.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "art_culture",
+          "name": "Art & Culture",
+          "description": "Indian art, architecture, and cultural heritage",
+          "importance": 4,
+          "chapters": [
+            {
+              "id": "ancient_art",
+              "name": "Ancient Indian Art",
+              "description": "Art from prehistoric to Gupta period",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "cave_paintings",
+                  "name": "Cave Paintings",
+                  "description": "Prehistoric and early art",
+                  "subtopics": [
+                    {
+                      "id": "bhimbetka",
+                      "name": "Bhimbetka",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "10,000 BCE, depicts hunting, dancing.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "ajanta",
+                      "name": "Ajanta",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "2nd century BCE, Buddhist murals.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "ellora",
+                      "name": "Ellora",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Hindu, Buddhist, Jain caves.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "bagh",
+                      "name": "Bagh Caves",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Similar to Ajanta, Madhya Pradesh.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "mauryan_art",
+                  "name": "Mauryan Art",
+                  "description": "Early stone art",
+                  "subtopics": [
+                    {
+                      "id": "pillars",
+                      "name": "Ashokan Pillars",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Lion Capital, Sarnath emblem.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "stupas",
+                      "name": "Stupas",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Sanchi, Bharhut; Buddhist relics.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "sculptures",
+                      "name": "Sculptures",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Yaksha, Yakshini figures.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "rock_cut",
+                      "name": "Rock-Cut Caves",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Barabar caves for Ajivikas.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "gupta_art",
+                  "name": "Gupta Art",
+                  "description": "Golden age of art",
+                  "subtopics": [
+                    {
+                      "id": "sculptures",
+                      "name": "Sculptures",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Buddha statues, Sarnath style.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "paintings",
+                      "name": "Paintings",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Ajanta reached peak.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "architecture",
+                      "name": "Architecture",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Early temples like Deogarh.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "temple_architecture",
+              "name": "Temple Architecture",
+              "description": "Evolution of temple styles",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "nagara_style",
+                  "name": "Nagara Style",
+                  "description": "North Indian temples",
+                  "subtopics": [
+                    {
+                      "id": "features",
+                      "name": "Features",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Curvilinear shikhara, sanctum.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "examples",
+                      "name": "Examples",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Khajuraho, Konark, Kandariya.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "evolution",
+                      "name": "Evolution",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Gupta to medieval refinements.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "substyles",
+                      "name": "Substyles",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Rekha, Latina, Valabhi.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "dravida_style",
+                  "name": "Dravida Style",
+                  "description": "South Indian temples",
+                  "subtopics": [
+                    {
+                      "id": "features",
+                      "name": "Features",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Pyramid vimana, gopuram gates.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "examples",
+                      "name": "Examples",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Thanjavur, Madurai, Mahabalipuram.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "development",
+                      "name": "Development",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Pallava to Chola evolution.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "sculpture",
+                      "name": "Sculpture",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Intricate carvings on walls.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "vesara_style",
+                  "name": "Vesara Style",
+                  "description": "Hybrid style",
+                  "subtopics": [
+                    {
+                      "id": "features",
+                      "name": "Features",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Blend of Nagara and Dravida.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "examples",
+                      "name": "Examples",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Chalukya temples, Pattadakal.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "origin",
+                      "name": "Origin",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Deccan region synthesis.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "performing_arts",
+              "name": "Performing Arts",
+              "description": "Music, dance, and theater",
+              "importance": 3,
+              "topics": [
+                {
+                  "id": "classical_dance",
+                  "name": "Classical Dance",
+                  "description": "Traditional dance forms",
+                  "subtopics": [
+                    {
+                      "id": "bharatanatyam",
+                      "name": "Bharatanatyam",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Tamil Nadu; expressive, devotional.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "kathak",
+                      "name": "Kathak",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "North India; Mughal influence.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "kathakali",
+                      "name": "Kathakali",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Kerala; dramatic, colorful.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "others",
+                      "name": "Other Forms",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Odissi, Kuchipudi, Manipuri.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "classical_music",
+                  "name": "Classical Music",
+                  "description": "Hindustani and Carnatic",
+                  "subtopics": [
+                    {
+                      "id": "hindustani",
+                      "name": "Hindustani Music",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "North; raga, tala based.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "carnatic",
+                      "name": "Carnatic Music",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "South; kriti, devotional.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "instruments",
+                      "name": "Instruments",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Sitar, tabla, veena, mridangam.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "evolution",
+                      "name": "Evolution",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Medieval Sufi, Bhakti influence.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                },
+                {
+                  "id": "folk_arts",
+                  "name": "Folk Arts",
+                  "description": "Regional traditions",
+                  "subtopics": [
+                    {
+                      "id": "dance",
+                      "name": "Folk Dances",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Bhangra, Garba, Lavani.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "music",
+                      "name": "Folk Music",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Baul, Qawwali, Lavani songs.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    },
+                    {
+                      "id": "theater",
+                      "name": "Folk Theater",
+                      "content": [
+                        {
+                          "type": "TEXT",
+                          "content": "Tamasha, Nautanki, Jatra.",
+                          "metadata": null
+                        }
+                      ],
+                      "resources": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "world_history",
+          "name": "World History",
+          "description": "Major events and developments in global history",
+          "importance": 4,
+          "chapters": [
+            {
+              "id": "industrial_revolution",
+              "name": "Industrial Revolution",
+              "description": "Major socio-economic shift in 18th-19th century Europe",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "causes_industrial",
+                  "name": "Causes of Industrial Revolution",
+                  "description": "Factors that led to industrialization",
+                  "subSubtopics": [
+                    {
+                      "id": "1000001",
+                      "name": "Industrial Revolution Causes",
+                      "attributes": [
+                        "Economic & Social Conditions",
+                        "Technological Innovations",
+                        "Role of Capitalism",
+                        "Impact on Labor & Society"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "tech_developments",
+                  "name": "Technological Developments",
+                  "description": "Key innovations that fueled industrialization",
+                  "subSubtopics": [
+                    {
+                      "id": "tech_attr",
+                      "name": "Technological Developments",
+                      "attributes": [
+                        "Steam Engine & Mechanization",
+                        "Textile Industry Innovations",
+                        "Transportation & Communication Advancements",
+                        "Impact on Production & Efficiency"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "impact_society",
+                  "name": "Impact on Society & Economy",
+                  "description": "Socio-economic consequences of industrialization",
+                  "subSubtopics": [
+                    {
+                      "id": "impact_attr",
+                      "name": "Impact on Society & Economy",
+                      "attributes": [
+                        "Urbanization & Migration",
+                        "Rise of Industrial Capitalism",
+                        "Changes in Social Structure",
+                        "Environmental Consequences"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "spread_countries",
+                  "name": "Spread to Other Countries",
+                  "description": "Global diffusion of industrialization",
+                  "subSubtopics": [
+                    {
+                      "id": "spread_attr",
+                      "name": "Spread to Other Countries",
+                      "attributes": [
+                        "Industrialization in Europe",
+                        "Spread to USA & Japan",
+                        "Colonial Impact",
+                        "Global Trade & Market Expansion"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "world_wars",
+              "name": "World Wars",
+              "description": "The two global conflicts of the 20th century",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "ww1_causes",
+                  "name": "Causes of World War I",
+                  "description": "Events leading to the First World War",
+                  "subSubtopics": [
+                    {
+                      "id": "ww1_causes_attr",
+                      "name": "Causes of World War I",
+                      "attributes": [
+                        "Political Alliances & Rivalries",
+                        "Militarization & Arms Race",
+                        "Imperialist Conflicts",
+                        "Assassination of Archduke Ferdinand"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "ww1_events",
+                  "name": "Major Events & Treaties (Versailles, League of Nations)",
+                  "description": "Key developments and aftermath of WWI",
+                  "subSubtopics": [
+                    {
+                      "id": "ww1_events_attr",
+                      "name": "Major Events & Treaties",
+                      "attributes": [
+                        "Key Battles & Fronts",
+                        "Treaty of Versailles & Its Provisions",
+                        "Formation & Failure of League of Nations",
+                        "Economic & Social Impact"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "ww2_causes",
+                  "name": "Causes of World War II",
+                  "description": "Factors leading to the Second World War",
+                  "subSubtopics": [
+                    {
+                      "id": "ww2_causes_attr",
+                      "name": "Causes of World War II",
+                      "attributes": [
+                        "Treaty of Versailles & Resentment",
+                        "Rise of Fascism & Nazism",
+                        "Expansionist Policies of Axis Powers",
+                        "Failure of Appeasement"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "ww2_battles",
+                  "name": "Major Battles & Consequences",
+                  "description": "Key military engagements and outcomes of WWII",
+                  "subSubtopics": [
+                    {
+                      "id": "ww2_battles_attr",
+                      "name": "Major Battles & Consequences",
+                      "attributes": [
+                        "Key Battles (Stalingrad, Normandy, Midway)",
+                        "Atomic Bombing of Hiroshima & Nagasaki",
+                        "Creation of United Nations",
+                        "Redefinition of Global Power Structure"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "redrawing_boundaries",
+              "name": "Redrawing of National Boundaries",
+              "description": "Major territorial changes following global conflicts",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "versailles_impact",
+                  "name": "Treaty of Versailles & Its Impact",
+                  "description": "Territorial changes after WWI",
+                  "subSubtopics": [
+                    {
+                      "id": "versailles_attr",
+                      "name": "Treaty of Versailles & Its Impact",
+                      "attributes": [
+                        "Redrawing of European Borders",
+                        "Economic Consequences for Germany",
+                        "Political Instability in Europe",
+                        "Rise of Nationalist Movements"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "new_nations",
+                  "name": "Formation of New Nations Post-WWII",
+                  "description": "New countries emerging after the Second World War",
+                  "subSubtopics": [
+                    {
+                      "id": "new_nations_attr",
+                      "name": "Formation of New Nations Post-WWII",
+                      "attributes": [
+                        "Decolonization & Independence Movements",
+                        "Creation of Israel & Middle East Conflict",
+                        "Division of Germany & Korea",
+                        "Role of United Nations"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "cold_war",
+                  "name": "Cold War & Division of Nations",
+                  "description": "Ideological division and bloc formation",
+                  "subSubtopics": [
+                    {
+                      "id": "cold_war_attr",
+                      "name": "Cold War & Division of Nations",
+                      "attributes": [
+                        "Ideological Conflict: Capitalism vs. Communism",
+                        "Formation of NATO & Warsaw Pact",
+                        "Berlin Wall & Iron Curtain",
+                        "Proxy Wars & Geopolitical Shifts"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "colonization",
+              "name": "Colonization & Decolonization",
+              "description": "Imperial expansion and liberation movements",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "european_imperialism",
+                  "name": "European Imperialism in Asia & Africa",
+                  "description": "European colonial expansion",
+                  "subSubtopics": [
+                    {
+                      "id": "imperialism_attr",
+                      "name": "European Imperialism in Asia & Africa",
+                      "attributes": [
+                        "Causes & Motivations",
+                        "Methods of Control & Governance",
+                        "Economic Exploitation",
+                        "Cultural & Social Impact"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "decolonization_movements",
+                  "name": "Movements for Decolonization",
+                  "description": "Independence struggles against colonial powers",
+                  "subSubtopics": [
+                    {
+                      "id": "decolonization_attr",
+                      "name": "Movements for Decolonization",
+                      "attributes": [
+                        "Indian Independence Movement",
+                        "African Nationalist Struggles",
+                        "Role of UN & International Pressure",
+                        "Economic & Political Challenges Post-Independence"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "former_colonies",
+                  "name": "Impact on Former Colonies",
+                  "description": "Post-colonial development challenges",
+                  "subSubtopics": [
+                    {
+                      "id": "colonies_attr",
+                      "name": "Impact on Former Colonies",
+                      "attributes": [
+                        "Economic Dependency & Neo-Colonialism",
+                        "Political Instability & Conflicts",
+                        "Cultural Revival & Identity Formation",
+                        "Global Power Realignment"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "political_philosophy",
+              "name": "Political Philosophies & Their Impact",
+              "description": "Major ideologies that shaped modern world history",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "communism",
+                  "name": "Communism (Karl Marx, Russian Revolution, Maoism)",
+                  "description": "Development of communist ideology and movements",
+                  "subSubtopics": [
+                    {
+                      "id": "communism_attr",
+                      "name": "Communism",
+                      "attributes": [
+                        "Core Principles & Ideology",
+                        "Russian Revolution & Leninism",
+                        "Maoism & Chinese Revolution",
+                        "Global Influence & Cold War Era"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "capitalism",
+                  "name": "Capitalism (Adam Smith, Free Market Economy)",
+                  "description": "Development of capitalist theory and practice",
+                  "subSubtopics": [
+                    {
+                      "id": "capitalism_attr",
+                      "name": "Capitalism",
+                      "attributes": [
+                        "Core Concepts & Free Market Ideals",
+                        "Industrial Revolution & Growth of Capitalism",
+                        "Economic Booms & Crashes",
+                        "Criticism & Response (Regulations & Welfare State)"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "socialism",
+                  "name": "Socialism (Welfare State, Fabian Socialism)",
+                  "description": "Development of socialist ideologies",
+                  "subSubtopics": [
+                    {
+                      "id": "socialism_attr",
+                      "name": "Socialism",
+                      "attributes": [
+                        "Key Ideologies & Thinkers",
+                        "European Welfare Models",
+                        "Socialist Movements & Policies",
+                        "Criticism & Evolution in Modern Economy"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "fascism",
+                  "name": "Fascism & Nazism (Rise of Dictatorships)",
+                  "description": "Rise and fall of fascist regimes",
+                  "subSubtopics": [
+                    {
+                      "id": "fascism_attr",
+                      "name": "Fascism & Nazism",
+                      "attributes": [
+                        "Core Ideology & Characteristics",
+                        "Rise of Hitler & Mussolini",
+                        "Impact on WWII & Holocaust",
+                        "Decline & Legacy in Modern Politics"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

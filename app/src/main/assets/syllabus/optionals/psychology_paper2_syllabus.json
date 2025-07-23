@@ -1,0 +1,594 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2025-03-15T16:00:00Z",
+  "examTypes": [
+    {
+      "id": "mains",
+      "name": "Main Examination",
+      "description": "Second stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "psychology_2",
+      "name": "Psychology Paper II",
+      "description": "Psychology: Issues and Applications",
+      "type": "OPTIONAL",
+      "paperCode": "PSY-2",
+      "examType": "OPT",
+      "totalMarks": 250,
+      "duration": 180,
+      "iconUrl": null,
+      "orderIndex": 2,
+      "chapters": [
+        {
+          "id": "psychological_assessment",
+          "name": "Psychological Assessment",
+          "description": "Methods and approaches for assessing psychological characteristics",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "assessment_types",
+              "name": "Types of Psychological Assessment",
+              "description": "Different approaches to psychological assessment",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "intelligence_tests",
+                  "name": "Intelligence Tests",
+                  "description": "Tests designed to measure cognitive abilities"
+                },
+                {
+                  "id": "personality_tests",
+                  "name": "Personality Assessment",
+                  "description": "Methods for evaluating personality traits and characteristics"
+                },
+                {
+                  "id": "aptitude_tests",
+                  "name": "Aptitude Testing",
+                  "description": "Measuring specific abilities and potentials"
+                },
+                {
+                  "id": "clinical_assessment",
+                  "name": "Clinical Assessment",
+                  "description": "Evaluation in therapeutic contexts"
+                }
+              ]
+            },
+            {
+              "id": "test_construction",
+              "name": "Psychological Test Construction",
+              "description": "Principles and procedures for creating psychological tests",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "reliability",
+                  "name": "Reliability: Types and Methods",
+                  "description": "Ensuring consistency in test results"
+                },
+                {
+                  "id": "validity",
+                  "name": "Validity: Types and Approaches",
+                  "description": "Ensuring tests measure what they claim to measure"
+                },
+                {
+                  "id": "standardization",
+                  "name": "Test Standardization and Norms",
+                  "description": "Establishing reference standards for test interpretation"
+                },
+                {
+                  "id": "ethical_issues",
+                  "name": "Ethical Issues in Testing",
+                  "description": "Ethical considerations in psychological assessment"
+                }
+              ]
+            },
+            {
+              "id": "intelligence_measurement",
+              "name": "Intelligence and Its Measurement",
+              "description": "Concepts and methods of intelligence assessment",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "intelligence_theories",
+                  "name": "Theories of Intelligence",
+                  "description": "Different conceptualizations of intellectual ability"
+                },
+                {
+                  "id": "iq_tests",
+                  "name": "IQ Tests and Their Applications",
+                  "description": "Standardized intelligence testing methods"
+                },
+                {
+                  "id": "emotional_intelligence",
+                  "name": "Emotional Intelligence",
+                  "description": "Understanding and measuring emotional aspects of intelligence"
+                },
+                {
+                  "id": "multiple_intelligence",
+                  "name": "Multiple Intelligences",
+                  "description": "Gardner's theory of diverse abilities"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "personality",
+          "name": "Theories of Personality",
+          "description": "Conceptual frameworks for understanding personality",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "psychoanalytic",
+              "name": "Psychoanalytic Theories",
+              "description": "Personality theories based on psychoanalytic concepts",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "freudian_theory",
+                  "name": "Freudian Theory",
+                  "description": "Sigmund Freud's psychoanalytic model of personality"
+                },
+                {
+                  "id": "neo_freudian",
+                  "name": "Neo-Freudian Perspectives",
+                  "description": "Post-Freudian psychodynamic theories"
+                },
+                {
+                  "id": "psychosocial_development",
+                  "name": "Psychosocial Development (Erikson)",
+                  "description": "Erikson's eight stages of development"
+                }
+              ]
+            },
+            {
+              "id": "trait_theories",
+              "name": "Trait Theories of Personality",
+              "description": "Understanding personality through consistent traits",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "allport",
+                  "name": "Allport's Trait Theory",
+                  "description": "Gordon Allport's approach to personality traits"
+                },
+                {
+                  "id": "cattell",
+                  "name": "Cattell's 16 PF",
+                  "description": "Raymond Cattell's factor-analytic approach"
+                },
+                {
+                  "id": "big_five",
+                  "name": "Big Five Model",
+                  "description": "Five-factor model of personality traits"
+                }
+              ]
+            },
+            {
+              "id": "sociocultural",
+              "name": "Sociocultural Approaches to Personality",
+              "description": "How social context shapes personality development",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "cultural_personality",
+                  "name": "Culture and Personality",
+                  "description": "Cultural influences on personality formation"
+                },
+                {
+                  "id": "social_identity",
+                  "name": "Social Identity Theory",
+                  "description": "How group membership shapes self-concept"
+                }
+              ]
+            },
+            {
+              "id": "humanistic_theories",
+              "name": "Humanistic Theories",
+              "description": "Personality frameworks focused on human potential",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "rogers_theory",
+                  "name": "Rogers' Self Theory",
+                  "description": "Carl Rogers' client-centered approach"
+                },
+                {
+                  "id": "maslow_hierarchy",
+                  "name": "Maslow's Hierarchy of Needs",
+                  "description": "Abraham Maslow's motivational theory"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mental_disorders",
+          "name": "Issues in Psychological Disorders",
+          "description": "Understanding and addressing psychological disturbances",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "classification_diagnosis",
+              "name": "Classification and Diagnosis",
+              "description": "Systems for categorizing psychological disorders",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "dsm_classification",
+                  "name": "DSM Classification System",
+                  "description": "The Diagnostic and Statistical Manual approach"
+                },
+                {
+                  "id": "icd_classification",
+                  "name": "ICD Classification",
+                  "description": "The International Classification of Diseases system"
+                },
+                {
+                  "id": "diagnosis_issues",
+                  "name": "Issues in Diagnosis",
+                  "description": "Challenges in diagnostic accuracy and validity"
+                }
+              ]
+            },
+            {
+              "id": "anxiety_disorders",
+              "name": "Anxiety Disorders",
+              "description": "Disorders characterized by excessive anxiety",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "gad",
+                  "name": "Generalized Anxiety Disorder",
+                  "description": "Persistent and excessive worry"
+                },
+                {
+                  "id": "phobias",
+                  "name": "Phobic Disorders",
+                  "description": "Irrational fears of specific objects or situations"
+                },
+                {
+                  "id": "panic_disorders",
+                  "name": "Panic Disorder",
+                  "description": "Recurrent panic attacks and associated symptoms"
+                }
+              ]
+            },
+            {
+              "id": "mood_disorders",
+              "name": "Mood Disorders",
+              "description": "Disorders involving emotional disturbances",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "major_depression",
+                  "name": "Major Depressive Disorder",
+                  "description": "Persistent depressed mood and related symptoms"
+                },
+                {
+                  "id": "bipolar_disorder",
+                  "name": "Bipolar Disorder",
+                  "description": "Alternating periods of depression and mania"
+                },
+                {
+                  "id": "cyclothymia",
+                  "name": "Cyclothymic Disorder",
+                  "description": "Chronic mood fluctuations"
+                }
+              ]
+            },
+            {
+              "id": "schizophrenia",
+              "name": "Schizophrenia and Other Psychotic Disorders",
+              "description": "Disorders involving distorted perceptions of reality",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "schizophrenia_types",
+                  "name": "Types of Schizophrenia",
+                  "description": "Different manifestations of schizophrenic disorders"
+                },
+                {
+                  "id": "positive_negative",
+                  "name": "Positive and Negative Symptoms",
+                  "description": "Different symptom categories in schizophrenia"
+                },
+                {
+                  "id": "etiology",
+                  "name": "Etiology and Treatment",
+                  "description": "Causes and interventions for schizophrenia"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "therapeutic_approaches",
+          "name": "Therapeutic Approaches",
+          "description": "Methods for addressing psychological problems",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "psychodynamic",
+              "name": "Psychodynamic Therapy",
+              "description": "Therapy based on psychoanalytic principles",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "freudian_therapy",
+                  "name": "Classical Psychoanalysis",
+                  "description": "Freud's therapeutic approach"
+                },
+                {
+                  "id": "brief_psychodynamic",
+                  "name": "Brief Psychodynamic Therapy",
+                  "description": "Time-limited psychodynamic approaches"
+                }
+              ]
+            },
+            {
+              "id": "behavior_therapy",
+              "name": "Behavior Therapy",
+              "description": "Therapeutic interventions based on learning principles",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "systematic_desensitization",
+                  "name": "Systematic Desensitization",
+                  "description": "Gradual exposure to anxiety-provoking stimuli"
+                },
+                {
+                  "id": "aversion_therapy",
+                  "name": "Aversion Therapy",
+                  "description": "Creating negative associations with unwanted behaviors"
+                },
+                {
+                  "id": "token_economy",
+                  "name": "Token Economy",
+                  "description": "System of behavioral reinforcement using tokens"
+                }
+              ]
+            },
+            {
+              "id": "cognitive_therapy",
+              "name": "Cognitive Therapy",
+              "description": "Therapy focused on changing maladaptive thought patterns",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "cognitive_restructuring",
+                  "name": "Cognitive Restructuring",
+                  "description": "Identifying and changing distorted thoughts"
+                },
+                {
+                  "id": "rational_emotive",
+                  "name": "Rational Emotive Behavior Therapy (Ellis)",
+                  "description": "Albert Ellis's approach to cognitive change"
+                },
+                {
+                  "id": "cbt",
+                  "name": "Cognitive-Behavioral Therapy",
+                  "description": "Integration of cognitive and behavioral techniques"
+                }
+              ]
+            },
+            {
+              "id": "humanistic_therapy",
+              "name": "Humanistic Therapy",
+              "description": "Person-centered therapeutic approaches",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "client_centered",
+                  "name": "Client-Centered Therapy (Rogers)",
+                  "description": "Carl Rogers' therapeutic approach"
+                },
+                {
+                  "id": "gestalt_therapy",
+                  "name": "Gestalt Therapy",
+                  "description": "Present-focused therapeutic approach"
+                }
+              ]
+            },
+            {
+              "id": "alternative_therapies",
+              "name": "Alternative Therapeutic Approaches",
+              "description": "Other important therapeutic methods",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "group_therapy",
+                  "name": "Group Therapy",
+                  "description": "Therapeutic intervention in group settings"
+                },
+                {
+                  "id": "family_therapy",
+                  "name": "Family Therapy",
+                  "description": "Treating the family system as a whole"
+                },
+                {
+                  "id": "mindfulness",
+                  "name": "Mindfulness-Based Therapies",
+                  "description": "Approaches using present-moment awareness"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "community_psychology",
+          "name": "Community Psychology",
+          "description": "Psychological principles applied to communities",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "community_intervention",
+              "name": "Community Intervention",
+              "description": "Methods for creating positive community change",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "prevention_programs",
+                  "name": "Prevention Programs",
+                  "description": "Interventions designed to prevent problems"
+                },
+                {
+                  "id": "social_support",
+                  "name": "Social Support Networks",
+                  "description": "Building and strengthening supportive connections"
+                },
+                {
+                  "id": "empowerment",
+                  "name": "Community Empowerment",
+                  "description": "Approaches for strengthening community agency"
+                }
+              ]
+            },
+            {
+              "id": "rehabilitation",
+              "name": "Rehabilitation Psychology",
+              "description": "Helping individuals recover from disabilities and injuries",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "physical_rehabilitation",
+                  "name": "Physical Rehabilitation",
+                  "description": "Psychological aspects of physical recovery"
+                },
+                {
+                  "id": "cognitive_rehabilitation",
+                  "name": "Cognitive Rehabilitation",
+                  "description": "Restoring cognitive function after injury"
+                }
+              ]
+            },
+            {
+              "id": "health_psychology",
+              "name": "Health Psychology",
+              "description": "Psychology applied to health and wellness",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "stress_management",
+                  "name": "Stress Management",
+                  "description": "Techniques for reducing and coping with stress"
+                },
+                {
+                  "id": "health_behaviors",
+                  "name": "Health Behaviors",
+                  "description": "Psychological factors in health-related behaviors"
+                },
+                {
+                  "id": "mind_body",
+                  "name": "Mind-Body Interactions",
+                  "description": "How psychological factors influence physical health"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "industrial_organizational",
+          "name": "Industrial/Organizational Psychology",
+          "description": "Psychology in workplace settings",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "personnel_selection",
+              "name": "Personnel Selection",
+              "description": "Methods for selecting employees",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "job_analysis",
+                  "name": "Job Analysis",
+                  "description": "Systematic study of job requirements"
+                },
+                {
+                  "id": "selection_methods",
+                  "name": "Selection Methods and Techniques",
+                  "description": "Tools for identifying suitable candidates"
+                },
+                {
+                  "id": "performance_appraisal",
+                  "name": "Performance Appraisal",
+                  "description": "Evaluating employee performance"
+                }
+              ]
+            },
+            {
+              "id": "training_development",
+              "name": "Training and Development",
+              "description": "Enhancing employee capabilities",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "needs_assessment",
+                  "name": "Training Needs Assessment",
+                  "description": "Identifying areas requiring development"
+                },
+                {
+                  "id": "training_methods",
+                  "name": "Training Methodologies",
+                  "description": "Approaches to employee skill development"
+                },
+                {
+                  "id": "transfer_training",
+                  "name": "Transfer of Training",
+                  "description": "Applying training in workplace contexts"
+                }
+              ]
+            },
+            {
+              "id": "work_motivation",
+              "name": "Work Motivation",
+              "description": "Factors influencing employee motivation",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "motivation_theories",
+                  "name": "Theories of Work Motivation",
+                  "description": "Conceptual frameworks for understanding motivation"
+                },
+                {
+                  "id": "job_satisfaction",
+                  "name": "Job Satisfaction",
+                  "description": "Factors contributing to workplace contentment"
+                },
+                {
+                  "id": "organizational_commitment",
+                  "name": "Organizational Commitment",
+                  "description": "Employee attachment to organizations"
+                }
+              ]
+            },
+            {
+              "id": "leadership",
+              "name": "Leadership and Management",
+              "description": "Psychological aspects of leadership",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "leadership_theories",
+                  "name": "Theories of Leadership",
+                  "description": "Different models of effective leadership"
+                },
+                {
+                  "id": "leadership_styles",
+                  "name": "Leadership Styles",
+                  "description": "Various approaches to leading others"
+                },
+                {
+                  "id": "decision_making",
+                  "name": "Decision Making in Organizations",
+                  "description": "Psychological factors in organizational decisions"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
