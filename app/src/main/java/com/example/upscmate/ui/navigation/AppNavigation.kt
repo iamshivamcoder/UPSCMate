@@ -293,7 +293,6 @@ private fun NavGraphBuilder.studyScreens(
             }
         )
     ) { entry ->
-        val deckId = entry.arguments?.getLong("deckId") ?: 0L
         AIFlashcardGeneratorScreen(
             navController = navController
         )

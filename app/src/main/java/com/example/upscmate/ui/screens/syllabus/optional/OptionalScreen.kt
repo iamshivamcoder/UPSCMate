@@ -71,7 +71,7 @@ fun OptionalScreenContent(
             // Only include topics that are actually subjects (level 1 entries)
             // AND have IDs in the optional range (21-30)
             .filter {
-                (it.topic.level == 1 || it.topic.level == null) &&
+                (it.topic.level == 1) &&
                         it.topic.id in 21L..30L &&
                         it.topic.parentId == null
             }

@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.math.abs
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -220,7 +221,7 @@ class SyllabusViewModel @Inject constructor(
                     // Verify the update by checking the database directly
                     if (updateSuccess) {
                         // Give database a moment to complete the transaction
-                        kotlinx.coroutines.delay(200)
+                        delay(200)
                         
                         // Double-check that the update was actually applied
                         val updatedTopic = getTopicByName(topicName)
@@ -229,10 +230,10 @@ class SyllabusViewModel @Inject constructor(
                             PreparationType.PRELIMS -> updatedTopic?.prelimsProgress
                             PreparationType.MAINS -> updatedTopic?.mainsProgress
                             PreparationType.BOTH -> (updatedTopic?.prelimsProgress?.plus(updatedTopic.mainsProgress) ?: 0f) / 2f
-                            else -> 0f // Add exhaustive else branch
+                            // Add exhaustive else branch
                         } ?: 0f
                         
-                        if (Math.abs(actualProgress - progress) > 0.01f) {
+                        if (abs(actualProgress - progress) > 0.01f) {
                             Timber.tag("SyllabusViewModel").w("❗ Progress verification failed for $preparationType - Expected: $progress, Actual: $actualProgress")
                         } else {
                             Timber.tag("SyllabusViewModel").d("✅ Progress verified for $topicName ($preparationType: $progress)")
@@ -429,11 +430,11 @@ class SyllabusViewModel @Inject constructor(
         logDebug("⭐ Starting syllabus initialization")
         viewModelScope.launch {
             try {
-                val startTime = System.currentTimeMillis()
+                System.currentTimeMillis()
                 stateManager.setLoading(true, "Initializing syllabus...")
                 
                 // Use the unified approach with isInitialLoad=true
-                val (updatedCount, elapsedTime, errorMessage) = dataManager.manageSyllabusData(
+                val (_, elapsedTime, _) = dataManager.manageSyllabusData(
                     isInitialLoad = true
                 )
                 
@@ -542,7 +543,7 @@ class SyllabusViewModel @Inject constructor(
                 topicManager.clearCache()
                 
                 // Use the unified approach with subjectId and forceRefresh=true
-                val (updatedCount, elapsedTime, errorMessage) = dataManager.manageSyllabusData(
+                val (updatedCount, _, errorMessage) = dataManager.manageSyllabusData(
                     forceRefresh = true,
                     subjectId = subjectId
                 )

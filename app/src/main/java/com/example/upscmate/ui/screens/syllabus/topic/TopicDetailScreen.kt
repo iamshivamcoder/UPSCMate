@@ -47,7 +47,6 @@ import com.example.upscmate.ui.components.common.IconButton
 import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
 import com.example.upscmate.ui.components.syllabus.EnhancedSubtopicContent
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.study.RevisionViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusTopicViewModel
 import org.json.JSONObject
 
@@ -56,8 +55,7 @@ import org.json.JSONObject
 fun TopicDetailScreen(
     topicId: Long,
     onBackClick: () -> Unit,
-    viewModel: SyllabusTopicViewModel = hiltViewModel(),
-    revisionViewModel: RevisionViewModel = hiltViewModel()
+    viewModel: SyllabusTopicViewModel = hiltViewModel()
 ) {
     // Load topic data when screen is displayed
     LaunchedEffect(topicId) {

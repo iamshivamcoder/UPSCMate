@@ -41,8 +41,7 @@ class StudyStatsViewModel @Inject constructor(
     private val authRepository: com.example.upscmate.data.repository.AuthRepository
 ) : ViewModel() {
 
-    private val _studyStats = MutableStateFlow<StudyStats>(StudyStats())
-    val studyStats: StateFlow<StudyStats> = _studyStats.asStateFlow()
+    private val _studyStats = MutableStateFlow(StudyStats())
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -75,11 +74,7 @@ class StudyStatsViewModel @Inject constructor(
                     val streak = calculateStreak()
                     StudyStats(hours, questions, tests, streak)
                 }
-                
-                Timber.d("Stats calculated - hours: ${stats.studyHours}, " + 
-                        "questions: ${stats.questionsAnswered}, " +
-                        "tests: ${stats.testsCompleted}, " +
-                        "streak: ${stats.streakDays}")
+
 
                 // Only update if different to avoid UI recompositions
                 if (_studyStats.value != stats) {
@@ -105,15 +100,7 @@ class StudyStatsViewModel @Inject constructor(
             }
         }
     }
-    
-    /**
-     * Force refresh the stats
-     */
-    fun refreshStats() {
-        lastStatsLoadTime = 0
-        loadStudyStats()
-    }
-    
+
     /**
      * Update profile with stats
      */
@@ -179,7 +166,7 @@ class StudyStatsViewModel @Inject constructor(
             ).first()
             
             val result = when (totalStudyTime) {
-                is Result.Success -> (totalStudyTime.data ?: 0) / 60
+                is Result.Success -> totalStudyTime.data / 60
                 else -> 0
             }
             
@@ -236,7 +223,7 @@ class StudyStatsViewModel @Inject constructor(
         try {
             val streakData = studyProgressRepository.getCurrentStreak().first()
             return when (streakData) {
-                is Result.Success -> streakData.data ?: 0
+                is Result.Success -> streakData.data
                 else -> 0
             }
         } catch (e: Exception) {

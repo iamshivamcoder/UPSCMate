@@ -1,16 +1,15 @@
 package com.example.upscmate.ui.viewmodel.syllabus
 
-import com.example.upscmate.analytics.ErrorLogger
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.upscmate.analytics.ErrorLogger
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.manager.UserManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -52,7 +50,7 @@ class ProgressViewModel @Inject constructor(
         // Category-wise progress
         val subjectProgress: Map<String, Float> = emptyMap(),
         // Category-wise colors
-        val categoryColors: List<androidx.compose.ui.graphics.Color> = emptyList(),
+        val categoryColors: List<Color> = emptyList(),
         // Category data for pie chart
         val categoryProgress: List<Pair<String, Float>> = emptyList(),
         // Study patterns by day
@@ -158,7 +156,7 @@ class ProgressViewModel @Inject constructor(
             userManager.userIdForDatabase
         ).map { sessions ->
             // Total hours = total minutes / 60
-            (sessions.sumOf { it.duration } / 60).toInt()
+            (sessions.sumOf { it.duration } / 60)
         }
     }
 
@@ -337,56 +335,4 @@ class ProgressViewModel @Inject constructor(
         }
     }
 
-    // Function to mark a topic as completed
-    fun markTopicCompleted(topicId: Long) {
-        viewModelScope.launch {
-            topicDao.updateTopicStatus(topicId, TopicStatus.COMPLETED)
-            updateParentSubjectProgress(topicId)
-            // Refresh data after updating progress
-            loadAllProgressData()
-        }
-    }
-
-    // Update the progress of the parent subject when a topic is completed
-    private suspend fun updateParentSubjectProgress(topicId: Long) {
-        val topic = topicDao.getTopicById(topicId) ?: return
-        val subjectId = topic.subjectId
-        
-        // Check which type of subject this topic belongs to
-        // First check preliminary subjects
-        preliminarySubjectDao.getPreliminarySubjectById(subjectId).firstOrNull()?.let { subject ->
-            val completedCount = topicDao.getCompletedTopicsCount(subjectId)
-            preliminarySubjectDao.updateCompletedTopicsCount(subjectId, completedCount)
-            return
-        }
-        
-        // Try optional subjects if not preliminary
-        optionalSubjectDao.getOptionalSubjectById(subjectId).firstOrNull()?.let { subject ->
-            val completedCount = topicDao.getCompletedTopicsCount(subjectId)
-            optionalSubjectDao.updateCompletedTopicsCount(subjectId, completedCount)
-            return
-        }
-        
-        // If not preliminary or optional, it must be a mains subject
-        try {
-            val completedCount = topicDao.getCompletedTopicsCount(subjectId)
-            mainsSubjectDao.updateCompletedSectionsCount(subjectId, completedCount)
-        } catch (e: Exception) {
-            errorLogger.logError(e)
-            // Log error and handle the exception gracefully
-            // In a real app, you might want to log this or show a notification
-        }
-    }
-
-    // Function to return study data for display in UI components
-    fun getStudyData() = _uiState.value.run {
-        com.example.upscmate.ui.screens.syllabus.progress.StudyData(
-            weeklyStudyHours = weeklyStudyHours,
-            totalTopicsCovered = completedTopics,
-            totalTopics = totalTopics,
-            streakDays = currentStreak,
-            weeklyHours = weeklyHours,
-            weekDays = weekDays
-        )
-    }
 }

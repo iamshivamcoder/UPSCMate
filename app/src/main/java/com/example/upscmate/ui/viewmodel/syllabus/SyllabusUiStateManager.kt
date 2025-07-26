@@ -186,31 +186,7 @@ class SyllabusUiStateManager {
         _uiState.update { it.copy(selectedType = type) }
         logDebug("Set preparation type to $type")
     }
-    
-    /**
-     * Toggle expanded status for a topic
-     */
-    fun toggleExpanded(topicId: Long) {
-        _uiState.update { state ->
-            val expandedIds = state.expandedTopicIds.toMutableSet()
-            if (topicId in expandedIds) {
-                expandedIds.remove(topicId)
-            } else {
-                expandedIds.add(topicId)
-            }
-            state.copy(expandedTopicIds = expandedIds)
-        }
-        logDebug("Toggled expanded state for topic $topicId")
-    }
-    
-    /**
-     * Show or hide subtopics
-     */
-    fun setShowSubtopics(show: Boolean) {
-        _uiState.update { it.copy(showSubtopics = show) }
-        logDebug("Set show subtopics to $show")
-    }
-    
+
     /**
      * Update complete UI state
      */
@@ -231,8 +207,5 @@ class SyllabusUiStateManager {
             Timber.tag(TAG).e(message)
         }
     }
-    
-    private fun logWarning(message: String) {
-        Timber.tag(TAG).w(message)
-    }
+
 }

@@ -272,7 +272,7 @@ private fun DailyUsageSummary(
             StatItem(
                 icon = Icons.AutoMirrored.Filled.TrendingUp,
                 title = "Average Session",
-                detail = "${averageMinutes} minutes",
+                detail = "$averageMinutes minutes",
                 color = ThemeConfig.AppColors.success
             )
             
@@ -502,7 +502,7 @@ private fun WeeklyUsageTrends() {
                     .fillMaxWidth()
                     .height(200.dp)
                     .padding(vertical = 16.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
                 val weekData = listOf(
@@ -627,7 +627,7 @@ private fun FeatureUsageItem(
 private fun SubjectTimeBar(
     subject: String,
     progress: Float,
-    color: androidx.compose.ui.graphics.Color
+    color: Color
 ) {
     Column(
         modifier = Modifier
@@ -665,7 +665,7 @@ private fun EngagementItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     metric: String,
     value: String,
-    color: androidx.compose.ui.graphics.Color
+    color: Color
 ) {
     Row(
         modifier = Modifier

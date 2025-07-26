@@ -142,51 +142,6 @@ class ProfileViewModel @Inject constructor(
 
     // Old loadUserProfile() is removed as its logic is now in the init collector.
 
-    
-    
-    // Background method to update profile stats without affecting UI
-    private suspend fun updateStatsInBackground(
-        hours: Int,
-        questions: Int,
-        tests: Int,
-        streak: Int
-    ) = withContext(Dispatchers.IO) {
-        try {
-            // Don't trigger recursive profile updates that could cause loops
-            if (isRefreshing) {
-                Timber.d("Skipping updateStatsInBackground during refresh")
-                return@withContext
-            }
-
-            // Get profile entity directly from repository without storing in StateFlow
-            val profileEntity = profileRepository.getUserProfile().firstOrNull()
-
-            if (profileEntity != null) {
-                updateProfileWithStats(
-                    profileEntity,
-                    hours,
-                    questions,
-                    tests,
-                    streak
-                )
-
-                // Sync updated profile to Firebase but don't recursively refresh
-                try {
-                    val domainProfile = userProfileMapper.mapToDomain(profileEntity)
-                    val result = authRepository.updateUserProfile(domainProfile)
-                    if (result.isSuccess) {
-                        Timber.d("Profile successfully synced to Firebase")
-                    } else {
-                        Timber.e("Failed to sync profile: ${result.exceptionOrNull()?.message}")
-                    }
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to sync updated stats to Firebase")
-                }
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to update stats in background")
-        }
-    }
 
     private suspend fun createInitialProfile(userId: String) {
         try {
@@ -249,9 +204,8 @@ class ProfileViewModel @Inject constructor(
                 profileEntity.optionalSubject.isNullOrBlank()
 
         // Add detailed logging to help diagnose the issue
-        Timber.d("checkOnboardingState - examType: ${profileEntity.examType}, " +
-                "targetYear: ${profileEntity.targetYear}, " +
-                "optionalSubject: ${profileEntity.optionalSubject}")
+        Timber.d("%snull", "checkOnboardingState - examType: ${profileEntity.examType}, " +
+                "targetYear: ${profileEntity.targetYear}, ")
 
         _onboardingState.value = if (needsOnboarding) {
             Timber.d("checkOnboardingState: Onboarding is required because: " +
@@ -346,35 +300,6 @@ class ProfileViewModel @Inject constructor(
             } finally {
                 isRefreshing = false
             }
-        }
-    }
-
-    private suspend fun syncProfileToFirebase(profileToSync: com.example.upscmate.domain.model.profile.UserProfile? = null) {
-        try {
-            // Skip sync if already refreshing and no specific profile is passed
-            // (allowing specific profile sync even if general refresh is ongoing, e.g. for stats update)
-            if (isRefreshing && profileToSync == null) {
-                Timber.d("Already refreshing (general), skipping Firebase sync")
-                return
-            }
-
-            val profileToUpdate = profileToSync ?: _userProfile.value?.let { userProfileMapper.mapFromUiModel(it) }
-
-            if (profileToUpdate == null) {
-                Timber.w("syncProfileToFirebase: No profile data to sync.")
-                return
-            }
-            
-            Timber.d("syncProfileToFirebase: Attempting to sync profile: ${profileToUpdate.userId}, Name: ${profileToUpdate.name}, Email: ${profileToUpdate.email}")
-
-            val result = authRepository.updateUserProfile(profileToUpdate)
-            if (result.isSuccess) {
-                Timber.d("Profile successfully synced to Firebase: ${profileToUpdate.userId}")
-            } else {
-                Timber.e("Failed to sync profile ${profileToUpdate.userId}: ${result.exceptionOrNull()?.message}")
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to sync profile to Firebase: ${profileToSync?.userId}")
         }
     }
 
