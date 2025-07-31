@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.Accessibility
 import com.example.upscmate.ui.components.common.LoadingIndicator
-import com.example.upscmate.ui.components.common.feedback.ErrorMessage
+import com.example.upscmate.ui.components.common.ErrorMessage
 import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.launch
 

@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.ui.components.common.feedback.ErrorMessage
-import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
+import com.example.upscmate.ui.components.common.ErrorMessage
+import com.example.upscmate.ui.components.common.LoadingSpinner
 import com.example.upscmate.ui.components.syllabus.SyllabusCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent

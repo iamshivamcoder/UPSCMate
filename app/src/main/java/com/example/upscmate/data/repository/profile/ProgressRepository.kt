@@ -1,4 +1,4 @@
-package com.example.upscmate.data.repository.progress
+package com.example.upscmate.data.repository.profile
 
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao
@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
-import timber.log.Timber
 
 /**
  * Central repository for progress tracking data across the app
@@ -44,7 +44,7 @@ class ProgressRepository @Inject constructor(
             val optionalProgress = getOptionalProgress()
             val streak = getCurrentStreak()
             val topicsCounts = getTotalAndCompletedTopics()
-            
+
             // Calculate overall progress
             val overallProgress = when {
                 topicsCounts.first == 0 -> 0f
@@ -61,7 +61,7 @@ class ProgressRepository @Inject constructor(
                 completedTopics = topicsCounts.second,
                 currentStreak = streak
             )
-            
+
             emit(Resource.Success(progressSummary))
         } catch (e: Exception) {
             emit(Resource.Error("Error loading progress summary: ${e.message}"))
@@ -83,8 +83,8 @@ class ProgressRepository @Inject constructor(
                         name = subject.name,
                         totalTopics = subject.totalTopics,
                         completedTopics = subject.completedTopics,
-                        progress = if (subject.totalTopics > 0) 
-                            subject.completedTopics.toFloat() / subject.totalTopics 
+                        progress = if (subject.totalTopics > 0)
+                            subject.completedTopics.toFloat() / subject.totalTopics
                         else 0f,
                         category = "Preliminary"
                     )
@@ -99,8 +99,8 @@ class ProgressRepository @Inject constructor(
                         name = subject.name,
                         totalTopics = subject.totalSections,
                         completedTopics = subject.completedSections,
-                        progress = if (subject.totalSections > 0) 
-                            subject.completedSections.toFloat() / subject.totalSections 
+                        progress = if (subject.totalSections > 0)
+                            subject.completedSections.toFloat() / subject.totalSections
                         else 0f,
                         category = "Mains"
                     )
@@ -115,8 +115,8 @@ class ProgressRepository @Inject constructor(
                         name = subject.name,
                         totalTopics = subject.totalTopics,
                         completedTopics = subject.completedTopics,
-                        progress = if (subject.totalTopics > 0) 
-                            subject.completedTopics.toFloat() / subject.totalTopics 
+                        progress = if (subject.totalTopics > 0)
+                            subject.completedTopics.toFloat() / subject.totalTopics
                         else 0f,
                         category = "Optional"
                     )
@@ -137,14 +137,14 @@ class ProgressRepository @Inject constructor(
     suspend fun updateTopicStatus(topicId: Long, status: TopicStatus): Resource<Unit> {
         return try {
             topicDao.updateTopicStatus(topicId, status)
-            
+
             // Get the topic to find its subject
             val topic = topicDao.getTopicById(topicId)
             if (topic != null) {
                 // Update parent subject progress
                 updateSubjectProgress(topic.subjectId)
             }
-            
+
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error("Error updating topic status: ${e.message}")
@@ -156,7 +156,7 @@ class ProgressRepository @Inject constructor(
      */
     private suspend fun updateSubjectProgress(subjectId: Long) {
         val completedTopics = topicDao.getCompletedTopicsCount(subjectId)
-        
+
         // Check which type of subject this is and update accordingly
         if (preliminarySubjectDao.getPreliminarySubjectById(subjectId).firstOrNull() != null) {
             preliminarySubjectDao.updateCompletedTopicsCount(subjectId, completedTopics)
@@ -211,12 +211,12 @@ class ProgressRepository @Inject constructor(
     private suspend fun getCurrentStreak(): Int {
         val currentFbUserId = userManager.currentUserId
         if (currentFbUserId == null) {
-            Timber.d("Cannot get current streak, user not signed in.")
+            Timber.Forest.d("Cannot get current streak, user not signed in.")
             return 0 // Default to 0 if no user is signed in
         }
         val currentTimeMillis = System.currentTimeMillis()
         val thirtyDaysAgo = currentTimeMillis - 30L * 24L * 60L * 60L * 1000L
-        
+
         return studyProgressDao.getStreakCount(currentFbUserId, thirtyDaysAgo, currentTimeMillis)
             .firstOrNull() ?: 0
     }
@@ -227,4 +227,3 @@ class ProgressRepository @Inject constructor(
         return Pair(totalTopics, completedTopics)
     }
 }
-

@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.ui.components.common.LoadingIndicator
-import com.example.upscmate.ui.components.common.feedback.ErrorMessage
+import com.example.upscmate.ui.components.common.ErrorMessage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow

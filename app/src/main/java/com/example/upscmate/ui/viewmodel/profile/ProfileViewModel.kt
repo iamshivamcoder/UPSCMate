@@ -204,15 +204,10 @@ class ProfileViewModel @Inject constructor(
                 profileEntity.optionalSubject.isNullOrBlank()
 
         // Add detailed logging to help diagnose the issue
-        Timber.d("%snull", "checkOnboardingState - examType: ${profileEntity.examType}, " +
-                "targetYear: ${profileEntity.targetYear}, ")
+        Timber.d("checkOnboardingState - examType: ${profileEntity.examType}, " +
+                "targetYear: ${profileEntity.targetYear}")
 
         _onboardingState.value = if (needsOnboarding) {
-            Timber.d("checkOnboardingState: Onboarding is required because: " +
-                    "examType is ${if (profileEntity.examType.isNullOrBlank()) "missing" else "present"}, " +
-                    "targetYear is ${if (profileEntity.targetYear == null || profileEntity.targetYear <= 0) "missing" else "present"}, " +
-                    "optionalSubject is ${if (profileEntity.optionalSubject.isNullOrBlank()) "missing" else "present"}"
-            )
             OnboardingState.Required
         } else {
             Timber.d("checkOnboardingState: Onboarding is complete - all required fields are present")
@@ -227,12 +222,6 @@ class ProfileViewModel @Inject constructor(
     private fun loadStudyStats() {
         viewModelScope.launch {
             try {
-                // Prevent infinite loops when stats are already being loaded
-                if (isRefreshing) {
-                    Timber.d("Already refreshing, skipping loadStudyStats")
-                    return@launch
-                }
-
                 // Calculate statistics from different repositories
                 val totalStudyHours = calculateTotalStudyHours()
                 val totalQuestions = calculateTotalQuestions()
@@ -249,7 +238,7 @@ class ProfileViewModel @Inject constructor(
                 // Update the profile with latest stats if we have a profile
                 val profileEntity = try {
                     profileRepository.getUserProfile().firstOrNull()
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     null
                 }
 
@@ -337,7 +326,7 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    fun updateBasicProfile(name: String, photoUrl: String?, toString: String) {
+    fun updateBasicProfile(name: String, photoUrl: String?) {
         viewModelScope.launch {
             _uiState.value = ProfileUiState.Loading
 
@@ -419,7 +408,6 @@ class ProfileViewModel @Inject constructor(
                         viewModelScope.launch {
                             updateBasicProfile(
                                 _userProfile.value?.name ?: "",
-                                _userProfile.value?.email ?: "",
                                 downloadUri.toString()
                             )
                         }
@@ -435,84 +423,14 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Update a user preference
-     */
-    fun updateUserPreference(category: String, key: String, value: String) {
-        viewModelScope.launch {
-            try {
-                val currentId = currentUserId ?: return@launch
-                profileRepository.setPreference(currentId, category, key, value)
-                Timber.d("Updated preference: $category/$key=$value")
-            } catch (e: Exception) {
-                Timber.e(e, "Error updating preference")
-            }
-        }
-    }
-
-    fun updateAppearanceSettings(darkModeEnabled: Boolean, appTheme: String) {
-        viewModelScope.launch {
-            try {
-                if (currentUserId == null) {
-                    Timber.e("Cannot update appearance settings: User not logged in")
-                    return@launch
-                }
-
-                // Get current profile
-                val currentProfile = try {
-                    profileRepository.getUserProfile().firstOrNull()
-                } catch (e: Exception) {
-                    null
-                } ?: return@launch
-
-                // Create updated profile with appearance settings
-                val updatedEntity = currentProfile.copy(
-                    darkModeEnabled = darkModeEnabled,
-                    appTheme = appTheme
-                )
-
-                // Save to repository
-                profileRepository.updateProfile(updatedEntity)
-
-                // Sync updated profile to Firebase
-                try {
-                    val domainProfile = userProfileMapper.mapToDomain(updatedEntity)
-                    val result = authRepository.updateUserProfile(domainProfile)
-                    if (result.isSuccess) {
-                        Timber.d("Profile successfully synced to Firebase")
-                    } else {
-                        Timber.e("Failed to sync profile: ${result.exceptionOrNull()?.message}")
-                    }
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to sync updated profile to Firebase")
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Error updating appearance settings")
-            }
-        }
-    }
-
     private suspend fun calculateTotalStudyHours(): Int {
         // Get actual study data from the repository
         try {
-            val currentTimeMillis = System.currentTimeMillis()
-            val thirtyDaysAgo = currentTimeMillis - 30L * 24L * 60L * 60L * 1000L
-            
+            val totalMinutes = studyProgressRepository.getTotalStudyTime(0, System.currentTimeMillis()).first().getOrNull() ?: 0
             // Convert minutes to hours
-            val totalStudyTime = studyProgressRepository.getTotalStudyTime(
-                thirtyDaysAgo, 
-                currentTimeMillis
-            ).first()
-            
-            val result = when (totalStudyTime) {
-                is Resource.Success<*> -> totalStudyTime.getOrNull()?.let { 
-                    (it as? Int)?.div(60) ?: 0
-                } ?: 0
-                else -> 0
-            }
-            
-            Timber.d("Fetched total study hours: $result")
-            return result
+            val totalHours = totalMinutes / 60
+            Timber.d("Fetched total study hours: $totalHours")
+            return totalHours
         } catch (e: Exception) {
             Timber.e(e, "Error calculating total study hours, using default value")
             return 0
@@ -550,9 +468,7 @@ class ProfileViewModel @Inject constructor(
         try {
             val streakData = studyProgressRepository.getCurrentStreak().first()
             return when (streakData) {
-                is Resource.Success<*> -> streakData.getOrNull()?.let {
-                    (it as? Int) ?: 0
-                } ?: 0
+                is com.example.upscmate.data.model.Result.Success -> streakData.data
                 else -> 0
             }
         } catch (e: Exception) {

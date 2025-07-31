@@ -33,8 +33,8 @@ import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.PrimaryButton
 import com.example.upscmate.ui.components.common.SecondaryButton
-import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
-import com.example.upscmate.ui.components.common.feedback.LoadingSpinner
+import com.example.upscmate.ui.components.common.EmptyStateMessage
+import com.example.upscmate.ui.components.common.LoadingSpinner
 import com.example.upscmate.ui.components.syllabus.OverallProgressCard
 import com.example.upscmate.ui.components.syllabus.TopicHierarchyList
 import com.example.upscmate.ui.navigation.Screen

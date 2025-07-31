@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.common.feedback
+package com.example.upscmate.ui.components.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -223,7 +224,7 @@ fun ErrorCard(
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
 
-                androidx.compose.material3.IconButton(onClick = onDismiss) {
+                IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Dismiss",

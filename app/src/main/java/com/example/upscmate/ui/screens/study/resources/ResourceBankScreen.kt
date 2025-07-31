@@ -48,8 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.base.ScreenTopBar
-import com.example.upscmate.ui.components.common.feedback.EmptyStateMessage
-import com.example.upscmate.ui.components.common.feedback.ErrorMessage
+import com.example.upscmate.ui.components.common.EmptyStateMessage
+import com.example.upscmate.ui.components.common.ErrorMessage
 import com.example.upscmate.ui.components.common.icon.IconContainer
 import com.example.upscmate.ui.model.ResourceType
 import com.example.upscmate.ui.model.UiResource
@@ -59,7 +59,7 @@ import com.example.upscmate.ui.theme.AppShape
 import com.example.upscmate.ui.theme.AppSpacing
 import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.components.common.feedback.LoadingSpinner as FeedbackLoadingSpinner
+import com.example.upscmate.ui.components.common.LoadingSpinner as FeedbackLoadingSpinner
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

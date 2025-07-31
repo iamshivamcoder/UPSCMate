@@ -3,7 +3,7 @@ package com.example.upscmate.ui.viewmodel.common
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.manager.UserManager
-import com.example.upscmate.data.repository.progress.ProgressRepository
+import com.example.upscmate.data.repository.profile.ProgressRepository
 import com.example.upscmate.domain.model.progress.ProgressSummary
 import com.example.upscmate.util.Resource
 import dagger.hilt.android.lifecycle.HiltViewModel

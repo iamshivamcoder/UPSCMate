@@ -74,7 +74,7 @@ import com.example.upscmate.ui.components.common.SecondaryButton
 import com.example.upscmate.ui.components.common.SectionHeader
 import com.example.upscmate.ui.components.common.SubjectPerformanceGridSkeleton
 import com.example.upscmate.ui.components.common.TextIconButton
-import com.example.upscmate.ui.components.common.feedback.LinearProgressWithLabel
+import com.example.upscmate.ui.components.common.LinearProgressWithLabel
 import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
 import com.example.upscmate.ui.components.practice.PracticeSearchAndFilterBar
 import com.example.upscmate.ui.navigation.Screen

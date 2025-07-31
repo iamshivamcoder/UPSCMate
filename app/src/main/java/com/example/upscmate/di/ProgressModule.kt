@@ -6,7 +6,7 @@ import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao
 import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.manager.UserManager
-import com.example.upscmate.data.repository.progress.ProgressRepository
+import com.example.upscmate.data.repository.profile.ProgressRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
