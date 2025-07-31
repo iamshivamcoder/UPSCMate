@@ -3,7 +3,8 @@ package com.example.upscmate.di
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.upscmate.data.database.dao.practice.QuestionDao
-import com.example.upscmate.data.database.dao.profile.ProfileDao
+// import com.example.upscmate.data.database.dao.profile.ProfileDao // Potential old/wrong import
+import com.example.upscmate.data.database.dao.profile.UserProfileDao // Corrected DAO
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
@@ -16,6 +17,7 @@ import com.example.upscmate.data.repository.practice.IPracticeRepository
 import com.example.upscmate.data.repository.practice.IQuestionRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.practice.QuestionRepository
+import com.example.upscmate.data.repository.profile.FirebaseProfileRepository // Import implementation
 import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.data.repository.study.FlashcardRepository
@@ -28,6 +30,7 @@ import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
+import com.example.upscmate.domain.mapper.UserProfileMapper // Corrected Import Mapper
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.domain.repository.StudyStreakRepository
@@ -46,7 +49,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 interface RepositoryModule {
-    
+
     @Binds
     @Singleton
     fun bindMockTestRepository(impl: MockTestRepositoryImpl): MockTestRepository
@@ -105,8 +108,14 @@ interface RepositoryModule {
         @Provides
         @Singleton
         fun provideProfileRepository(
-            profileDao: ProfileDao
-        ): ProfileRepository = ProfileRepository(profileDao)
+            userProfileDao: UserProfileDao, 
+            userProfileMapper: UserProfileMapper, 
+            firebaseAuth: FirebaseAuth 
+        ): ProfileRepository = FirebaseProfileRepository( 
+            userProfileDao,
+            userProfileMapper,
+            firebaseAuth
+        )
 
         @Provides
         @Singleton
@@ -117,11 +126,10 @@ interface RepositoryModule {
             firestoreRepository: FirestoreRepository
         ): UserPreferencesRepository {
            return UserPreferencesRepository(
-               userPreferencesDao, 
-               profileRepository, 
+               userPreferencesDao,
+               profileRepository,
                auth,
-               firestoreRepository,
-
+               firestoreRepository
            )
         }
 

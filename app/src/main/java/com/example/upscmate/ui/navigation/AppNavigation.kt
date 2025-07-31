@@ -67,6 +67,7 @@ import com.example.upscmate.ui.screens.syllabus.topic.TopicDetailScreen
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
+import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import timber.log.Timber
 
 @Composable
@@ -139,13 +140,13 @@ fun AppNavigation(
                 val onboardingState = profileViewModel.onboardingState.collectAsState().value
 
                 LaunchedEffect(onboardingState) {
-                    if (onboardingState == ProfileViewModel.OnboardingState.Required) {
+                    if (onboardingState == OnboardingState.Required) {
                         val currentRoute = navController.currentBackStackEntry?.destination?.route
                         if (currentRoute != "profile/onboarding") {
                             Timber.d("Onboarding required, redirecting to onboarding screen")
                             // Don't add a delay - we already know onboarding is required
                             // Check again before navigating
-                            if (profileViewModel.onboardingState.value == ProfileViewModel.OnboardingState.Required) {
+                            if (profileViewModel.onboardingState.value == OnboardingState.Required) {
                                 navController.navigate("profile/onboarding") {
                                     launchSingleTop = true
                                 }

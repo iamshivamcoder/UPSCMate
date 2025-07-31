@@ -24,6 +24,14 @@ interface UserProfileDao {
     suspend fun insertOrUpdate(userProfile: UserProfileEntity): Long
 
     /**
+     * Gets a user profile by ID as a Flow.
+     * @param userId The user ID to search for
+     * @return Flow of the user profile or null if not found
+     */
+    @Query("SELECT * FROM user_profiles WHERE userId = :userId")
+    fun getProfileFlow(userId: String): Flow<UserProfileEntity?>
+
+    /**
      * Gets a user profile by ID
      * @param userId The user ID to search for
      * @return The user profile or null if not found

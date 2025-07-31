@@ -3,7 +3,8 @@ package com.example.upscmate.data.repository.profile
 import androidx.annotation.VisibleForTesting
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
-import com.example.upscmate.data.database.entity.profile.UserProfileEntity
+// import com.example.upscmate.data.database.entity.profile.UserProfileEntity // No longer directly creating this
+import com.example.upscmate.domain.model.profile.UserProfile // Import UserProfile domain model
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.ui.theme.config.ThemeType
 import com.example.upscmate.util.Resource
@@ -58,11 +59,7 @@ class UserPreferencesRepository @Inject constructor(
         const val DEFAULT_NEW_CONTENT = "false"
     }
     
-    /**
-     * Get the current user ID from Firebase Auth. Returns null if no user is signed in.
-     */
     private fun getCurrentUserId(): String? {
-        // Get the authenticated user ID if available
         return auth.currentUser?.uid
     }
     
@@ -80,34 +77,26 @@ class UserPreferencesRepository @Inject constructor(
             val userId = getCurrentUserId()
             if (userId == null) {
                 Timber.i("User not signed in. Skipping default preferences initialization in Room.")
-                // Mark initialization as complete even if no user is signed in, to prevent repeated attempts
-                // This assumes initialization is a global flag, not user-specific for this context.
-                // If it needs to be user-specific, it should be stored per-user in the DAO.
-                // For now, we'll just return as no user is signed in to set preferences for.
                 return@withContext
             }
 
             try {
                 Timber.d("Initializing default values for user: $userId")
-                // First, ensure a user profile exists for this userId.
-                // This might be redundant if profile creation is handled robustly elsewhere upon login.
-                // For now, we ensure it for preference initialization.
-                val profile = profileRepository.getUserProfileById(userId).firstOrNull()
+                val profile = profileRepository.getUserProfileByIdDirectly(userId) // Use direct variant for initial check
                 if (profile == null) {
                     Timber.d("No profile found for $userId during init defaults. Creating one.")
-                    profileRepository.createOrUpdateProfile(
-                        UserProfileEntity(
+                    profileRepository.saveUserProfile( // Changed to saveUserProfile
+                        UserProfile( // Create UserProfile domain model
                             userId = userId,
-                            name = "New User", // Or derive from auth if possible
-                            email = auth.currentUser?.email ?: "$userId@upscmate.app", // Use Firebase email if available
-                            photoUrl = auth.currentUser?.photoUrl?.toString()
+                            name = auth.currentUser?.displayName ?: "New User",
+                            email = auth.currentUser?.email ?: "$userId@upscmate.app",
+                            photoUrl = auth.currentUser?.photoUrl?.toString(),
+                            joinDate = System.currentTimeMillis(),
+                            lastActive = System.currentTimeMillis()
                         )
                     )
                 }
                 
-                // Set preferences using the determined userId.
-                // The setPreference method itself now uses getCurrentUserId() if no explicit userId is passed,
-                // so we pass it explicitly here to ensure it's for the correct user.
                 setPreference(userId = userId, category = CATEGORY_UI, key = KEY_THEME, value = DEFAULT_THEME)
                 setPreference(userId = userId, category = CATEGORY_STUDY, key = KEY_EXAM_TARGET, value = DEFAULT_EXAM_TARGET)
                 setPreference(userId = userId, category = CATEGORY_APP, key = KEY_NOTIFICATIONS_ENABLED, value = DEFAULT_NOTIFICATIONS_ENABLED)
@@ -117,20 +106,13 @@ class UserPreferencesRepository @Inject constructor(
                 setPreference(userId = userId, category = CATEGORY_APP, key = KEY_TEST_RESULTS, value = DEFAULT_TEST_RESULTS)
                 setPreference(userId = userId, category = CATEGORY_APP, key = KEY_NEW_CONTENT, value = DEFAULT_NEW_CONTENT)
                 
-                // Mark initialization as complete for this user (consider making KEY_INITIALIZATION user-specific if needed)
-                // For now, this global flag means "default set for at least one user or globally"
-
                 Timber.d("Default values initialization complete for user $userId.")
             } catch (e: Exception) {
-                // Log error but don't throw - we'll retry on next app launch or when user context is available
                 Timber.e(e, "Failed to initialize default values for user $userId")
             }
         }
     }
     
-    
-    
-    // Database operations for persistent storage
     suspend fun setPreference(
         userId: String? = null,
         category: String,
@@ -187,38 +169,27 @@ class UserPreferencesRepository @Inject constructor(
         }
     }
     
-    /**
-     * Ensures that the user profile exists in the database
-     * Returns true if user exists or was created, false if failed.
-     * Takes a non-null userId.
-     */
-    private suspend fun ensureUserExists(userId: String): Boolean { // userId is now non-null
-        // if (userId == null) { // This check is no longer needed due to parameter type
-        //     Timber.w("ensureUserExists called with null userId.")
-        //     return false
-        // }
+    private suspend fun ensureUserExists(userId: String): Boolean {
         return try {
-            // Attempt to get the specific user's profile
-            val profile = profileRepository.getUserProfileById(userId).firstOrNull()
+            val profile = profileRepository.getUserProfileByIdDirectly(userId) // Use direct variant
             
             if (profile != null) {
-                // User already exists
                 return true
             }
             
-            // User doesn't exist, create a minimal profile for this specific userId
             Timber.d("Creating default profile for user $userId as it was not found.")
-            profileRepository.createOrUpdateProfile(
-                UserProfileEntity(
-                    userId = userId, // Use the specific userId
-                    name = auth.currentUser?.displayName ?: "New User", // Use Firebase display name if available
-                    email = auth.currentUser?.email ?: "$userId@upscmate.app", // Use Firebase email if available
-                    photoUrl = auth.currentUser?.photoUrl?.toString() // Use Firebase photo URL if available
+            profileRepository.saveUserProfile( // Changed to saveUserProfile
+                UserProfile( // Create UserProfile domain model
+                    userId = userId,
+                    name = auth.currentUser?.displayName ?: "New User",
+                    email = auth.currentUser?.email ?: "$userId@upscmate.app",
+                    photoUrl = auth.currentUser?.photoUrl?.toString(),
+                    joinDate = System.currentTimeMillis(),
+                    lastActive = System.currentTimeMillis()
                 )
             )
             
-            // Wait for transaction to complete if necessary, or confirm operation
-            delay(100) // Consider if this delay is always needed
+delay(100) 
             Timber.d("Profile creation/check complete for user $userId.")
             true
         } catch (e: Exception) {
@@ -251,7 +222,7 @@ class UserPreferencesRepository @Inject constructor(
         val actualUserId = userId ?: getCurrentUserId()
         return actualUserId?.let {
             userPreferencesDao.getUserPreferences(it)
-        } ?: kotlinx.coroutines.flow.flowOf(emptyList()) // Return empty flow if no user
+        } ?: kotlinx.coroutines.flow.flowOf(emptyList()) 
     }
     
     fun getPreferencesByCategory(
@@ -264,10 +235,8 @@ class UserPreferencesRepository @Inject constructor(
                 .map { preferences ->
                     preferences.associate { it.key to it.value }
                 }
-        } ?: kotlinx.coroutines.flow.flowOf(emptyMap()) // Return empty flow if no user
+        } ?: kotlinx.coroutines.flow.flowOf(emptyMap()) 
     }
-    
-    // Specific preference getters and setters
     
     suspend fun getThemePreference(): ThemeType {
         val themeString = getPreference(
@@ -298,8 +267,6 @@ class UserPreferencesRepository @Inject constructor(
             key = KEY_THEME,
             value = themeString
         )
-        
-        
     }
     
     suspend fun getExamTarget(): String {
@@ -319,39 +286,44 @@ class UserPreferencesRepository @Inject constructor(
     }
     
     suspend fun setStudyGoals(dailyGoalMinutes: Int, weeklyGoalHours: Int) {
-        // Save daily goal
         setPreference(
             category = CATEGORY_STUDY,
             key = KEY_DAILY_GOAL,
             value = dailyGoalMinutes.toString()
         )
         
-        // Save weekly goal
         setPreference(
             category = CATEGORY_STUDY,
             key = KEY_WEEKLY_GOAL,
             value = weeklyGoalHours.toString()
         )
         
-        // Try to update profile entity if available
         try {
-            val profile = profileRepository.getUserProfile().firstOrNull()
-            if (profile != null) {
-                val updatedProfile = profile.copy(
-                    dailyGoalMinutes = dailyGoalMinutes,
-                    weeklyGoalHours = weeklyGoalHours
-                )
-                profileRepository.updateProfile(updatedProfile)
-                Timber.d("Updated study goals in user profile")
+            // Since profileRepository.getUserProfile() returns Flow<UserProfile?>, 
+            // and this is a suspend function, we should use .firstOrNull() to get the current value.
+            // Also, ensure it refers to the *current* user's profile.
+            val currentUserId = getCurrentUserId()
+            if (currentUserId != null) {
+                 // Changed to use getCurrentProfileDirectly for non-flow context
+                val profile = profileRepository.getCurrentProfileDirectly() 
+                if (profile != null) {
+                    val updatedProfile = profile.copy(
+                        dailyGoalMinutes = dailyGoalMinutes,
+                        weeklyGoalHours = weeklyGoalHours
+                    )
+                    profileRepository.saveUserProfile(updatedProfile) // Changed to saveUserProfile
+                    Timber.d("Updated study goals in user profile")
+                } else {
+                    Timber.w("Could not update study goals in profile: current user profile not found.")
+                }
+            } else {
+                 Timber.w("Could not update study goals in profile: no current user ID.")
             }
         } catch (e: Exception) {
             Timber.e(e, "Failed to update study goals in profile entity")
         }
     }
     
-    /**
-     * Data class to hold notification preferences
-     */
     data class NotificationPreferences(
         val notificationsEnabled: Boolean = true,
         val studyRemindersEnabled: Boolean = true,
@@ -361,9 +333,6 @@ class UserPreferencesRepository @Inject constructor(
         val newContentEnabled: Boolean = false
     )
     
-    /**
-     * Get all notification preferences as a single object
-     */
     fun getNotificationPreferences(): Flow<NotificationPreferences> {
         return getPreferencesByCategory(category = CATEGORY_APP).map { prefs ->
             NotificationPreferences(
@@ -377,9 +346,6 @@ class UserPreferencesRepository @Inject constructor(
         }
     }
     
-    /**
-     * Update notification preferences
-     */
     suspend fun updateNotificationPreferences(prefs: NotificationPreferences) {
         setPreference(category = CATEGORY_APP, key = KEY_NOTIFICATIONS_ENABLED, value = prefs.notificationsEnabled.toString())
         setPreference(category = CATEGORY_APP, key = KEY_STUDY_REMINDERS, value = prefs.studyRemindersEnabled.toString())
@@ -389,9 +355,6 @@ class UserPreferencesRepository @Inject constructor(
         setPreference(category = CATEGORY_APP, key = KEY_NEW_CONTENT, value = prefs.newContentEnabled.toString())
     }
     
-    /**
-     * Update a specific notification preference
-     */
     suspend fun updateNotificationPreference(key: String, enabled: Boolean) {
         when (key) {
             KEY_NOTIFICATIONS_ENABLED -> setPreference(category = CATEGORY_APP, key = KEY_NOTIFICATIONS_ENABLED, value = enabled.toString())
@@ -403,10 +366,6 @@ class UserPreferencesRepository @Inject constructor(
         }
     }
 
-    /**
-     * Fetches preferences from Firestore for a given user and updates the local Room database.
-     * This is typically called after user login or on app startup if a user is already logged in.
-     */
     suspend fun syncPreferencesFromFirestore(userId: String) = withContext(Dispatchers.IO) {
         Timber.d("Attempting to sync preferences from Firestore for user $userId")
         try {
@@ -418,21 +377,16 @@ class UserPreferencesRepository @Inject constructor(
                     Timber.i("Received ${firestorePrefsMap.size} preferences from Firestore for user $userId.")
                     for ((firestoreKey, value) in firestorePrefsMap) {
                         try {
-                            // Parse firestoreKey (e.g., "study.optional_subject") into category and key
                             val parts = firestoreKey.split(".", limit = 2)
                             if (parts.size == 2) {
                                 val category = parts[0]
                                 val key = parts[1]
 
-                                // Check if these are the keys we want to sync from Firestore
                                 if ((category == CATEGORY_UI && key == KEY_THEME)) {
-                                    
-                                    // Get current local value to avoid unnecessary writes if value is already same
                                     val currentLocalValue = userPreferencesDao.getPreference(userId, category, key)?.value
                                     if (currentLocalValue != value) {
                                         Timber.d("Syncing Firestore preference to local: User $userId, $category.$key = $value (Local was: $currentLocalValue)")
                                         userPreferencesDao.setPreference(userId, category, key, value)
-                                        // SharedPreferences will be updated by the setPreference call via saveToPrefs
                                     } else {
                                         Timber.d("Local preference for $userId, $category.$key already matches Firestore value ('$value'). No sync needed.")
                                     }
@@ -458,4 +412,3 @@ class UserPreferencesRepository @Inject constructor(
         }
     }
 }
-

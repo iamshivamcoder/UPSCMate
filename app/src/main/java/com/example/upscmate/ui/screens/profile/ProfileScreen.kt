@@ -48,6 +48,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,21 +69,20 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.upscmate.UPSCMateApplication
+import com.example.upscmate.ui.components.dialogs.ConsentDialog
 import com.example.upscmate.ui.components.profile.ProfileStatCard
 import com.example.upscmate.ui.components.profile.ProfileStatType
 import com.example.upscmate.ui.components.profile.SectionHeader
 import com.example.upscmate.ui.components.profile.StatCard
 import com.example.upscmate.ui.components.profile.StatusBadge
 import com.example.upscmate.ui.components.profile.ThemedCard
-import com.example.upscmate.ui.components.dialogs.ConsentDialog
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
-import com.example.upscmate.util.consent.ConsentManager
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,7 +116,8 @@ fun ProfileScreen(
         null
     }
 
-    var showAnalyticsConsentDialog by mutableStateOf(false)
+    // Move state declaration to use remember
+    var showAnalyticsConsentDialog by remember { mutableStateOf(false) }
 
     // Observe consent state
     val hasAnalyticsConsent by consentManager.hasUserConsented.collectAsState()
@@ -143,7 +144,7 @@ fun ProfileScreen(
 
     // Only trigger navigation once per onboarding state change
     DisposableEffect(onboardingState) {
-        if (onboardingState == ProfileViewModel.OnboardingState.Required) {
+        if (onboardingState == OnboardingState.Required) {
             Timber.d("Onboarding is required - showing prompt in UI")
         }
         onDispose { }
@@ -382,7 +383,7 @@ fun ProfileScreen(
             }
 
             // Show incomplete profile notification if needed
-            if (onboardingState == ProfileViewModel.OnboardingState.Required) {
+            if (onboardingState == OnboardingState.Required) {
                 item {
                     ThemedCard(
                         modifier = Modifier.fillMaxWidth(),

@@ -47,6 +47,7 @@ import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
+import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.google.firebase.auth.FirebaseAuth
 import timber.log.Timber
 
@@ -86,7 +87,7 @@ fun ProfileOnboardingScreen(
 
     // Handle navigation when profile setup is successful
     LaunchedEffect(uiState) {
-        if (uiState is ProfileUiState.Success && viewModel.onboardingState.value == ProfileViewModel.OnboardingState.Completed) {
+        if (uiState is ProfileUiState.Success && viewModel.onboardingState.value == OnboardingState.Completed) {
             Timber.d("Onboarding completed successfully, navigating back")
             navController.popBackStack(Screen.Profile.route, inclusive = false)
         }
@@ -394,4 +395,3 @@ fun ProfileOnboardingScreen(
         }
     }
 }
-

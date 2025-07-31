@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
-import com.example.upscmate.domain.mapper.UserProfileMapper
+// import com.example.upscmate.domain.mapper.UserProfileMapper // No longer needed here
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,8 +20,8 @@ import javax.inject.Inject
 @HiltViewModel
 class AppearanceViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    private val profileRepository: ProfileRepository,
-    private val userProfileMapper: UserProfileMapper
+    private val profileRepository: ProfileRepository
+    // private val userProfileMapper: UserProfileMapper // Removed as it's not used
 ) : ViewModel() {
 
     private val _darkModeEnabled = MutableStateFlow(false)
@@ -33,7 +33,6 @@ class AppearanceViewModel @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    // Get current user ID from auth repository
     private val currentUserId: String?
         get() = authRepository.getCurrentUserId()
     
@@ -41,14 +40,12 @@ class AppearanceViewModel @Inject constructor(
         loadAppearanceSettings()
     }
     
-    /**
-     * Load the current appearance settings
-     */
     fun loadAppearanceSettings() {
         viewModelScope.launch {
             try {
                 _isLoading.value = true
                 
+                // profileRepository.getUserProfile() already returns Flow<UserProfile?>
                 val profile = profileRepository.getUserProfile().firstOrNull()
                 profile?.let {
                     _darkModeEnabled.value = it.darkModeEnabled
@@ -65,9 +62,6 @@ class AppearanceViewModel @Inject constructor(
         }
     }
     
-    /**
-     * Update appearance settings
-     */
     fun updateAppearanceSettings(darkModeEnabled: Boolean, appTheme: String) {
         viewModelScope.launch {
             try {
@@ -78,37 +72,30 @@ class AppearanceViewModel @Inject constructor(
                     return@launch
                 }
 
-                // Get current profile
-                val currentProfile = try {
-                    profileRepository.getUserProfile().firstOrNull()
-                } catch (e: Exception) {
-                    null
-                } ?: return@launch
+                val currentProfile = profileRepository.getCurrentProfileDirectly() // Use direct suspend fun
+                 ?: run {
+                    Timber.e("Cannot update appearance settings: Current profile not found")
+                    _isLoading.value = false
+                    return@launch
+                }
 
-                // Create updated profile with appearance settings
-                val updatedEntity = currentProfile.copy(
+                val updatedProfile = currentProfile.copy(
                     darkModeEnabled = darkModeEnabled,
                     appTheme = appTheme
                 )
 
-                // Save to repository
-                profileRepository.updateProfile(updatedEntity)
+                profileRepository.saveUserProfile(updatedProfile) // Changed to saveUserProfile
                 
-                // Update local state
                 _darkModeEnabled.value = darkModeEnabled
                 _appTheme.value = appTheme
 
                 // Sync updated profile to Firebase
-                try {
-                    val domainProfile = userProfileMapper.mapToDomain(updatedEntity)
-                    val result = authRepository.updateUserProfile(domainProfile)
-                    if (result.isSuccess) {
-                        Timber.d("Profile successfully synced to Firebase")
-                    } else {
-                        Timber.e("Failed to sync profile: ${result.exceptionOrNull()?.message}")
-                    }
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to sync updated profile to Firebase")
+                // updatedProfile is already a UserProfile (domain model)
+                val result = authRepository.updateUserProfile(updatedProfile) 
+                if (result.isSuccess) {
+                    Timber.d("Profile successfully synced to Firebase")
+                } else {
+                    Timber.e("Failed to sync profile: ${result.exceptionOrNull()?.message}")
                 }
                 
                 Timber.d("Updated appearance settings: darkMode=$darkModeEnabled, theme=$appTheme")
