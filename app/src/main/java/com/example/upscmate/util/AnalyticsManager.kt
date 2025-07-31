@@ -2,6 +2,7 @@ package com.example.upscmate.util
 
 import android.content.Context
 import android.os.Bundle
+import com.example.upscmate.util.consent.ConsentManager
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.analytics.ktx.logEvent
@@ -15,7 +16,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class AnalyticsManager @Inject constructor(
-    private val context: Context
+    private val context: Context,
+    private val consentManager: ConsentManager
 ) {
     private val firebaseAnalytics: FirebaseAnalytics = Firebase.analytics
     
@@ -25,11 +27,13 @@ class AnalyticsManager @Inject constructor(
      * @param userId The user identifier
      */
     fun setUserId(userId: String) {
-        try {
-            firebaseAnalytics.setUserId(userId)
-            Timber.d("Analytics user ID set: $userId")
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to set analytics user ID")
+        if (consentManager.hasUserConsented.value) {
+            try {
+                firebaseAnalytics.setUserId(userId)
+                Timber.d("Analytics user ID set: $userId")
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to set analytics user ID")
+            }
         }
     }
     
@@ -40,11 +44,13 @@ class AnalyticsManager @Inject constructor(
      * @param value The property value
      */
     fun setUserProperty(name: String, value: String) {
-        try {
-            firebaseAnalytics.setUserProperty(name, value)
-            Timber.d("Analytics user property set: $name = $value")
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to set user property: $name")
+        if (consentManager.hasUserConsented.value) {
+            try {
+                firebaseAnalytics.setUserProperty(name, value)
+                Timber.d("Analytics user property set: $name = $value")
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to set user property: $name")
+            }
         }
     }
     
@@ -52,7 +58,9 @@ class AnalyticsManager @Inject constructor(
      * Logs the user session start event
      */
     fun logAppOpen() {
-        logEvent(FirebaseAnalytics.Event.APP_OPEN, null)
+        if (consentManager.hasUserConsented.value) {
+            logEvent(FirebaseAnalytics.Event.APP_OPEN, null)
+        }
     }
     
     /**
@@ -62,14 +70,16 @@ class AnalyticsManager @Inject constructor(
      * @param screenClass The class name of the screen
      */
     fun logScreenView(screenName: String, screenClass: String? = null) {
-        try {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
-                param(FirebaseAnalytics.Param.SCREEN_NAME, screenName)
-                screenClass?.let { param(FirebaseAnalytics.Param.SCREEN_CLASS, it) }
+        if (consentManager.hasUserConsented.value) {
+            try {
+                firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
+                    param(FirebaseAnalytics.Param.SCREEN_NAME, screenName)
+                    screenClass?.let { param(FirebaseAnalytics.Param.SCREEN_CLASS, it) }
+                }
+                Timber.d("Screen view logged: $screenName")
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to log screen view: $screenName")
             }
-            Timber.d("Screen view logged: $screenName")
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to log screen view: $screenName")
         }
     }
     
@@ -79,13 +89,15 @@ class AnalyticsManager @Inject constructor(
      * @param method The login method used
      */
     fun logLogin(method: String = "default") {
-        try {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.LOGIN) {
-                param(FirebaseAnalytics.Param.METHOD, method)
+        if (consentManager.hasUserConsented.value) {
+            try {
+                firebaseAnalytics.logEvent(FirebaseAnalytics.Event.LOGIN) {
+                    param(FirebaseAnalytics.Param.METHOD, method)
+                }
+                Timber.d("Login event logged: method=$method")
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to log login event")
             }
-            Timber.d("Login event logged: method=$method")
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to log login event")
         }
     }
     
@@ -95,7 +107,9 @@ class AnalyticsManager @Inject constructor(
      * @param feature The feature being used
      */
     fun logUserEngagement(feature: String) {
-        logEvent("user_engagement", mapOf("feature" to feature))
+        if (consentManager.hasUserConsented.value) {
+            logEvent("user_engagement", mapOf("feature" to feature))
+        }
     }
     
     /**
@@ -119,27 +133,29 @@ class AnalyticsManager @Inject constructor(
      * @param params The parameters for the event
      */
     fun logEvent(eventName: String, params: Map<String, Any?>?) {
-        try {
-            if (params != null) {
-                val bundle = Bundle()
-                for ((key, value) in params) {
-                    when (value) {
-                        is String -> bundle.putString(key, value)
-                        is Int -> bundle.putInt(key, value)
-                        is Long -> bundle.putLong(key, value)
-                        is Float -> bundle.putFloat(key, value)
-                        is Double -> bundle.putDouble(key, value)
-                        is Boolean -> bundle.putBoolean(key, value)
-                        else -> bundle.putString(key, value.toString())
+        if (consentManager.hasUserConsented.value) {
+            try {
+                if (params != null) {
+                    val bundle = Bundle()
+                    for ((key, value) in params) {
+                        when (value) {
+                            is String -> bundle.putString(key, value)
+                            is Int -> bundle.putInt(key, value)
+                            is Long -> bundle.putLong(key, value)
+                            is Float -> bundle.putFloat(key, value)
+                            is Double -> bundle.putDouble(key, value)
+                            is Boolean -> bundle.putBoolean(key, value)
+                            else -> bundle.putString(key, value.toString())
+                        }
                     }
+                    firebaseAnalytics.logEvent(eventName, bundle)
+                } else {
+                    firebaseAnalytics.logEvent(eventName, null)
                 }
-                firebaseAnalytics.logEvent(eventName, bundle)
-            } else {
-                firebaseAnalytics.logEvent(eventName, null)
+                Timber.d("Event logged: $eventName, params: $params")
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to log event: $eventName")
             }
-            Timber.d("Event logged: $eventName, params: $params")
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to log event: $eventName")
         }
     }
 
@@ -147,10 +163,12 @@ class AnalyticsManager @Inject constructor(
      * Records user presence/heartbeat to show as active in Firebase Console
      */
     fun recordUserPresence() {
-        firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
-            param(FirebaseAnalytics.Param.SCREEN_NAME, "app_heartbeat")
-            param(FirebaseAnalytics.Param.SCREEN_CLASS, "HeartbeatService")
+        if (consentManager.hasUserConsented.value) {
+            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
+                param(FirebaseAnalytics.Param.SCREEN_NAME, "app_heartbeat")
+                param(FirebaseAnalytics.Param.SCREEN_CLASS, "HeartbeatService")
+            }
+            Timber.d("User presence recorded with standard Firebase Analytics event")
         }
-        Timber.d("User presence recorded with standard Firebase Analytics event")
     }
 }

@@ -47,6 +47,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,17 +67,22 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.upscmate.UPSCMateApplication
 import com.example.upscmate.ui.components.profile.ProfileStatCard
 import com.example.upscmate.ui.components.profile.ProfileStatType
 import com.example.upscmate.ui.components.profile.SectionHeader
 import com.example.upscmate.ui.components.profile.StatCard
 import com.example.upscmate.ui.components.profile.StatusBadge
 import com.example.upscmate.ui.components.profile.ThemedCard
+import com.example.upscmate.ui.components.dialogs.ConsentDialog
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
+import com.example.upscmate.util.consent.ConsentManager
+import kotlinx.coroutines.launch
 import timber.log.Timber
+import javax.inject.Inject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +92,10 @@ fun ProfileScreen(
 ) {
     Timber.d("ProfileScreen composable called")
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)
+    val context = LocalContext.current
+    val app = context.applicationContext as UPSCMateApplication
+    val consentManager = app.consentManager
+    val coroutineScope = rememberCoroutineScope()
 
     // Use derived state to minimize UI updates
     val uiState by viewModel.uiState.collectAsState()
@@ -103,6 +115,11 @@ fun ProfileScreen(
     } else {
         null
     }
+
+    var showAnalyticsConsentDialog by mutableStateOf(false)
+
+    // Observe consent state
+    val hasAnalyticsConsent by consentManager.hasUserConsented.collectAsState()
 
     // Refresh data automatically when the screen is displayed and when we return to this screen from another screen
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -344,6 +361,14 @@ fun ProfileScreen(
                             color = ThemeConfig.AppColors.focus,
                             onClick = { navController.navigate(Screen.About.route) }
                         )
+                        // New Analytics Consent Option
+                        ProfileOptionButton(
+                            icon = Icons.Default.Analytics,
+                            text = "Analytics Consent",
+                            color = ThemeConfig.AppColors.focus,
+                            onClick = { showAnalyticsConsentDialog = true },
+                            description = if (hasAnalyticsConsent) "Analytics are currently enabled" else "Analytics are currently disabled"
+                        )
                        // Admin Tools option - only visible to admin users
                        // In a real app, you'd check user permissions first
                        ProfileOptionButton(
@@ -438,6 +463,19 @@ fun ProfileScreen(
                 }
             }
         }
+    }
+    if (showAnalyticsConsentDialog) {
+        ConsentDialog(onConsentResult = { consented ->
+            coroutineScope.launch {
+                consentManager.setUserConsent(consented)
+            }
+            showAnalyticsConsentDialog = false
+            if (consented) {
+                app.initializeAnalyticsWithConsent()
+            } else {
+                app.disableAnalytics()
+            }
+        })
     }
 }
 

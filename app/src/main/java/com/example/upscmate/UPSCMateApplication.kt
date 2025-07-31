@@ -13,6 +13,7 @@ import com.example.upscmate.data.util.UPSCSampleDataLoader
 import com.example.upscmate.service.notification.RevisionNotificationWorker
 import com.example.upscmate.util.AnalyticsManager
 import com.example.upscmate.util.FirebaseAppCheckDiagnostic
+import com.example.upscmate.util.consent.ConsentManager
 import com.example.upscmate.util.syllabus.SyllabusInitializer
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.ktx.firestore
@@ -22,6 +23,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -57,6 +59,9 @@ class UPSCMateApplication : Application() {
     @Inject
     lateinit var analyticsManager: AnalyticsManager
 
+    @Inject
+    lateinit var consentManager: ConsentManager
+
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Timber.e(throwable, "Coroutine exception: ${throwable.message}")
         handleInitializationFailure(throwable)
@@ -79,23 +84,35 @@ class UPSCMateApplication : Application() {
     }
 
     private fun initializeFirebase() {
+        applicationScope.launch {
+            initializeFirebaseInternal()
+        }
+    }
+
+    private suspend fun initializeFirebaseInternal() {
         try {
             com.google.firebase.FirebaseApp.initializeApp(this)
-            analyticsManager.setAnalyticsEnabled(true)
+
+            // Only initialize analytics and set user ID if consent is given
+            if (consentManager.hasUserConsented.first()) {
+                analyticsManager.setAnalyticsEnabled(true)
+                val auth = Firebase.auth
+                if (auth.currentUser != null) {
+                    Timber.d("User is signed in with email: ${auth.currentUser?.email}")
+                    analyticsManager.setUserId(auth.currentUser?.uid ?: "")
+                    analyticsManager.setUserProperty("is_authenticated", "true")
+                }
+            } else {
+                analyticsManager.setAnalyticsEnabled(false)
+            }
+
             firebaseAppCheckInitializer.initialize()
             val diagnosticReport = FirebaseAppCheckDiagnostic.runDiagnostic(this)
             Timber.d("Firebase App Check diagnostic: ${diagnosticReport.toString()}")
             if (!diagnosticReport.isSuccessful()) {
                 Timber.e("Firebase AppCheck diagnostic failed: ${diagnosticReport.getSummary()}")
             }
-            val auth = Firebase.auth
             val firestore = Firebase.firestore
-
-            if (auth.currentUser != null) {
-                Timber.d("User is signed in with email: ${auth.currentUser?.email}")
-                analyticsManager.setUserId(auth.currentUser?.uid ?: "")
-                analyticsManager.setUserProperty("is_authenticated", "true")
-            }
 
             val settings = com.google.firebase.firestore.FirebaseFirestoreSettings.Builder()
                 .setCacheSizeBytes(com.google.firebase.firestore.FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
@@ -105,7 +122,10 @@ class UPSCMateApplication : Application() {
             Timber.d("Firebase initialized successfully")
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize Firebase: ${e.message}")
-            analyticsManager.setUserProperty("firebase_init_error", "true")
+            // Even if Firebase init fails, we log it, but only if analytics is enabled.
+            if (consentManager.hasUserConsented.first()) {
+                 analyticsManager.setUserProperty("firebase_init_error", "true")
+            }
             try {
                 val report = FirebaseAppCheckDiagnostic.runDiagnostic(this)
                 Timber.d(report.toString())
@@ -114,6 +134,28 @@ class UPSCMateApplication : Application() {
                 Timber.e(diagError, "Error running Firebase diagnostics")
             }
         }
+    }
+
+    // Public method to explicitly enable analytics after consent
+    fun initializeAnalyticsWithConsent() {
+        applicationScope.launch {
+            if (consentManager.hasUserConsented.first()) {
+                analyticsManager.setAnalyticsEnabled(true)
+                // Set user ID again in case it was not set during initial Firebase init
+                val auth = Firebase.auth
+                if (auth.currentUser != null) {
+                    analyticsManager.setUserId(auth.currentUser?.uid ?: "")
+                    analyticsManager.setUserProperty("is_authenticated", "true")
+                }
+            }
+        }
+    }
+
+    // Public method to explicitly disable analytics
+    fun disableAnalytics() {
+        analyticsManager.setAnalyticsEnabled(false)
+        analyticsManager.setUserId("") // Clear user ID on opt-out
+        analyticsManager.setUserProperty("is_authenticated", "false")
     }
 
     private fun initializeApplicationData() {
@@ -177,10 +219,14 @@ class UPSCMateApplication : Application() {
                     
                     if (newTopicCount > 0) {
                         Timber.d("Syllabus recovery successful! Loaded $newTopicCount topics")
-                        analyticsManager.setUserProperty("syllabus_recovered", "true")
+                        if (consentManager.hasUserConsented.first()) {
+                            analyticsManager.setUserProperty("syllabus_recovered", "true")
+                        }
                     } else {
                         Timber.e("Syllabus recovery failed! Still have 0 topics")
-                        analyticsManager.setUserProperty("syllabus_recovery_failed", "true")
+                        if (consentManager.hasUserConsented.first()) {
+                            analyticsManager.setUserProperty("syllabus_recovery_failed", "true")
+                        }
                     }
                 } else {
                     Timber.d("Found $topicCount topics in the database")
@@ -194,7 +240,9 @@ class UPSCMateApplication : Application() {
     private suspend fun initializeSampleData() {
         if (dataInitPrefs.getBoolean(KEY_DATA_INITIALIZED, false)) {
             Timber.d("Sample data already initialized")
-            analyticsManager.setUserProperty("app_data_initialized", "true")
+            if (consentManager.hasUserConsented.first()) {
+                analyticsManager.setUserProperty("app_data_initialized", "true")
+            }
             return
         }
 
@@ -229,10 +277,14 @@ class UPSCMateApplication : Application() {
                     Timber.d("Successfully initialized syllabus from JSON")
                     markInitializationComplete()
                 } else {
-                    analyticsManager.setUserProperty("syllabus_initialized", "already_done")
+                    if (consentManager.hasUserConsented.first()) {
+                        analyticsManager.setUserProperty("syllabus_initialized", "already_done")
+                    }
                     Timber.d("Syllabus was already initialized")
                 }
-                analyticsManager.setUserProperty("app_data_initialized", "true")
+                if (consentManager.hasUserConsented.first()) {
+                    analyticsManager.setUserProperty("app_data_initialized", "true")
+                }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to initialize sample data")
                 throw e

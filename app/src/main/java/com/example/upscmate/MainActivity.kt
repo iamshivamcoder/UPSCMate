@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
@@ -21,13 +22,16 @@ import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.service.FocusTimerService
 import com.example.upscmate.service.HeartbeatService
 import com.example.upscmate.ui.MainScreen
+import com.example.upscmate.ui.components.dialogs.ConsentDialog
 import com.example.upscmate.ui.screens.splash.SplashScreen
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import com.example.upscmate.ui.theme.config.ThemeManager
 import com.example.upscmate.util.AnalyticsManager
 import com.example.upscmate.util.FirebaseAnalyticsDebugHelper
+import com.example.upscmate.util.consent.ConsentManager
 import com.google.firebase.FirebaseApp
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -60,7 +64,11 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var userManager: com.example.upscmate.data.manager.UserManager
 
+    @Inject
+    lateinit var consentManager: ConsentManager
+
     private var isInitialized by mutableStateOf(false)
+    private var showConsentDialog by mutableStateOf(false)
 
     companion object;
 
@@ -73,22 +81,10 @@ class MainActivity : ComponentActivity() {
             Timber.d("MainActivity onCreate - Debug logging enabled")
         }
 
-        // Log app open for Firebase Analytics
-        analyticsManager.logAppOpen()
-        // Explicitly record user presence at app start
-        analyticsManager.recordUserPresence()
-
-        // In debug builds, enable analytics debug mode to help troubleshoot presence issues
-        if (BuildConfig.DEBUG) {
-            analyticsDebugHelper.enableDebugMode()
-        }
-
         // Start heartbeat service to maintain online presence
         startService(Intent(this, HeartbeatService::class.java))
 
         com.example.upscmate.util.syllabus.ProgressUtil.initialize(errorLogger)
-
-        setupAnalytics()
 
         // Start initialization immediately but don't block UI thread
         initializeApp()
@@ -111,7 +107,20 @@ class MainActivity : ComponentActivity() {
                 duration = 0, // Duration will be updated in real time
                 sessionType = com.example.upscmate.data.database.entity.study.SessionType.FOCUS
             )
-            val sessionIdResult = studyRepository.startSession(session, topicIds = emptyList())
+            val startSessionResult = studyRepository.startSession(session, topicIds = emptyList())
+            val sessionIdResult: com.example.upscmate.data.model.Result<Long> = when (startSessionResult) {
+                is com.example.upscmate.data.model.Result.Success -> {
+                    com.example.upscmate.data.model.Result.Success(startSessionResult.data as Long)
+                }
+                is com.example.upscmate.data.model.Result.Error -> {
+                    com.example.upscmate.data.model.Result.Error(startSessionResult.exception)
+                }
+                is com.example.upscmate.data.model.Result.Loading -> {
+                    com.example.upscmate.data.model.Result.Loading // Fixed: Removed ()
+                }
+            }
+
+
             Timber.d("[SessionCreation] Session creation result: $sessionIdResult for userId=$userId")
 
             // Real-time session duration update
@@ -168,8 +177,27 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    // Always show splash screen first for a consistent experience
-                    if (!isInitialized) {
+                    val hasConsent by consentManager.hasUserConsented.collectAsState()
+
+                    if (!hasConsent && !showConsentDialog) {
+                        // If no consent and dialog not yet shown, show it
+                        showConsentDialog = true
+                    }
+
+                    if (showConsentDialog) {
+                        ConsentDialog(onConsentResult = { consented ->
+                            lifecycleScope.launch { // Launch a coroutine to call suspend function
+                                consentManager.setUserConsent(consented)
+                                showConsentDialog = false
+                                // Re-initialize analytics based on new consent
+                                if (consented) {
+                                    (application as UPSCMateApplication).initializeAnalyticsWithConsent()
+                                } else {
+                                    (application as UPSCMateApplication).disableAnalytics()
+                                }
+                            }
+                        })
+                    } else if (!isInitialized) {
                         SplashScreen(
                             onSplashFinished = {
                                 // Only mark as initialized when splash animation completes
@@ -188,71 +216,48 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
 
-        // Run diagnostics on Firebase Analytics
-        if (BuildConfig.DEBUG) {
-            val diagnosticResult = analyticsDebugHelper.runDiagnostics()
-            Timber.d("Firebase Analytics Diagnostics: ${diagnosticResult.getSummary()}")
+        // Run diagnostics on Firebase Analytics if consented
+        lifecycleScope.launch {
+            if (BuildConfig.DEBUG && consentManager.hasUserConsented.first()) {
+                val diagnosticResult = analyticsDebugHelper.runDiagnostics()
+                Timber.d("Firebase Analytics Diagnostics: ${diagnosticResult.getSummary()}")
+            }
         }
 
-        // Record user presence when app comes to foreground
-        analyticsManager.recordUserPresence()
+        // Record user presence when app comes to foreground if consented
+        lifecycleScope.launch {
+            if (consentManager.hasUserConsented.first()) {
+                analyticsManager.recordUserPresence()
+            }
+        }
     }
 
     override fun onStart() {
         super.onStart()
 
-        // Log session start
-        analyticsManager.logEvent("session_start", null)
+        // Log session start if consented
+        lifecycleScope.launch {
+            if (consentManager.hasUserConsented.first()) {
+                analyticsManager.logEvent("session_start", null)
+            }
+        }
     }
 
     override fun onStop() {
         super.onStop()
 
-        // Log session end
-        analyticsManager.logEvent("session_end", null)
+        // Log session end if consented
+        lifecycleScope.launch {
+            if (consentManager.hasUserConsented.first()) {
+                analyticsManager.logEvent("session_end", null)
+            }
+        }
     }
 
     private fun isFocusTimerServiceRunning(): Boolean {
         val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         return manager.getRunningServices(Integer.MAX_VALUE)
             .any { it.service.className == FocusTimerService::class.java.name }
-    }
-
-    private fun setupAnalytics() {
-        lifecycleScope.launch {
-            try {
-                // Get current user ID if available
-                val currentUserId = authRepository.getCurrentUserId()
-
-                if (currentUserId != null) {
-                    // Set user ID in analytics
-                    analyticsManager.setUserId(currentUserId)
-
-                    // Get user profile data from Flow (first emission)
-                    authRepository.currentUserFlow.collect { userProfile ->
-                        if (userProfile == null) return@collect
-
-                        // Set common user properties
-                        userProfile.name.let { name ->
-                            analyticsManager.setUserProperty("display_name", name)
-                        }
-                        userProfile.email.let { email ->
-                            analyticsManager.setUserProperty(
-                                "email_domain",
-                                email.split("@").getOrNull(1) ?: ""
-                            )
-                        }
-
-                        // After setting properties once, we can stop collecting
-                        // by returning from this collect scope
-                        return@collect
-                    }
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to setup analytics")
-                errorLogger.logError(e)
-            }
-        }
     }
 
     private fun initializeApp() {

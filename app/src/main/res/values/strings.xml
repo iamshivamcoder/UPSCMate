@@ -6,4 +6,8 @@
     <string name="death_button">Click to Exit</string>
     <string name="hello_brother">Hello, Brother!</string>
     <string name="app_logo">UPSC Logo</string>
+    <string name="analytics_consent_title">Data Collection Consent</string>
+    <string name="analytics_consent_message">We collect anonymous usage data to improve your experience and the app\'s features. Do you consent to this data collection?</string>
+    <string name="accept">Accept</string>
+    <string name="decline">Decline</string>
 </resources>
