@@ -14,6 +14,7 @@ import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderF
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.ktx.app
@@ -37,7 +38,12 @@ object FirebaseModule {
     @Singleton
     @Provides
     fun provideFirestore(): FirebaseFirestore {
-        return Firebase.firestore
+        val firestore = Firebase.firestore
+        val settings = FirebaseFirestoreSettings.Builder()
+            .setCacheSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
+            .build()
+        firestore.firestoreSettings = settings
+        return firestore
     }
 
     @Singleton

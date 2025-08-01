@@ -143,31 +143,10 @@ class FirebaseAppCheckDebugHelper @Inject constructor(
     fun tryGetDebugToken(): String? {
         if (!BuildConfig.DEBUG) return null
         
-        return try {
-            // Use reflection to avoid compile-time dependency on debug provider
-            val factoryClass = Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
-            val getInstanceMethod = factoryClass.getMethod("getInstance")
-            val factoryInstance = getInstanceMethod.invoke(null)
-            
-            // Get the debug token
-            val getDynamicTokenProviderMethod = factoryClass.getMethod("getDynamicTokenProvider")
-            val tokenProvider = getDynamicTokenProviderMethod.invoke(factoryInstance)
-            val tokenProviderClass = tokenProvider.javaClass
-            val getTokenMethod = tokenProviderClass.getMethod("getToken")
-            val token = getTokenMethod.invoke(tokenProvider) as String
-            
-            // Save for future use
-            saveDebugToken(token)
-            
-            token
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to get debug token via reflection")
-            
-            // Generate a consistent token as fallback
-            val generatedToken = generateConsistentDebugToken()
-            Timber.d("Using generated debug token: $generatedToken")
-            
-            return generatedToken
-        }
+        // Directly use the consistent token generation.
+        // The reflection method is causing NoSuchMethodException with current library versions.
+        val generatedToken = generateConsistentDebugToken()
+        Timber.d("Using generated debug token for App Check: $generatedToken")
+        return generatedToken
     }
 }

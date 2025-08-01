@@ -1,15 +1,14 @@
 package com.example.upscmate.di
 
+// import com.example.upscmate.data.database.dao.profile.ProfileDao // Potential old/wrong import
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.upscmate.data.database.dao.practice.QuestionDao
-// import com.example.upscmate.data.database.dao.profile.ProfileDao // Potential old/wrong import
-import com.example.upscmate.data.database.dao.profile.UserProfileDao // Corrected DAO
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
+import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
-import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.remote.FirebaseQuestionRepository
 import com.example.upscmate.data.repository.MockTestRepositoryImpl
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
@@ -17,7 +16,7 @@ import com.example.upscmate.data.repository.practice.IPracticeRepository
 import com.example.upscmate.data.repository.practice.IQuestionRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.practice.QuestionRepository
-import com.example.upscmate.data.repository.profile.FirebaseProfileRepository // Import implementation
+import com.example.upscmate.data.repository.profile.FirebaseProfileRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.data.repository.study.FlashcardRepository
@@ -28,9 +27,9 @@ import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
 import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
 import com.example.upscmate.data.repository.syllabus.TopicRepository
+import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
-import com.example.upscmate.domain.mapper.UserProfileMapper // Corrected Import Mapper
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.domain.repository.StudyStreakRepository
@@ -108,13 +107,15 @@ interface RepositoryModule {
         @Provides
         @Singleton
         fun provideProfileRepository(
-            userProfileDao: UserProfileDao, 
-            userProfileMapper: UserProfileMapper, 
-            firebaseAuth: FirebaseAuth 
-        ): ProfileRepository = FirebaseProfileRepository( 
+            userProfileDao: UserProfileDao,
+            userProfileMapper: UserProfileMapper,
+            firebaseAuth: FirebaseAuth,
+            firestore: FirebaseFirestore // Added FirebaseFirestore
+        ): ProfileRepository = FirebaseProfileRepository(
             userProfileDao,
             userProfileMapper,
-            firebaseAuth
+            firebaseAuth,
+            firestore // Pass it to the constructor
         )
 
         @Provides

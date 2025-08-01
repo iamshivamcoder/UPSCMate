@@ -87,6 +87,9 @@ class FirebaseAuthRepository @Inject constructor(
 
                             // Emit the updated profile
                             _currentUserFlow.value = mapper.mapToDomain(detailedEntity)
+                        } else if (firestoreBasicUserResource is Resource.Error) {
+                            Timber.e("AuthStateListener: Error fetching profile from Firestore for ${firebaseUser.uid}: ${firestoreBasicUserResource.message}")
+                             _currentUserFlow.value = mapper.mapFromFirebaseUser(firebaseUser)
                         } else {
                             Timber.w("AuthStateListener: Failed to fetch basic profile from Firestore for ${firebaseUser.uid}. Resource: $firestoreBasicUserResource. Preferences sync will be skipped.")
                             // Fallback to basic FirebaseUser mapping if Firestore sync fails

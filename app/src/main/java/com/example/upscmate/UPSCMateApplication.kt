@@ -16,7 +16,6 @@ import com.example.upscmate.util.FirebaseAppCheckDiagnostic
 import com.example.upscmate.util.consent.ConsentManager
 import com.example.upscmate.util.syllabus.SyllabusInitializer
 import com.google.firebase.auth.ktx.auth
-import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -112,14 +111,8 @@ class UPSCMateApplication : Application() {
             if (!diagnosticReport.isSuccessful()) {
                 Timber.e("Firebase AppCheck diagnostic failed: ${diagnosticReport.getSummary()}")
             }
-            val firestore = Firebase.firestore
 
-            val settings = com.google.firebase.firestore.FirebaseFirestoreSettings.Builder()
-                .setCacheSizeBytes(com.google.firebase.firestore.FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
-                .build()
-            firestore.firestoreSettings = settings
-
-            Timber.d("Firebase initialized successfully")
+            Timber.d("Firebase core initialization complete.") // Changed log message
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize Firebase: ${e.message}")
             // Even if Firebase init fails, we log it, but only if analytics is enabled.
