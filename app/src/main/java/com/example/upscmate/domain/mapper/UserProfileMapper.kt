@@ -1,6 +1,6 @@
 package com.example.upscmate.domain.mapper
 
-import com.example.upscmate.data.database.entity.profile.UserProfileEntity
+import com.example.upscmate.data.database.UserProfileEntity
 import com.example.upscmate.domain.model.profile.UserProfile
 import com.example.upscmate.ui.model.UiUserProfile
 import com.google.firebase.auth.FirebaseUser

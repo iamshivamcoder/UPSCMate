@@ -1,11 +1,10 @@
 package com.example.upscmate.di
 
-// import com.example.upscmate.data.database.dao.profile.ProfileDao // Potential old/wrong import
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.upscmate.data.database.UserPreferencesDao
+import com.example.upscmate.data.database.UserProfileDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
-import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
-import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao

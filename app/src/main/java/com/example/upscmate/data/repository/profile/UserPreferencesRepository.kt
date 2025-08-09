@@ -1,8 +1,8 @@
 package com.example.upscmate.data.repository.profile
 
 import androidx.annotation.VisibleForTesting
-import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
-import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
+import com.example.upscmate.data.database.UserPreferencesDao
+import com.example.upscmate.data.database.UserPreferencesEntity
 // import com.example.upscmate.data.database.entity.profile.UserProfileEntity // No longer directly creating this
 import com.example.upscmate.domain.model.profile.UserProfile // Import UserProfile domain model
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
@@ -269,22 +269,6 @@ delay(100)
         )
     }
     
-    suspend fun getExamTarget(): String {
-        return getPreference(
-            category = CATEGORY_STUDY,
-            key = KEY_EXAM_TARGET,
-            defaultValue = DEFAULT_EXAM_TARGET
-        )
-    }
-    
-    suspend fun setExamTarget(target: String) {
-        setPreference(
-            category = CATEGORY_STUDY,
-            key = KEY_EXAM_TARGET,
-            value = target
-        )
-    }
-    
     suspend fun setStudyGoals(dailyGoalMinutes: Int, weeklyGoalHours: Int) {
         setPreference(
             category = CATEGORY_STUDY,
@@ -390,7 +374,7 @@ delay(100)
                                     } else {
                                         Timber.d("Local preference for $userId, $category.$key already matches Firestore value ('$value'). No sync needed.")
                                     }
-                                }
+                                 }
                             } else {
                                 Timber.w("Invalid Firestore preference key format: $firestoreKey for user $userId")
                             }

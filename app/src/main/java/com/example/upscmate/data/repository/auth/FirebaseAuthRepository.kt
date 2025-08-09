@@ -1,11 +1,8 @@
 package com.example.upscmate.data.repository.auth
 
-// ProfileDao seems unused directly in the provided snippet, ensure it's still needed or remove.
-// For now, keeping it as it was in the original constructor.
 import com.example.upscmate.BuildConfig
-import com.example.upscmate.data.database.dao.profile.ProfileDao
-import com.example.upscmate.data.database.dao.profile.UserProfileDao
-import com.example.upscmate.data.database.entity.profile.UserProfileEntity
+import com.example.upscmate.data.database.UserProfileDao
+import com.example.upscmate.data.database.UserProfileEntity
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
@@ -38,7 +35,6 @@ class FirebaseAuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val userProfileDao: UserProfileDao,
-    private val profileDao: ProfileDao, // Assuming ProfileDao is still needed, though not directly used in the refactored parts.
     private val mapper: UserProfileMapper,
     private val firestoreErrorHandler: FirestoreErrorHandler,
     private val firestoreRepository: FirestoreRepository,
@@ -161,25 +157,27 @@ class FirebaseAuthRepository @Inject constructor(
                 // val detailedUserProfileEntity = mapper.mapFromFirestoreUserToEntity(firestoreUser, firebaseAuthUser)
                 // This mapping needs to be robust. For demonstration:
                  val detailedUserProfileEntity = UserProfileEntity(
-                    userId = firebaseAuthUser.uid,
-                    name = firestoreUser.displayName.ifEmpty { firebaseAuthUser.displayName ?: "User" },
-                    email = firestoreUser.email.ifEmpty { firebaseAuthUser.email ?: "" },
-                    photoUrl = firestoreUser.profileImageUrl.ifEmpty { firebaseAuthUser.photoUrl?.toString() },
-                    joinDate = firestoreUser.createdAt.toDate().time, // Assuming this field exists in FirestoreUser after mapping
-                    lastActive = firestoreUser.lastActive.toDate().time, // Assuming this field exists
-                    // UPSC-specific fields:
-                    examType = firestoreUser.examType,
-                    targetYear = firestoreUser.targetYear,
-                    attemptNumber = firestoreUser.attemptNumber,
-                    optionalSubject = firestoreUser.optionalSubject,
-                    preparationStage = firestoreUser.preparationStage,
-                    dailyGoalMinutes = firestoreUser.dailyGoalMinutes,
-                    weeklyGoalHours = firestoreUser.weeklyGoalHours,
-                    streakDays = firestoreUser.studyStreak,
-                    totalStudyHours = firestoreUser.totalStudyTime.toInt(),
-                    questionsAttempted = firestoreUser.questionsAttempted,
-                    testsCompleted = firestoreUser.testsCompleted
-                )
+                     userId = firebaseAuthUser.uid,
+                     name = firestoreUser.displayName.ifEmpty {
+                         firebaseAuthUser.displayName ?: "User"
+                     },
+                     email = firestoreUser.email.ifEmpty { firebaseAuthUser.email ?: "" },
+                     photoUrl = firestoreUser.profileImageUrl.ifEmpty { firebaseAuthUser.photoUrl?.toString() },
+                     joinDate = firestoreUser.createdAt.toDate().time, // Assuming this field exists in FirestoreUser after mapping
+                     lastActive = firestoreUser.lastActive.toDate().time, // Assuming this field exists
+                     // UPSC-specific fields:
+                     examType = firestoreUser.examType,
+                     targetYear = firestoreUser.targetYear,
+                     attemptNumber = firestoreUser.attemptNumber,
+                     optionalSubject = firestoreUser.optionalSubject,
+                     preparationStage = firestoreUser.preparationStage,
+                     dailyGoalMinutes = firestoreUser.dailyGoalMinutes,
+                     weeklyGoalHours = firestoreUser.weeklyGoalHours,
+                     streakDays = firestoreUser.studyStreak,
+                     totalStudyHours = firestoreUser.totalStudyTime.toInt(),
+                     questionsAttempted = firestoreUser.questionsAttempted,
+                     testsCompleted = firestoreUser.testsCompleted
+                 )
                 userProfileDao.insertOrUpdate(detailedUserProfileEntity)
                 Timber.d("Synced Firestore profile to Room for user ${firebaseAuthUser.uid}")
                 finalUserProfile = mapper.mapToDomain(detailedUserProfileEntity)

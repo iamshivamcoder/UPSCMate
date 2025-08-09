@@ -79,25 +79,25 @@ fun EditProfileScreen(
     // Local state for form fields
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
-    var photoUrl by remember { mutableStateOf<String?>(null) }
+    var photoUrl by remember { mutableStateOf<String?>(null) } // Holds the URL for display and submission
     var examType by remember { mutableStateOf("") }
     var targetYear by remember { mutableStateOf("") }
     var attemptNumber by remember { mutableStateOf("") }
     var preparationStage by remember { mutableStateOf("") }
-    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedImageUri by remember { mutableStateOf<Uri?>(null) } // Holds local URI of a newly selected image
 
     // SnackBar state for error messages
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     // Image picker launcher
-    val context = LocalContext.current
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            selectedImageUri = uri
-            viewModel.uploadProfileImage(uri)
+            selectedImageUri = uri // Keep local URI to display preview immediately
+            // photoUrl = uri.toString() // This was incorrect, uploadProfileImage will set the downloadable photoUrl
+            viewModel.uploadProfileImage(uri) // Upload and get downloadable URL
         }
     }
 
@@ -105,17 +105,17 @@ fun EditProfileScreen(
     LaunchedEffect(userProfile) {
         userProfile?.let {
             name = it.name
-            // Get the actual email from authentication if possible
             val authEmail = viewModel.getAuthenticatedUserEmail()
             email = authEmail ?: it.email
-            photoUrl = it.photoUrl
+            photoUrl = it.photoUrl // Initialize photoUrl from profile
             examType = it.examType ?: ""
             targetYear = it.targetYear?.toString() ?: ""
             attemptNumber = it.attemptNumber?.toString() ?: ""
             preparationStage = it.preparationStage ?: ""
             
-            // Log values to verify they're correctly loaded
             Timber.d("Profile values loaded: " +
+                    "name=${it.name}, " +
+                    "photoUrl=${it.photoUrl}, " +
                     "examType=${it.examType}, " +
                     "targetYear=${it.targetYear}, " +
                     "attemptNumber=${it.attemptNumber}, " +
@@ -123,28 +123,28 @@ fun EditProfileScreen(
         }
     }
 
-    // Handle UI state changes
-    LaunchedEffect(uiState) {
-        when (uiState) {
+    // Handle UI state changes, especially after image upload updates photoUrl
+    LaunchedEffect(uiState, userProfile) {
+        when (val currentState = uiState) {
             is ProfileUiState.Success -> {
-                // Show success message but don't navigate back automatically
-                scope.launch {
-                    snackbarHostState.showSnackbar(
-                        message = "Profile updated successfully",
-                        duration = SnackbarDuration.Short
-                    )
+                // Update local photoUrl if it changed in the viewModel
+                // This is important if an image upload finished and updated the userProfile
+                if (userProfile?.photoUrl != photoUrl) {
+                    photoUrl = userProfile?.photoUrl
+                    selectedImageUri = null // Clear selected URI after successful upload and URL update
                 }
+                // Snackbar for general success can be shown here or handled more specifically
+                // For now, let's assume the snackbar from save button is enough.
             }
             is ProfileUiState.Error -> {
-                // Show error message
                 scope.launch {
                     snackbarHostState.showSnackbar(
-                        message = (uiState as ProfileUiState.Error).message,
+                        message = currentState.message,
                         duration = SnackbarDuration.Short
                     )
                 }
             }
-            else -> { /* Do nothing for other states */ }
+            else -> { /* Do nothing for other states like Loading */ }
         }
     }
 
@@ -219,10 +219,12 @@ fun EditProfileScreen(
                             containerColor = ThemeConfig.AppColors.focus.copy(alpha = 0.1f)
                         )
                     ) {
-                        if (selectedImageUri != null || photoUrl != null) {
+                        // Display selectedImageUri first for immediate preview, then fallback to photoUrl
+                        val displayUri = selectedImageUri ?: photoUrl
+                        if (displayUri != null) {
                             AsyncImage(
                                 model = ImageRequest.Builder(LocalContext.current)
-                                    .data(selectedImageUri ?: photoUrl)
+                                    .data(displayUri)
                                     .crossfade(true)
                                     .build(),
                                 contentDescription = "Profile Picture",
@@ -299,10 +301,7 @@ fun EditProfileScreen(
                     label = "Target Exam",
                     value = examType,
                     placeholder = "Not set",
-                    onValueChange = { 
-                        examType = it
-                        // viewModel.completeOnboarding call removed
-                    },
+                    onValueChange = { examType = it },
                     options = listOf("Civil Services Exam", "IFS Exam", "Other UPSC Exam"),
                     fieldType = FieldType.DROPDOWN
                 )
@@ -314,20 +313,8 @@ fun EditProfileScreen(
                     label = "Exam Year",
                     value = targetYear,
                     placeholder = "Not set",
-                    onValueChange = { 
-                        targetYear = it
-                        // viewModel.completeOnboarding call removed
-                    },
-                    options = listOf(
-                        "2023",
-                        "2024",
-                        "2025",
-                        "2026",
-                        "2027",
-                        "2028",
-                        "2029",
-                        "2030"
-                    ),
+                    onValueChange = { targetYear = it },
+                    options = (2023..2030).map { it.toString() },
                     fieldType = FieldType.DROPDOWN
                 )
 
@@ -338,11 +325,8 @@ fun EditProfileScreen(
                     label = "Exam Attempt Count",
                     value = attemptNumber,
                     placeholder = "Not set",
-                    onValueChange = { 
-                        attemptNumber = it
-                        // viewModel.completeOnboarding call removed
-                    },
-                    options = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"),
+                    onValueChange = { attemptNumber = it },
+                    options = (1..10).map { it.toString() },
                     fieldType = FieldType.DROPDOWN
                 )
 
@@ -357,10 +341,7 @@ fun EditProfileScreen(
                     label = "Preparation Stage",
                     value = preparationStage,
                     placeholder = "Not set",
-                    onValueChange = { 
-                        preparationStage = it
-                        // viewModel.completeOnboarding call removed
-                    },
+                    onValueChange = { preparationStage = it },
                     options = preparationStages,
                     fieldType = FieldType.DROPDOWN
                 )
@@ -379,63 +360,47 @@ fun EditProfileScreen(
                             }
                             return@Button
                         }
-                        // Log values being submitted
+                        
                         Timber.d(
-                            "Saving profile changes - " +
+                            "Calling updateBasicProfile with - " +
                                     "name: $name, " +
+                                    "photoUrl: $photoUrl, " + // Log current photoUrl state
                                     "examType: $examType, " +
                                     "targetYear: $targetYear, " +
                                     "attemptNumber: $attemptNumber, " +
                                     "preparationStage: $preparationStage"
                         )
-                        // viewModel.updateBasicProfile call removed.
 
-                        // Consolidate all updates into completeOnboarding.
-                        // ViewModel's completeOnboarding is expected to use its internal _userProfile state
-                        // for name and photoUrl if not explicitly passed.
-                        // The primary responsibility here is to pass all UPSC details.
-                        userProfile?.let { currentProfileDetails -> // Use a different name to avoid confusion
-                            viewModel.completeOnboarding(
-                                name = name, // Pass screen state 'name'
-                                photoUrl = photoUrl, // Pass screen state 'photoUrl'
-                                examType = examType.ifEmpty { currentProfileDetails.examType ?: "" },
-                                targetYear = targetYear.toIntOrNull() ?: currentProfileDetails.targetYear ?: 0,
-                                attemptNumber = attemptNumber.toIntOrNull() ?: currentProfileDetails.attemptNumber ?: 0,
-                                preparationStage = preparationStage.ifEmpty { currentProfileDetails.preparationStage ?: "" },
-                                optionalSubject = "", // Pass empty string for removed field
-                                dailyGoalMinutes = currentProfileDetails.dailyGoalMinutes ?: 120, // Take from current profile state
-                                weeklyGoalHours = currentProfileDetails.weeklyGoalHours ?: 10 // Take from current profile state
-                            )
-                        } ?: run {
-                            // Fallback if userProfile is null, though unlikely if we are saving.
-                            // Pass defaults or current screen state for UPSC details.
-                             viewModel.completeOnboarding(
-                                name = name, // Pass screen state 'name'
-                                photoUrl = photoUrl, // Pass screen state 'photoUrl'
-                                examType = examType,
-                                targetYear = targetYear.toIntOrNull() ?: 0,
-                                attemptNumber = attemptNumber.toIntOrNull() ?: 0,
-                                preparationStage = preparationStage,
-                                optionalSubject = "", // Pass empty string for removed field
-                                dailyGoalMinutes = 120, // Default
-                                weeklyGoalHours = 10    // Default
+                        viewModel.updateBasicProfile(
+                            name = name,
+                            photoUrl = photoUrl, // Pass the current photoUrl state
+                            examType = examType,
+                            targetYear = targetYear.toIntOrNull(),
+                            attemptNumber = attemptNumber.toIntOrNull(),
+                            preparationStage = preparationStage
+                        )
+                        
+                        // Show success message and navigate back
+                        // The actual success/failure will be handled by LaunchedEffect(uiState)
+                        // but we can optimistically navigate or show a local snackbar.
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                message = "Profile update initiated...",
+                                duration = SnackbarDuration.Short
                             )
                         }
-                        
-                        // Set flag to refresh profile screen when we return to it
+
                         navController.previousBackStackEntry?.savedStateHandle?.set(
                             "refresh_profile",
                             true
                         )
-
-                        // Navigate back after saving to see the updated profile
                         navController.navigateUp()
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp), // Modern button height
-                    enabled = uiState !is ProfileUiState.Loading && name.isNotBlank() && email.isNotBlank(),
-                    shape = MaterialTheme.shapes.large, // More rounded corners
+                        .height(56.dp), 
+                    enabled = uiState !is ProfileUiState.Loading && name.isNotBlank(), // Email is not editable, so no need to check email.isNotBlank()
+                    shape = MaterialTheme.shapes.large, 
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ThemeConfig.AppColors.focus,
                         contentColor = MaterialTheme.colorScheme.onPrimary

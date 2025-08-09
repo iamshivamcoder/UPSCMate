@@ -34,6 +34,9 @@ class PreferencesViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(PreferencesUiState(isLoading = true))
     val uiState: StateFlow<PreferencesUiState> = _uiState.asStateFlow()
     
+    // Define a key for exam target preference
+    private val EXAM_TARGET_KEY = "exam_target"
+
     init {
         loadPreferences()
         
@@ -53,18 +56,22 @@ class PreferencesViewModel @Inject constructor(
                 Timber.d("Loading preferences...")
                 
                 // Load all user preferences
-                val examTarget = preferencesRepository.getExamTarget()
+                val examTargetValue = preferencesRepository.getPreference(
+                    category = UserPreferencesRepository.CATEGORY_STUDY,
+                    key = EXAM_TARGET_KEY,
+                    defaultValue = "UPSC CSE 2025"
+                )
                 
                 // Get theme directly from ThemeManager to avoid duplication
                 val theme = themeManager.themeConfig.value.themeType
                 
-                Timber.d("Preferences loaded - Theme: $theme")
+                Timber.d("Preferences loaded - Theme: $theme, Exam Target: $examTargetValue")
                 
                 _uiState.update { state ->
                     state.copy(
                         isLoading = false,
                         theme = theme,
-                        examTarget = examTarget,
+                        examTarget = examTargetValue,
                         error = null
                     )
                 }
@@ -107,8 +114,12 @@ class PreferencesViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 Timber.d("Setting exam target to: $target")
-                _uiState.update { it.copy(examTarget = target) }
-                preferencesRepository.setExamTarget(target)
+                preferencesRepository.setPreference(
+                    category = UserPreferencesRepository.CATEGORY_STUDY,
+                    key = EXAM_TARGET_KEY, 
+                    value = target
+                )
+                _uiState.update { it.copy(examTarget = target) } // Update UI state after successful save
                 
                 Timber.d("Exam target updated successfully")
             } catch (e: Exception) {

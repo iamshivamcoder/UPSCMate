@@ -13,9 +13,6 @@ import com.example.upscmate.data.database.converter.StudyConverters
 import com.example.upscmate.data.database.converter.SyllabusConverters
 import com.example.upscmate.data.database.dao.mocktest.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
-import com.example.upscmate.data.database.dao.profile.ProfileDao
-import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
-import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.MindMapDao
 import com.example.upscmate.data.database.dao.study.NoteDao
@@ -36,8 +33,6 @@ import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity
 import com.example.upscmate.data.database.entity.practice.mocktest.MockTestQuestionEntity
-import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
-import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.data.database.entity.study.DailyProgressEntity
 import com.example.upscmate.data.database.entity.study.FlashcardEntity
 import com.example.upscmate.data.database.entity.study.MindMapEntity

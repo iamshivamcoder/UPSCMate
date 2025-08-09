@@ -1,6 +1,6 @@
 package com.example.upscmate.data.repository.profile
 
-import com.example.upscmate.data.database.dao.profile.UserProfileDao
+import com.example.upscmate.data.database.UserProfileDao
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.model.profile.UserProfile
 import com.google.firebase.auth.FirebaseAuth

@@ -6,9 +6,9 @@ import androidx.room.RoomDatabase
 import com.example.upscmate.data.database.AppDatabase
 import com.example.upscmate.data.database.dao.mocktest.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
-import com.example.upscmate.data.database.dao.profile.ProfileDao
-import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
-import com.example.upscmate.data.database.dao.profile.UserProfileDao
+import com.example.upscmate.data.database.ProfileDao
+import com.example.upscmate.data.database.UserPreferencesDao
+import com.example.upscmate.data.database.UserProfileDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao

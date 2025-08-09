@@ -1,8 +1,7 @@
 package com.example.upscmate.di
 
 import android.content.Context
-import com.example.upscmate.data.database.dao.profile.ProfileDao
-import com.example.upscmate.data.database.dao.profile.UserProfileDao
+import com.example.upscmate.data.database.AppDatabase // Added import
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.auth.FirebaseAuthRepository
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
@@ -28,22 +27,20 @@ object AuthModule {
     fun provideAuthRepository(
         auth: FirebaseAuth,
         firestore: FirebaseFirestore,
-        userProfileDao: UserProfileDao,
-        profileDao: ProfileDao,
+        appDatabase: AppDatabase, 
         userProfileMapper: UserProfileMapper,
         firestoreErrorHandler: FirestoreErrorHandler,
         firestoreRepository: FirestoreRepository,
         userPreferencesRepository: UserPreferencesRepository
     ): AuthRepository {
         return FirebaseAuthRepository(
-            auth,
-            firestore,
-            userProfileDao,
-            profileDao,
-            userProfileMapper,
-            firestoreErrorHandler,
-            firestoreRepository,
-            userPreferencesRepository
+            auth = auth,
+            firestore = firestore,
+            userProfileDao = appDatabase.userProfileDao(),
+            mapper = userProfileMapper,
+            firestoreErrorHandler = firestoreErrorHandler,
+            firestoreRepository = firestoreRepository,
+            userPreferencesRepository = userPreferencesRepository
         )
     }
 

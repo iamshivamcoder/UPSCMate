@@ -29,9 +29,8 @@ import timber.log.Timber
 import javax.inject.Inject
 
 // Make OnboardingState public so it can be imported elsewhere
-public sealed class OnboardingState {
+sealed class OnboardingState {
     object Initial : OnboardingState()
-    object NotRequired : OnboardingState()
     object Required : OnboardingState()
     object Completed : OnboardingState()
     data class Error(val message: String) : OnboardingState()
@@ -204,7 +203,7 @@ class ProfileViewModel @Inject constructor(
         Timber.d("Checking onboarding state with profile data: examType=${profile.examType}, targetYear=${profile.targetYear}, optionalSubject=${profile.optionalSubject}")
         
         val needsOnboarding = profile.examType.isNullOrBlank() ||
-                profile.targetYear == null || profile.targetYear!! <= 0 || // Ensure targetYear is not null before checking value
+                profile.targetYear == null || profile.targetYear <= 0 || // Ensure targetYear is not null before checking value
                 profile.optionalSubject.isNullOrBlank()
 
         Timber.d("checkOnboardingState - examType: ${profile.examType}, targetYear: ${profile.targetYear}, needsOnboarding: $needsOnboarding")
@@ -378,10 +377,12 @@ class ProfileViewModel @Inject constructor(
                 val result = authRepository.updateUserProfile(userProfileToUpdate)
                 if (result.isSuccess) {
                     Timber.i("Profile update successful for user ID: $userId.")
-                    // Refresh local state from the source of truth (repository which should now have the synced data)
-                    // Also, re-check onboarding state as it might have changed
-                    refreshData() // This will pull the latest from Firestore via syncProfileFromFirestore and then check onboarding state
-                    // _uiState.value = ProfileUiState.Success // refreshData will set this
+                    // Optimistic UI Update: Instead of re-fetching, update state directly.
+                    val updatedProfile = result.getOrNull() ?: userProfileToUpdate
+                    val uiProfile = userProfileMapper.mapToUiModel(updatedProfile)
+                    _userProfile.value = uiProfile // Update the main profile state
+                    checkOnboardingState(updatedProfile) // Re-check onboarding status
+                    _uiState.value = ProfileUiState.Success
                 } else {
                     val errorMessage = result.exceptionOrNull()?.message ?: "Unknown error during profile update."
                     Timber.e("Profile update failed for user ID: $userId. Error: $errorMessage")
@@ -435,9 +436,9 @@ class ProfileViewModel @Inject constructor(
 
     private suspend fun calculateTotalStudyHours(): Int {
         try {
-            // Assuming 0 is a valid userId for non-user-specific total time, or adapt if needed
+            val joinDate = _userProfile.value?.joinDate ?: 0L
             val totalMinutes: Long =
-                studyProgressRepository.getTotalStudyTime(0, System.currentTimeMillis()).first()
+                studyProgressRepository.getTotalStudyTime(joinDate, System.currentTimeMillis()).first()
                     .getOrNull()?.toLong() ?: 0L
             val totalHours = (totalMinutes / 60L).toInt() // Convert Long to Int, ensure Long division
             Timber.d("Fetched total study hours: $totalHours")
@@ -550,21 +551,20 @@ class ProfileViewModel @Inject constructor(
                 attemptNumber = attemptNumber ?: currentDomainProfile.attemptNumber,
                 optionalSubject = optionalSubject.ifBlank { currentDomainProfile.optionalSubject },
                 preparationStage = preparationStage.ifBlank { currentDomainProfile.preparationStage },
-                dailyGoalMinutes = if (dailyGoalMinutes <= 0 && (currentDomainProfile.dailyGoalMinutes ?: 0) > 0) currentDomainProfile.dailyGoalMinutes else dailyGoalMinutes,
-                weeklyGoalHours = if (weeklyGoalHours <= 0 && (currentDomainProfile.weeklyGoalHours ?: 0) > 0) currentDomainProfile.weeklyGoalHours else weeklyGoalHours,
+                dailyGoalMinutes = if (dailyGoalMinutes > 0) dailyGoalMinutes else currentDomainProfile.dailyGoalMinutes,
+                weeklyGoalHours = if (weeklyGoalHours > 0) weeklyGoalHours else currentDomainProfile.weeklyGoalHours,
                 lastActive = System.currentTimeMillis()
             )
 
             Timber.d("Attempting to save onboarding data for user ID: $userId. Profile: $updatedUserProfile")
 
-            var overallSuccess = false
             var finalResult: Result<UserProfile>? = null
             var retryCount = 0
             val maxRetries = 3
 
             try { // Outer try to ensure isRefreshing is reset in finally
                 while (retryCount < maxRetries) {
-                    var attemptResult: Result<UserProfile>? = null
+                    val attemptResult: Result<UserProfile>?
                     try {
                         Timber.d("Calling authRepository.updateUserProfile - Attempt: ${retryCount + 1}")
                         attemptResult = authRepository.updateUserProfile(updatedUserProfile)
@@ -572,7 +572,6 @@ class ProfileViewModel @Inject constructor(
                         if (attemptResult.isSuccess) {
                             Timber.i("Onboarding data saved successfully via authRepository for user ID: $userId on attempt ${retryCount + 1}.")
                             finalResult = attemptResult
-                            overallSuccess = true
                             break // Exit retry loop on success
                         } else {
                             val errorMsg = attemptResult.exceptionOrNull()?.message ?: "Unknown error."
@@ -594,7 +593,7 @@ class ProfileViewModel @Inject constructor(
                     }
 
                     retryCount++
-                    if (overallSuccess) break // Should have already broken if success
+                    if (finalResult?.isSuccess == true) break
 
                     if (retryCount < maxRetries) {
                          Timber.d("Delaying before next retry attempt: $retryCount")
@@ -602,12 +601,17 @@ class ProfileViewModel @Inject constructor(
                     }
                 }
 
-                // After the loop, check the overallSuccess flag
-                if (overallSuccess && finalResult != null && finalResult.isSuccess) {
+                // After the loop, check the finalResult
+                if (finalResult != null && finalResult.isSuccess) {
                     Timber.i("Onboarding process fully successful for user ID: $userId.")
-                    // NOW, after confirmed success, update states that trigger navigation
-                    // Use the profile from the successful result if available, otherwise the one we tried to save
-                    checkOnboardingState(finalResult.getOrNull() ?: updatedUserProfile) 
+                    val successfullyUpdatedProfile = finalResult.getOrNull() ?: updatedUserProfile
+                    
+                    // Optimistic UI Update: Update profile state directly
+                    val uiProfile = userProfileMapper.mapToUiModel(successfullyUpdatedProfile)
+                    _userProfile.value = uiProfile
+
+                    // Update onboarding and UI states
+                    checkOnboardingState(successfullyUpdatedProfile)
                     _uiState.value = ProfileUiState.Success
                 } else {
                     val errorForLog = finalResult?.exceptionOrNull()?.message ?: "Failed after $maxRetries attempts or due to unhandled error."
@@ -619,7 +623,7 @@ class ProfileViewModel @Inject constructor(
                 }
             } finally {
                  isRefreshing = false 
-                 Timber.d("Exiting completeOnboarding for user ID: $userId. isRefreshing set to false. Final Success State: $overallSuccess")
+                 Timber.d("Exiting completeOnboarding for user ID: $userId. isRefreshing set to false. Final Success State: ${finalResult?.isSuccess}")
             }
         }
     }

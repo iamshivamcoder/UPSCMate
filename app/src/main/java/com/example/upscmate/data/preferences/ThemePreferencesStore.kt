@@ -166,7 +166,5 @@ class ThemePreferencesStore @Inject constructor(
             Timber.e(e, "Failed to update AMOLED optimization setting in DataStore")
         }
     }
-    
-    // Get current cached theme type (for synchronous access)
-    fun getCurrentThemeType(): ThemeType = _themeTypeCache.value
+
 }
