@@ -6,7 +6,6 @@ import com.example.upscmate.util.FirebaseAppCheckDebugHelper
 import com.example.upscmate.util.FirebaseAppCheckManager
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
-import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.ktx.appCheck
@@ -55,13 +54,14 @@ class FirebaseAppCheckInitializer @Inject constructor(
             initScope.launch {
                 try {
                     val tokenResult = appCheckManager.getAppCheckToken(true)
-                    if (tokenResult.isSuccess) {
-                        val token = tokenResult.getOrNull()
-                        Timber.i("AppCheck initial token retrieved successfully: ${token?.token != null}")
-                    } else {
-                        val error = tokenResult.exceptionOrNull()
-                        Timber.e(error, "AppCheck token retrieval failed")
-                    }
+                    tokenResult.fold(
+                        onSuccess = { token ->
+                            Timber.i("AppCheck initial token retrieved successfully: ${token.token != null}")
+                        },
+                        onFailure = { e ->
+                            Timber.e(e, "AppCheck token retrieval failed")
+                        }
+                    )
                 } catch (e: Exception) {
                     Timber.e(e, "Error in token initialization")
                 }

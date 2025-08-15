@@ -9,6 +9,7 @@ import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.model.study.StudyUiState
 import com.example.upscmate.data.repository.study.StudyRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

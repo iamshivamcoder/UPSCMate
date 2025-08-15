@@ -2,7 +2,6 @@ package com.example.upscmate.domain.repository
 
 import com.example.upscmate.domain.model.study.Badge
 import com.example.upscmate.domain.model.study.StudyStreak
-import com.example.upscmate.domain.util.Result
 import kotlinx.coroutines.flow.Flow
 
 /**

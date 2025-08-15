@@ -1,7 +1,6 @@
 package com.example.upscmate.domain.usecase.ai
 
 import com.example.upscmate.domain.repository.AIRepository
-import com.example.upscmate.domain.util.Result
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

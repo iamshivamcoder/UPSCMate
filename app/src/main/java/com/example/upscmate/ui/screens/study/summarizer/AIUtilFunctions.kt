@@ -5,7 +5,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.domain.repository.AIRepository
-import com.example.upscmate.domain.util.Result
 import com.example.upscmate.ui.screens.study.mindmap.AIRepositoryEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import org.json.JSONObject

@@ -61,7 +61,6 @@ import androidx.navigation.NavController
 import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.domain.repository.AIRepository
-import com.example.upscmate.domain.util.Result
 import com.example.upscmate.ui.components.common.SelectableChip
 import com.example.upscmate.ui.components.study.mindmap.BasicMindMapNode
 import com.example.upscmate.ui.components.study.mindmap.HierarchicalMindMapLayout

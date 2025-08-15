@@ -1,6 +1,5 @@
 package com.example.upscmate.data.sync
 
-import com.example.upscmate.util.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -10,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.upscmate.util.Logger
 
 /**
  * SyncStatus represents the current state of data synchronization

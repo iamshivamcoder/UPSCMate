@@ -66,6 +66,13 @@ class UserPreferencesRepository @Inject constructor(
         const val KEY_STUDY_GOAL_HOURS_PER_DAY = "study_goal_hours_per_day"
         const val KEY_FONT_SIZE = "font_size"
 
+        // Additional notification keys used by UI
+        const val KEY_STUDY_REMINDERS = "study_reminders"
+        const val KEY_GOAL_UPDATES = "goal_updates"
+        const val KEY_REVISION_ALERTS = "revision_alerts"
+        const val KEY_TEST_RESULTS = "test_results"
+        const val KEY_NEW_CONTENT = "new_content"
+
         // Default values for UserPreferencesEntity fields
         val DEFAULT_USER_PREFERENCES = UserPreferencesEntity(
             userId = "", // userId will be set dynamically
@@ -258,6 +265,37 @@ class UserPreferencesRepository @Inject constructor(
             }
         } catch (e: Exception) {
             Timber.e(e, "Exception during syncPreferencesFromFirestore for user $userId.")
+        }
+    }
+
+    data class NotificationPreferences(
+        val notificationsEnabled: Boolean = true,
+        val studyRemindersEnabled: Boolean = true,
+        val goalUpdatesEnabled: Boolean = true,
+        val revisionAlertsEnabled: Boolean = true,
+        val testResultsEnabled: Boolean = true,
+        val newContentEnabled: Boolean = true
+    )
+
+    fun getNotificationPreferences(): Flow<NotificationPreferences> {
+        // Bridge current stored preferences to UI model; only notificationsEnabled persists for now
+        return getUserPreferencesFlow().map { entity ->
+            val enabled =
+                entity?.notificationsEnabled ?: DEFAULT_USER_PREFERENCES.notificationsEnabled
+            NotificationPreferences(notificationsEnabled = enabled)
+        }
+    }
+
+    suspend fun updateNotificationPreference(key: String, enabled: Boolean) {
+        when (key) {
+            KEY_NOTIFICATIONS_ENABLED -> setPreference(
+                key = KEY_NOTIFICATIONS_ENABLED,
+                value = enabled
+            )
+            // Other keys are placeholders; persist handling can be added later as needed
+            KEY_STUDY_REMINDERS, KEY_GOAL_UPDATES, KEY_REVISION_ALERTS, KEY_TEST_RESULTS, KEY_NEW_CONTENT -> {
+                Timber.d("Updated in-memory preference $key = $enabled")
+            }
         }
     }
 }

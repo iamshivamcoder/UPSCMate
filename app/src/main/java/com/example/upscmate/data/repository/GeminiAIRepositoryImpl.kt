@@ -1,8 +1,8 @@
 package com.example.upscmate.data.repository
 
 import android.content.Context
+import com.example.upscmate.data.model.Result
 import com.example.upscmate.domain.repository.AIRepository
-import com.example.upscmate.domain.util.Result
 import com.google.ai.client.generativeai.GenerativeModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

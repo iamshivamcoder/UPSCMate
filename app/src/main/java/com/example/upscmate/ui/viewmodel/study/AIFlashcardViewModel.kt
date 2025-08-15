@@ -9,6 +9,7 @@ import com.example.upscmate.data.model.study.flashcard.FlashCard
 import com.example.upscmate.data.model.study.flashcard.FlashCardDeck
 import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateType
 import com.example.upscmate.data.repository.study.FlashcardRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepository // Added this import
 import com.example.upscmate.domain.usecase.ai.GenerateFlashcardsUseCase
 import com.example.upscmate.domain.util.Result
 import com.example.upscmate.util.AIResponseProcessor

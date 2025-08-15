@@ -1,14 +1,17 @@
 package com.example.upscmate.di
 
+import com.example.upscmate.data.repository.syllabus.TopicRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepositoryImpl // Added this import
+
 import android.content.Context
 import android.content.SharedPreferences
-// import com.example.upscmate.data.database.dao.profile.ProfileDao // No longer providing ProfileDao directly here
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
+import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.remote.FirebaseQuestionRepository
 import com.example.upscmate.data.repository.MockTestRepositoryImpl
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
@@ -25,14 +28,14 @@ import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.study.StudyStreakRepositoryImpl
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
-import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
+// import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager // Removed as it's integrated
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.domain.repository.StudyStreakRepository
-import com.example.upscmate.util.syllabus.SyllabusJsonLoader
+// import com.example.upscmate.util.syllabus.SyllabusJsonLoader // Replaced with Context
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Binds
@@ -51,6 +54,10 @@ interface RepositoryModule {
     @Binds
     @Singleton
     fun bindMockTestRepository(impl: MockTestRepositoryImpl): MockTestRepository
+
+    @Binds
+    @Singleton
+    fun bindTopicRepository(impl: TopicRepositoryImpl): TopicRepository
 
     companion object {
         @Provides
@@ -84,29 +91,37 @@ interface RepositoryModule {
         @Singleton
         fun provideSubjectRepository(
             subjectDao: SubjectDao,
-            topicRepository: TopicRepository
+            topicDao: TopicDao,
+            @ApplicationContext context: Context
+            // syllabusJsonManager: SyllabusJsonManager // Removed
         ): SubjectRepository = SubjectRepositoryImpl(
             subjectDao,
-            topicRepository
+            topicDao,
+            context
+            // syllabusJsonManager // Removed
         )
 
+        // Removed provideSyllabusJsonManager as its functionality is now part of SubjectRepositoryImpl or TopicRepositoryImpl
+        /*
         @Provides
         @Singleton
         fun provideSyllabusJsonManager(
-            syllabusJsonLoader: SyllabusJsonLoader,
-            topicRepository: TopicRepository,
-            subjectDao: SubjectDao
+            @ApplicationContext context: Context,
+            subjectDao: SubjectDao,
+            topicDao: TopicDao
         ): SyllabusJsonManager =
             SyllabusJsonManager(
-                syllabusJsonLoader,
-                topicRepository,
-                subjectDao
+                context,
+                subjectDao,
+                topicDao
             )
+        */
+        
 
         @Provides
         @Singleton
         fun provideProfileRepository(
-            userProfileDao: UserProfileDao, // Correct: FirebaseProfileRepository needs UserProfileDao
+            userProfileDao: UserProfileDao,
             userProfileMapper: UserProfileMapper,
             firebaseAuth: FirebaseAuth,
             firestore: FirebaseFirestore
@@ -133,9 +148,6 @@ interface RepositoryModule {
            )
         }
 
-        // Removed the incorrect provideProfileDao method
-        // ProfileDao is provided by AppDatabase via DatabaseModule
-
         @Provides
         @Singleton
         fun provideMockTestMapper(): MockTestMapper = MockTestMapper()
@@ -147,12 +159,6 @@ interface RepositoryModule {
             firebaseQuestionRepository: FirebaseQuestionRepository,
             questionMapper: QuestionMapper
         ): IQuestionRepository = QuestionRepository(questionDao, firebaseQuestionRepository, questionMapper)
-
-        @Provides
-        @Singleton
-        fun provideApplicationContext(@ApplicationContext context: Context): Context {
-            return context
-        }
 
         @Provides
         @Singleton

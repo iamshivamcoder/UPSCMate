@@ -12,8 +12,8 @@ import com.example.upscmate.domain.model.study.Badge
 import com.example.upscmate.domain.model.study.StudyStreak
 import com.example.upscmate.domain.model.study.Flashcard
 import com.example.upscmate.domain.repository.StudyStreakRepository
-import com.example.upscmate.domain.util.Result
 import com.example.upscmate.data.repository.study.FlashcardRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepository // Added this import
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

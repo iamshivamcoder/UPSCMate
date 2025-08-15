@@ -11,75 +11,66 @@ import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
 
 /**
  * Manager class that handles topic-related operations,
- * extracted from SyllabusViewModel to reduce complexity
+ * focusing on fetching domain topics by name with caching,
+ * and searching within existing UI topic lists.
  */
 class SyllabusTopicManager(
     private val topicMapper: TopicMapper,
     private val topicRepository: TopicRepository
 ) {
-    // Cache to avoid redundant topic lookups
-    private val topicCache = ConcurrentHashMap<String, UiTopic>()
+    // Cache to avoid redundant topic lookups, storing DomainTopic by name
+    private val topicCache = ConcurrentHashMap<String, DomainTopic>()
     
     private val TAG = "SyllabusTopicManager"
     
     /**
-     * Get topic by name with caching
-     * @param topicName The name of the topic to find
-     * @return The Domain Topic if found, null otherwise
+     * Get topic by name with caching.
+     * @param topicName The name of the topic to find.
+     * @return The DomainTopic if found, null otherwise.
      */
     suspend fun getTopicByName(topicName: String): DomainTopic? {
         try {
-            // Check cache first to avoid redundant lookups
+            // Check cache first
             topicCache[topicName]?.let { 
                 logDebug("🔍 Cache hit for topic: $topicName")
-                return toDomainTopic(it)
+                return it
             }
             
-            try {
-                // Try repository only once per request
-                val entity = topicRepository.getTopicByName(topicName)
-                if (entity != null) {
-                    val topic = topicMapper.mapToDomain(entity)
-                    logDebug("📂 Found topic in database: $topicName with ID ${topic.id}")
-                    // Cache for future lookups
-                    val mappedTopic = createTopicFromDomain(topic)
-                    topicCache[topicName] = mappedTopic
-                    return topic
-                }
-            } catch (e: CancellationException) {
-                logWarning("Coroutine cancelled during topic lookup for: $topicName")
-                return null
-            } catch (e: Exception) {
-                logError("❌ Error finding topic: ${e.message}", e)
-                return null
+            // Try repository
+            val entity = topicRepository.getTopicByName(topicName)
+            if (entity != null) {
+                val domainTopic = topicMapper.mapToDomain(entity)
+                logDebug("📂 Found topic in database: $topicName with ID ${domainTopic.id}")
+                // Cache for future lookups
+                topicCache[topicName] = domainTopic
+                return domainTopic
             }
 
-            // Not found
-            logWarning("❓ Topic not found: $topicName")
+            logWarning("❓ Topic not found in repository: $topicName")
             return null
         } catch (e: CancellationException) {
             logWarning("Coroutine cancelled during topic lookup for: $topicName")
-            return null
+            throw e // Re-throw cancellation exceptions
         } catch (e: Exception) {
-            logError("❌ Error finding topic: ${e.message}", e)
+            logError("❌ Error finding topic by name '$topicName': ${e.message}", e)
             return null
         }
     }
     
     /**
-     * Finds a topic in the provided topics list based on name
-     * @param topicName Name of the topic to find
-     * @param topics List of topics to search in
-     * @return The found Topic or null
+     * Finds a topic in the provided topics list based on name.
+     * @param topicName Name of the topic to find.
+     * @param topics List of TopicWithProgress (which contain UiTopic) to search in.
+     * @return The found UiTopic or null.
      */
     fun findTopicInTopics(topicName: String, topics: List<TopicWithProgress>): UiTopic? {
         if (topicName.isBlank() || topics.isEmpty()) {
-            logWarning("❗ Empty topic name or empty topics list")
+            logWarning("❗ Empty topic name or empty topics list for findTopicInTopics")
             return null
         }
         
         try {
-            logDebug("🔍 Searching for topic: '$topicName' among ${topics.size} topics")
+            logDebug("🔍 Searching for UiTopic: '$topicName' among ${topics.size} topics")
             
             // Quick exact match first
             topics.find { it.topic.name == topicName }?.let {
@@ -95,7 +86,6 @@ class SyllabusTopicManager(
                 return it.topic
             }
             
-            // Normalize names for better matching
             val normalizedTopicName = topicName.trim().lowercase()
             
             // Partial match as fallback
@@ -108,157 +98,67 @@ class SyllabusTopicManager(
                 return it.topic
             }
             
-            // Keyword matching for multi-word topics
             if (normalizedTopicName.contains(" ")) {
                 val keywords = normalizedTopicName.split(" ")
-                    .filter { it.length > 3 }
+                    .filter { it.length > 2 } // Adjusted keyword length
                     .toSet()
                     
                 if (keywords.isNotEmpty()) {
                     logDebug("🔍 Trying keyword matching with: ${keywords.joinToString()}")
                     val bestMatch = topics
-                        .mapNotNull { topic ->
-                            val normalizedName = topic.topic.name.trim().lowercase()
+                        .mapNotNull { topicWithProgress ->
+                            val normalizedName = topicWithProgress.topic.name.trim().lowercase()
                             val matchCount = keywords.count { keyword ->
                                 normalizedName.contains(keyword)
                             }
-                            if (matchCount > 0) Pair(topic, matchCount) else null
+                            if (matchCount > 0) Pair(topicWithProgress.topic, matchCount) else null
                         }
                         .maxByOrNull { it.second }
                     
-                    bestMatch?.first?.topic?.let {
+                    bestMatch?.first?.let {
                         logDebug("✅ Found keyword match: '${it.name}' with ${bestMatch.second} keywords")
                         return it
                     }
                 }
             }
             
-            logDebug("❌ No matching topic found for: $topicName")
-            return null
-        } catch (e: CancellationException) {
-            logWarning("Coroutine cancelled during topic search for: $topicName")
+            logDebug("❌ No matching UiTopic found for: $topicName in the provided list")
             return null
         } catch (e: Exception) {
-            logError("❌ Error searching for topic: ${e.message}", e)
+            logError("❌ Error searching for topic '$topicName' in list: ${e.message}", e)
             return null
         }
     }
     
-    /**
-     * Convert UI topic to domain topic
-     */
-    fun toDomainTopic(topic: UiTopic): DomainTopic {
-        return DomainTopic(
-            id = topic.id,
-            subjectId = topic.subjectId,
-            name = topic.name,
-            description = topic.description,
-            importance = topic.importance,
-            status = topic.status,
-            prelimsProgress = topic.prelimsProgress,
-            mainsProgress = topic.mainsProgress,
-            lastStudiedFor = topic.lastStudiedFor,
-            prelimsRevisionCount = topic.prelimsRevisionCount,
-            mainsRevisionCount = topic.mainsRevisionCount,
-            lastStudied = topic.lastStudied,
-            createdAt = topic.createdAt,
-            updatedAt = topic.updatedAt
-        )
-    }
-    
-    /**
-     * Helper function to create a Topic from a domainTopic with optional topicEntity
-     */
-    fun createTopicFromDomain(
-        domainTopic: DomainTopic,
-        topicEntity: TopicEntity? = null
-    ): UiTopic {
-        return topicEntity?.let { entity ->
-            // Convert TopicEntity to DomainTopic first using mapper
-            val mappedDomain = topicMapper.mapToDomain(entity)
-            
-            // Then manually convert DomainTopic to UiTopic
-            UiTopic(
-                id = mappedDomain.id,
-                subjectId = mappedDomain.subjectId,
-                name = mappedDomain.name,
-                description = mappedDomain.description,
-                importance = mappedDomain.importance,
-                status = mappedDomain.status,
-                prelimsProgress = mappedDomain.prelimsProgress,
-                mainsProgress = mappedDomain.mainsProgress,
-                lastStudiedFor = mappedDomain.lastStudiedFor,
-                prelimsRevisionCount = mappedDomain.prelimsRevisionCount,
-                mainsRevisionCount = mappedDomain.mainsRevisionCount,
-                lastStudied = mappedDomain.lastStudied,
-                createdAt = mappedDomain.createdAt,
-                updatedAt = mappedDomain.updatedAt
-            )
-        } ?: UiTopic(
-            id = domainTopic.id,
-            subjectId = domainTopic.subjectId,
-            name = domainTopic.name,
-            description = domainTopic.description,
-            importance = domainTopic.importance,
-            status = domainTopic.status,
-            prelimsProgress = domainTopic.prelimsProgress,
-            mainsProgress = domainTopic.mainsProgress,
-            lastStudiedFor = domainTopic.lastStudiedFor,
-            prelimsRevisionCount = domainTopic.prelimsRevisionCount,
-            mainsRevisionCount = domainTopic.mainsRevisionCount,
-            lastStudied = null,
-            createdAt = Date(),
-            updatedAt = Date()
-        )
-    }
-
-    /**
-     * Helper function to create TopicWithProgress from a domain topic
-     */
-    suspend fun createTopicWithProgress(domainTopic: DomainTopic): TopicWithProgress {
-        try {
-            val topicEntity = topicRepository.getTopicById(domainTopic.id)
-            val syllabusTopicData = createTopicFromDomain(domainTopic, topicEntity)
-
-            return TopicWithProgress(
-                topic = syllabusTopicData,
-                prelimsProgress = domainTopic.prelimsProgress,
-                mainsProgress = domainTopic.mainsProgress,
-                lastStudiedFor = domainTopic.lastStudiedFor,
-                revisionsDue = false
-            )
-        } catch (e: CancellationException) {
-            logWarning("Coroutine cancelled while creating topic with progress")
-            throw e
-        } catch (e: Exception) {
-            logError("Error creating topic with progress: ${e.message}", e)
-            throw e
-        }
-    }
-    
-    /**
-     * Clear the topic cache
-     */
     fun clearCache() {
         topicCache.clear()
         logDebug("🧹 Topic cache cleared")
     }
     
     /**
-     * Remove a specific topic from the cache
+     * Remove a specific topic from the cache by its ID.
+     * This requires iterating if the cache stores by name.
+     * Consider if caching by ID is more beneficial if removal by ID is frequent.
      */
     fun removeFromCache(topicId: Long) {
-        topicCache.entries.removeIf { it.value.id == topicId }
+        var removedKey: String? = null
+        for ((key, value) in topicCache) {
+            if (value.id == topicId) {
+                removedKey = key
+                break
+            }
+        }
+        removedKey?.let {
+            topicCache.remove(it)
+            logDebug("🗑️ Removed topic with ID $topicId (name: $it) from cache")
+        }
     }
     
-    /**
-     * Remove a specific topic from the cache by name
-     */
     fun removeFromCache(topicName: String) {
         topicCache.remove(topicName)
+        logDebug("🗑️ Removed topic '$topicName' from cache")
     }
     
-    // Logging helper functions to ensure consistent logging
     private fun logDebug(message: String) {
         Timber.tag(TAG).d(message)
     }

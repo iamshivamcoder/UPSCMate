@@ -1,77 +1,76 @@
 package com.example.upscmate.data.repository.study
 
 // Imports from StudyRepository.kt
-import androidx.room.Transaction
-import com.example.upscmate.data.database.dao.study.StudySessionDao
-import com.example.upscmate.data.database.entity.study.SessionType
-import com.example.upscmate.data.database.entity.study.StudySessionEntity
-import com.example.upscmate.data.manager.UserManager // Also in StudyProgressRepository.kt
-import com.example.upscmate.data.model.Result // Also in StudyProgressRepository.kt, RevisionTrackingRepository.kt
-import com.example.upscmate.data.model.ValidationResult
-import com.example.upscmate.data.model.study.StudySessionValidation
-import com.example.upscmate.util.core.FlowUtils.asResult // Also in StudyProgressRepository.kt, RevisionTrackingRepository.kt
-import kotlinx.coroutines.Dispatchers // Also in RevisionRepository.kt, FlashcardRepositoryImpl.kt
-import kotlinx.coroutines.flow.Flow // Also in RevisionRepository.kt, FlashcardRepositoryImpl.kt, StudyStreakRepositoryImpl.kt
-import kotlinx.coroutines.flow.catch // Also in StudyProgressRepository.kt
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map // Also in RevisionRepository.kt, FlashcardRepositoryImpl.kt, StudyProgressRepository.kt
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
-import timber.log.Timber // Also in RevisionRepository.kt
-import javax.inject.Inject // Also in RevisionRepository.kt, StudyProgressRepository.kt, RevisionTrackingRepository.kt, FlashcardRepositoryImpl.kt, StudyStreakRepositoryImpl.kt
-import javax.inject.Singleton // Also in RevisionRepository.kt, StudyProgressRepository.kt, RevisionTrackingRepository.kt, FlashcardRepositoryImpl.kt, StudyStreakRepositoryImpl.kt
 
 // Imports from RevisionRepository.kt
-import com.example.upscmate.data.database.dao.study.TopicRevisionDao
-import com.example.upscmate.data.database.dao.syllabus.TopicDao // Also in RevisionTrackingRepository.kt
-import com.example.upscmate.data.database.entity.study.TopicRevisionEntity
-import com.example.upscmate.data.model.firestore.FirestoreTopicRevision
-import com.example.upscmate.data.repository.AuthRepository
-import com.example.upscmate.data.repository.firestore.FirestoreRepository
-import com.example.upscmate.domain.model.study.RevisionSchedule
-import com.example.upscmate.domain.model.study.calculateNextRevision
-import com.example.upscmate.util.Resource // Specific to RevisionRepository.kt for its internal when/is check
-import com.google.firebase.Timestamp
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.withContext // Also in FlashcardRepositoryImpl.kt
-import java.util.Date // Also in StudyStreakRepositoryImpl.kt (but Calendar is used there)
 
 // Imports from StudyProgressRepository.kt
-import com.example.upscmate.data.database.dao.study.StudyProgressDao
-import com.example.upscmate.data.database.entity.study.StudyGoalEntity
-import com.example.upscmate.data.database.entity.study.DailyProgressEntity
-import com.example.upscmate.util.core.FlowUtils.asNonNullResult
-import kotlinx.coroutines.flow.first // Specific to StudyProgressRepository
 // import kotlinx.coroutines.flow.* // Wildcard, covered by specific imports
-import java.util.Calendar // Also in StudyStreakRepositoryImpl.kt
-import java.util.concurrent.TimeUnit // Also in RevisionTrackingRepository.kt, StudyStreakRepositoryImpl.kt
 
 // Imports from RevisionTrackingRepository.kt
-import com.example.upscmate.data.database.entity.syllabus.TopicEntity
-import com.example.upscmate.data.database.entity.syllabus.TopicStatus
-import kotlinx.coroutines.flow.flow // Specific to RevisionTrackingRepository
 
 // Imports from FlashcardRepositoryImpl.kt
-import com.example.upscmate.data.database.dao.study.FlashcardDao
-import com.example.upscmate.data.database.entity.study.FlashcardDifficulty
-import com.example.upscmate.data.model.study.flashcard.Difficulty
-import com.example.upscmate.data.model.study.flashcard.FlashCard
-import com.example.upscmate.domain.model.study.Flashcard
-import com.example.upscmate.domain.mapper.study.FlashcardMapper
-import kotlinx.coroutines.CoroutineDispatcher
 
 // Imports from StudyStreakRepositoryImpl.kt
-import com.example.upscmate.domain.model.study.Badge
 // import com.example.upscmate.domain.model.study.BadgeType // Not used in provided snippet
+// com.example.upscmate.util.Result as DomainResult // Alias for domain.util.Result if needed, using FQN for now
+import androidx.room.Transaction
+import com.example.upscmate.data.database.dao.study.FlashcardDao
+import com.example.upscmate.data.database.dao.study.StudyProgressDao
+import com.example.upscmate.data.database.dao.study.StudySessionDao
+import com.example.upscmate.data.database.dao.study.TopicRevisionDao
+import com.example.upscmate.data.database.dao.syllabus.TopicDao
+import com.example.upscmate.data.database.entity.study.DailyProgressEntity
+import com.example.upscmate.data.database.entity.study.FlashcardDifficulty
+import com.example.upscmate.data.database.entity.study.SessionType
+import com.example.upscmate.data.database.entity.study.StudyGoalEntity
+import com.example.upscmate.data.database.entity.study.StudySessionEntity
+import com.example.upscmate.data.database.entity.study.TopicRevisionEntity
+import com.example.upscmate.data.database.entity.syllabus.TopicEntity
+import com.example.upscmate.data.database.entity.syllabus.TopicStatus
+import com.example.upscmate.data.manager.UserManager
+import com.example.upscmate.data.model.Result
+import com.example.upscmate.data.model.ValidationResult
+import com.example.upscmate.data.model.firestore.FirestoreTopicRevision
+import com.example.upscmate.data.model.study.StudySessionValidation
+import com.example.upscmate.data.model.study.flashcard.FlashCard
+import com.example.upscmate.data.repository.AuthRepository
+import com.example.upscmate.data.repository.firestore.FirestoreRepository
+import com.example.upscmate.domain.mapper.study.FlashcardMapper
+import com.example.upscmate.domain.model.study.Badge
+import com.example.upscmate.domain.model.study.Flashcard
+import com.example.upscmate.domain.model.study.RevisionSchedule
 import com.example.upscmate.domain.model.study.StudyStreak
-import com.example.upscmate.domain.repository.StudyStreakRepository // Domain interface
-// com.example.upscmate.domain.util.Result as DomainResult // Alias for domain.util.Result if needed, using FQN for now
+import com.example.upscmate.domain.model.study.calculateNextRevision
+import com.example.upscmate.domain.repository.StudyStreakRepository
+import com.example.upscmate.util.Resource
+import com.example.upscmate.util.core.FlowUtils.asNonNullResult
+import com.example.upscmate.util.core.FlowUtils.asResult
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import java.util.Calendar
+import java.util.Date
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
 
 // Content of StudyRepository.kt
 @Singleton
@@ -717,9 +716,10 @@ class StudyStreakRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getStudyStreak(): com.example.upscmate.domain.util.Result<StudyStreak> { 
+    override suspend fun getStudyStreak(): kotlin.Result<StudyStreak> {
         val userId =
-            auth.currentUser?.uid ?: return com.example.upscmate.domain.util.Result.Error(Exception("User not authenticated"))
+            auth.currentUser?.uid
+                ?: return kotlin.Result.failure(Exception("User not authenticated"))
         
         return try {
             val document = firestore.collection("users")
@@ -741,13 +741,13 @@ class StudyStreakRepositoryImpl @Inject constructor(
                     longestStreak = longestStreak,
                     lastStudyDate = lastStudyTimestamp
                 )
-                
-                com.example.upscmate.domain.util.Result.Success(streak)
+
+                kotlin.Result.success(streak)
             } else {
-                com.example.upscmate.domain.util.Result.Success(StudyStreak(0, 0, 0))
+                kotlin.Result.success(StudyStreak(0, 0, 0))
             }
         } catch (e: Exception) {
-            com.example.upscmate.domain.util.Result.Error(e)
+            kotlin.Result.failure(e)
         }
     }
 
@@ -755,9 +755,10 @@ class StudyStreakRepositoryImpl @Inject constructor(
         return _studyStreakFlow.asStateFlow()
     }
 
-    override suspend fun recordStudyActivity(): com.example.upscmate.domain.util.Result<StudyStreak> { 
+    override suspend fun recordStudyActivity(): kotlin.Result<StudyStreak> {
         val userId =
-            auth.currentUser?.uid ?: return com.example.upscmate.domain.util.Result.Error(Exception("User not authenticated"))
+            auth.currentUser?.uid
+                ?: return kotlin.Result.failure(Exception("User not authenticated"))
         
         try {
             val document = firestore.collection("users")
@@ -784,7 +785,7 @@ class StudyStreakRepositoryImpl @Inject constructor(
                     
                     currentStreakValue = when {
                         diffInDays == 0L -> existingCurrentStreak
-                        diffInDays == 1L -> existingCurrent Streak + 1
+                        diffInDays == 1L -> existingCurrentStreak + 1
                         else -> 1
                     }
                 } else {
@@ -815,27 +816,25 @@ class StudyStreakRepositoryImpl @Inject constructor(
             )
             
             _studyStreakFlow.value = updatedStreak
-            
-            return com.example.upscmate.domain.util.Result.Success(updatedStreak)
+
+            return kotlin.Result.success(updatedStreak)
         } catch (e: Exception) {
-            return com.example.upscmate.domain.util.Result.Error(e)
+            return kotlin.Result.failure(e)
         }
     }
 
-    override suspend fun checkAndGrantBadges(): com.example.upscmate.domain.util.Result<List<Badge>> { 
+    override suspend fun checkAndGrantBadges(): kotlin.Result<List<Badge>> {
         val userId =
-            auth.currentUser?.uid ?: return com.example.upscmate.domain.util.Result.Error(Exception("User not authenticated"))
+            auth.currentUser?.uid
+                ?: return kotlin.Result.failure(Exception("User not authenticated"))
         
         try {
             val streakResult = getStudyStreak()
-            if (streakResult is com.example.upscmate.domain.util.Result.Error) {
-                return com.example.upscmate.domain.util.Result.Error(
-                    Exception("Failed to check badges"),
-                    streakResult.message 
-                )
-            }
-            
-            val currentStreakValue = (streakResult as com.example.upscmate.domain.util.Result.Success).data.currentStreak
+            var currentStreakValue = 0
+            streakResult.fold(
+                onSuccess = { currentStreakValue = it.currentStreak },
+                onFailure = { return kotlin.Result.failure(it) }
+            )
             val newBadges = mutableListOf<Badge>()
             
             when {
@@ -860,10 +859,10 @@ class StudyStreakRepositoryImpl @Inject constructor(
                     }
                 }
             }
-            
-            return com.example.upscmate.domain.util.Result.Success(newBadges)
+
+            return kotlin.Result.success(newBadges)
         } catch (e: Exception) {
-            return com.example.upscmate.domain.util.Result.Error(e)
+            return kotlin.Result.failure(e)
         }
     }
 
@@ -889,9 +888,10 @@ class StudyStreakRepositoryImpl @Inject constructor(
         return null
     }
 
-    override suspend fun markBadgeAsViewed(badgeId: String): com.example.upscmate.domain.util.Result<Unit> { 
+    override suspend fun markBadgeAsViewed(badgeId: String): kotlin.Result<Unit> {
         val userId =
-            auth.currentUser?.uid ?: return com.example.upscmate.domain.util.Result.Error(Exception("User not authenticated"))
+            auth.currentUser?.uid
+                ?: return kotlin.Result.failure(Exception("User not authenticated"))
         
         return try {
             firestore.collection("users")
@@ -900,16 +900,17 @@ class StudyStreakRepositoryImpl @Inject constructor(
                 .document(badgeId)
                 .update("isNew", false)
                 .await()
-                
-            com.example.upscmate.domain.util.Result.Success(Unit)
+
+            kotlin.Result.success(Unit)
         } catch (e: Exception) {
-            return com.example.upscmate.domain.util.Result.Error(e)
+            return kotlin.Result.failure(e)
         }
     }
 
-    override suspend fun getAllBadges(): com.example.upscmate.domain.util.Result<List<Badge>> { 
+    override suspend fun getAllBadges(): kotlin.Result<List<Badge>> {
         val userId =
-            auth.currentUser?.uid ?: return com.example.upscmate.domain.util.Result.Error(Exception("User not authenticated"))
+            auth.currentUser?.uid
+                ?: return kotlin.Result.failure(Exception("User not authenticated"))
         
         return try {
             val snapshot = firestore.collection("users")
@@ -921,16 +922,17 @@ class StudyStreakRepositoryImpl @Inject constructor(
             val badges = snapshot.documents.mapNotNull { doc ->
                 doc.toObject(Badge::class.java)
             }
-            
-            com.example.upscmate.domain.util.Result.Success(badges)
+
+            kotlin.Result.success(badges)
         } catch (e: Exception) {
-            return com.example.upscmate.domain.util.Result.Error(e)
+            return kotlin.Result.failure(e)
         }
     }
 
-    override suspend fun getNewBadges(): com.example.upscmate.domain.util.Result<List<Badge>> { 
+    override suspend fun getNewBadges(): kotlin.Result<List<Badge>> {
         val userId =
-            auth.currentUser?.uid ?: return com.example.upscmate.domain.util.Result.Error(Exception("User not authenticated"))
+            auth.currentUser?.uid
+                ?: return kotlin.Result.failure(Exception("User not authenticated"))
         
         return try {
             val snapshot = firestore.collection("users")
@@ -943,10 +945,10 @@ class StudyStreakRepositoryImpl @Inject constructor(
             val badges = snapshot.documents.mapNotNull { doc ->
                 doc.toObject(Badge::class.java)
             }
-            
-            com.example.upscmate.domain.util.Result.Success(badges)
+
+            kotlin.Result.success(badges)
         } catch (e: Exception) {
-            return com.example.upscmate.domain.util.Result.Error(e)
+            return kotlin.Result.failure(e)
         }
     }
 }

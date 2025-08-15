@@ -1,6 +1,6 @@
 package com.example.upscmate.domain.repository
 
-import com.example.upscmate.domain.util.Result
+import com.example.upscmate.data.model.Result
 import kotlinx.coroutines.flow.Flow
 
 /**

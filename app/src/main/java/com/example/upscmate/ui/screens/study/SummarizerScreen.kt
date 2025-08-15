@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.domain.repository.AIRepository
-import com.example.upscmate.domain.util.Result
 import com.example.upscmate.ui.components.common.FeatureCard
 import com.example.upscmate.ui.components.common.IconTitleCard
 import com.example.upscmate.ui.components.common.TextIconButton

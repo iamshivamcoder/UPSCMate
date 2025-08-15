@@ -1,7 +1,8 @@
 package com.example.upscmate.ui.viewmodel.syllabus
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
-import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
+import com.example.upscmate.data.repository.syllabus.TopicRepository // Added import
+// import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager // Removed
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.usecase.syllabus.GetTopicsBySubjectUseCase
 import com.example.upscmate.util.syllabus.SyllabusConstants
@@ -27,9 +28,8 @@ class SyllabusDataManager @Inject constructor(
     private val subjectRepository: SubjectRepository,
     private val topicRepository: TopicRepository,
     private val topicMapper: TopicMapper,
-    private val getTopicsBySubjectUseCase: GetTopicsBySubjectUseCase,
-    private val syllabusJsonManager: SyllabusJsonManager,
-    private val topicManager: SyllabusTopicManager // Changed to SyllabusTopicManager
+    private val getTopicsBySubjectUseCase: GetTopicsBySubjectUseCase
+    // private val syllabusJsonManager: SyllabusJsonManager // Removed
 ) {
     private val TAG = "SyllabusDataManager"
 
@@ -170,18 +170,21 @@ class SyllabusDataManager @Inject constructor(
             var totalUpdated = 0
             
             if (subjectId != null) {
-                // Handle single subject update by delegating to SyllabusJsonManager
-                val count = syllabusJsonManager.updateSyllabusFromJsonForSubject(subjectId)
-                totalUpdated += count
+                // Handle single subject update by delegating to SubjectRepository
+                val fileName = getFileNameForSubject(subjectId)
+                if (fileName != null) {
+                    totalUpdated = subjectRepository.updateSyllabusFromJson(fileName)
+                } else {
+                    logWarning("No JSON file found for subject ID: $subjectId")
+                }
                 invalidateCache() // Force cache refresh
             } else if (isInitialLoad) {
                 // Initial load - check if subjects exist first
                 val existingSubjects = subjectRepository.getAllSubjects().first()
                 
                 if (existingSubjects.isEmpty() || forceRefresh) {
-                    // Delegate to SyllabusJsonManager for full initialization
-                    val result = syllabusJsonManager.updateSyllabusFromJson()
-                    totalUpdated = result.first
+                    // Delegate to SubjectRepository for full initialization
+                    totalUpdated = subjectRepository.populateUPSCSyllabus() // Assumes this handles all necessary files
                     invalidateCache() // Ensure cache is refreshed
                 } else {
                     logDebug("📊 Found ${existingSubjects.size} existing subjects, skipping initial load")
@@ -193,9 +196,8 @@ class SyllabusDataManager @Inject constructor(
                     }
                 }
             } else {
-                // Full refresh/update - delegate to SyllabusJsonManager
-                val result = syllabusJsonManager.updateSyllabusFromJson()
-                totalUpdated = result.first
+                // Full refresh/update - delegate to SubjectRepository
+                totalUpdated = subjectRepository.populateUPSCSyllabus() // Assumes this handles all necessary files
                 invalidateCache() // Ensure cache is refreshed
             }
             

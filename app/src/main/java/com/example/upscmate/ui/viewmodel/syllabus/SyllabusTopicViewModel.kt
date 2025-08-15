@@ -2,6 +2,8 @@ package com.example.upscmate.ui.viewmodel.syllabus
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.upscmate.data.repository.study.RevisionRepository
+import com.example.upscmate.data.repository.syllabus.TopicRepository // Added import
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.model.syllabus.Topic
 import com.example.upscmate.domain.usecase.syllabus.GetTopicByIdUseCase
@@ -13,8 +15,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
-
-import com.example.upscmate.data.repository.study.RevisionRepository
 
 /**
  * ViewModel for displaying topic details and managing attributes

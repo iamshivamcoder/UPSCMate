@@ -1,13 +1,8 @@
 package com.example.upscmate.di
 
-import com.example.upscmate.data.database.dao.study.TopicRevisionDao // Keep if TopicRepositoryImpl *actually* needs it and it was a mistake in the pasted constructor
-import com.example.upscmate.data.database.dao.syllabus.MainsSubjectDao // Keep if TopicRepositoryImpl *actually* needs it
-import com.example.upscmate.data.database.dao.syllabus.OptionalSubjectDao // Keep if TopicRepositoryImpl *actually* needs it
-import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao // Keep if TopicRepositoryImpl *actually* needs it
-import com.example.upscmate.data.database.dao.syllabus.SubjectDao // Keep if TopicRepositoryImpl *actually* needs it
+import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.repository.AuthRepository // Keep if TopicRepositoryImpl *actually* needs it
-import com.example.upscmate.data.repository.firestore.FirestoreRepository // Keep if TopicRepositoryImpl *actually* needs it
+import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepositoryImpl
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.usecase.syllabus.GetInProgressTopicsUseCase
@@ -35,13 +30,11 @@ object SyllabusModule {
     @Provides
     @Singleton
     fun provideTopicRepository(
-        topicDao: TopicDao
-        // Removed other parameters as TopicRepositoryImpl only takes topicDao based on pasted constructor
-        // If TopicRepositoryImpl from the actual file needs more, add them back here
-        // and ensure its constructor matches.
+        topicDao: TopicDao,
+        subjectDao: SubjectDao
     ): TopicRepository = TopicRepositoryImpl(
-        topicDao = topicDao
-        // Pass only topicDao, or update if TopicRepositoryImpl's actual constructor is different
+        topicDao = topicDao,
+        subjectDao = subjectDao
     )
 
     @Provides

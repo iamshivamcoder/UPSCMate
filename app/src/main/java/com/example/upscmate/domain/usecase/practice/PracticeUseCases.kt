@@ -1,12 +1,26 @@
 package com.example.upscmate.domain.usecase.practice
 
+// Consolidated Imports:
 import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.domain.model.mocktest.MockTest
+import com.example.upscmate.domain.model.mocktest.MockTestQuestion // From CreateMockTestUseCase.kt
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
-import java.util.Date
+import java.util.Date // From EvaluateMockTestUseCase.kt
 import javax.inject.Inject
 import javax.inject.Singleton
 
+// Content from CreateMockTestUseCase.kt
+@Singleton
+class CreateMockTestUseCase @Inject constructor(
+    private val repository: MockTestRepository,
+    private val mapper: MockTestMapper
+) {
+    suspend operator fun invoke(mockTest: MockTest, questions: List<MockTestQuestion>): Result<Long> = runCatching {
+        repository.createMockTest(mockTest, questions)
+    }
+}
+
+// Content from EvaluateMockTestUseCase.kt
 @Singleton
 class EvaluateMockTestUseCase @Inject constructor(
     private val repository: MockTestRepository,
