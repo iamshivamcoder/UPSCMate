@@ -3,7 +3,7 @@ package com.example.upscmate.di
 import android.content.Context
 import com.example.upscmate.data.database.AppDatabase // Added import
 import com.example.upscmate.data.repository.AuthRepository
-import com.example.upscmate.data.repository.auth.FirebaseAuthRepository
+import com.example.upscmate.data.repository.FirebaseAuthRepository
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper

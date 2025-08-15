@@ -2,7 +2,6 @@ package com.example.upscmate.di
 
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.usecase.syllabus.GetTopicsBySubjectUseCase
 import com.example.upscmate.domain.usecase.syllabus.UpdateTopicProgressUseCase

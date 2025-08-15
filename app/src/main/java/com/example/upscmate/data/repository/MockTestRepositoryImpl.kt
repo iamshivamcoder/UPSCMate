@@ -1,7 +1,7 @@
 package com.example.upscmate.data.repository
 
-import com.example.upscmate.data.database.dao.mocktest.MockTestDao
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity
+import com.example.upscmate.data.database.dao.practice.MockTestDao
+import com.example.upscmate.data.database.entity.practice.MockTestAttemptEntity
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.model.mocktest.MockTest
 import com.example.upscmate.domain.model.mocktest.MockTestQuestion

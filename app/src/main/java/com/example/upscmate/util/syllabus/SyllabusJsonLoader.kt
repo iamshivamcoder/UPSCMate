@@ -7,7 +7,6 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.model.syllabus.SubjectType
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Moshi

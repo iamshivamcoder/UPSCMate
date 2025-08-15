@@ -13,7 +13,6 @@ package com.example.upscmate.domain.usecase.syllabus
 
 import com.example.upscmate.analytics.ErrorLogger
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import javax.inject.Inject
 
 data class UpdateTopicProgressParams(

@@ -1,6 +1,0 @@
-# Practice DAO directory
-# This directory contains Data Access Objects for practice-related features
-
-# Future practice-related DAOs will be added here as needed
-# Current active DAOs:
-# - QuestionDao: For managing practice questions

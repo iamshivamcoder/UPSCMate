@@ -2,7 +2,6 @@ package com.example.upscmate.ui.viewmodel.syllabus
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.model.syllabus.Topic
 import com.example.upscmate.domain.usecase.syllabus.GetTopicByIdUseCase

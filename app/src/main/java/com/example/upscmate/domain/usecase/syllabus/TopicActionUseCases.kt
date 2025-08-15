@@ -1,7 +1,6 @@
 package com.example.upscmate.domain.usecase.syllabus
 
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.model.syllabus.Topic
 import javax.inject.Inject

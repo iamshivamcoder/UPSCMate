@@ -1,6 +1,5 @@
 package com.example.upscmate.domain.usecase.syllabus
 
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.model.syllabus.Topic
 import kotlinx.coroutines.flow.Flow

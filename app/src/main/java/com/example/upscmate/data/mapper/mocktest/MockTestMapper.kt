@@ -1,8 +1,8 @@
 package com.example.upscmate.data.mapper.mocktest
 
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestQuestionEntity
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestAttemptEntity
+import com.example.upscmate.data.database.entity.practice.MockTestAttemptEntity
+import com.example.upscmate.data.database.entity.practice.MockTestEntity
+import com.example.upscmate.data.database.entity.practice.MockTestQuestionEntity
 import com.example.upscmate.domain.model.mocktest.MockTest
 import com.example.upscmate.domain.model.mocktest.MockTestQuestion
 import javax.inject.Inject
@@ -82,7 +82,6 @@ class MockTestMapper @Inject constructor() {
         MockTestQuestionEntity(
             id = domain.id,
             mockTestId = domain.mockTestId,
-            questionId = domain.questionId,
             orderNumber = domain.orderNumber,
             questionText = domain.questionText,
             explanation = domain.explanation,
@@ -100,7 +99,7 @@ class MockTestMapper @Inject constructor() {
         MockTestQuestion(
             id = entity.id,
             mockTestId = entity.mockTestId,
-            questionId = entity.questionId ?: 0L, // Provide default if null
+            questionId = entity.id, // Provide default if null
             orderNumber = entity.orderNumber,
             questionText = entity.questionText,
             explanation = entity.explanation,

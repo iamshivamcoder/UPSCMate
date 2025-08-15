@@ -2,7 +2,6 @@ package com.example.upscmate.ui.viewmodel.syllabus
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.usecase.syllabus.GetTopicsBySubjectUseCase
 import com.example.upscmate.util.syllabus.SyllabusConstants

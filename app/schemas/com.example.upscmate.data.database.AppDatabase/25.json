@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 25,
-    "identityHash": "52bed5e20f447fbd372ded98c0d215c3",
+    "identityHash": "ffe8b955f74de5a4bd59aa014bae067b",
     "entities": [
       {
         "tableName": "study_sessions",
@@ -1347,7 +1347,7 @@
       },
       {
         "tableName": "mock_test_questions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `mockTestId` INTEGER NOT NULL, `questionId` INTEGER, `orderNumber` INTEGER NOT NULL, `questionText` TEXT NOT NULL, `explanation` TEXT, `subject` TEXT NOT NULL, `topic` TEXT NOT NULL, `difficulty` TEXT NOT NULL, `options` TEXT NOT NULL, `correctOptionIndex` INTEGER NOT NULL, `timeLimit` INTEGER, `marks` INTEGER, `negativeMarks` REAL, FOREIGN KEY(`mockTestId`) REFERENCES `mock_tests_new`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `mockTestId` INTEGER NOT NULL, `external_question_id` INTEGER, `orderNumber` INTEGER NOT NULL, `questionText` TEXT NOT NULL, `explanation` TEXT, `subject` TEXT NOT NULL, `topic` TEXT NOT NULL, `difficulty` TEXT NOT NULL, `options` TEXT NOT NULL, `correctOptionIndex` INTEGER NOT NULL, `timeLimit` INTEGER, `marks` INTEGER, `negativeMarks` REAL, FOREIGN KEY(`mockTestId`) REFERENCES `mock_tests_new`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -1362,8 +1362,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "questionId",
-            "columnName": "questionId",
+            "fieldPath": "externalQuestionId",
+            "columnName": "external_question_id",
             "affinity": "INTEGER",
             "notNull": false
           },
@@ -2603,17 +2603,11 @@
       },
       {
         "tableName": "user_profiles",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `name` TEXT NOT NULL, `email` TEXT NOT NULL, `photoUrl` TEXT, `joinDate` INTEGER NOT NULL, `lastActive` INTEGER NOT NULL, `examType` TEXT, `targetYear` INTEGER, `attemptNumber` INTEGER, `optionalSubject` TEXT, `preparationStage` TEXT, `dailyGoalMinutes` INTEGER NOT NULL, `weeklyGoalHours` INTEGER NOT NULL, `streakDays` INTEGER NOT NULL, `totalStudyHours` INTEGER NOT NULL, `questionsAttempted` INTEGER NOT NULL, `testsCompleted` INTEGER NOT NULL, `notificationsEnabled` INTEGER NOT NULL, `dailyReminderTime` TEXT, `weeklyReportEnabled` INTEGER NOT NULL, `darkModeEnabled` INTEGER NOT NULL, `appTheme` TEXT NOT NULL, PRIMARY KEY(`userId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`user_id` TEXT NOT NULL, `email` TEXT, `display_name` TEXT, `photo_url` TEXT, `created_at` INTEGER NOT NULL, `last_login` INTEGER, `bio` TEXT, `phone_number` TEXT, PRIMARY KEY(`user_id`))",
         "fields": [
           {
             "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "name",
-            "columnName": "name",
+            "columnName": "user_id",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -2621,119 +2615,103 @@
             "fieldPath": "email",
             "columnName": "email",
             "affinity": "TEXT",
-            "notNull": true
+            "notNull": false
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "display_name",
+            "affinity": "TEXT",
+            "notNull": false
           },
           {
             "fieldPath": "photoUrl",
-            "columnName": "photoUrl",
+            "columnName": "photo_url",
             "affinity": "TEXT",
             "notNull": false
           },
           {
-            "fieldPath": "joinDate",
-            "columnName": "joinDate",
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "lastActive",
-            "columnName": "lastActive",
+            "fieldPath": "lastLogin",
+            "columnName": "last_login",
             "affinity": "INTEGER",
-            "notNull": true
+            "notNull": false
           },
           {
-            "fieldPath": "examType",
-            "columnName": "examType",
+            "fieldPath": "bio",
+            "columnName": "bio",
             "affinity": "TEXT",
             "notNull": false
           },
           {
-            "fieldPath": "targetYear",
-            "columnName": "targetYear",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "attemptNumber",
-            "columnName": "attemptNumber",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "optionalSubject",
-            "columnName": "optionalSubject",
+            "fieldPath": "phoneNumber",
+            "columnName": "phone_number",
             "affinity": "TEXT",
             "notNull": false
-          },
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "user_id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "user_preferences",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`user_id` TEXT NOT NULL, `theme` TEXT NOT NULL, `language` TEXT NOT NULL, `notifications_enabled` INTEGER NOT NULL, `last_sync_timestamp` INTEGER, `study_goal_hours_per_day` REAL, `preferred_subjects` TEXT, `font_size` TEXT NOT NULL, PRIMARY KEY(`user_id`))",
+        "fields": [
           {
-            "fieldPath": "preparationStage",
-            "columnName": "preparationStage",
+            "fieldPath": "userId",
+            "columnName": "user_id",
             "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "dailyGoalMinutes",
-            "columnName": "dailyGoalMinutes",
-            "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "weeklyGoalHours",
-            "columnName": "weeklyGoalHours",
-            "affinity": "INTEGER",
+            "fieldPath": "theme",
+            "columnName": "theme",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "streakDays",
-            "columnName": "streakDays",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "totalStudyHours",
-            "columnName": "totalStudyHours",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "questionsAttempted",
-            "columnName": "questionsAttempted",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "testsCompleted",
-            "columnName": "testsCompleted",
-            "affinity": "INTEGER",
+            "fieldPath": "language",
+            "columnName": "language",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
             "fieldPath": "notificationsEnabled",
-            "columnName": "notificationsEnabled",
+            "columnName": "notifications_enabled",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "dailyReminderTime",
-            "columnName": "dailyReminderTime",
+            "fieldPath": "lastSyncTimestamp",
+            "columnName": "last_sync_timestamp",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "studyGoalHoursPerDay",
+            "columnName": "study_goal_hours_per_day",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "preferredSubjects",
+            "columnName": "preferred_subjects",
             "affinity": "TEXT",
             "notNull": false
           },
           {
-            "fieldPath": "weeklyReportEnabled",
-            "columnName": "weeklyReportEnabled",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "darkModeEnabled",
-            "columnName": "darkModeEnabled",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "appTheme",
-            "columnName": "appTheme",
+            "fieldPath": "fontSize",
+            "columnName": "font_size",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -2741,109 +2719,17 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "userId"
+            "user_id"
           ]
         },
-        "indices": [
-          {
-            "name": "index_user_profiles_email",
-            "unique": true,
-            "columnNames": [
-              "email"
-            ],
-            "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_user_profiles_email` ON `${TABLE_NAME}` (`email`)"
-          }
-        ],
+        "indices": [],
         "foreignKeys": []
-      },
-      {
-        "tableName": "user_preferences",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`prefId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` TEXT NOT NULL, `category` TEXT NOT NULL, `prefKey` TEXT NOT NULL, `value` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`userId`) REFERENCES `user_profiles`(`userId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-        "fields": [
-          {
-            "fieldPath": "prefId",
-            "columnName": "prefId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "category",
-            "columnName": "category",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "key",
-            "columnName": "prefKey",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "value",
-            "columnName": "value",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "prefId"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_user_preferences_userId",
-            "unique": false,
-            "columnNames": [
-              "userId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_user_preferences_userId` ON `${TABLE_NAME}` (`userId`)"
-          },
-          {
-            "name": "index_user_preferences_category_prefKey",
-            "unique": false,
-            "columnNames": [
-              "category",
-              "prefKey"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_user_preferences_category_prefKey` ON `${TABLE_NAME}` (`category`, `prefKey`)"
-          }
-        ],
-        "foreignKeys": [
-          {
-            "table": "user_profiles",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "userId"
-            ],
-            "referencedColumns": [
-              "userId"
-            ]
-          }
-        ]
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '52bed5e20f447fbd372ded98c0d215c3')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ffe8b955f74de5a4bd59aa014bae067b')"
     ]
   }
 }

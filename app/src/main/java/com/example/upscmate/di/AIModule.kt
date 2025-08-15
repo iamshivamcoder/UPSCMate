@@ -1,7 +1,7 @@
 package com.example.upscmate.di
 
 import android.content.Context
-import com.example.upscmate.data.repository.ai.GeminiAIRepositoryImpl
+import com.example.upscmate.data.repository.GeminiAIRepositoryImpl
 import com.example.upscmate.domain.repository.AIRepository
 import dagger.Module
 import dagger.Provides

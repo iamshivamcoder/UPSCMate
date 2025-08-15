@@ -4,9 +4,10 @@ import android.content.Context
 import com.example.upscmate.data.database.entity.practice.QuestionEntity
 import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
 import com.example.upscmate.data.database.dao.practice.QuestionDao
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestEntity
-import com.example.upscmate.data.database.entity.practice.mocktest.MockTestQuestionEntity
-import com.example.upscmate.data.database.dao.mocktest.MockTestDao
+// Corrected imports for MockTestEntity and MockTestQuestionEntity
+import com.example.upscmate.data.database.entity.practice.MockTestEntity
+import com.example.upscmate.data.database.entity.practice.MockTestQuestionEntity
+import com.example.upscmate.data.database.dao.practice.MockTestDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Date

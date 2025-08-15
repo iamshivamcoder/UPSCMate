@@ -2,8 +2,9 @@ package com.example.upscmate.di
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.example.upscmate.data.database.UserPreferencesDao
-import com.example.upscmate.data.database.UserProfileDao
+// import com.example.upscmate.data.database.dao.profile.ProfileDao // No longer providing ProfileDao directly here
+import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
+import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
@@ -25,7 +26,6 @@ import com.example.upscmate.data.repository.study.StudyStreakRepositoryImpl
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
 import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
@@ -106,15 +106,15 @@ interface RepositoryModule {
         @Provides
         @Singleton
         fun provideProfileRepository(
-            userProfileDao: UserProfileDao,
+            userProfileDao: UserProfileDao, // Correct: FirebaseProfileRepository needs UserProfileDao
             userProfileMapper: UserProfileMapper,
             firebaseAuth: FirebaseAuth,
-            firestore: FirebaseFirestore // Added FirebaseFirestore
+            firestore: FirebaseFirestore
         ): ProfileRepository = FirebaseProfileRepository(
             userProfileDao,
             userProfileMapper,
             firebaseAuth,
-            firestore // Pass it to the constructor
+            firestore
         )
 
         @Provides
@@ -132,6 +132,9 @@ interface RepositoryModule {
                firestoreRepository
            )
         }
+
+        // Removed the incorrect provideProfileDao method
+        // ProfileDao is provided by AppDatabase via DatabaseModule
 
         @Provides
         @Singleton

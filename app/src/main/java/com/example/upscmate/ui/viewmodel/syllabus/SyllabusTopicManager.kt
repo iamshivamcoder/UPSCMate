@@ -1,7 +1,6 @@
 package com.example.upscmate.ui.viewmodel.syllabus
 
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
-import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
