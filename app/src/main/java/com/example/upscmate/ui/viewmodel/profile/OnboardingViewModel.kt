@@ -131,7 +131,7 @@ class OnboardingViewModel @Inject constructor(
                     preparationStage = preparationStage,
                     dailyGoalMinutes = dailyGoalMinutes,
                     weeklyGoalHours = weeklyGoalHours,
-                    lastActive = System.currentTimeMillis()
+                    lastLogin = System.currentTimeMillis() // Changed lastActive to lastLogin
                 )
 
                 withContext(Dispatchers.IO) {

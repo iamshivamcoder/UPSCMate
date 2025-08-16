@@ -1,5 +1,7 @@
 package com.example.upscmate.ui.viewmodel.profile
 
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
@@ -9,6 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+// import kotlinx.coroutines.flow.first // Not needed if getPreference returns T directly
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -30,16 +33,19 @@ class PreferencesViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
     private val themeManager: ThemeManager
 ) : ViewModel() {
-    
+
     private val _uiState = MutableStateFlow(PreferencesUiState(isLoading = true))
     val uiState: StateFlow<PreferencesUiState> = _uiState.asStateFlow()
-    
+
     // Define a key for exam target preference
-    private val EXAM_TARGET_KEY = "exam_target"
+    private val EXAM_TARGET_KEY = stringPreferencesKey("exam_target")
+    private val DAILY_GOAL_KEY = intPreferencesKey("daily_study_goal_minutes")
+    private val WEEKLY_GOAL_KEY = intPreferencesKey("weekly_study_goal_hours")
+
 
     init {
         loadPreferences()
-        
+
         // Observe theme from ThemeManager to keep UI in sync
         viewModelScope.launch {
             themeManager.themeConfig.collect { config ->
@@ -47,26 +53,25 @@ class PreferencesViewModel @Inject constructor(
             }
         }
     }
-    
+
     private fun loadPreferences() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            
+
             try {
                 Timber.d("Loading preferences...")
-                
-                // Load all user preferences
+
+                // Load exam target preference
                 val examTargetValue = preferencesRepository.getPreference(
-                    category = UserPreferencesRepository.CATEGORY_STUDY,
-                    key = EXAM_TARGET_KEY,
+                    key = EXAM_TARGET_KEY.name, 
                     defaultValue = "UPSC CSE 2025"
-                )
-                
+                ) as String // Assuming getPreference returns Any, so cast to String
+
                 // Get theme directly from ThemeManager to avoid duplication
                 val theme = themeManager.themeConfig.value.themeType
-                
+
                 Timber.d("Preferences loaded - Theme: $theme, Exam Target: $examTargetValue")
-                
+
                 _uiState.update { state ->
                     state.copy(
                         isLoading = false,
@@ -75,10 +80,10 @@ class PreferencesViewModel @Inject constructor(
                         error = null
                     )
                 }
-                
+
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load preferences")
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
                         isLoading = false,
                         error = "Failed to load preferences: ${e.message}"
@@ -87,18 +92,13 @@ class PreferencesViewModel @Inject constructor(
             }
         }
     }
-    
+
     // Theme setter - uses ThemeManager to ensure consistency
     fun setTheme(theme: ThemeType) {
         viewModelScope.launch {
             try {
                 Timber.d("Setting theme to: $theme")
-                
-                // Update theme through ThemeManager
-                // ThemeManager will handle updating ThemePreferencesStore
-                // which in turn will update UserPreferencesRepository
-                themeManager.updateThemeType(theme)
-                
+                themeManager.updateThemeType(theme) // This should internally use UserPreferencesRepository.setPreference
                 Timber.d("Theme updated successfully")
             } catch (e: Exception) {
                 Timber.e(e, "Failed to save theme")
@@ -106,21 +106,19 @@ class PreferencesViewModel @Inject constructor(
             }
         }
     }
-    
 
-    
+
     // Exam target setter
     fun setExamTarget(target: String) {
         viewModelScope.launch {
             try {
                 Timber.d("Setting exam target to: $target")
-                preferencesRepository.setPreference(
-                    category = UserPreferencesRepository.CATEGORY_STUDY,
-                    key = EXAM_TARGET_KEY, 
+                preferencesRepository.setPreference( 
+                    key = EXAM_TARGET_KEY.name, 
                     value = target
                 )
                 _uiState.update { it.copy(examTarget = target) } // Update UI state after successful save
-                
+
                 Timber.d("Exam target updated successfully")
             } catch (e: Exception) {
                 Timber.e(e, "Failed to save exam target")
@@ -128,16 +126,16 @@ class PreferencesViewModel @Inject constructor(
             }
         }
     }
-    
 
-    
+
     // Study goals setter
     fun updateStudyGoals(dailyGoalMinutes: Int, weeklyGoalHours: Int) {
         viewModelScope.launch {
             try {
                 Timber.d("Setting study goals - daily: $dailyGoalMinutes minutes, weekly: $weeklyGoalHours hours")
-                preferencesRepository.setStudyGoals(dailyGoalMinutes, weeklyGoalHours)
-                
+                preferencesRepository.setPreference(key = DAILY_GOAL_KEY.name, value = dailyGoalMinutes) 
+                preferencesRepository.setPreference(key = WEEKLY_GOAL_KEY.name, value = weeklyGoalHours) 
+
                 Timber.d("Study goals updated successfully")
             } catch (e: Exception) {
                 Timber.e(e, "Failed to save study goals")
@@ -145,7 +143,7 @@ class PreferencesViewModel @Inject constructor(
             }
         }
     }
-    
+
     // Clear error
     fun clearError() {
         _uiState.update { it.copy(error = null) }

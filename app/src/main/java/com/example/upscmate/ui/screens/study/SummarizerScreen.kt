@@ -36,6 +36,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.data.model.Result
+import com.example.upscmate.data.model.Result.*
 import com.example.upscmate.domain.repository.AIRepository
 import com.example.upscmate.ui.components.common.FeatureCard
 import com.example.upscmate.ui.components.common.IconTitleCard
@@ -124,7 +126,7 @@ fun SummarizerScreen(
 
                 val result = aiRepository.askUPSCQuestion(prompt)
                 when (result) {
-                    is Result.Success -> {
+                    is Success -> {
                         // Process the result to extract summary and related topics
                         val fullResponse = result.data
 
@@ -145,8 +147,8 @@ fun SummarizerScreen(
                             .map { it.trim().replace("- ", "") }
                             .filter { it.isNotEmpty() }
                     }
-                    is Result.Error -> {
-                        summaryText = "Error: ${result.message}"
+                    is Error -> {
+                        summaryText = "Error: ${result.exception.message}"
                     }
                     else -> {
                         summaryText = "An unexpected error occurred"

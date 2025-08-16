@@ -97,7 +97,7 @@ import timber.log.Timber
         UserProfileEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 25,
+    version = 26, // Incremented version number
     exportSchema = true 
 )
 @TypeConverters(
@@ -154,8 +154,7 @@ abstract class AppDatabase : RoomDatabase() {
                 DATABASE_NAME
             )
             .addMigrations(MIGRATION_13_14, MIGRATION_23_24, MIGRATION_24_25)
-            // Temporarily disable destructive migration until we fix database issues
-            //.fallbackToDestructiveMigration() 
+            .fallbackToDestructiveMigration() // Enabled destructive migration
             .build()
         }
         

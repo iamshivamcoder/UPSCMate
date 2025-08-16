@@ -6,12 +6,11 @@ import com.example.upscmate.data.model.study.flashcard.AIFlashcard
 import com.example.upscmate.data.model.study.flashcard.AIFlashcardSet
 import com.example.upscmate.data.model.study.flashcard.Difficulty
 import com.example.upscmate.data.model.study.flashcard.FlashCard
-import com.example.upscmate.data.model.study.flashcard.FlashCardDeck
 import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateType
 import com.example.upscmate.data.repository.study.FlashcardRepository
-import com.example.upscmate.data.repository.syllabus.TopicRepository // Added this import
+import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.usecase.ai.GenerateFlashcardsUseCase
-import com.example.upscmate.domain.util.Result
+import com.example.upscmate.data.model.Result // Changed import
 import com.example.upscmate.util.AIResponseProcessor
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
@@ -23,7 +22,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
-import kotlinx.coroutines.flow.*
+// import kotlinx.coroutines.flow.* // Potentially unused if specific imports cover needs
 
 @HiltViewModel
 class AIFlashcardViewModel @Inject constructor(
@@ -49,11 +48,9 @@ class AIFlashcardViewModel @Inject constructor(
     private val _count = MutableStateFlow(10)
     val count: StateFlow<Int> = _count.asStateFlow()
 
-    // Selected deck ID to add flashcards to
     private val _selectedDeckId = MutableStateFlow<Long?>(null)
     val selectedDeckId: StateFlow<Long?> = _selectedDeckId.asStateFlow()
     
-    // Cache the selected deck name
     private val _selectedDeckName = MutableStateFlow<String>("No deck selected")
     val selectedDeckName: StateFlow<String> = _selectedDeckName.asStateFlow()
 
@@ -76,14 +73,10 @@ class AIFlashcardViewModel @Inject constructor(
 
     fun setSelectedDeckId(deckId: Long?) {
         _selectedDeckId.value = deckId
-
-        // Update deck name when ID changes
         if (deckId != null && deckId > 0) {
             _selectedDeckName.value = "Deck #$deckId"
-            // Try to load the actual name in background
             viewModelScope.launch {
                 try {
-                    // Get all flashcards by topic ID (which is used as deck ID)
                     val cards = flashcardRepository.getByTopic(deckId).firstOrNull()
                     if (cards != null && cards.isNotEmpty()) {
                         val topic = topicRepository.getTopicById(deckId)
@@ -107,7 +100,7 @@ class AIFlashcardViewModel @Inject constructor(
     fun generateFlashcards() {
         val currentTopic = _topic.value
         val currentCount = _count.value
-        val currentTemplateType = _templateType.value
+        // val currentTemplateType = _templateType.value // currentTemplateType is unused
 
         if (currentTopic.isBlank()) {
             _generationState.value = FlashcardGenerationState.Error("Please enter a topic")
@@ -118,9 +111,7 @@ class AIFlashcardViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val result = generateFlashcardsUseCase.invoke(currentTopic, currentCount)
-                
-                when (result) {
+                when (val result = generateFlashcardsUseCase.invoke(currentTopic, currentCount)) {
                     is Result.Success -> {
                         val flashcardSet = AIResponseProcessor.parseFlashcardsFromResponse(result.data)
                         
@@ -134,7 +125,7 @@ class AIFlashcardViewModel @Inject constructor(
                     }
                     is Result.Error -> {
                         _generationState.value = FlashcardGenerationState.Error(
-                            result.message
+                            result.exception.message ?: "Unknown error generating flashcards" // Access exception.message
                         )
                         Timber.e(result.exception, "Error generating flashcards for topic: $currentTopic")
                     }
@@ -164,25 +155,20 @@ class AIFlashcardViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                // Determine whether to create a new deck or use an existing one
                 val actualDeckId = if (deckId > 0) {
-                    // Use the provided deck ID
                     _selectedDeckId.value = deckId
                     Timber.d("Using existing deck with ID: $deckId")
                     deckId
                 } else {
-                    // Create a new deck/topic with the current topic name
                     val topicName = if (_topic.value.length > 30)
                         _topic.value.substring(0, 27) + "..."
                     else
                         _topic.value
                     
-                    // Default parent subject ID if needed
                     val subjectId = 16L // General Studies topic
                     
-                    // Create topic entity
                     val topicEntity = TopicEntity(
-                        id = System.currentTimeMillis(), // Generate a unique ID
+                        id = System.currentTimeMillis(),
                         subjectId = subjectId,
                         name = topicName,
                         description = "AI-generated flashcards for $topicName",
@@ -192,35 +178,28 @@ class AIFlashcardViewModel @Inject constructor(
                         level = 1
                     )
                     
-                    // First ensure that the subject exists
                     topicRepository.ensureSubjectsInMainTable()
-                    
-                    // Create the topic
                     val newTopicId = topicRepository.insertTopic(topicEntity)
                     Timber.d("Created new topic: $topicName with ID: $newTopicId")
-                    
                     newTopicId
                 }
 
-                // Convert AIFlashcard to FlashCard - now using topic ID
                 val convertedCards = flashcards.map { aiFlashcard ->
                     FlashCard(
-                        id = 0, // The database will assign an ID
+                        id = 0,
                         front = aiFlashcard.front,
                         back = aiFlashcard.back,
-                        deckId = actualDeckId, // Now correctly using topic ID
-                        difficulty = Difficulty.MEDIUM, // Default difficulty
+                        deckId = actualDeckId,
+                        difficulty = Difficulty.MEDIUM,
                         lastReviewed = System.currentTimeMillis(),
                         hint = aiFlashcard.hint ?: "",
-                        templateType = _templateType.value.name // Store the selected template
+                        templateType = _templateType.value.name
                     )
                 }
 
-                // Save the converted cards to the flashcard repository
                 val savedIds = flashcardRepository.saveFlashcards(convertedCards)
                 Timber.d("Successfully saved ${savedIds.size} flashcards to database")
                 
-                // Reset the state after saving
                 _generationState.value = FlashcardGenerationState.Initial
             } catch (e: Exception) {
                 _generationState.value = FlashcardGenerationState.Error(

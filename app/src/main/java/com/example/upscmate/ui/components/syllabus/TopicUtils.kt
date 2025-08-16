@@ -7,10 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.example.upscmate.domain.model.syllabus.Topic
+import com.example.upscmate.domain.model.syllabus.Topic // Domain Model
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /**
  * Helper object for syllabus topic operations
@@ -32,32 +33,27 @@ object TopicUtils {
     ): Float {
         if (viewModel == null) return defaultValue
 
-        // Get progress from progress map
-        val progressMap by viewModel.topicProgressMap.collectAsState()
-        
-        // State to hold the topic
-        var topic by remember { mutableStateOf<Topic?>(null) }
-        
-        // Fetch topic in a LaunchedEffect
-        LaunchedEffect(topicName) {
-            android.util.Log.d(TAG, "Looking up topic: $topicName")
-            topic = withContext(Dispatchers.IO) {
-                viewModel.getTopicByName(topicName)
+        val uiState by viewModel.uiState.collectAsState()
+        var domainTopicState by remember { mutableStateOf<Topic?>(null) } // This is DomainTopic?
+
+        LaunchedEffect(topicName, viewModel) {
+            Timber.tag(TAG).d("Looking up topic: $topicName")
+            domainTopicState = withContext(Dispatchers.IO) {
+                viewModel.getTopicByName(topicName) // Returns DomainTopic?
             }
-            if (topic != null) {
-                android.util.Log.d(TAG, "Found topic: $topicName with ID: ${topic!!.id}")
+            if (domainTopicState != null) {
+                Timber.tag(TAG).d("Found topic: $topicName with ID: ${domainTopicState!!.id}")
             } else {
-                android.util.Log.d(TAG, "Topic not found: $topicName")
+                Timber.tag(TAG).d("Topic not found: $topicName")
             }
         }
-        
-        // Use topic info if available
-        return if (topic != null) {
-            val progress = progressMap[topic!!.id] ?: topic!!.overallProgress
-            android.util.Log.d(TAG, "Topic '$topicName' has progress: $progress")
+
+        return domainTopicState?.let { currentDomainTopic ->
+            val progressData = uiState.topics.find { it.topic.id == currentDomainTopic.id }
+            val progress = progressData?.let { (it.prelimsProgress + it.mainsProgress) / 2f }
+                             ?: currentDomainTopic.overallProgress // Fallback to domain topic's calculation
+            Timber.tag(TAG).d("Topic '$topicName' has progress: $progress")
             progress
-        } else {
-            defaultValue
-        }
+        } ?: defaultValue
     }
 }

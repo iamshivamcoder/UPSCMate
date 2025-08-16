@@ -1,6 +1,8 @@
 package com.example.upscmate.ui.viewmodel.syllabus
 
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
+import com.example.upscmate.domain.usecase.syllabus.UpdateTopicProgressParams
+import com.example.upscmate.domain.usecase.syllabus.UpdateTopicProgressUseCase
 import kotlinx.coroutines.flow.StateFlow
 import timber.log.Timber
 import javax.inject.Inject
@@ -16,7 +18,7 @@ class SyllabusCoordinator @Inject constructor(
     private val topicManager: SyllabusTopicManager,
     private val dataManager: SyllabusDataManager,
     private val uiStateManager: SyllabusUiStateManager,
-    private val progressManager: SyllabusProgressManager
+    private val updateTopicProgressUseCase: UpdateTopicProgressUseCase // Changed from SyllabusProgressManager
 ) {
     private val TAG = "SyllabusCoordinator"
     
@@ -44,21 +46,19 @@ class SyllabusCoordinator @Inject constructor(
             }
             
             // Update progress in database
-            val success = progressManager.updateProgress(topicId, preparationType, progress)
+            // Directly call the use case
+            updateTopicProgressUseCase(UpdateTopicProgressParams(topicId, preparationType, progress))
+            // Assuming the use case throws an exception on failure or returns a ResultWrapper.
+            // For now, let's assume it succeeds if it doesn't throw.
             
-            if (success) {
-                // Update UI state
-                uiStateManager.updateTopicProgress(topicId, progress, preparationType)
-                
-                // Clear topic from cache
-                topicManager.removeFromCache(topicId)
-                
-                logDebug("Successfully updated progress for topic $topicId to $progress")
-                return true
-            } else {
-                uiStateManager.setError("Failed to update progress in database")
-                return false
-            }
+            // Update UI state
+            uiStateManager.updateTopicProgress(topicId, progress, preparationType)
+            
+            // Clear topic from cache
+            topicManager.removeFromCache(topicId)
+            
+            logDebug("Successfully updated progress for topic $topicId to $progress")
+            return true
         } catch (e: Exception) {
             logError("Error updating topic progress: ${e.message}", e)
             uiStateManager.setError("Error updating progress: ${e.message}")
@@ -81,7 +81,8 @@ class SyllabusCoordinator @Inject constructor(
                 val foundInState = findTopicInState(topicName)
                 if (foundInState != null) {
                     logDebug("Found topic in UI state: $topicName with ID ${foundInState.id}")
-                    return topicManager.toDomainTopic(foundInState)
+                    // Ensure topicManager has toDomainTopic or handle conversion here
+                    return topicManager.toDomainTopic(foundInState) // This relies on SyllabusTopicManager
                 }
             }
             

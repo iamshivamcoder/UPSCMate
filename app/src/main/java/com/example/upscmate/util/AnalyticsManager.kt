@@ -7,6 +7,7 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.analytics.ktx.logEvent
 import com.google.firebase.ktx.Firebase
+import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,7 +17,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class AnalyticsManager @Inject constructor(
-    private val context: Context,
+    @ApplicationContext private val context: Context,
     private val consentManager: ConsentManager
 ) {
     private val firebaseAnalytics: FirebaseAnalytics = Firebase.analytics

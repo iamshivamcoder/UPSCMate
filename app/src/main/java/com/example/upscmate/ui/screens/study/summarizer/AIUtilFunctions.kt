@@ -8,6 +8,8 @@ import com.example.upscmate.domain.repository.AIRepository
 import com.example.upscmate.ui.screens.study.mindmap.AIRepositoryEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import org.json.JSONObject
+import com.example.upscmate.data.model.Result // Added import
+import com.example.upscmate.data.model.Result.* // Added wildcard import
 
 /**
  * Utility function to generate a mind map from text using AI
@@ -22,8 +24,8 @@ suspend fun generateMindMapFromText(
     try {
         val result = aiRepository.generateMindMapFromText(text, options)
         when (result) {
-            is Result.Success -> {
-                val responseText = result.data
+            is Success -> { // Now uses imported Success
+                val responseText = result.data // Now uses imported data
                 
                 // Extract JSON from the response if it's not already in pure JSON format
                 val jsonString = extractJsonFromResponse(responseText)
@@ -56,8 +58,8 @@ suspend fun generateMindMapFromText(
                     onError("Failed to generate mind map. Please try again.")
                 }
             }
-            is Result.Error -> {
-                onError("Error: ${result.message}")
+            is Error -> { // Now uses imported Error
+                onError("Error: ${(result as Error).exception.message ?: "Unknown error"}") // Access exception.message
             }
             else -> {
                 onError("Unexpected error occurred")

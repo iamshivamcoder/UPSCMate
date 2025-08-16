@@ -1,13 +1,13 @@
 package com.example.upscmate.di
 
-import com.example.upscmate.data.repository.syllabus.TopicRepository
-import com.example.upscmate.data.repository.syllabus.TopicRepositoryImpl // Added this import
+// Removed: import com.example.upscmate.data.repository.syllabus.TopicRepository
+// Removed: import com.example.upscmate.data.repository.syllabus.TopicRepositoryImpl
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
-import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
@@ -28,14 +28,12 @@ import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.study.StudyStreakRepositoryImpl
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
-// import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager // Removed as it's integrated
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.domain.repository.StudyStreakRepository
-// import com.example.upscmate.util.syllabus.SyllabusJsonLoader // Replaced with Context
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Binds
@@ -55,9 +53,10 @@ interface RepositoryModule {
     @Singleton
     fun bindMockTestRepository(impl: MockTestRepositoryImpl): MockTestRepository
 
-    @Binds
-    @Singleton
-    fun bindTopicRepository(impl: TopicRepositoryImpl): TopicRepository
+    // Removed duplicate binding for TopicRepository
+    // @Binds
+    // @Singleton
+    // fun bindTopicRepository(impl: TopicRepositoryImpl): TopicRepository
 
     companion object {
         @Provides
@@ -93,29 +92,11 @@ interface RepositoryModule {
             subjectDao: SubjectDao,
             topicDao: TopicDao,
             @ApplicationContext context: Context
-            // syllabusJsonManager: SyllabusJsonManager // Removed
         ): SubjectRepository = SubjectRepositoryImpl(
             subjectDao,
             topicDao,
             context
-            // syllabusJsonManager // Removed
         )
-
-        // Removed provideSyllabusJsonManager as its functionality is now part of SubjectRepositoryImpl or TopicRepositoryImpl
-        /*
-        @Provides
-        @Singleton
-        fun provideSyllabusJsonManager(
-            @ApplicationContext context: Context,
-            subjectDao: SubjectDao,
-            topicDao: TopicDao
-        ): SyllabusJsonManager =
-            SyllabusJsonManager(
-                context,
-                subjectDao,
-                topicDao
-            )
-        */
         
 
         @Provides

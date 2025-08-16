@@ -97,11 +97,9 @@ fun ProfileScreen(
     val consentManager = app.consentManager
     val coroutineScope = rememberCoroutineScope()
 
-    // Use derived state to minimize UI updates
     val uiState by viewModel.uiState.collectAsState()
     Timber.d("ProfileScreen - uiState: $uiState")
 
-    // Only collect these states if we need them (when uiState is Success)
     val onboardingState by viewModel.onboardingState.collectAsState()
     Timber.d("ProfileScreen - onboardingState: $onboardingState")
     val userProfile = if (uiState is ProfileUiState.Success) {
@@ -109,20 +107,16 @@ fun ProfileScreen(
     } else {
         null
     }
-    Timber.d("ProfileScreen - userProfile: ${userProfile?.name}")
+    Timber.d("ProfileScreen - userProfile: ${userProfile?.displayName}") // Changed to displayName
     val studyStats = if (uiState is ProfileUiState.Success) {
         viewModel.studyStats.collectAsState().value
     } else {
         null
     }
 
-    // Move state declaration to use remember
     var showAnalyticsConsentDialog by remember { mutableStateOf(false) }
-
-    // Observe consent state
     val hasAnalyticsConsent by consentManager.hasUserConsented.collectAsState()
 
-    // Refresh data automatically when the screen is displayed and when we return to this screen from another screen
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -141,16 +135,12 @@ fun ProfileScreen(
         }
     }
 
-
-    // Only trigger navigation once per onboarding state change
     DisposableEffect(onboardingState) {
         if (onboardingState == OnboardingState.Required) {
             Timber.d("Onboarding is required - showing prompt in UI")
         }
         onDispose { }
     }
-
-    
 
     if (uiState is ProfileUiState.Loading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -172,11 +162,8 @@ fun ProfileScreen(
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
                 )
-
                 Spacer(modifier = Modifier.height(16.dp))
-
                 Button(onClick = { 
-                    // Don't navigate - just reload the data
                     viewModel.refreshData()
                 }) {
                     Text("Try Again")
@@ -222,10 +209,9 @@ fun ProfileScreen(
                     (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
             )
         ) {
-            // Profile Header with Streak
             item {
                 ProfileHeader(
-                    userName = userProfile?.name ?: "User",
+                    userName = userProfile?.displayName ?: "User", // Changed to displayName
                     streakDays = studyStats?.streakDays ?: 0,
                     modifier = Modifier,
                     onRefresh = { viewModel.refreshData() },
@@ -233,14 +219,13 @@ fun ProfileScreen(
                 )
             }
 
-            // Stats Overview
             item {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 120.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(170.dp), // Slightly increased height for better spacing
-                    horizontalArrangement = Arrangement.spacedBy(16.dp), // More spacing
+                        .height(170.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
@@ -303,7 +288,6 @@ fun ProfileScreen(
                 }
             }
 
-            // Profile Options
             item {
                 ThemedCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -362,7 +346,6 @@ fun ProfileScreen(
                             color = ThemeConfig.AppColors.focus,
                             onClick = { navController.navigate(Screen.About.route) }
                         )
-                        // New Analytics Consent Option
                         ProfileOptionButton(
                             icon = Icons.Default.Analytics,
                             text = "Analytics Consent",
@@ -370,8 +353,6 @@ fun ProfileScreen(
                             onClick = { showAnalyticsConsentDialog = true },
                             description = if (hasAnalyticsConsent) "Analytics are currently enabled" else "Analytics are currently disabled"
                         )
-                       // Admin Tools option - only visible to admin users
-                       // In a real app, you'd check user permissions first
                        ProfileOptionButton(
                            icon = Icons.Default.Settings,
                            text = "Admin Tools",
@@ -382,7 +363,6 @@ fun ProfileScreen(
                 }
             }
 
-            // Show incomplete profile notification if needed
             if (onboardingState == OnboardingState.Required) {
                 item {
                     ThemedCard(
@@ -429,7 +409,6 @@ fun ProfileScreen(
                 }
             }
 
-            // App Info Section
             item {
                 ThemedCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -585,17 +564,17 @@ private fun ProfileHeader(
     
     ThemedCard(
         modifier = modifier.fillMaxWidth(),
-        color = focusColor.copy(alpha = 0.03f), // Even softer background
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), // Use CardElevation type
-        shape = MaterialTheme.shapes.large // More rounded corners
+        color = focusColor.copy(alpha = 0.03f),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = MaterialTheme.shapes.large
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 16.dp), // More adaptive padding
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ProfileAvatar(
-                modifier = Modifier.size(72.dp), // Slightly smaller for better scaling
+                modifier = Modifier.size(72.dp),
                 backgroundColor = focusColor.copy(alpha = 0.15f),
                 iconTint = focusColor,
                 photoUrl = photoUrl

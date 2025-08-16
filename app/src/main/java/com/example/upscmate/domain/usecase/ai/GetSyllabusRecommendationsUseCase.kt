@@ -1,5 +1,6 @@
 package com.example.upscmate.domain.usecase.ai
 
+import com.example.upscmate.data.model.Result // Changed import
 import com.example.upscmate.domain.repository.AIRepository
 import javax.inject.Inject
 
@@ -15,7 +16,7 @@ data class SyllabusRecommendationParams(
 class GetSyllabusRecommendationsUseCase @Inject constructor(
     private val aiRepository: AIRepository
 ) {
-    suspend fun invoke(parameters: SyllabusRecommendationParams): Result<String> {
+    suspend fun invoke(parameters: SyllabusRecommendationParams): Result<String> { // Should now refer to com.example.upscmate.data.model.Result
         return aiRepository.getSyllabusRecommendations(
             completedTopics = parameters.completedTopics,
             upcomingTopics = parameters.upcomingTopics,

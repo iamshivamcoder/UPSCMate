@@ -3,7 +3,7 @@ package com.example.upscmate.ui.viewmodel.ai
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.domain.usecase.ai.SearchWithAIUseCase
-import com.example.upscmate.domain.util.Result
+import com.example.upscmate.data.model.Result // Changed import
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,7 +62,7 @@ class AISearchViewModel @Inject constructor(
                     }
                     is Result.Error -> {
                         _searchState.value = AISearchState.Error(
-                            result.message
+                            result.exception.message ?: "Unknown error occurred" // Changed to access exception.message
                         )
                         Timber.e(result.exception, "Search error for query: $query")
                     }

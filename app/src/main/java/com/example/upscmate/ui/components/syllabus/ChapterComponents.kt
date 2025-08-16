@@ -44,7 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.upscmate.domain.model.syllabus.Topic
+import com.example.upscmate.domain.model.syllabus.Topic // Domain Model
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -69,18 +69,22 @@ fun ChapterSection(
     var selectedTopicId by remember { mutableStateOf<Long?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
-    val topicProgressMap by viewModel?.topicProgressMap?.collectAsState() ?: remember { mutableStateOf(emptyMap()) }
+    val uiState by viewModel?.uiState?.collectAsState() ?: remember { mutableStateOf(null) }
     val subtopicProgress = remember { mutableStateMapOf<String, Float>() }
 
-    LaunchedEffect(topicProgressMap) {
+    LaunchedEffect(uiState, topics, viewModel) {
+        val currentTopicsWithProgress = uiState?.topics ?: emptyList()
         topics.forEach { (topicName, subtopics) ->
             coroutineScope.launch {
-                val topic = viewModel?.getTopicByName(topicName)
-                if (topic != null) {
-                    val progress = topicProgressMap[topic.id] ?: 0f
+                val domainTopic = viewModel?.getTopicByName(topicName) // Returns DomainTopic?
+                if (domainTopic != null) {
+                    val progressData = currentTopicsWithProgress.find { it.topic.id == domainTopic.id }
+                    val currentProgress = progressData?.let { (it.prelimsProgress + it.mainsProgress) / 2f }
+                                         ?: domainTopic.overallProgress // Fallback to domain topic's own calculation
+
                     subtopics.forEach { subtopic ->
                         val subtopicKey = "$topicName:$subtopic"
-                        subtopicProgress[subtopicKey] = progress
+                        subtopicProgress[subtopicKey] = currentProgress
                     }
                 }
             }
@@ -137,7 +141,6 @@ fun ChapterSection(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                // If expanded, show the section divider
                 if (isExpanded) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -154,7 +157,6 @@ fun ChapterSection(
                 }
             }
 
-            // Add divider when expanded for better section separation
             if (isExpanded) {
                 androidx.compose.material3.HorizontalDivider(
                     color = ThemeConfig.AppColors.study.copy(alpha = 0.1f),
@@ -179,13 +181,13 @@ fun ChapterSection(
                         TopicGroup(
                             topicName = topic,
                             subtopics = subtopics,
-                            subtopicProgress = subtopicProgress,
-                            onSubtopicClick = { subtopic, topicId ->
+                            subtopicProgressMap = subtopicProgress, // Pass the map populated by ChapterSection
+                            onSubtopicClick = { subtopicClicked, topicIdClicked -> // Renamed for clarity
                                 if (onSubtopicClick != null) {
-                                    onSubtopicClick(topic, subtopic)
+                                    onSubtopicClick(topic, subtopicClicked)
                                 } else {
-                                    selectedSubtopic = "$topic:$subtopic"
-                                    selectedTopicId = topicId
+                                    selectedSubtopic = "$topic:$subtopicClicked"
+                                    selectedTopicId = topicIdClicked
                                 }
                             },
                             viewModel = viewModel,
@@ -200,8 +202,6 @@ fun ChapterSection(
 
     if (onSubtopicClick == null && selectedSubtopic != null && selectedTopicId != null) {
         val currentProgress = subtopicProgress[selectedSubtopic] ?: 0f
-
-        // Extract the actual topic name and subtopic name from the combined key
         val parts = selectedSubtopic!!.split(":")
         val displayName = if (parts.size > 1) parts[1] else selectedSubtopic!!
 
@@ -213,29 +213,18 @@ fun ChapterSection(
                 selectedTopicId = null
             },
             onProgressSelected = { progress: Float ->
-                // Update progress for this specific subtopic
                 subtopicProgress[selectedSubtopic!!] = progress
-
                 viewModel?.let { vm ->
-                    selectedTopicId?.let { _ ->
-                        val mainTopic =
-                            if (parts.size > 1) parts[0] else selectedSubtopic!!.substringBefore(':')
-
+                    selectedTopicId?.let { _ -> // topicId is selectedTopicId
+                        val mainTopicName = if (parts.size > 1) parts[0] else selectedSubtopic!!.substringBefore(':')
                         coroutineScope.launch {
                             try {
-                                // Get topic by name and update progress
-                                val topic = vm.getTopicByName(mainTopic)
-                                if (topic != null) {
-                                    // Update in database
-                                    vm.updateTopicProgressByName(mainTopic, progress)
-
-                                    // Update local state for both the main topic and the subtopic
-                                    subtopicProgress[selectedSubtopic!!] = progress
-
-                                    // Log the update for debugging
-                                    Timber.d("✅ Updated progress for $mainTopic ($selectedSubtopic): $progress")
+                                val domainTopic = vm.getTopicByName(mainTopicName)
+                                if (domainTopic != null) {
+                                    vm.updateTopicProgressByName(mainTopicName, progress) // Uses name, viewmodel handles ID
+                                    Timber.d("✅ Updated progress for $mainTopicName ($selectedSubtopic): $progress")
                                 } else {
-                                    Timber.e("❌ Failed to find topic: $mainTopic")
+                                    Timber.e("❌ Failed to find topic: $mainTopicName")
                                 }
                             } catch (e: Exception) {
                                 Timber.e("Error updating topic: ${e.message}")
@@ -252,37 +241,37 @@ fun ChapterSection(
 fun TopicGroup(
     topicName: String,
     subtopics: List<String>,
-    subtopicProgress: SnapshotStateMap<String, Float>,
+    subtopicProgressMap: SnapshotStateMap<String, Float>, // Received from ChapterSection
     onSubtopicClick: (String, Long) -> Unit,
     viewModel: SyllabusViewModel? = null,
     coroutineScope: CoroutineScope
 ) {
     var isExpanded by remember { mutableStateOf(false) }
-    val topicProgressMap by viewModel?.topicProgressMap?.collectAsState() ?: remember { mutableStateOf(emptyMap()) }
-    var topic by remember { mutableStateOf<Topic?>(null) }
-    val topicId = remember(topic) { topic?.id ?: topicName.hashCode().toLong() }
-    val bookmarkedSubtopics = remember { mutableStateMapOf<String, Boolean>() }
+    val uiState by viewModel?.uiState?.collectAsState() ?: remember { mutableStateOf(null) }
+    var domainTopicState by remember { mutableStateOf<Topic?>(null) } // This is DomainTopic?
+    // Use topicName's hash as a fallback ID if domainTopicState is null initially,
+    // but prefer domainTopicState.id once loaded.
+    val topicId = domainTopicState?.id ?: topicName.hashCode().toLong()
 
-    LaunchedEffect(topicName, topicId) {
+    LaunchedEffect(topicName, viewModel) {
         Timber.d("Displaying topic: $topicName with ID: $topicId")
-
         coroutineScope.launch {
-            val loadedTopic = viewModel?.getTopicByName(topicName)
-            topic = loadedTopic
+            val loadedDomainTopic = viewModel?.getTopicByName(topicName)
+            domainTopicState = loadedDomainTopic
 
-            if (loadedTopic != null) {
-                val progress = loadedTopic.overallProgress
-                Timber.d("Found in database with progress: $progress")
-            }
-            else {
-                Timber.d("Not found in database, using hash ID")
+            if (loadedDomainTopic != null) {
+                // Access overallProgress safely
+                val progress = loadedDomainTopic.overallProgress
+                Timber.d("Found ${loadedDomainTopic.name} in database with progress: $progress")
+            } else {
+                Timber.d("$topicName not found in database, using hash ID: $topicId")
             }
         }
     }
 
-    // Calculate overall progress for color
-    val overallProgress = topic?.let {
-        topicProgressMap[it.id] ?: it.overallProgress
+    val overallProgress = domainTopicState?.let { currentDomainTopic ->
+        val progressInfo = uiState?.topics?.find { it.topic.id == currentDomainTopic.id }
+        progressInfo?.let { (it.prelimsProgress + it.mainsProgress) / 2f } ?: currentDomainTopic.overallProgress
     } ?: 0f
     
     val topicColor = when {
@@ -304,7 +293,6 @@ fun TopicGroup(
             )
             .padding(16.dp)
     ) {
-        // Topic header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -322,9 +310,7 @@ fun TopicGroup(
                     tint = topicColor,
                     modifier = Modifier.size(24.dp)
                 )
-                
                 Spacer(modifier = Modifier.width(8.dp))
-                
                 Text(
                     text = topicName,
                     style = MaterialTheme.typography.titleLarge,
@@ -332,7 +318,6 @@ fun TopicGroup(
                     fontWeight = FontWeight.Medium
                 )
             }
-            // Show progress as a pill badge
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = topicColor.copy(alpha = 0.15f),
@@ -346,7 +331,6 @@ fun TopicGroup(
             }
         }
 
-        // Subtopics list
         AnimatedVisibility(
             visible = isExpanded,
             enter = expandVertically(),
@@ -359,15 +343,19 @@ fun TopicGroup(
                         (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
                 )
             ) {
+                val bookmarkedSubtopics = remember { mutableStateMapOf<String, Boolean>() }
                 subtopics.forEach { subtopic ->
-                    val topicProgress = topic?.let {
-                        topicProgressMap[it.id] ?: it.overallProgress
-                    } ?: 0f
+                    // Get the specific progress for this subtopic from the map,
+                    // or fall back to the parent topic's overall progress.
+                    val subtopicSpecificProgress = subtopicProgressMap["$topicName:$subtopic"] ?: overallProgress
+                    
+                    val currentTopicIdForSubtopic = domainTopicState?.id ?: topicName.hashCode().toLong()
+
 
                     SubtopicProgressItem(
                         subtopicName = subtopic,
-                        progress = subtopicProgress["$topicName:$subtopic"] ?: topicProgress,
-                        onClick = { onSubtopicClick(subtopic, topicId) },
+                        progress = subtopicSpecificProgress,
+                        onClick = { onSubtopicClick(subtopic, currentTopicIdForSubtopic) }, // Pass the actual ID of the parent Topic
                         isBookmarked = bookmarkedSubtopics[subtopic] ?: false,
                         onBookmarkToggle = {
                             bookmarkedSubtopics[subtopic] = !(bookmarkedSubtopics[subtopic] ?: false)
@@ -409,14 +397,12 @@ fun SubtopicProgressItem(
                     tint = if (isBookmarked) ThemeConfig.AppColors.important else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            
             Text(
                 text = subtopicName,
                 style = MaterialTheme.typography.bodyLarge
             )
         }
 
-        // Visual progress indicator with color coding
         val progressColor = when {
             progress >= 0.8f -> ThemeConfig.Progress.completed
             progress >= 0.5f -> ThemeConfig.Progress.progressing_well

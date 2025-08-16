@@ -72,49 +72,43 @@ fun EditProfileScreen(
     navController: NavController,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
-    // Get current profile data from ViewModel
     val uiState by viewModel.uiState.collectAsState()
     val userProfile by viewModel.userProfile.collectAsState()
 
-    // Local state for form fields
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
-    var photoUrl by remember { mutableStateOf<String?>(null) } // Holds the URL for display and submission
+    var photoUrl by remember { mutableStateOf<String?>(null) }
     var examType by remember { mutableStateOf("") }
     var targetYear by remember { mutableStateOf("") }
     var attemptNumber by remember { mutableStateOf("") }
     var preparationStage by remember { mutableStateOf("") }
-    var selectedImageUri by remember { mutableStateOf<Uri?>(null) } // Holds local URI of a newly selected image
+    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
 
-    // SnackBar state for error messages
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Image picker launcher
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            selectedImageUri = uri // Keep local URI to display preview immediately
-            // photoUrl = uri.toString() // This was incorrect, uploadProfileImage will set the downloadable photoUrl
-            viewModel.uploadProfileImage(uri) // Upload and get downloadable URL
+            selectedImageUri = uri
+            viewModel.uploadProfileImage(uri)
         }
     }
 
-    // Set initial values from profile when available
     LaunchedEffect(userProfile) {
         userProfile?.let {
-            name = it.name
+            name = it.displayName ?: "" // Changed from it.name, added null check
             val authEmail = viewModel.getAuthenticatedUserEmail()
-            email = authEmail ?: it.email
-            photoUrl = it.photoUrl // Initialize photoUrl from profile
+            email = authEmail ?: it.email ?: "" // Added null check for it.email
+            photoUrl = it.photoUrl
             examType = it.examType ?: ""
             targetYear = it.targetYear?.toString() ?: ""
             attemptNumber = it.attemptNumber?.toString() ?: ""
             preparationStage = it.preparationStage ?: ""
             
             Timber.d("Profile values loaded: " +
-                    "name=${it.name}, " +
+                    "name=${it.displayName}, " + // Changed from it.name
                     "photoUrl=${it.photoUrl}, " +
                     "examType=${it.examType}, " +
                     "targetYear=${it.targetYear}, " +
@@ -123,18 +117,13 @@ fun EditProfileScreen(
         }
     }
 
-    // Handle UI state changes, especially after image upload updates photoUrl
     LaunchedEffect(uiState, userProfile) {
         when (val currentState = uiState) {
             is ProfileUiState.Success -> {
-                // Update local photoUrl if it changed in the viewModel
-                // This is important if an image upload finished and updated the userProfile
                 if (userProfile?.photoUrl != photoUrl) {
                     photoUrl = userProfile?.photoUrl
-                    selectedImageUri = null // Clear selected URI after successful upload and URL update
+                    selectedImageUri = null 
                 }
-                // Snackbar for general success can be shown here or handled more specifically
-                // For now, let's assume the snackbar from save button is enough.
             }
             is ProfileUiState.Error -> {
                 scope.launch {
@@ -185,7 +174,6 @@ fun EditProfileScreen(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Show loading indicator if loading
             if (uiState is ProfileUiState.Loading) {
                 CircularProgressIndicator(
                     color = ThemeConfig.AppColors.focus,
@@ -198,7 +186,6 @@ fun EditProfileScreen(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
             ) {
-                // Profile Picture Edit
                 Box(
                     contentAlignment = Alignment.BottomEnd,
                     modifier = Modifier
@@ -219,7 +206,6 @@ fun EditProfileScreen(
                             containerColor = ThemeConfig.AppColors.focus.copy(alpha = 0.1f)
                         )
                     ) {
-                        // Display selectedImageUri first for immediate preview, then fallback to photoUrl
                         val displayUri = selectedImageUri ?: photoUrl
                         if (displayUri != null) {
                             AsyncImage(
@@ -270,7 +256,6 @@ fun EditProfileScreen(
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
 
-                // Name Edit Field
                 ProfileEditField(
                     label = "Name",
                     value = name,
@@ -279,12 +264,11 @@ fun EditProfileScreen(
                 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Email Edit Field
                 ProfileEditField(
                     label = "Email",
                     value = email,
                     onValueChange = { /* Email is not editable */ },
-                    isEditable = false // Email should not be directly editable
+                    isEditable = false
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -296,7 +280,6 @@ fun EditProfileScreen(
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
 
-                // Target Exam
                 ProfileEditField(
                     label = "Target Exam",
                     value = examType,
@@ -308,7 +291,6 @@ fun EditProfileScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Target Year - Use dropdown for years 2023-2030
                 ProfileEditField(
                     label = "Exam Year",
                     value = targetYear,
@@ -320,7 +302,6 @@ fun EditProfileScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Exam Attempt Count - Use dropdown for 1-10 attempts
                 ProfileEditField(
                     label = "Exam Attempt Count",
                     value = attemptNumber,
@@ -332,7 +313,6 @@ fun EditProfileScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Preparation Stage
                 val preparationStages = listOf(
                     "Beginner", "Intermediate", "Advanced", "Revision", "Test Series"
                 )
@@ -348,7 +328,6 @@ fun EditProfileScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Save Button
                 Button(
                     onClick = { 
                         if (name.isBlank()) {
@@ -364,7 +343,7 @@ fun EditProfileScreen(
                         Timber.d(
                             "Calling updateBasicProfile with - " +
                                     "name: $name, " +
-                                    "photoUrl: $photoUrl, " + // Log current photoUrl state
+                                    "photoUrl: $photoUrl, " +
                                     "examType: $examType, " +
                                     "targetYear: $targetYear, " +
                                     "attemptNumber: $attemptNumber, " +
@@ -372,17 +351,14 @@ fun EditProfileScreen(
                         )
 
                         viewModel.updateBasicProfile(
-                            name = name,
-                            photoUrl = photoUrl, // Pass the current photoUrl state
+                            displayName = name, // Changed from name to displayName
+                            photoUrl = photoUrl,
                             examType = examType,
                             targetYear = targetYear.toIntOrNull(),
                             attemptNumber = attemptNumber.toIntOrNull(),
                             preparationStage = preparationStage
                         )
                         
-                        // Show success message and navigate back
-                        // The actual success/failure will be handled by LaunchedEffect(uiState)
-                        // but we can optimistically navigate or show a local snackbar.
                         scope.launch {
                             snackbarHostState.showSnackbar(
                                 message = "Profile update initiated...",
@@ -399,7 +375,7 @@ fun EditProfileScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp), 
-                    enabled = uiState !is ProfileUiState.Loading && name.isNotBlank(), // Email is not editable, so no need to check email.isNotBlank()
+                    enabled = uiState !is ProfileUiState.Loading && name.isNotBlank(),
                     shape = MaterialTheme.shapes.large, 
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ThemeConfig.AppColors.focus,

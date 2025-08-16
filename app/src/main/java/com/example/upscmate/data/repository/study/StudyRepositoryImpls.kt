@@ -86,12 +86,12 @@ class StudyRepository @Inject constructor(
     fun getRecentSessions(limit: Int = 10): Flow<Result<List<StudySessionEntity>>> =
         studySessionDao.getRecentSessions(limit, userManager.userIdForDatabase)
             .onEach { sessions -> 
-                Timber.d("Fetched ${sessions.size} recent sessions")
+                Timber.d("Fetched ${'$'}{sessions.size} recent sessions")
                 if (sessions.isEmpty()) {
                     Timber.w("No study sessions found in database")
                 } else {
                     sessions.forEach { session ->
-                        Timber.d("Session: startTime=${session.startTime}, duration=${session.duration}, type=${session.sessionType}")
+                        Timber.d("Session: startTime=${'$'}{session.startTime}, duration=${'$'}{session.duration}, type=${'$'}{session.sessionType}")
                     }
                 }
             }
@@ -147,25 +147,25 @@ class StudyRepository @Inject constructor(
         endDate: Long
     ): Flow<Result<StudyPatternStats>> = studySessionDao.getSessionsBetweenDates(startDate, endDate, userManager.userIdForDatabase)
         .map { sessions ->
-            Timber.d("Calculating stats for ${sessions.size} sessions")
+            Timber.d("Calculating stats for ${'$'}{sessions.size} sessions")
             sessions.forEach { session ->
-                Timber.d("Processing session: startTime=${session.startTime}, duration=${session.duration}, type=${session.sessionType}")
+                Timber.d("Processing session: startTime=${'$'}{session.startTime}, duration=${'$'}{session.duration}, type=${'$'}{session.sessionType}")
             }
             
             val focusSessions = sessions.filter { it.sessionType == SessionType.FOCUS }
-            Timber.d("Found ${focusSessions.size} focus sessions")
+            Timber.d("Found ${'$'}{focusSessions.size} focus sessions")
             
             val totalFocusTime = focusSessions.sumOf { it.duration }
-            Timber.d("Total focus time: $totalFocusTime")
+            Timber.d("Total focus time: ${'$'}totalFocusTime")
             
             val averageSessionDuration = if (sessions.isNotEmpty()) {
                 sessions.map { it.duration }.average().toInt()
             } else 0
-            Timber.d("Average session duration: $averageSessionDuration")
+            Timber.d("Average session duration: ${'$'}averageSessionDuration")
             
             val uniqueDays = sessions.map { it.startTime / (24 * 60 * 60 * 1000) }.distinct()
             val totalDaysStudied = uniqueDays.size
-            Timber.d("Total days studied: $totalDaysStudied")
+            Timber.d("Total days studied: ${'$'}totalDaysStudied")
             
             StudyPatternStats(
                 totalSessions = sessions.size,
@@ -178,7 +178,7 @@ class StudyRepository @Inject constructor(
                     sessions.size.toFloat() / calculateDaysBetween(startDate, endDate)
                 } else 0f
             ).also { stats ->
-                Timber.d("Generated stats: $stats")
+                Timber.d("Generated stats: ${'$'}stats")
             }
         }
         .map<StudyPatternStats, Result<StudyPatternStats>> { Result.Success(it) }
@@ -320,7 +320,7 @@ class RevisionRepository @Inject constructor(
                     return@withContext localId
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Failed to schedule topic revision for topic $topicId")
+                Timber.e(e, "Failed to schedule topic revision for topic ${'$'}topicId")
                 return@withContext -1L
             }
         }
@@ -364,7 +364,7 @@ class RevisionRepository @Inject constructor(
 
                 return@withContext true
             } catch (e: Exception) {
-                Timber.e(e, "Failed to mark topic as revised: $topicId")
+                Timber.e(e, "Failed to mark topic as revised: ${'$'}topicId")
                 return@withContext false
             }
         }
@@ -540,6 +540,7 @@ class RevisionTrackingRepository @Inject constructor(
                     val progressValue = (it.revisionCount.toFloat() / 5f).coerceIn(0f, 1f)
                     if (daysSinceStart > 30) progressValue * 0.8f else progressValue
                 }
+                TopicStatus.STUDIED -> 1f // Added this branch
                 TopicStatus.COMPLETED -> 1f
             }
             emit(Result.Success(progress))

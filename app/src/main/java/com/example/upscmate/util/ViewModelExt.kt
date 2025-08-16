@@ -2,6 +2,8 @@ package com.example.upscmate.util
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.upscmate.data.model.Result // Added import for Result
+import com.example.upscmate.data.model.Result.* // Added import for Result states
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -42,9 +44,9 @@ fun <T> ViewModel.collectAsResult(
     viewModelScope.launch {
         flow
             .flowOn(dispatcher)
-            .onStart { resultFlow.value = Result.Loading }
-            .catch { resultFlow.value = Result.Error(it) }
-            .collect { resultFlow.value = Result.Success(it) }
+            .onStart { resultFlow.value = Loading }
+            .catch { throwable -> resultFlow.value = Error(Exception(throwable)) } // Ensure throwable is wrapped in Exception
+            .collect { resultFlow.value = Success(it) }
     }
 }
 
@@ -53,9 +55,9 @@ fun <T> ViewModel.collectAsResult(
  */
 fun <T> Flow<T>.asResult(dispatcher: CoroutineDispatcher = Dispatchers.IO): Flow<Result<T>> {
     return this
-        .map<T, Result<T>> { Result.Success(it) }
-        .onStart { emit(Result.Loading) }
-        .catch { emit(Result.Error(it)) }
+        .map<T, Result<T>> { Success(it) }
+        .onStart { emit(Loading) }
+        .catch { throwable -> emit(Error(Exception(throwable))) } // Ensure throwable is wrapped in Exception
         .flowOn(dispatcher)
 }
 
@@ -68,12 +70,12 @@ fun <T> ViewModel.launchSafe(
     block: suspend () -> T
 ) {
     viewModelScope.launch(dispatcher) {
-        resultFlow.value = Result.Loading
+        resultFlow.value = Loading
         try {
             val result = block()
-            resultFlow.value = Result.Success(result)
+            resultFlow.value = Success(result)
         } catch (e: Exception) {
-            resultFlow.value = Result.Error(e)
+            resultFlow.value = Error(e)
         }
     }
 }

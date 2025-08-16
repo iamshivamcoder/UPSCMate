@@ -45,9 +45,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
-import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.google.firebase.auth.FirebaseAuth
 import timber.log.Timber
 
@@ -361,7 +361,7 @@ fun ProfileOnboardingScreen(
                     Timber.d("Final optional subject being sent to ViewModel: $finalOptionalSubject")
 
                     viewModel.completeOnboarding(
-                        name = auth.currentUser?.displayName ?: "New User",
+                        displayName = auth.currentUser?.displayName ?: "New User", // Changed name to displayName
                         photoUrl = auth.currentUser?.photoUrl?.toString(),
                         examType = examType,
                         targetYear = targetYear,

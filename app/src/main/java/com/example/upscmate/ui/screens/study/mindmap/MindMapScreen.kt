@@ -76,6 +76,8 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import com.example.upscmate.data.model.Result // Added import
+import com.example.upscmate.data.model.Result.* // Added wildcard import
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -386,8 +388,8 @@ fun MindMapScreen(
 
                 val result = aiRepository.generateMindMapFromText(textInput, options)
                 when (result) {
-                    is Result.Success -> {
-                        val responseText = result.data
+                    is Success -> { // Now uses imported Success
+                        val responseText = result.data // Now uses imported data
 
                         // Extract JSON from the response if it's not already in pure JSON format
                         val jsonString = extractJsonFromResponse(responseText)
@@ -428,8 +430,8 @@ fun MindMapScreen(
                             snackbarHostState.showSnackbar("Failed to generate mind map. Please try again.")
                         }
                     }
-                    is Result.Error -> {
-                        snackbarHostState.showSnackbar("Error: ${result.message}")
+                    is Error -> { // Now uses imported Error
+                        snackbarHostState.showSnackbar("Error: ${(result as Error).exception.message ?: "Unknown error"}") // Access exception.message
                     }
                     else -> {
                         snackbarHostState.showSnackbar("Unexpected error occurred")

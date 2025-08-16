@@ -86,6 +86,20 @@ class SyllabusUiStateManager {
         _uiState.update { it.copy(subjectId = subjectId) }
         logDebug("Set subject ID to $subjectId")
     }
+
+    /**
+     * Navigate to a subject view, updating the current level and subject ID.
+     */
+    fun navigateToSubject(subjectId: Long) {
+        _uiState.update {
+            it.copy(
+                subjectId = subjectId, // Corrected from currentSubjectId
+                currentLevel = 1, // 1 typically represents the subject level
+                currentTopicId = null // Clear any specific topic selection
+            )
+        }
+        logDebug("Navigated to subject with ID: $subjectId")
+    }
     
     /**
      * Update navigation level and current topic ID

@@ -6,7 +6,7 @@ import com.example.upscmate.data.model.syllabus.RecommendedTopic
 import com.example.upscmate.data.model.syllabus.SyllabusRecommendation
 import com.example.upscmate.domain.usecase.ai.GetSyllabusRecommendationsUseCase
 import com.example.upscmate.domain.usecase.ai.SyllabusRecommendationParams
-import com.example.upscmate.domain.util.Result
+import com.example.upscmate.data.model.Result // Changed import
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +31,6 @@ class SyllabusRecommendationViewModel @Inject constructor(
     private val _recommendationState = MutableStateFlow<RecommendationState>(RecommendationState.Initial)
     val recommendationState: StateFlow<RecommendationState> = _recommendationState.asStateFlow()
 
-    // Exam date for prioritizing topics
     private val _examDate = MutableStateFlow<String?>(null)
     val examDate: StateFlow<String?> = _examDate.asStateFlow()
 
@@ -61,6 +60,7 @@ class SyllabusRecommendationViewModel @Inject constructor(
 
                 when (val result = getSyllabusRecommendationsUseCase.invoke(params)) {
                     is Result.Success -> {
+                        // TODO: Process result.data instead of mock data for actual recommendations
                         val mockRecommendation = SyllabusRecommendation(
                             strengthAreas = completedTopics.take(3),
                             recommendedTopics = upcomingTopics.take(5).mapIndexed { index, topic ->
@@ -79,7 +79,7 @@ class SyllabusRecommendationViewModel @Inject constructor(
                     }
                     is Result.Error -> {
                         _recommendationState.value = RecommendationState.Error(
-                            result.message
+                            result.exception.message ?: "Unknown error getting syllabus recommendations" // Access exception.message
                         )
                         Timber.e(result.exception, "Error getting syllabus recommendations")
                     }

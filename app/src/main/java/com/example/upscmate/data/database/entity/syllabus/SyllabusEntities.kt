@@ -99,6 +99,7 @@ data class TopicEntity(
 enum class TopicStatus {
     NOT_STARTED,
     IN_PROGRESS,
+    STUDIED, // Added STUDIED
     COMPLETED
 }
 

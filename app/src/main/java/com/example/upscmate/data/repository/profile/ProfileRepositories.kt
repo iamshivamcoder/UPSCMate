@@ -469,7 +469,7 @@ class ProgressRepository @Inject constructor(
             var totalTopics = 0
             var completedTopics = 0
             subjects.forEach { subject ->
-                totalTopics += subject.totalTopics
+                totalTopics += subject.totalSections // Corrected here
                 completedTopics += subject.completedSections
             }
             if (totalTopics > 0) completedTopics.toFloat() / totalTopics else 0f

@@ -95,6 +95,7 @@ android {
 }
 
 dependencies {
+
     implementation(libs.androidx.lifecycle.runtime.compose.android)
     implementation(libs.androidx.preference.ktx)
     val roomVersion = "2.6.1"

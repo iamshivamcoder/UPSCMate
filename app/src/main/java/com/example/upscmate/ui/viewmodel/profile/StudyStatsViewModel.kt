@@ -1,15 +1,14 @@
 package com.example.upscmate.ui.viewmodel.profile
 
+// import com.example.upscmate.domain.mapper.UserProfileMapper // May become unused
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.model.Result
-import com.example.upscmate.data.repository.AuthRepository // Added import
+import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.data.repository.study.StudyProgressRepository
-// import com.example.upscmate.domain.mapper.UserProfileMapper // May become unused
 import com.example.upscmate.domain.model.practice.PracticeStats
-import com.example.upscmate.domain.model.profile.UserProfile // Import UserProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,7 +117,7 @@ class StudyStatsViewModel @Inject constructor(
                         questionsAttempted = questions,
                         testsCompleted = tests,
                         streakDays = streak,
-                        lastActive = System.currentTimeMillis()
+                        lastLogin = System.currentTimeMillis() // Changed from lastActive
                     )
                     
                     profileRepository.saveUserProfile(updatedProfile) // Changed to saveUserProfile
