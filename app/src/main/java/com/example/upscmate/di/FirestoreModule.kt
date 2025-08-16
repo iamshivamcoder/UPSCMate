@@ -16,11 +16,6 @@ import javax.inject.Singleton
 object FirestoreModule {
 
     // Removing duplicate provider
-    // @Provides
-    // @Singleton
-    // fun provideFirebaseFirestore(): FirebaseFirestore {
-    //    return FirebaseFirestore.getInstance()
-    // }
 
     @Provides
     @Singleton

@@ -1,8 +1,5 @@
 package com.example.upscmate.di
 
-// Removed: import com.example.upscmate.data.repository.syllabus.TopicRepository
-// Removed: import com.example.upscmate.data.repository.syllabus.TopicRepositoryImpl
-
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.upscmate.data.database.dao.practice.QuestionDao
@@ -52,11 +49,6 @@ interface RepositoryModule {
     @Binds
     @Singleton
     fun bindMockTestRepository(impl: MockTestRepositoryImpl): MockTestRepository
-
-    // Removed duplicate binding for TopicRepository
-    // @Binds
-    // @Singleton
-    // fun bindTopicRepository(impl: TopicRepositoryImpl): TopicRepository
 
     companion object {
         @Provides

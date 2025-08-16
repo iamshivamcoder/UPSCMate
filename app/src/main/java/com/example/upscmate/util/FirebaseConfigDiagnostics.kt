@@ -1,110 +1,71 @@
-import android.content.Context
-import android.util.Log
-import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
-import com.google.firebase.auth.FirebaseAuth
-import timber.log.Timber
-import java.io.BufferedReader
-import java.io.InputStreamReader
+package com.example.upscmate.util
 
-/**
- * Utility class to help diagnose and fix Firebase configuration issues
- */
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.storage.FirebaseStorage
+import timber.log.Timber
+
 object FirebaseConfigDiagnostics {
-    
-    private const val TAG = "FirebaseConfig"
-    
-    /**
-     * Diagnoses and attempts to fix Firebase configuration issues
-     * @return true if Firebase is properly configured or was fixed, false otherwise
-     */
-    fun diagnoseAndFixFirebaseConfig(context: Context): Boolean {
+
+    fun checkFirebaseInitialization() {
         try {
-            // Check if Firebase is already initialized
-            val isInitialized = try {
-                FirebaseApp.getInstance() != null
-            } catch (e: Exception) {
-                false
+            val _isInitialized = FirebaseApp.getApps(FirebaseApp.getInstance().applicationContext).isNotEmpty()
+            Timber.d("Firebase isInitialized: $_isInitialized")
+            if (FirebaseApp.getInstance() != null) {
+                Timber.d("FirebaseApp name: ${FirebaseApp.getInstance().name}")
+                Timber.d("FirebaseApp options: ${FirebaseApp.getInstance().options.applicationId}")
             }
-            
-            if (isInitialized) {
-                Timber.d("Firebase already initialized")
-                
-                // Check if auth is functioning
-                try {
-                    val auth = FirebaseAuth.getInstance()
-                    return true
-                } catch (e: Exception) {
-                    Timber.e(e, "Firebase Auth instance couldn't be retrieved")
-                }
-            }
-            
-            // Check for google-services.json
-            val hasGoogleServices = hasGoogleServicesJson(context)
-            Timber.d("Has google-services.json: $hasGoogleServices")
-            
-            if (!hasGoogleServices) {
-                Timber.e("google-services.json file is missing")
-                return false
-            }
-            
-            // Try to manually initialize Firebase
-            try {
-                // Try to read google-services.json and get API key
-                val googleServiceJson = readGoogleServicesJson(context)
-                
-                // Initialize manually if needed
-                val options = FirebaseOptions.Builder()
-                    .setProjectId("upscmate-app")
-                    .setApplicationId("1:123456789012:android:abcdef1234567890")
-                    .setApiKey("AIza...")
-                    .build()
-                
-                FirebaseApp.initializeApp(context, options)
-                Timber.d("Firebase manually initialized with options")
-                
-                return true
-            } catch (e: Exception) {
-                Timber.e(e, "Manual Firebase initialization failed")
-            }
-            
-            return false
         } catch (e: Exception) {
-            Timber.e(e, "Firebase diagnosis failed")
-            return false
+            Timber.e(e, "Error checking Firebase initialization")
         }
     }
-    
-    /**
-     * Check if google-services.json exists in assets
-     */
-    private fun hasGoogleServicesJson(context: Context): Boolean {
-        return try {
-            val files = context.assets.list("")
-            files?.contains("google-services.json") == true ||
-                   context.resources.assets.list("")?.contains("google-services.json") == true
+
+    fun checkFirebaseAuth() {
+        try {
+            val _auth = FirebaseAuth.getInstance()
+            Timber.d("FirebaseAuth instance: ${_auth != null}")
+            Timber.d("Current user: ${FirebaseAuth.getInstance().currentUser?.uid}")
         } catch (e: Exception) {
-            Timber.e(e, "Error checking google-services.json")
-            false
+            Timber.e(e, "Error checking Firebase Auth")
         }
     }
-    
-    /**
-     * Read the google-services.json file
-     */
-    private fun readGoogleServicesJson(context: Context): String {
-        return try {
-            val inputStream = context.assets.open("google-services.json")
-            val reader = BufferedReader(InputStreamReader(inputStream))
-            val stringBuilder = StringBuilder()
-            var line: String?
-            while (reader.readLine().also { line = it } != null) {
-                stringBuilder.append(line).append('\n')
-            }
-            stringBuilder.toString()
+
+    fun checkFirebaseFirestore() {
+        try {
+            val firestore = FirebaseFirestore.getInstance()
+            Timber.d("FirebaseFirestore instance: ${firestore != null}")
+            // Attempt to get a dummy document to confirm connectivity (read-only, no data written)
+            firestore.document("diagnostics/test").get()
+                .addOnSuccessListener { Timber.d("Firestore connectivity test success") }
+                .addOnFailureListener { e -> Timber.e(e, "Firestore connectivity test failed") }
         } catch (e: Exception) {
-            Timber.e(e, "Error reading google-services.json")
-            ""
+            Timber.e(e, "Error checking Firebase Firestore")
+        }
+    }
+
+    fun checkFirebaseStorage() {
+        try {
+            val storage = FirebaseStorage.getInstance()
+            Timber.d("FirebaseStorage instance: ${storage != null}")
+        } catch (e: Exception) {
+            Timber.e(e, "Error checking Firebase Storage")
+        }
+    }
+
+    fun checkGoogleServicesJson() {
+        try {
+            val context = FirebaseApp.getInstance().applicationContext
+            val resourceId = context.resources.getIdentifier("google_services", "raw", context.packageName)
+            if (resourceId != 0) {
+                val _googleServiceJson = context.resources.openRawResource(resourceId).bufferedReader().use { it.readText() }
+                Timber.d("google-services.json found and readable.")
+                // You can parse the JSON here if you want to validate specific fields
+            } else {
+                Timber.w("google-services.json not found in raw resources.")
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Error checking google-services.json: ${e.message}")
         }
     }
 }
