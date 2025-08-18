@@ -100,11 +100,11 @@ class FirebaseAppCheckManager @Inject constructor(
                 }
                 
                 // Check if we need to throttle requests
-                val now = System.currentTimeMillis()
+                val currentRequestTime = System.currentTimeMillis()
                 val interval = if (isRateLimited.get()) rateLimitedIntervalMs else minRequestIntervalMs
                 
-                if (now - lastTokenRequestTime < interval) {
-                    val waitTime = interval - (now - lastTokenRequestTime)
+                if (currentRequestTime - lastTokenRequestTime < interval) {
+                    val waitTime = interval - (currentRequestTime - lastTokenRequestTime)
                     Timber.d("Rate limiting in effect, waiting $waitTime ms before requesting token")
                     
                     // Instead of waiting, if we have a cached token, use it even if close to expiration
@@ -155,9 +155,9 @@ class FirebaseAppCheckManager @Inject constructor(
                         
                         tokenRequestDeferred?.complete(tokenResult)
                         return@withContext Result.success(tokenResult)
+                    } catch (e: CancellationException) {
+                        throw e // Re-throw CancellationException
                     } catch (e: FirebaseException) {
-                        if (e is CancellationException) throw e
-                        
                         Timber.e(e, "AppCheck token request failed, attempt $attempt")
                         
                         // Check for API configuration issues
@@ -286,14 +286,14 @@ object FirebaseAppCheckDiagnostic {
      * Run a comprehensive diagnostic check on Firebase AppCheck configuration
      * @return A diagnostic report with status and recommendations
      */
-    fun runDiagnostic(context: Context): DiagnosticReport {
+    fun runDiagnostic(): DiagnosticReport {
         val report = DiagnosticReport()
         
         try {
             // Check if Firebase App is initialized
             val firebaseAppClass = Class.forName("com.google.firebase.FirebaseApp")
             val getInstanceMethod = firebaseAppClass.getMethod("getInstance")
-            val firebaseApp = try {
+            val firebaseAppInitialized = try {
                 getInstanceMethod.invoke(null)
                 report.addSuccess("Firebase App is properly initialized")
                 true
@@ -303,9 +303,9 @@ object FirebaseAppCheckDiagnostic {
             }
             
             // Only continue if Firebase App is initialized
-            if (firebaseApp) {
+            if (firebaseAppInitialized) {
                 // Check AppCheck class availability
-                val appCheckClass = try {
+                val appCheckClassAvailable = try {
                     Class.forName("com.google.firebase.appcheck.FirebaseAppCheck")
                     report.addSuccess("Firebase AppCheck class is available")
                     true
@@ -315,7 +315,7 @@ object FirebaseAppCheckDiagnostic {
                 }
                 
                 // Check if AppCheck instance can be retrieved
-                if (appCheckClass) {
+                if (appCheckClassAvailable) {
                     try {
                         val appCheckInstance = Class.forName("com.google.firebase.appcheck.FirebaseAppCheck")
                             .getMethod("getInstance")
@@ -347,7 +347,7 @@ object FirebaseAppCheckDiagnostic {
                             
                             // Try getting a token as an indirect test
                             try {
-                                val getTokenMethod = appCheckInstance.javaClass
+                                appCheckInstance.javaClass // Check if the method exists
                                     .getDeclaredMethod("getToken", Boolean::class.java)
                                 
                                 // Don't actually call this in diagnostic - it's async and requires callbacks
@@ -618,10 +618,10 @@ object FirebaseAppCheckInitializer {
     /**
      * Initialize Firebase App Check with appropriate providers
      */
-    fun initialize(context: Context) {
+    fun initialize() {
         try {
             // Using reflection to handle Firebase AppCheck to avoid import issues
-            val firebaseApp = Class.forName("com.google.firebase.FirebaseApp")
+            Class.forName("com.google.firebase.FirebaseApp")
                 .getMethod("getInstance")
                 .invoke(null)
                 

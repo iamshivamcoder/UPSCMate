@@ -41,10 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -105,8 +103,6 @@ import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
 import timber.log.Timber
 
 // Content from Screen.kt
@@ -136,7 +132,6 @@ sealed class Screen(
     object CustomPractice : Screen("custom_practice", "Custom Practice", Icons.Default.Create)
     object MockTest : Screen("mock_test", "Mock Test", Icons.AutoMirrored.Filled.Assignment)
     object AddQuestion : Screen("add_question", "Add Question", Icons.Default.Create)
-    object _PerformanceReview : Screen("performance_review", "Performance Review", Icons.Default.Analytics)
     object Quiz : Screen("quiz", "Quiz", Icons.Default.Quiz)
     object SpacedRepetition : Screen("spaced_repetition", "Spaced Repetition", Icons.Default.Timer)
     object Summarizer : Screen("summarizer", "AI Summarizer", Icons.Default.Summarize)
@@ -185,7 +180,6 @@ sealed class Screen(
     object Privacy : Screen("privacy", "Privacy & Security", Icons.Default.Security)
     object About : Screen("about", "About", Icons.Default.Info)
     object Stats : Screen("stats", "Statistics", Icons.Default.Analytics)
-    object _SyllabusTracker : Screen("syllabus_tracker", "Syllabus Tracker", Icons.Default.Timeline)
     object MyPreferences : Screen("my_preferences", "My Preferences", Icons.Default.Settings)
     object AppVersion : Screen("app_version", "App Version", Icons.Default.Info)
     object AboutDeveloper : Screen("about_developer", "About Developer", Icons.Default.Person)
@@ -223,115 +217,6 @@ sealed class Screen(
         val optionalPapers = listOf(
             OptionalPaperI, OptionalPaperII
         )
-
-        val _studyFeatures = listOf(
-            Notes, StudyTimer, StudyPlanner, ActiveRecall,
-            PYQ, MindMap, Flashcards, AISearch,
-            FocusTimer
-        )
-
-        val _practiceFeatures = listOf(
-            DailyChallenge, CustomPractice, MockTest,
-            Quiz, SpacedRepetition, AddQuestion
-        )
-
-        val _profileFeatures = listOf(
-            EditProfile, Analytics, Notifications,
-            Privacy, About, MyPreferences
-        )
-    }
-}
-
-// Content from Navigator.kt
-sealed class NavigationCommand {
-   data class NavigateTo(
-       val route: String,
-       val popUpTo: String? = null,
-       val inclusive: Boolean = false,
-       val singleTop: Boolean = true,
-       val builder: (NavOptionsBuilder.() -> Unit)? = null
-   ) : NavigationCommand()
-   
-   object NavigateBack : NavigationCommand()
-   data class NavigateUp(val route: String? = null) : NavigationCommand()
-}
-
-class Navigator {
-    private val navigationCommands = Channel<NavigationCommand>()
-    val commands = navigationCommands.receiveAsFlow()
-
-    suspend fun navigateTo(
-        route: String,
-        builder: NavOptionsBuilder.() -> Unit = {},
-        popUpToRoute: String? = null,
-        inclusive: Boolean = false,
-        singleTop: Boolean = true
-    ) {
-        navigationCommands.send(
-            NavigationCommand.NavigateTo(
-                route = route,
-                popUpTo = popUpToRoute,
-                inclusive = inclusive,
-                singleTop = singleTop,
-                builder = builder
-            )
-        )
-    }
-
-    suspend fun navigateBack() {
-        navigationCommands.send(NavigationCommand.NavigateBack)
-    }
-
-    suspend fun navigateUp(route: String? = null) {
-        navigationCommands.send(NavigationCommand.NavigateUp(route))
-    }
-
-    suspend fun navigateToRoot() {
-        navigationCommands.send(
-            NavigationCommand.NavigateTo(
-                route = Screen.Study.route,
-                popUpTo = Screen.Study.route,
-                inclusive = true,
-                singleTop = true
-            )
-        )
-    }
-    
-    suspend fun clearBackStackAndNavigateTo(route: String) {
-        navigationCommands.send(
-            NavigationCommand.NavigateTo(
-                route = route,
-                popUpTo = Screen.Study.route,
-                inclusive = true,
-                singleTop = true
-            )
-        )
-    }
-}
-
-object NavigationProvider {
-    private var navController: NavController? = null
-    private var currentRoute: String? = null
-
-    fun getNavController(): NavController? = navController
-
-    fun setNavController(controller: NavController) {
-        navController = controller
-    }
-
-    fun getCurrentRoute(): String? = currentRoute
-
-    fun setCurrentRoute(route: String) {
-        currentRoute = route
-    }
-
-    fun canNavigateBack(): Boolean {
-        return navController?.previousBackStackEntry != null
-    }
-
-    fun clearNavController() {
-        navController = null
-        currentRoute = null
     }
 }
 
@@ -341,46 +226,8 @@ object NavigationProvider {
  */
 class NavigationManager(private val navController: NavHostController) {
 
-    fun navigateToResource(resourceId: String) {
-        navController.navigate("${Screen.ResourceBank.route}/$resourceId")
-    }
-
-    fun navigateToCategory(category: String) {
-        navController.navigate("${Screen.ResourceBank.route}/category/$category")
-    }
-
-    fun navigateToSearch(query: String? = null) {
-        val route = Screen.ResourceBank.route + if (query != null) "?query=$query" else ""
-        navController.navigate(route)
-    }
-
     fun navigateUp() {
         navController.navigateUp()
-    }
-
-    fun popBackStack() {
-        navController.popBackStack()
-    }
-
-    fun navigateToResourceList(
-        category: String? = null,
-        subject: String? = null,
-        type: String? = null
-    ) {
-        val baseRoute = Screen.ResourceBank.route
-        val params = mutableListOf<String>()
-        
-        category?.let { params.add("category=$it") }
-        subject?.let { params.add("subject=$it") }
-        type?.let { params.add("type=$it") }
-        
-        val route = if (params.isEmpty()) {
-            baseRoute
-        } else {
-            "$baseRoute?${params.joinToString("&")}"
-        }
-        
-        navController.navigate(route)
     }
 }
 

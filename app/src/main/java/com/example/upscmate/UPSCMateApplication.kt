@@ -106,7 +106,7 @@ class UPSCMateApplication : Application() {
             }
 
             firebaseAppCheckInitializer.initialize()
-            val diagnosticReport = FirebaseAppCheckDiagnostic.runDiagnostic(this)
+            val diagnosticReport = FirebaseAppCheckDiagnostic.runDiagnostic()
             Timber.d("Firebase App Check diagnostic: ${diagnosticReport.toString()}")
             if (!diagnosticReport.isSuccessful()) {
                 Timber.e("Firebase AppCheck diagnostic failed: ${diagnosticReport.getSummary()}")
@@ -120,7 +120,7 @@ class UPSCMateApplication : Application() {
                  analyticsManager.setUserProperty("firebase_init_error", "true")
             }
             try {
-                val report = FirebaseAppCheckDiagnostic.runDiagnostic(this)
+                val report = FirebaseAppCheckDiagnostic.runDiagnostic()
                 Timber.d(report.toString())
                 Timber.d("Firebase diagnostics completed with status: ${report.getSummary()}")
             } catch (diagError: Exception) {

@@ -349,8 +349,10 @@ fun TopicSearchBar(
             )
         },
         singleLine = true,
-        colors = TextFieldDefaults.textFieldColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent
         ),
@@ -439,7 +441,6 @@ fun TopicHierarchyCard(
     topic: TopicWithProgress,
     subjectColor: Color,
     onClick: () -> Unit,
-    onProgressUpdate: ((Float) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
    val indentation = 16.dp * (level - 1)

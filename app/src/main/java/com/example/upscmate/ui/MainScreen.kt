@@ -32,7 +32,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.upscmate.ui.navigation.AppNavigation
-import com.example.upscmate.ui.navigation.NavigationProvider
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
@@ -43,9 +42,7 @@ import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 fun MainScreen(
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
-    val navController = rememberNavController().also {
-        NavigationProvider.setNavController(it)
-    }
+    val navController = rememberNavController()
     
     // Collect authentication state
     val authState by authViewModel.uiState.collectAsState()

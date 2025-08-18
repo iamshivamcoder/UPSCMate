@@ -126,7 +126,7 @@ fun FirebaseDebugScreen(
             onClick = {
                 scope.launch {
                     statusMessage = "Running diagnostics..."
-                    val report = FirebaseAppCheckDiagnostic.runDiagnostic(context)
+                    val report = FirebaseAppCheckDiagnostic.runDiagnostic()
                     statusMessage = "Diagnostics completed\n\n" + report.getSummary()
                 }
             }

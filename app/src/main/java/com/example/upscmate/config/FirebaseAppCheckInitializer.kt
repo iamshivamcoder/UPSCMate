@@ -55,8 +55,8 @@ class FirebaseAppCheckInitializer @Inject constructor(
                 try {
                     val tokenResult = appCheckManager.getAppCheckToken(true)
                     tokenResult.fold(
-                        onSuccess = { token ->
-                            Timber.i("AppCheck initial token retrieved successfully: ${token.token != null}")
+                        onSuccess = { _ -> // Changed token to _
+                            Timber.i("AppCheck initial token retrieved successfully")
                         },
                         onFailure = { e ->
                             Timber.e(e, "AppCheck token retrieval failed")

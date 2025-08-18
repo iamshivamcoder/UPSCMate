@@ -15,6 +15,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.PersistentCacheSettings // Added import
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.ktx.app
@@ -40,7 +41,11 @@ object FirebaseModule {
     fun provideFirestore(): FirebaseFirestore {
         val firestore = Firebase.firestore
         val settings = FirebaseFirestoreSettings.Builder()
-            .setCacheSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
+            .setLocalCacheSettings( // Changed this line
+                PersistentCacheSettings.newBuilder()
+                    .setSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
+                    .build()
+            )
             .build()
         firestore.firestoreSettings = settings
         return firestore
@@ -68,7 +73,7 @@ object FirebaseModule {
                     appCheck.installAppCheckProviderFactory(debugProvider as AppCheckProviderFactory)
                     Timber.d("Firebase AppCheck configured with DEBUG provider for development")
                 } catch (e: Exception) {
-                    // Fallback to Play Integrity if debug provider isn't available
+                    // Fallback to Play Integrity if debug provider isn'''t available
                     Timber.w("Debug provider not available, using Play Integrity even in debug mode")
                     appCheck.installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
                 }
