@@ -9,6 +9,7 @@ import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.database.relations.SubjectWithTopics
 import kotlinx.coroutines.flow.Flow
+import java.io.IOException
 import javax.inject.Inject
 
 class SubjectRepositoryImpl @Inject constructor(
@@ -56,8 +57,7 @@ class SubjectRepositoryImpl @Inject constructor(
     }
 
     override suspend fun populateUPSCSyllabus(): Int {
-        // Stub: not implemented
-        return 0
+        return loadSyllabusFromJson("syllabus/upsc_syllabus_schema.json")
     }
 
     override suspend fun populateMainsSyllabus() {
@@ -68,8 +68,8 @@ class SubjectRepositoryImpl @Inject constructor(
         // Stub: not implemented
     }
 
-    override suspend fun populateMainsGSISyllabus() {
-        // Stub: not implemented
+    override suspend fun populateMainsGSISyllabus(): Int {
+        return loadSyllabusFromJson("syllabus/mains/gs_paper1_syllabus.json")
     }
 
     override suspend fun ensureOptionalSubjectsExist() {
@@ -81,8 +81,16 @@ class SubjectRepositoryImpl @Inject constructor(
     }
 
     override suspend fun loadSyllabusFromJson(fileName: String): Int {
-        // Delegate or stub
-        return 0
+        return try {
+            val jsonString = context.assets.open(fileName).bufferedReader().use { it.readText() }
+            // TODO: Parse jsonString and insert data into database
+            // For now, returning the length of the string or a placeholder
+            jsonString.length // Placeholder, replace with actual count of items loaded or a status code
+        } catch (e: IOException) {
+            e.printStackTrace()
+            // Handle error, e.g., log it or throw a custom exception
+            0 // Return 0 or an error indicator
+        }
     }
 
     override suspend fun updateSyllabusFromJson(fileName: String): Int {
@@ -183,7 +191,7 @@ class TopicRepositoryImpl @Inject constructor(
             PreparationType.PRELIMS -> topicDao.updatePrelimsProgress(topicId, progress, System.currentTimeMillis())
             PreparationType.MAINS -> topicDao.updateMainsProgress(topicId, progress, System.currentTimeMillis())
             PreparationType.BOTH -> topicDao.updateBothProgress(topicId, progress, System.currentTimeMillis())
-            else -> false // Or throw an IllegalArgumentException for unhandled types
+            // Removed redundant else
         }
     }
 

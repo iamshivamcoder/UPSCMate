@@ -101,7 +101,7 @@ interface SubjectRepository {
     suspend fun populateUPSCSyllabus(): Int
     suspend fun populateMainsSyllabus()
     suspend fun populateOptionalSyllabus()
-    suspend fun populateMainsGSISyllabus()
+    suspend fun populateMainsGSISyllabus(): Int // Changed from Unit to Int
     /**
     * Ensures that all required optional subjects exist in the database
     * This is a safeguard method to prevent NullPointerExceptions

@@ -12,7 +12,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
@@ -110,7 +109,7 @@ class MainActivity : ComponentActivity() {
             val startSessionResult = studyRepository.startSession(session, topicIds = emptyList())
             val sessionIdResult: com.example.upscmate.data.model.Result<Long> = when (startSessionResult) {
                 is com.example.upscmate.data.model.Result.Success -> {
-                    com.example.upscmate.data.model.Result.Success(startSessionResult.data as Long)
+                    com.example.upscmate.data.model.Result.Success(startSessionResult.data)
                 }
                 is com.example.upscmate.data.model.Result.Error -> {
                     com.example.upscmate.data.model.Result.Error(startSessionResult.exception)

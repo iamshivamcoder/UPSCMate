@@ -58,7 +58,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CircularProgressWithLabel(
     progress: Float,
-    label: String,
+    label: String, // Reverted to label
     modifier: Modifier = Modifier,
     size: Float = 54f,
     strokeWidth: Float = 4f

@@ -190,7 +190,7 @@ class UserPreferencesRepository @Inject constructor(
     // getPreferencesByCategory is no longer directly compatible with UserPreferencesEntity.
     // It needs to be re-evaluated or removed.
     // For now, returning an empty map flow.
-    fun getPreferencesByCategory(_userId: String? = null, _category: String): Flow<Map<String, String>> {
+    fun getPreferencesByCategory(): Flow<Map<String, String>> {
         Timber.w("getPreferencesByCategory is deprecated due to UserPreferencesEntity structure change.")
         return flowOf(emptyMap()) 
     }
@@ -247,7 +247,10 @@ class UserPreferencesRepository @Inject constructor(
                     firestorePrefsMap["ui.theme"]?.let { updatedPrefs = updatedPrefs.copy(theme = it.toString()) } // Changed
                     firestorePrefsMap["app.language"]?.let { updatedPrefs = updatedPrefs.copy(language = it.toString()) } // Changed
                     firestorePrefsMap["app.notifications_enabled"]?.let { updatedPrefs = updatedPrefs.copy(notificationsEnabled = (it as? Boolean) ?: false) } // Changed
-                    firestorePrefsMap["study.study_goal_hours_per_day"]?.let { updatedPrefs = updatedPrefs.copy(studyGoalHoursPerDay = it.toString().toFloatOrNull()) } // Changed
+                    firestorePrefsMap["study.study_goal_hours_per_day"]?.let { value ->
+                        val hours = (value as? Number)?.toFloat()
+                        updatedPrefs = updatedPrefs.copy(studyGoalHoursPerDay = hours)
+                    } // Changed
                     firestorePrefsMap["ui.font_size"]?.let { updatedPrefs = updatedPrefs.copy(fontSize = it.toString()) } // Changed
                     // Add other mappings as needed
 

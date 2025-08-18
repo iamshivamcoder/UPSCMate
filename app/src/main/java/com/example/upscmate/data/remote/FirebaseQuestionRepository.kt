@@ -16,14 +16,14 @@ class FirebaseQuestionRepository @Inject constructor(
 
     suspend fun addQuestion(question: Question): String {
         // First add the question
-        val questionMap = hashMapOf(
+        val questionMap = hashMapOf<String, Any>( // Ensure values are Any
             "text" to question.text,
             "topicId" to question.topicId,
             "difficulty" to question.difficulty,
-            "explanation" to question.explanation,
             "createdAt" to System.currentTimeMillis(),
             "lastUpdatedAt" to System.currentTimeMillis()
         )
+        question.explanation?.let { questionMap["explanation"] = it } // Add only if not null
         
         val docRef = questionsCollection.add(questionMap).await()
         val questionId = docRef.id
@@ -127,15 +127,14 @@ class FirebaseQuestionRepository @Inject constructor(
     }
 
     suspend fun updateQuestion(question: Question) {
-        val questionMap = hashMapOf(
-            "text" to question.text,
-            "topicId" to question.topicId,
-            "difficulty" to question.difficulty,
-            "explanation" to question.explanation,
-            "lastUpdatedAt" to System.currentTimeMillis()
-        )
+        val questionMap = mutableMapOf<String, Any>()
+        questionMap["text"] = question.text
+        questionMap["topicId"] = question.topicId
+        questionMap["difficulty"] = question.difficulty
+        question.explanation?.let { questionMap["explanation"] = it } // Add only if not null
+        questionMap["lastUpdatedAt"] = System.currentTimeMillis()
         
-        questionsCollection.document(question.id).update(questionMap as Map<String, Any>).await()
+        questionsCollection.document(question.id).update(questionMap).await()
         
         // Update options by deleting old ones and adding new ones
         // First delete existing options

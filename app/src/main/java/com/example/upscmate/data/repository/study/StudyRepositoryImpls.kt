@@ -126,14 +126,14 @@ class StudyRepository @Inject constructor(
     }
 
     @Transaction
-    suspend fun updateSession(session: StudySessionEntity): Result<Unit> {
+    suspend fun updateSession(_session: StudySessionEntity): Result<Unit> {
         return try {
-            val validation = StudySessionValidation.validateSession(session)
+            val validation = StudySessionValidation.validateSession(_session)
             when (validation) {
                 is ValidationResult.Invalid ->
                     Result.Error(Exception(validation.errors.joinToString()))
                 is ValidationResult.Valid -> {
-                    studySessionDao.updateSession(session)
+                    studySessionDao.updateSession(_session)
                     Result.Success(Unit)
                 }
             }
