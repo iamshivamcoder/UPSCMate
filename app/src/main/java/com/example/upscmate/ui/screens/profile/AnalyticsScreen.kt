@@ -96,7 +96,7 @@ fun AnalyticsScreen(
 
                     item {
                         ProgressOverviewWidget(
-                            onViewDetailsClick = { navController.navigate(Screen.Analytics.route) },
+                            onViewDetailsClick = { viewModel.refreshAnalyticsData() },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

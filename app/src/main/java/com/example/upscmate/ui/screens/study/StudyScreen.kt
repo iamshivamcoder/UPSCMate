@@ -181,7 +181,7 @@ fun StudyScreen(
                         onActiveRecallClick = { navController.navigate(Screen.ActiveRecall.route) },
                         onMindMapClick = { navController.navigate(Screen.MindMap.route) },
                         onFlashcardsClick = { navController.navigate(Screen.Flashcards.route) },
-                        onSummarizerClick = { navController.navigate(Screen.Summarizer.route) },
+                        // onSummarizerClick = { navController.navigate(Screen.Summarizer.route) }, // Unused parameter
                         studyViewModel = studyViewModel
                     )
                 }
@@ -238,7 +238,7 @@ private fun QuickActionsGrid(
     onActiveRecallClick: () -> Unit,
     onMindMapClick: () -> Unit,
     onFlashcardsClick: () -> Unit,
-    onSummarizerClick: () -> Unit,
+    // onSummarizerClick: () -> Unit, // Unused parameter
     studyViewModel: StudyViewModel
 ) {
     Column(
@@ -252,7 +252,7 @@ private fun QuickActionsGrid(
         
         StudyAidsRow(
             onFlashcardsClick = onFlashcardsClick,
-            onSummarizerClick = onSummarizerClick,
+            // onSummarizerClick = onSummarizerClick, // Unused parameter
             studyViewModel = studyViewModel,
             navController = navController
         )
@@ -293,7 +293,7 @@ private fun LearningToolsRow(
 @Composable
 private fun StudyAidsRow(
     onFlashcardsClick: () -> Unit,
-    onSummarizerClick: () -> Unit,
+    // onSummarizerClick: () -> Unit, // Unused parameter
     studyViewModel: StudyViewModel,
     navController: NavController
 ) {
@@ -1011,7 +1011,7 @@ fun WeekDayProgress(
         )
         Spacer(modifier = Modifier.height(4.dp))
         LinearProgressIndicator(
-            progress = progress,
+            progress = { progress }, // Used lambda syntax for progress
             modifier = Modifier
                 .width(40.dp)
                 .height(4.dp)

@@ -53,7 +53,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,13 +67,13 @@ import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.ActionCardSkeleton
 import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.LearningMethodItemSkeleton
+import com.example.upscmate.ui.components.common.LinearProgressWithLabel
 import com.example.upscmate.ui.components.common.PerformanceOverviewSkeleton
 import com.example.upscmate.ui.components.common.PrimaryButton
 import com.example.upscmate.ui.components.common.SecondaryButton
 import com.example.upscmate.ui.components.common.SectionHeader
 import com.example.upscmate.ui.components.common.SubjectPerformanceGridSkeleton
 import com.example.upscmate.ui.components.common.TextIconButton
-import com.example.upscmate.ui.components.common.LinearProgressWithLabel
 import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
 import com.example.upscmate.ui.components.practice.PracticeSearchAndFilterBar
 import com.example.upscmate.ui.navigation.Screen
@@ -104,11 +103,11 @@ fun PracticeScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showDifficultyDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    // val scope = rememberCoroutineScope() // Unused variable
 
     // Get state from ViewModel
     val uiState by viewModel.state.collectAsStateWithLifecycle()
-    val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
+    // val searchResults by viewModel.searchResults.collectAsStateWithLifecycle() // Unused variable
 
     // Using our psychological colors
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)

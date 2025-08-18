@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,7 +72,6 @@ fun RegisterScreen(
     
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
-    val context = LocalContext.current
 
     // Check if user is already logged in
     LaunchedEffect(uiState) {

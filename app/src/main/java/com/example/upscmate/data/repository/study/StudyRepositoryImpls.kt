@@ -102,9 +102,9 @@ class StudyRepository @Inject constructor(
             .asResult()
 
     @Transaction
-    suspend fun startSession(_session: StudySessionEntity, topicIds: List<Long>): Result<Long> {
+    suspend fun startSession(session: StudySessionEntity, topicIds: List<Long>): Result<Long> {
         return try {
-            val validation = StudySessionValidation.validateSession(_session)
+            val validation = StudySessionValidation.validateSession(session)
             return when (validation) {
                 is ValidationResult.Invalid -> 
                     Result.Error(Exception(validation.errors.joinToString()))
@@ -114,7 +114,7 @@ class StudyRepository @Inject constructor(
                         is ValidationResult.Invalid -> 
                             Result.Error(Exception(topicsValidation.errors.joinToString()))
                         is ValidationResult.Valid -> {
-                            val sessionId = studySessionDao.insertSessionWithTopics(_session, topicIds)
+                            val sessionId = studySessionDao.insertSessionWithTopics(session, topicIds)
                             Result.Success(sessionId)
                         }
                     }
@@ -126,14 +126,14 @@ class StudyRepository @Inject constructor(
     }
 
     @Transaction
-    suspend fun updateSession(_session: StudySessionEntity): Result<Unit> {
+    suspend fun updateSession(session: StudySessionEntity): Result<Unit> {
         return try {
-            val validation = StudySessionValidation.validateSession(_session)
+            val validation = StudySessionValidation.validateSession(session)
             when (validation) {
                 is ValidationResult.Invalid ->
                     Result.Error(Exception(validation.errors.joinToString()))
                 is ValidationResult.Valid -> {
-                    studySessionDao.updateSession(_session)
+                    studySessionDao.updateSession(session)
                     Result.Success(Unit)
                 }
             }
@@ -177,8 +177,8 @@ class StudyRepository @Inject constructor(
                 averageSessionsPerDay = if (sessions.isNotEmpty()) {
                     sessions.size.toFloat() / calculateDaysBetween(startDate, endDate)
                 } else 0f
-            ).also { _stats ->
-                Timber.d("Generated stats: ${'$'}_stats")
+            ).also { _ ->
+                Timber.d("Generated stats: ${'$'}_")
             }
         }
         .map<StudyPatternStats, Result<StudyPatternStats>> { Result.Success(it) }

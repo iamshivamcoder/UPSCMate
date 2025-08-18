@@ -441,7 +441,7 @@ private fun NavGraphBuilder.studyScreens(
                 defaultValue = 0L
             }
         )
-    ) { entry ->
+    ) { _ -> // Changed entry to _
         AIFlashcardGeneratorScreen(
             navController = navController
         )

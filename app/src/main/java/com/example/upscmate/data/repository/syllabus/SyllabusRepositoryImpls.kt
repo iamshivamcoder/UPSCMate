@@ -32,13 +32,7 @@ class SubjectRepositoryImpl @Inject constructor(
     override suspend fun deleteSubject(subject: SubjectEntity) = subjectDao.deleteSubject(subject)
 
     override suspend fun deleteAllSubjects() {
-        // subjectDao.deleteAll() // Assuming deleteAll() will be added to SubjectDao
-        // For now, to compile:
-        // Option 1: Do nothing (if it's acceptable for this method to be a temporary no-op)
-        // Option 2: Throw NotImplementedError if it should be explicitly handled
-        // throw NotImplementedError("SubjectDao.deleteAll() is not yet available.")
-        // For now, let's make it a no-op to allow compilation.
-        // The developer should ensure SubjectDao.deleteAll() is implemented.
+        subjectDao.deleteAllSubjects()
     }
 
     override fun getSubjectWithTopics(subjectId: Long): Flow<SubjectWithTopics> =
@@ -48,12 +42,17 @@ class SubjectRepositoryImpl @Inject constructor(
         subjectDao.getAllSubjectsWithTopics()
 
     override suspend fun updateSubjectProgress(subjectId: Long) {
-        // Stub: real implementation should compute and persist progress
+        subjectDao.updateCompletedTopicsCount(subjectId)
+        subjectDao.updateTotalTopicsCount(subjectId)
     }
 
     override suspend fun getSubjectProgress(subjectId: Long): Float {
-        // Stub: return 0f by default
-        return 0f
+        val subject = subjectDao.getSubjectById(subjectId)
+        return if (subject != null && subject.totalTopics > 0) {
+            subject.completedTopics.toFloat() / subject.totalTopics
+        } else {
+            0f
+        }
     }
 
     override suspend fun populateUPSCSyllabus(): Int {
@@ -102,15 +101,15 @@ class TopicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getTopicsBySubjectSync(subjectId: Long): List<TopicEntity> {
-        TODO("Not yet implemented")
+        return topicDao.getTopicsBySubjectSync(subjectId)
     }
 
     override suspend fun getTopicById(topicId: Long): TopicEntity? {
-        TODO("Not yet implemented")
+        return topicDao.getTopicById(topicId)
     }
 
     override suspend fun getTopicByName(name: String): TopicEntity? {
-        TODO("Not yet implemented")
+        return topicDao.getTopicByName(name)
     }
 
     override suspend fun getTopicBySubjectAndName(subjectId: Long, name: String): TopicEntity? {
@@ -190,7 +189,7 @@ class TopicRepositoryImpl @Inject constructor(
     }
 
     override fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>> {
-        TODO("Not yet implemented")
+        return topicDao.getInProgressTopics(limit)
     }
 
     override fun getStudiedTopics(subjectId: Long, minProgress: Float): Flow<List<TopicEntity>> {

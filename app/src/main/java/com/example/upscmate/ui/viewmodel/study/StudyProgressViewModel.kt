@@ -233,9 +233,9 @@ class StudyProgressViewModel @Inject constructor(
                     }
                     is Result.Error -> {
                         Timber.e(result.exception, "Error setting study goal")
-                        result.exception?.let { errorLogger.logError(it) }
+                        result.exception.let { errorLogger.logError(it) }
                         _uiState.update { it.copy(
-                            error = "Goal error: ${result.exception?.message}"
+                            error = "Goal error: ${result.exception.message}"
                         )}
                     }
                     else -> Unit
@@ -268,9 +268,9 @@ class StudyProgressViewModel @Inject constructor(
                     }
                     is Result.Error -> {
                         Timber.e(result.exception, "Error updating progress")
-                        result.exception?.let { errorLogger.logError(it) }
+                        result.exception.let { errorLogger.logError(it) }
                         _uiState.update { it.copy(
-                            error = "Progress error: ${result.exception?.message}"
+                            error = "Progress error: ${result.exception.message}"
                         )}
                     }
                     else -> Unit
@@ -380,7 +380,7 @@ class StudySessionViewModel @Inject constructor(
                                 val breakMinutes = durationMinutes - focusMinutes
                                 
                                 // Update progress repository directly
-                                studyProgressRepository?.updateDailyProgress(
+                                studyProgressRepository.updateDailyProgress(
                                     durationMinutes, 
                                     focusMinutes, 
                                     breakMinutes, 

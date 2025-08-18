@@ -43,7 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
@@ -60,6 +59,7 @@ fun ProfileOnboardingScreen(
     val auth = FirebaseAuth.getInstance()
     val uiState by viewModel.uiState.collectAsState()
     val userProfile by viewModel.userProfile.collectAsState()
+    val onboardingState by viewModel.onboardingState.collectAsState()
 
     var examType by remember { mutableStateOf("Civil Services Exam") }
     var targetYear by remember { mutableStateOf(2025) }
@@ -86,10 +86,10 @@ fun ProfileOnboardingScreen(
     val preparationStages = listOf("Beginner", "Intermediate", "Advanced", "Revision", "Test Series")
 
     // Handle navigation when profile setup is successful
-    LaunchedEffect(uiState) {
-        if (uiState is ProfileUiState.Success && viewModel.onboardingState.value == OnboardingState.Completed) {
+    LaunchedEffect(onboardingState) {
+        if (onboardingState == OnboardingState.Completed) {
             Timber.d("Onboarding completed successfully, navigating back")
-            navController.popBackStack(Screen.Profile.route, inclusive = false)
+            navController.popBackStack()
         }
     }
 
