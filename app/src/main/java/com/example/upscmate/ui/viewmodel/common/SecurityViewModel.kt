@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.viewmodel.security
+package com.example.upscmate.ui.viewmodel.common
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

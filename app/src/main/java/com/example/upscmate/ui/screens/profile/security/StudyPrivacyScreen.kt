@@ -53,9 +53,9 @@ import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.InfoCard
 import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.security.SecurityEvent
-import com.example.upscmate.ui.viewmodel.security.SecurityUiState
-import com.example.upscmate.ui.viewmodel.security.SecurityViewModel
+import com.example.upscmate.ui.viewmodel.common.SecurityEvent
+import com.example.upscmate.ui.viewmodel.common.SecurityUiState
+import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
