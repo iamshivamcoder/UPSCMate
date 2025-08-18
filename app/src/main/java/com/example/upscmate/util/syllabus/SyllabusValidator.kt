@@ -1,5 +1,14 @@
 package com.example.upscmate.util.syllabus
 
+import com.example.upscmate.data.model.syllabus.ChapterData
+import com.example.upscmate.data.model.syllabus.ContentBlock
+import com.example.upscmate.data.model.syllabus.ExamType
+import com.example.upscmate.data.model.syllabus.ResourceData
+import com.example.upscmate.data.model.syllabus.SubSubjectData
+import com.example.upscmate.data.model.syllabus.SubjectData
+import com.example.upscmate.data.model.syllabus.SubtopicData
+import com.example.upscmate.data.model.syllabus.SyllabusData
+import com.example.upscmate.data.model.syllabus.TopicData
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton

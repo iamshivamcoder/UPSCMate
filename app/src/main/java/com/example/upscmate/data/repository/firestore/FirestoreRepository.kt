@@ -47,11 +47,4 @@ interface StudySessionRepository {
     suspend fun getSessionStats(userId: String): Resource<SessionStats>
 }
 
-data class SessionStats(
-    val totalSessions: Int = 0,
-    val completedSessions: Int = 0,
-    val totalDurationMinutes: Int = 0,
-    val averageDurationMinutes: Int = 0,
-    val targetAchievedCount: Int = 0,
-    val typeDistribution: Map<FirestoreStudySession.StudyType, Int> = emptyMap()
-)
+// Removed SessionStats from here to avoid redeclaration

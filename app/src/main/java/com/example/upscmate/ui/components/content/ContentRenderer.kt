@@ -2,7 +2,7 @@ package com.example.upscmate.ui.components.content
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.example.upscmate.util.syllabus.ContentBlock
+import com.example.upscmate.data.model.syllabus.ContentBlock
 
 /**
  * Interface for content renderers that display different types of content

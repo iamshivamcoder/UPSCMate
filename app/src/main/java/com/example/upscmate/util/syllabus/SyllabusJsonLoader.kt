@@ -5,7 +5,10 @@ import android.content.SharedPreferences
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
+import com.example.upscmate.data.model.syllabus.ChapterData
+import com.example.upscmate.data.model.syllabus.SubjectData
 import com.example.upscmate.data.model.syllabus.SubjectType
+import com.example.upscmate.data.model.syllabus.SyllabusData
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.squareup.moshi.JsonAdapter

@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
-import com.example.upscmate.util.Logger
+import com.example.upscmate.util.core.Logger
 
 /**
  * SyncStatus represents the current state of data synchronization

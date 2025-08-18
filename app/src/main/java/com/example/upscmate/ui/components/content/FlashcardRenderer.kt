@@ -35,7 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.upscmate.util.syllabus.ContentBlock
+import com.example.upscmate.data.model.syllabus.ContentBlock
 import java.util.UUID
 
 /**

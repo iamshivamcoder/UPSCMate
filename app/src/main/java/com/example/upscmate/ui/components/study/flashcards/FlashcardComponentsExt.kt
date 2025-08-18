@@ -68,7 +68,7 @@ import com.example.upscmate.domain.model.study.Badge
 import com.example.upscmate.domain.model.study.BadgeType
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.FlashCardViewModel
-import com.example.upscmate.util.toTitleCase
+import com.example.upscmate.util.core.toTitleCase
 
 /**
  * Dialog for creating new flashcard decks

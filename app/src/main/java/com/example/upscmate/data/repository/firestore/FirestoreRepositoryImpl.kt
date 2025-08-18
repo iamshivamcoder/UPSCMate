@@ -192,7 +192,7 @@ class FirestoreRepositoryImpl @Inject constructor(
                 transaction.update(userRef, "study_streak", currentStreak + 1)
             }.await()
         } catch (e: Exception) {
-            // Log error but don't fail
+            // Log error but don\'t fail
             e.printStackTrace()
         }
     }
@@ -206,7 +206,7 @@ class FirestoreRepositoryImpl @Inject constructor(
                 transaction.update(userRef, "total_study_time", currentTime + additionalMinutes)
             }.await()
         } catch (e: Exception) {
-            // Log error but don't fail
+            // Log error but don\'t fail
             e.printStackTrace()
         }
     }
@@ -487,7 +487,7 @@ class StudySessionRepositoryImpl @Inject constructor(
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Timber.e(error, "Error getting topic sessions")
-                    trySend(Resource.error("Failed to get sessions: ${e.message}", error))
+                    trySend(Resource.error("Failed to get sessions: ${error.message}", error))  // Corrected here
                     return@addSnapshotListener
                 }
 
@@ -521,7 +521,7 @@ class StudySessionRepositoryImpl @Inject constructor(
             .orderBy("start_time", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Timber.e(error, "Error getting today's sessions")
+                    Timber.e(error, "Error getting today\'s sessions")
                     trySend(Resource.error("Failed to get sessions: ${error.message}", error))
                     return@addSnapshotListener
                 }

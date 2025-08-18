@@ -51,7 +51,7 @@ import com.example.upscmate.ui.components.content.ContentSection
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
-import com.example.upscmate.util.syllabus.ContentBlock
+import com.example.upscmate.data.model.syllabus.ContentBlock
 import com.example.upscmate.util.syllabus.ProgressUtil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

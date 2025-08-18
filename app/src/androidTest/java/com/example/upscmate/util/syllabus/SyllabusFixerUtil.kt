@@ -2,6 +2,7 @@ package com.example.upscmate.util.syllabus
 
 import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.upscmate.data.model.syllabus.SyllabusData
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import timber.log.Timber

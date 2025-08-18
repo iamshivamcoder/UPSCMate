@@ -3,6 +3,14 @@
 package com.example.upscmate.util.syllabus
 
 import android.content.Context
+import com.example.upscmate.data.model.syllabus.ChapterData
+import com.example.upscmate.data.model.syllabus.ContentBlock
+import com.example.upscmate.data.model.syllabus.ExamType
+import com.example.upscmate.data.model.syllabus.ResourceData
+import com.example.upscmate.data.model.syllabus.SubjectData
+import com.example.upscmate.data.model.syllabus.SubtopicData
+import com.example.upscmate.data.model.syllabus.SyllabusData
+import com.example.upscmate.data.model.syllabus.TopicData
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory

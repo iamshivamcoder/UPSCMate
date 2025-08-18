@@ -1,4 +1,4 @@
-package com.example.upscmate.util.syllabus
+package com.example.upscmate.data.model.syllabus
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass

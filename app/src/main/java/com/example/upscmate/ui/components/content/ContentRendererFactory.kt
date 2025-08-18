@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.upscmate.util.syllabus.ContentBlock
+import com.example.upscmate.data.model.syllabus.ContentBlock
 import javax.inject.Inject
 import javax.inject.Singleton
 

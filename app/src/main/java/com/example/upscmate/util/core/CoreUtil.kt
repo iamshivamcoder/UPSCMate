@@ -1,4 +1,4 @@
-package com.example.upscmate.util
+package com.example.upscmate.util.core
 
 // Imports from Logger.kt
 

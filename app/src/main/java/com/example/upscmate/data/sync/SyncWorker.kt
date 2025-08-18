@@ -1,7 +1,7 @@
 package com.example.upscmate.data.sync
 
 import android.content.Context
-import com.example.upscmate.util.Logger
+import com.example.upscmate.util.core.Logger
 
 /**
  * Basic sync utility class that can be used for future sync operations.
