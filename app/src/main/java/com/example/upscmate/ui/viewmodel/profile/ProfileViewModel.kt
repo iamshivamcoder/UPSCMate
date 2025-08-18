@@ -13,6 +13,7 @@ import com.example.upscmate.ui.model.UiUserProfile
 import com.example.upscmate.util.Resource
 import com.google.firebase.storage.FirebaseStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 
 sealed class OnboardingState {
     object Initial : OnboardingState()
@@ -192,7 +192,7 @@ class ProfileViewModel @Inject constructor(
         Timber.d("Checking onboarding state with profile data: examType=${profile.examType}, targetYear=${profile.targetYear}, optionalSubject=${profile.optionalSubject}")
         
         val needsOnboarding = profile.examType.isNullOrBlank() ||
-                profile.targetYear == null || profile.targetYear ?: 0 <= 0 || 
+                profile.targetYear == null || profile.targetYear <= 0 || 
                 profile.optionalSubject.isNullOrBlank()
 
         Timber.d("checkOnboardingState - examType: ${profile.examType}, targetYear: ${profile.targetYear}, needsOnboarding: $needsOnboarding")

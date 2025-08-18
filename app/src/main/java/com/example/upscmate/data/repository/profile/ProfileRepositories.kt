@@ -190,7 +190,7 @@ class UserPreferencesRepository @Inject constructor(
     // getPreferencesByCategory is no longer directly compatible with UserPreferencesEntity.
     // It needs to be re-evaluated or removed.
     // For now, returning an empty map flow.
-    fun getPreferencesByCategory(userId: String? = null, category: String): Flow<Map<String, String>> {
+    fun getPreferencesByCategory(_userId: String? = null, _category: String): Flow<Map<String, String>> {
         Timber.w("getPreferencesByCategory is deprecated due to UserPreferencesEntity structure change.")
         return flowOf(emptyMap()) 
     }
@@ -244,11 +244,11 @@ class UserPreferencesRepository @Inject constructor(
                     val localPrefs = ensureUserAndPreferencesExist(userId)
                     var updatedPrefs = localPrefs
 
-                    firestorePrefsMap["ui.theme"]?.let { updatedPrefs = updatedPrefs.copy(theme = it as String) }
-                    firestorePrefsMap["app.language"]?.let { updatedPrefs = updatedPrefs.copy(language = it as String) }
-                    firestorePrefsMap["app.notifications_enabled"]?.let { updatedPrefs = updatedPrefs.copy(notificationsEnabled = it as Boolean) }
-                    firestorePrefsMap["study.study_goal_hours_per_day"]?.let { updatedPrefs = updatedPrefs.copy(studyGoalHoursPerDay = (it as? Number)?.toFloat()) }
-                    firestorePrefsMap["ui.font_size"]?.let { updatedPrefs = updatedPrefs.copy(fontSize = it as String) }
+                    firestorePrefsMap["ui.theme"]?.let { updatedPrefs = updatedPrefs.copy(theme = it.toString()) } // Changed
+                    firestorePrefsMap["app.language"]?.let { updatedPrefs = updatedPrefs.copy(language = it.toString()) } // Changed
+                    firestorePrefsMap["app.notifications_enabled"]?.let { updatedPrefs = updatedPrefs.copy(notificationsEnabled = (it as? Boolean) ?: false) } // Changed
+                    firestorePrefsMap["study.study_goal_hours_per_day"]?.let { updatedPrefs = updatedPrefs.copy(studyGoalHoursPerDay = it.toString().toFloatOrNull()) } // Changed
+                    firestorePrefsMap["ui.font_size"]?.let { updatedPrefs = updatedPrefs.copy(fontSize = it.toString()) } // Changed
                     // Add other mappings as needed
 
                     if (updatedPrefs != localPrefs) {

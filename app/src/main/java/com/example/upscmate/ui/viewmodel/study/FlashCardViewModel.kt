@@ -18,7 +18,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -95,7 +94,7 @@ class FlashCardViewModel @Inject constructor(
                 }
 
                 _decks.value = loadedDecks
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 // Handle error
             }
         }
@@ -253,7 +252,7 @@ class FlashCardViewModel @Inject constructor(
                 )
                 _decks.value = _decks.value + newDeck
                 hideDeckCreationDialog()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 // Handle error
             }
         }
@@ -318,16 +317,6 @@ class FlashCardViewModel @Inject constructor(
             DifficultyFilter.MEDIUM -> deck.cards.filter { it.difficulty == Difficulty.MEDIUM }
             DifficultyFilter.HARD -> deck.cards.filter { it.difficulty == Difficulty.HARD }
             DifficultyFilter.UNREVIEWED -> deck.cards.filter { it.lastReviewed == 0L }
-        }
-    }
-
-    /**
-     * Mark a badge as viewed (no longer new)
-     */
-    fun markBadgeAsViewed(badgeId: String) {
-        viewModelScope.launch {
-            // Update the newBadges list
-            _newBadges.value = _newBadges.value.filter { it.id != badgeId }
         }
     }
 
