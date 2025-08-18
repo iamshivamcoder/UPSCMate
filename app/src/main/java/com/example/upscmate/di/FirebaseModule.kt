@@ -30,7 +30,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object FirebaseModule {
-    
+
     @Singleton
     @Provides
     fun provideFirebaseAuth(): FirebaseAuth = Firebase.auth
@@ -49,12 +49,12 @@ object FirebaseModule {
     @Singleton
     @Provides
     fun provideFirebaseStorage(): FirebaseStorage = Firebase.storage
-    
+
     @Singleton
     @Provides
     fun provideFirebaseAppCheck(): FirebaseAppCheck {
         val appCheck = Firebase.appCheck
-        
+
         try {
             if (BuildConfig.DEBUG) {
                 // Debug provider for development - this eliminates quota issues during testing
@@ -63,7 +63,7 @@ object FirebaseModule {
                     val debugProviderClass = Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
                     val getInstance = debugProviderClass.getMethod("getInstance")
                     val debugProvider = getInstance.invoke(null)
-                    
+
                     // Install debug provider
                     appCheck.installAppCheckProviderFactory(debugProvider as AppCheckProviderFactory)
                     Timber.d("Firebase AppCheck configured with DEBUG provider for development")
@@ -80,25 +80,25 @@ object FirebaseModule {
         } catch (e: Exception) {
             Timber.e(e, "Failed to configure Firebase AppCheck")
         }
-        
+
         return appCheck
     }
-    
+
     @Singleton
     @Provides
     fun provideFirebaseAppCheckInterceptor(
-        appCheckManager: FirebaseAppCheckManager, 
+        appCheckManager: FirebaseAppCheckManager,
         appCheckDebugHelper: FirebaseAppCheckDebugHelper
     ): FirebaseAppCheckInterceptor {
         return FirebaseAppCheckInterceptor(appCheckManager, appCheckDebugHelper)
     }
-    
+
     @Singleton
     @Provides
     fun provideAppPreferences(): SharedPreferences {
         return PreferenceManager.getDefaultSharedPreferences(Firebase.app.applicationContext)
     }
-    
+
     @Singleton
     @Provides
     fun provideFirestoreErrorHandler(

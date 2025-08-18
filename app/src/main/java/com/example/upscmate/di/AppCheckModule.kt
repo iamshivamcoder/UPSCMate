@@ -14,7 +14,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object AppCheckModule {
-    
+
     @Provides
     @Singleton
     fun provideFirebaseAppCheckManager(
@@ -22,7 +22,7 @@ object AppCheckModule {
     ): FirebaseAppCheckManager {
         return FirebaseAppCheckManager(firebaseAppCheck)
     }
-    
+
     @Provides
     @Singleton
     fun provideFirebaseAppCheckDebugHelper(

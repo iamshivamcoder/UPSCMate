@@ -7,8 +7,8 @@ import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.model.profile.UserProfile
-import com.example.upscmate.util.FirestoreErrorHandler
 import com.example.upscmate.util.Resource
+import com.example.upscmate.util.FirestoreErrorHandler // Added import
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException

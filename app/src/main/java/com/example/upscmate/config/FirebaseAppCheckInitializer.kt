@@ -2,8 +2,8 @@ package com.example.upscmate.config
 
 import android.content.Context
 import com.example.upscmate.BuildConfig
-import com.example.upscmate.util.FirebaseAppCheckDebugHelper
-import com.example.upscmate.util.FirebaseAppCheckManager
+import com.example.upscmate.util.FirebaseAppCheckDebugHelper // Added import
+import com.example.upscmate.util.FirebaseAppCheckManager // Added import
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.firebase.appcheck.FirebaseAppCheck

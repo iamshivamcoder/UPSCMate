@@ -1,8 +1,6 @@
 package com.example.upscmate.di
 
 import com.example.upscmate.util.FirebaseAppCheckInterceptor
-import com.example.upscmate.util.FirebaseAppCheckManager
-import com.example.upscmate.util.FirebaseAppCheckDebugHelper
 import com.google.firebase.appcheck.FirebaseAppCheck
 import dagger.Module
 import dagger.Provides
@@ -57,7 +55,7 @@ object NetworkModule {
                     if (request.url.toString().contains("/appCheck/")) {
                         throw e
                     }
-                    
+
                     Timber.w("Request failed, retrying once: ${request.url}")
                     // Small delay before retry
                     Thread.sleep(1000)
@@ -80,7 +78,7 @@ object NetworkModule {
 
                 response
             }
-            
+
         return builder.build()
     }
 
@@ -88,19 +86,19 @@ object NetworkModule {
         return Interceptor { chain ->
             val request = chain.request()
             val startTime = System.currentTimeMillis()
-            
+
             // Log request
             Timber.d("Sending request: ${request.method} ${request.url}")
-            
+
             // Execute request and catch any network errors
             try {
                 val response = chain.proceed(request)
                 val endTime = System.currentTimeMillis()
                 val duration = endTime - startTime
-                
+
                 // Log response
                 Timber.d("Received response for ${request.url} in ${duration}ms: ${response.code}")
-                
+
                 response
             } catch (e: Exception) {
                 Timber.e(e, "Network error for ${request.url}")

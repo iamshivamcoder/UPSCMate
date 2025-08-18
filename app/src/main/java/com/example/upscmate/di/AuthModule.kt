@@ -27,7 +27,7 @@ object AuthModule {
     fun provideAuthRepository(
         auth: FirebaseAuth,
         firestore: FirebaseFirestore,
-        appDatabase: AppDatabase, 
+        appDatabase: AppDatabase,
         userProfileMapper: UserProfileMapper,
         firestoreErrorHandler: FirestoreErrorHandler,
         firestoreRepository: FirestoreRepository,
