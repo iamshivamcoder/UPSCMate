@@ -35,7 +35,7 @@ import com.example.upscmate.ui.components.common.PrimaryButton
 import com.example.upscmate.ui.components.common.SecondaryButton
 import com.example.upscmate.ui.components.common.EmptyStateMessage
 import com.example.upscmate.ui.components.common.LoadingSpinner
-import com.example.upscmate.ui.components.syllabus.OverallProgressCard
+import com.example.upscmate.ui.components.common.progress.OverallProgressCard
 import com.example.upscmate.ui.components.syllabus.TopicHierarchyList
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig

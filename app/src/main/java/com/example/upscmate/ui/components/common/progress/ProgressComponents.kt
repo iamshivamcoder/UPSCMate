@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.syllabus
+package com.example.upscmate.ui.components.common.progress
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.core.animateFloatAsState

@@ -45,13 +45,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.BuildConfig
+import com.example.upscmate.data.model.syllabus.ContentBlock
+import com.example.upscmate.ui.components.common.progress.CircularProgressWithLabel
+import com.example.upscmate.ui.components.common.progress.ProgressOption
 import com.example.upscmate.ui.components.content.ContentInteraction
 import com.example.upscmate.ui.components.content.ContentRendererFactory
 import com.example.upscmate.ui.components.content.ContentSection
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
-import com.example.upscmate.data.model.syllabus.ContentBlock
 import com.example.upscmate.util.syllabus.ProgressUtil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -188,12 +190,12 @@ fun TopicProgressTrackerWithCallback(
                        if (isUpdating) return@ProgressOption // Prevent multiple clicks
                        isUpdating = true
                        currentSelection = progress
-                       
+
                        // Log the update only in debug builds
                        if (BuildConfig.DEBUG) {
                            Timber.d("Selected progress: $progress ($label)")
                        }
-                       
+
                        // Update via callback
                        onProgressSelected(progress)
 

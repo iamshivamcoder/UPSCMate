@@ -75,7 +75,7 @@ import com.example.upscmate.ui.components.common.SectionHeader
 import com.example.upscmate.ui.components.common.SubjectPerformanceGridSkeleton
 import com.example.upscmate.ui.components.common.TextIconButton
 import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
-import com.example.upscmate.ui.components.practice.PracticeSearchAndFilterBar
+import com.example.upscmate.ui.components.common.search.PracticeSearchAndFilterBar
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.practice.ErrorSource

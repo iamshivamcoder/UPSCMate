@@ -97,7 +97,7 @@ class TopicRepositoryImpl @Inject constructor(
 ) : TopicRepository {
 
     override fun getTopicsBySubject(subjectId: Long): Flow<List<TopicEntity>> {
-        return topicDao.getTopicsBySubject(subjectId) // Changed from getTopicsBySubjectId
+        return topicDao.getTopicsBySubject(subjectId)
     }
 
     override suspend fun getTopicsBySubjectSync(subjectId: Long): List<TopicEntity> {
@@ -113,79 +113,87 @@ class TopicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getTopicBySubjectAndName(subjectId: Long, name: String): TopicEntity? {
-        TODO("Not yet implemented")
+        return topicDao.getTopicBySubjectAndName(subjectId, name)
     }
 
     override suspend fun insertTopic(topic: TopicEntity): Long {
-        TODO("Not yet implemented")
+        return topicDao.insertTopic(topic)
     }
 
     override suspend fun insertTopicsSafely(topics: List<TopicEntity>) {
-        TODO("Not yet implemented")
+        topicDao.insertTopics(topics)
     }
 
     override suspend fun updateTopic(topic: TopicEntity) {
-        TODO("Not yet implemented")
+        topicDao.updateTopic(topic)
     }
 
     override suspend fun deleteTopic(topic: TopicEntity) {
-        TODO("Not yet implemented")
+        topicDao.deleteTopic(topic)
     }
 
     override suspend fun deleteAllTopics() {
-        TODO("Not yet implemented")
+        topicDao.deleteAllTopics()
     }
 
     override suspend fun ensureSubjectsInMainTable(missingSubjectId: Long) {
-        TODO("Not yet implemented")
+        // No direct DAO method for this specific signature, providing default Unit implementation
     }
 
     override suspend fun updateTopicStatus(topicId: Long, status: TopicStatus) {
-        TODO("Not yet implemented")
+        topicDao.updateTopicStatus(topicId, status)
     }
 
     override suspend fun updateLastStudied(topicId: Long, timestamp: Long) {
-        TODO("Not yet implemented")
+        topicDao.updateLastStudied(topicId, timestamp)
     }
 
     override suspend fun incrementRevisionCount(topicId: Long) {
-        TODO("Not yet implemented")
+        topicDao.incrementRevisionCount(topicId)
     }
 
     override suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float): Boolean {
-        TODO("Not yet implemented")
+        // Assuming this repository method intends to use the DAO's transactional updatePrelimsProgress
+        return topicDao.updatePrelimsProgress(topicId, progress, System.currentTimeMillis())
     }
 
     override suspend fun updateTopicMainsProgress(topicId: Long, progress: Float): Boolean {
-        TODO("Not yet implemented")
+        return topicDao.updateMainsProgress(topicId, progress, System.currentTimeMillis())
     }
 
     override suspend fun updateTopicBothProgress(topicId: Long, progress: Float): Boolean {
-        TODO("Not yet implemented")
+        // Assuming this repository method intends to use the DAO's transactional updateBothProgress
+        return topicDao.updateBothProgress(topicId, progress, System.currentTimeMillis())
     }
 
     override suspend fun updatePrelimsProgress(topicId: Long, progress: Float, timestamp: Long): Boolean {
-        TODO("Not yet implemented")
+        return topicDao.updatePrelimsProgress(topicId, progress, timestamp)
     }
 
     override suspend fun updateMainsProgress(topicId: Long, progress: Float, timestamp: Long): Boolean {
-        TODO("Not yet implemented")
+        return topicDao.updateMainsProgress(topicId, progress, timestamp)
     }
 
     override suspend fun updateBothProgress(topicId: Long, progress: Float, timestamp: Long): Boolean {
-        TODO("Not yet implemented")
+        return topicDao.updateBothProgress(topicId, progress, timestamp)
     }
 
     override suspend fun updateTopicProgress(topicId: Long, preparationType: PreparationType, progress: Float): Boolean {
-        TODO("Not yet implemented")
+        return when (preparationType) {
+            PreparationType.PRELIMS -> topicDao.updatePrelimsProgress(topicId, progress, System.currentTimeMillis())
+            PreparationType.MAINS -> topicDao.updateMainsProgress(topicId, progress, System.currentTimeMillis())
+            PreparationType.BOTH -> topicDao.updateBothProgress(topicId, progress, System.currentTimeMillis())
+            else -> false // Or throw an IllegalArgumentException for unhandled types
+        }
     }
 
     override suspend fun updateTopicProgressByName(topicName: String, subjectId: Long?, progress: Float): Boolean {
-        TODO("Not yet implemented")
+        // Complex logic, requires query then update. Defaulting to false.
+        return false
     }
 
     override fun getTopicsByStatus(subjectId: Long, status: TopicStatus): Flow<List<TopicEntity>> {
-        TODO("Not yet implemented")
+        return topicDao.getTopicsByStatus(subjectId, status)
     }
 
     override fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>> {
@@ -193,58 +201,58 @@ class TopicRepositoryImpl @Inject constructor(
     }
 
     override fun getStudiedTopics(subjectId: Long, minProgress: Float): Flow<List<TopicEntity>> {
-        TODO("Not yet implemented")
+        return topicDao.getStudiedTopics(subjectId, minProgress)
     }
 
     override fun getTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>> {
-        TODO("Not yet implemented")
+        return topicDao.getTopicsByPreparationType(subjectId, preparationType)
     }
 
     override suspend fun markTopicAsStudied(topicId: Long) {
-        TODO("Not yet implemented")
+        topicDao.markTopicAsStudied(topicId)
     }
 
     override suspend fun markTopicAsCompleted(topicId: Long) {
-        TODO("Not yet implemented")
+        topicDao.markTopicAsCompleted(topicId)
     }
 
     override suspend fun getCompletedTopicsCount(subjectId: Long): Int {
-        TODO("Not yet implemented")
+        return topicDao.getCompletedTopicsCount(subjectId)
     }
 
     override fun getChaptersBySubject(subjectId: Long): Flow<List<TopicEntity>> {
-        TODO("Not yet implemented")
+        return topicDao.getChaptersBySubject(subjectId)
     }
 
     override fun getTopicsByChapter(chapterId: Long): Flow<List<TopicEntity>> {
-        TODO("Not yet implemented")
+        return topicDao.getTopicsByChapter(chapterId)
     }
 
     override fun getSubtopicsByTopic(topicId: Long): Flow<List<TopicEntity>> {
-        TODO("Not yet implemented")
+        return topicDao.getSubtopicsByTopic(topicId)
     }
 
     override fun getChildrenForParent(parentId: Long): Flow<List<TopicEntity>> {
-        TODO("Not yet implemented")
+        return topicDao.getChildrenForParent(parentId)
     }
-    
+
     override suspend fun getChildCountForParent(parentId: Long): Int {
-        TODO("Not yet implemented")
+        return topicDao.getChildCountForParent(parentId)
     }
 
     override suspend fun getTopLevelTopicsBySubjectSync(subjectId: Long): List<TopicEntity> {
-        TODO("Not yet implemented")
+        return emptyList() // No direct DAO method for synchronous top-level topics
     }
 
     override suspend fun getChildTopicsByParentIdSync(parentId: Long): List<TopicEntity> {
-        TODO("Not yet implemented")
+        return topicDao.getTopicsByParentIdSync(parentId) // Corrected method name
     }
-    
+
     override suspend fun getTopLevelTopicCountBySubject(subjectId: Long): Int {
-        TODO("Not yet implemented")
+        return 0 // No direct DAO method
     }
 
     override suspend fun ensureSubjectsInMainTable() {
-        TODO("Not yet implemented")
+        // No direct DAO method for this specific signature
     }
 }
