@@ -7,12 +7,14 @@ import com.example.upscmate.data.model.firestore.FirestoreUser
 import com.example.upscmate.util.Resource
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import timber.log.Timber
+import java.util.Calendar // Added from StudySessionRepositoryImpl
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -124,6 +126,7 @@ class FirestoreRepositoryImpl @Inject constructor(
         }
     }
 
+    // These methods are part of FirestoreRepository, some overlap with StudySessionRepository
     override suspend fun createStudySession(session: FirestoreStudySession): Resource<FirestoreStudySession> = try {
         val docRef = firestore.collection(STUDY_SESSIONS_COLLECTION).document()
         val sessionWithId = session.copy(id = docRef.id)
@@ -227,12 +230,11 @@ class FirestoreRepositoryImpl @Inject constructor(
                     trySend(Resource.success(user.preferencesMap))
                 } else {
                     Timber.e("Failed to parse user data for preferences for $userId")
-                    // Send empty map if user exists but map is null or parsing fails, or error if that's more appropriate
-                    trySend(Resource.success(emptyMap())) // Or Resource.error if this state is unexpected
+                    trySend(Resource.success(emptyMap())) 
                 }
             } else {
                 Timber.d("User document not found for preferences for $userId. Sending empty map.")
-                trySend(Resource.success(emptyMap())) // No user doc means no prefs, not necessarily an error.
+                trySend(Resource.success(emptyMap())) 
             }
         }
         Timber.d("User preferences flow subscription started for $userId")
@@ -245,12 +247,7 @@ class FirestoreRepositoryImpl @Inject constructor(
     override suspend fun updateUserPreference(userId: String, preferenceKey: String, preferenceValue: String): Resource<Unit> = try {
         Timber.d("Updating user preference for $userId: $preferenceKey = $preferenceValue")
         val userDocumentRef = firestore.collection(USERS_COLLECTION).document(userId)
-        
-        // Update a specific key within the 'preferencesMap' field.
-        // This uses dot notation to update a field within a map.
-        // Ensures that only this specific preference is updated and other parts of the map remain untouched.
         userDocumentRef.update("preferencesMap.$preferenceKey", preferenceValue).await()
-        
         Timber.d("User preference updated successfully for $userId")
         Resource.success(Unit)
     } catch (e: Exception) {
@@ -288,7 +285,7 @@ class FirestoreRepositoryImpl @Inject constructor(
         val subscription = firestore.collection(TOPIC_REVISIONS_COLLECTION)
             .whereEqualTo("user_id", userId)
             .whereEqualTo("topic_id", topicId)
-            .limit(1) // Assuming only one revision entry per user-topic pair
+            .limit(1) 
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Timber.e(error, "Error listening to topic revision updates")
@@ -322,11 +319,11 @@ class FirestoreRepositoryImpl @Inject constructor(
         Timber.d("Starting due topic revisions flow for userId: $userId")
         trySend(Resource.loading())
 
-        val currentTime = Timestamp.now().toDate().time // Get current time in milliseconds
+        val currentTime = Timestamp.now().toDate().time
 
         val subscription = firestore.collection(TOPIC_REVISIONS_COLLECTION)
             .whereEqualTo("user_id", userId)
-            .whereLessThanOrEqualTo("next_revision_date", Timestamp(java.util.Date(currentTime))) // Query for due revisions
+            .whereLessThanOrEqualTo("next_revision_date", Timestamp(java.util.Date(currentTime)))
             .orderBy("next_revision_date")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
@@ -370,10 +367,211 @@ class FirestoreRepositoryImpl @Inject constructor(
             Resource.success(Unit)
         } else {
             Timber.d("No Firestore topic revision found for userId: $userId, topicId: $topicId")
-            Resource.success(Unit) // Consider it a success if nothing to delete
+            Resource.success(Unit) 
         }
     } catch (e: Exception) {
         Timber.e(e, "Failed to delete topic revision for userId: $userId, topicId: $topicId")
         Resource.error("Failed to delete topic revision: ${e.message}", e)
     }
 }
+
+// Added from StudySessionRepositoryImpl.kt
+@Singleton
+class StudySessionRepositoryImpl @Inject constructor(
+    private val firestore: FirebaseFirestore
+) : StudySessionRepository {
+
+    companion object {
+        private const val TAG = "StudySessionRepository"
+    }
+
+    override suspend fun createSession(session: FirestoreStudySession): Resource<FirestoreStudySession> = try {
+        Timber.d("Creating study session: $session")
+        val docRef = firestore.collection(FirestoreStudySession.COLLECTION_NAME).document()
+        val sessionWithId = session.copy(id = docRef.id)
+        docRef.set(sessionWithId).await()
+        Timber.d("Study session created successfully")
+        Resource.success(sessionWithId)
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to create study session")
+        Resource.error("Failed to create study session: ${e.message}", e)
+    }
+
+    override suspend fun updateSession(session: FirestoreStudySession): Resource<FirestoreStudySession> = try {
+        Timber.d("Updating study session: $session")
+        firestore.collection(FirestoreStudySession.COLLECTION_NAME)
+            .document(session.id)
+            .set(session.copy(updatedAt = Timestamp.now()), SetOptions.merge())
+            .await()
+        Timber.d("Study session updated successfully")
+        Resource.success(session)
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to update study session")
+        Resource.error("Failed to update study session: ${e.message}", e)
+    }
+
+    override suspend fun completeSession(sessionId: String): Resource<FirestoreStudySession> = try {
+        Timber.d("Completing study session: $sessionId")
+        val docRef = firestore.collection(FirestoreStudySession.COLLECTION_NAME).document(sessionId)
+        val session = docRef.get().await().toObject(FirestoreStudySession::class.java)
+            ?: throw Exception("Session not found")
+        
+        val completedSession = session.copy(
+            isCompleted = true,
+            updatedAt = Timestamp.now()
+        )
+        docRef.set(completedSession, SetOptions.merge()).await()
+        Timber.d("Study session completed successfully")
+        Resource.success(completedSession)
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to complete study session")
+        Resource.error("Failed to complete study session: ${e.message}", e)
+    }
+
+    override fun getSessionsByUser(userId: String): Flow<Resource<List<FirestoreStudySession>>> = callbackFlow {
+        trySend(Resource.loading())
+        
+        val subscription = firestore.collection(FirestoreStudySession.COLLECTION_NAME)
+            .whereEqualTo("user_id", userId)
+            .orderBy("start_time", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Timber.e(error, "Error getting user sessions")
+                    trySend(Resource.error("Failed to get sessions: ${error.message}", error))
+                    return@addSnapshotListener
+                }
+
+                val sessions = snapshot?.documents?.mapNotNull {
+                    it.toObject(FirestoreStudySession::class.java)
+                } ?: emptyList()
+                
+                Timber.d("Retrieved ${sessions.size} sessions for user")
+                trySend(Resource.success(sessions))
+            }
+
+        awaitClose { subscription.remove() }
+    }
+
+    override fun getSessionsByUserAndSubject(userId: String, subject: String): Flow<Resource<List<FirestoreStudySession>>> = callbackFlow {
+        trySend(Resource.loading())
+        
+        val subscription = firestore.collection(FirestoreStudySession.COLLECTION_NAME)
+            .whereEqualTo("user_id", userId)
+            .whereEqualTo("subject", subject)
+            .orderBy("start_time", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Timber.e(error, "Error getting subject sessions")
+                    trySend(Resource.error("Failed to get sessions: ${error.message}", error))
+                    return@addSnapshotListener
+                }
+
+                val sessions = snapshot?.documents?.mapNotNull {
+                    it.toObject(FirestoreStudySession::class.java)
+                } ?: emptyList()
+                
+                Timber.d("Retrieved ${sessions.size} sessions for subject")
+                trySend(Resource.success(sessions))
+            }
+
+        awaitClose { subscription.remove() }
+    }
+
+    override fun getSessionsByUserAndTopic(userId: String, topic: String): Flow<Resource<List<FirestoreStudySession>>> = callbackFlow {
+        trySend(Resource.loading())
+        
+        val subscription = firestore.collection(FirestoreStudySession.COLLECTION_NAME)
+            .whereEqualTo("user_id", userId)
+            .whereEqualTo("topic", topic)
+            .orderBy("start_time", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Timber.e(error, "Error getting topic sessions")
+                    trySend(Resource.error("Failed to get sessions: ${e.message}", error))
+                    return@addSnapshotListener
+                }
+
+                val sessions = snapshot?.documents?.mapNotNull {
+                    it.toObject(FirestoreStudySession::class.java)
+                } ?: emptyList()
+                
+                Timber.d("Retrieved ${sessions.size} sessions for topic")
+                trySend(Resource.success(sessions))
+            }
+
+        awaitClose { subscription.remove() }
+    }
+
+    override fun getTodaysSessions(userId: String): Flow<Resource<List<FirestoreStudySession>>> = callbackFlow {
+        trySend(Resource.loading())
+        
+        val calendar = Calendar.getInstance()
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        val startOfDay = Timestamp(calendar.time)
+        
+        calendar.add(Calendar.DAY_OF_MONTH, 1)
+        val startOfNextDay = Timestamp(calendar.time)
+        
+        val subscription = firestore.collection(FirestoreStudySession.COLLECTION_NAME)
+            .whereEqualTo("user_id", userId)
+            .whereGreaterThanOrEqualTo("start_time", startOfDay)
+            .whereLessThan("start_time", startOfNextDay)
+            .orderBy("start_time", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Timber.e(error, "Error getting today's sessions")
+                    trySend(Resource.error("Failed to get sessions: ${error.message}", error))
+                    return@addSnapshotListener
+                }
+
+                val sessions = snapshot?.documents?.mapNotNull {
+                    it.toObject(FirestoreStudySession::class.java)
+                } ?: emptyList()
+                
+                Timber.d("Retrieved ${sessions.size} sessions for today")
+                trySend(Resource.success(sessions))
+            }
+
+        awaitClose { subscription.remove() }
+    }
+
+    override suspend fun getSessionStats(userId: String): Resource<SessionStats> = try {
+        val snapshot = firestore.collection(FirestoreStudySession.COLLECTION_NAME)
+            .whereEqualTo("user_id", userId)
+            .get()
+            .await()
+
+        val sessions = snapshot.documents.mapNotNull {
+            it.toObject(FirestoreStudySession::class.java)
+        }
+
+        val stats = SessionStats(
+            totalSessions = sessions.size,
+            completedSessions = sessions.count { it.isCompleted },
+            totalDurationMinutes = sessions.sumOf { it.durationMinutes },
+            averageDurationMinutes = if (sessions.isNotEmpty()) 
+                sessions.sumOf { it.durationMinutes } / sessions.size else 0,
+            targetAchievedCount = sessions.count { it.targetAchieved },
+            typeDistribution = sessions
+                .groupBy { FirestoreStudySession.StudyType.valueOf(it.studyType) }
+                .mapValues { it.value.size }
+        )
+        
+        Timber.d("Generated stats: $stats")
+        Resource.success(stats)
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to get session stats")
+        Resource.error("Failed to get session stats: ${e.message}", e)
+    }
+}
+
+data class SessionStats(
+    val totalSessions: Int = 0,
+    val completedSessions: Int = 0,
+    val totalDurationMinutes: Int = 0,
+    val averageDurationMinutes: Int = 0,
+    val targetAchievedCount: Int = 0,
+    val typeDistribution: Map<FirestoreStudySession.StudyType, Int> = emptyMap()
+)

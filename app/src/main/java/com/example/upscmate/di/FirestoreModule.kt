@@ -3,7 +3,6 @@ package com.example.upscmate.di
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.data.repository.firestore.FirestoreRepositoryImpl
 import com.example.upscmate.data.repository.firestore.StudySessionRepository
-import com.example.upscmate.data.repository.firestore.StudySessionRepositoryImpl
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Module
 import dagger.Provides
