@@ -42,6 +42,7 @@ fun AnalyticsScreen(
     val subjectProgress by viewModel.subjectProgress.collectAsState()
     val studyGoals by viewModel.studyGoals.collectAsState()
     val studyMethodStats by viewModel.studyMethodStats.collectAsState()
+    val practiceAccuracy by viewModel.practiceAccuracy.collectAsState()
 
     LaunchedEffect(Unit) {
         // Initial data loading happens in ViewModel init
@@ -150,7 +151,7 @@ fun AnalyticsScreen(
                         SmartRecommendationsCard(
                             studyStats = studyTimeStats.dailyStats,
                             subjectPerformance = subjectProgress.associate { it.subjectName to it.progress },
-                            accuracy = 0.65f, 
+                            accuracy = practiceAccuracy,
                             streakDays = studyTimeStats.streakDays,
                             modifier = Modifier.fillMaxWidth()
                         )

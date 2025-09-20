@@ -263,4 +263,12 @@ class TopicRepositoryImpl @Inject constructor(
     override suspend fun ensureSubjectsInMainTable() {
         // No direct DAO method for this specific signature
     }
+
+    override suspend fun getTotalTopicsCount(): Int {
+        return topicDao.getTopicCount()
+    }
+
+    override suspend fun getTotalCompletedTopicsCount(): Int {
+        return topicDao.getTotalCompletedTopicsCount()
+    }
 }

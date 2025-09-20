@@ -29,7 +29,8 @@ import javax.inject.Inject
 class AnalyticsViewModel @Inject constructor(
     private val studyRepository: StudyRepository,
     private val practiceRepository: PracticeRepository,
-    private val topicRepository: TopicRepository
+    private val topicRepository: TopicRepository,
+    private val flashcardRepository: com.example.upscmate.data.repository.study.FlashcardRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<AnalyticsUiState>(AnalyticsUiState.Loading)
@@ -53,6 +54,9 @@ class AnalyticsViewModel @Inject constructor(
 
     private val _syllabusCoverage = MutableStateFlow("No syllabus data available")
     val syllabusCoverage: StateFlow<String> = _syllabusCoverage.asStateFlow()
+
+    private val _practiceAccuracy = MutableStateFlow(0f)
+    val practiceAccuracy: StateFlow<Float> = _practiceAccuracy.asStateFlow()
 
     // Cache for analytics data
     private var lastFetchTimeMillis = 0L
@@ -84,7 +88,8 @@ class AnalyticsViewModel @Inject constructor(
                 loadSubjectProgressFromRepository()
                 loadStudyGoalsFromRepository()
                 loadStudyMethodStatsFromRepository()
-                getSyllabusCoverage()
+                loadSyllabusCoverageFromRepository()
+                loadPracticeAccuracyFromRepository()
 
                 // Update UI state and cache timestamp
                 _uiState.value = AnalyticsUiState.Success
@@ -116,7 +121,8 @@ class AnalyticsViewModel @Inject constructor(
                 loadSubjectProgressFromRepository()
                 loadStudyGoalsFromRepository()
                 loadStudyMethodStatsFromRepository()
-                getSyllabusCoverage()
+                loadSyllabusCoverageFromRepository()
+                loadPracticeAccuracyFromRepository()
 
                 _uiState.value = AnalyticsUiState.Success
                 lastFetchTimeMillis = System.currentTimeMillis()
@@ -130,67 +136,49 @@ class AnalyticsViewModel @Inject constructor(
     // Load study time stats with database-first approach
     private suspend fun loadStudyTimeStatsFromRepository() {
         val currentTime = System.currentTimeMillis()
-        val startTime = when (_selectedTimePeriod.value) {
-            TimePeriod.WEEK -> currentTime - 7L * 24L * 60L * 60L * 1000L
-            TimePeriod.MONTH -> currentTime - 30L * 24L * 60L * 60L * 1000L
+        val (startTime, prevStartTime, prevEndTime) = when (_selectedTimePeriod.value) {
+            TimePeriod.WEEK -> Triple(
+                currentTime - 7L * 24 * 60 * 60 * 1000,
+                currentTime - 14L * 24 * 60 * 60 * 1000,
+                currentTime - 7L * 24 * 60 * 60 * 1000
+            )
+            TimePeriod.MONTH -> Triple(
+                currentTime - 30L * 24 * 60 * 60 * 1000,
+                currentTime - 60L * 24 * 60 * 60 * 1000,
+                currentTime - 30L * 24 * 60 * 60 * 1000
+            )
             TimePeriod.YEAR -> {
-                // Calculate start of current year instead of just 365 days back
-                val calendar = Calendar.getInstance()
-                calendar.timeInMillis = currentTime
-                val year = calendar.get(Calendar.YEAR)
-                calendar.clear()
-                calendar.set(year, 0, 1, 0, 0, 0) // January 1st of current year
-                calendar.timeInMillis
+                val calendar = Calendar.getInstance().apply { timeInMillis = currentTime }
+                val currentYearStart = calendar.apply { set(Calendar.DAY_OF_YEAR, 1) }.timeInMillis
+                val prevYearStart = calendar.apply { add(Calendar.YEAR, -1) }.timeInMillis
+                val prevYearEnd = calendar.apply { add(Calendar.YEAR, 1); add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
+                Triple(currentYearStart, prevYearStart, prevYearEnd)
             }
         }
 
         try {
-            // Get daily stats from database or empty map if not available
             val dailyStats = getActualDailyStats(currentTime) ?: emptyMap()
 
-            // Then try to fetch overall stats from repository with proper error handling for cancellations
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    studyRepository.getStudyPatternStats(startTime, currentTime).first()
-                }
-                
-                if (result is Result.Success) {
-                    // The repository returns its own StudyPatternStats, convert to our model
-                    val repoStats = result.data
-                    val stats = StudyPatternStats(
-                        totalSessions = repoStats.totalSessions,
-                        totalFocusTime = repoStats.totalFocusTime,
-                        averageSessionDuration = repoStats.averageSessionDuration,
-                        mostProductiveTimeOfDay = repoStats.mostProductiveTimeOfDay,
-                        totalDaysStudied = repoStats.totalDaysStudied,
-                        streakDays = repoStats.streakDays,
-                        averageSessionsPerDay = repoStats.averageSessionsPerDay
-                    )
-                    
-                    // Calculate realistic growth based on actual data
-                    val growth = calculateGrowthPercentage(stats)
-                    
-                    _studyTimeStats.value = buildExtendedStats(
-                        stats = stats,
-                        dailyStats = dailyStats,
-                        growthPercentage = growth
-                    )
-                    Timber.d("Loaded real study stats: $stats")
-                } else if (result is Result.Error) {
-                    Timber.d("Error loading study stats: ${result.exception.message}")
-                    _studyTimeStats.value = ExtendedStudyStats(dailyStats = dailyStats)
-                } else {
-                    Timber.d("No study stats data available")
-                    _studyTimeStats.value = ExtendedStudyStats(dailyStats = dailyStats)
-                }
-            } catch (e: Exception) {
-                if (e is CancellationException) {
-                    Timber.d("Study pattern stats collection was cancelled")
-                } else {
-                    Timber.e(e, "Error collecting study pattern stats")
-                }
+            val currentPeriodResult = withContext(Dispatchers.IO) {
+                studyRepository.getStudyPatternStats(startTime, currentTime).first()
+            }
+            val previousPeriodResult = withContext(Dispatchers.IO) {
+                studyRepository.getStudyPatternStats(prevStartTime, prevEndTime).first()
+            }
 
-                // Initialize with empty state on error but keep daily stats
+            if (currentPeriodResult is Result.Success) {
+                val currentStats = currentPeriodResult.data
+                val previousStats = (previousPeriodResult as? Result.Success)?.data
+
+                val growth = calculateGrowthPercentage(currentStats, previousStats)
+
+                _studyTimeStats.value = buildExtendedStats(
+                    stats = currentStats,
+                    dailyStats = dailyStats,
+                    growthPercentage = growth
+                )
+                Timber.d("Loaded real study stats: $currentStats")
+            } else {
                 _studyTimeStats.value = ExtendedStudyStats(dailyStats = dailyStats)
             }
         } catch (e: Exception) {
@@ -199,8 +187,6 @@ class AnalyticsViewModel @Inject constructor(
             } else {
                 Timber.e(e, "Error loading study stats")
             }
-
-            // Initialize with empty state on error
             _studyTimeStats.value = ExtendedStudyStats()
         }
     }
@@ -308,16 +294,20 @@ class AnalyticsViewModel @Inject constructor(
         }
     }
 
-    private fun calculateGrowthPercentage(stats: StudyPatternStats): Int {
-        // Calculate growth based on actual stats without relying on previous period data
-        // This avoids the suspend function call issue
-        return if (stats.totalSessions > 0) {
-            // Simple approximation based on active metrics
-            val activityFactor = (stats.streakDays * 2) + (stats.totalDaysStudied / 2)
-            activityFactor.coerceIn(-20, 30) // Reasonable growth range
-        } else {
-            0 // No growth when no data
+    private fun calculateGrowthPercentage(currentStats: com.example.upscmate.data.model.study.StudyPatternStats, previousStats: com.example.upscmate.data.model.study.StudyPatternStats?): Int {
+        if (previousStats == null || previousStats.totalFocusTime == 0) {
+            return if (currentStats.totalFocusTime > 0) 100 else 0
         }
+
+        val previousTime = previousStats.totalFocusTime.toFloat()
+        val currentTime = currentStats.totalFocusTime.toFloat()
+
+        if (previousTime == 0f) {
+            return if (currentTime > 0f) 100 else 0
+        }
+
+        val growth = ((currentTime - previousTime) / previousTime) * 100
+        return growth.toInt()
     }
 
     private fun buildExtendedStats(
@@ -349,55 +339,28 @@ class AnalyticsViewModel @Inject constructor(
     // Load subject progress with database-first approach
     private suspend fun loadSubjectProgressFromRepository() {
         try {
-            // Use available methods to calculate subject progress
-            val subjects = mutableListOf<SubjectProgress>()
+            val subjects = withContext(Dispatchers.IO) {
+                subjectRepository.getAllSubjects().first()
+            }
 
-            // Get all the main subjects from the repository
-            val mainSubjects = listOf("History", "Geography", "Economics", "Polity", "Science")
-
-            // For each subject, get completion stats from the repository
-            for (subject in mainSubjects) {
-                try {
-                    // Use a single withContext for the entire operation to prevent cancellation between calls
-                    withContext(Dispatchers.IO) {
-                        try {
-                            val subjectEntity = topicRepository.getTopicByName(subject)
-                            if (subjectEntity != null) {
-                                val completedCount = topicRepository.getCompletedTopicsCount(subjectEntity.id)
-                                val totalCount = topicRepository.getChildCountForParent(subjectEntity.id).coerceAtLeast(1)
-                                val progress = completedCount.toFloat() / totalCount
-                                
-                                // Add to subjects list with synchronization since we're in a coroutine
-                                synchronized(subjects) {
-                                    subjects.add(SubjectProgress(subject, progress))
-                                }
-                                Timber.d("Subject $subject: $completedCount/$totalCount = $progress")
-                            } else {
-                                Timber.d("Subject not found: $subject")
-                            }
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            Timber.e(e, "Error processing subject: $subject")
-                        }
-                    }
-                } catch (e: CancellationException) {
-                    throw e // Rethrow cancellation to properly cancel the parent coroutine
-                } catch (e: Exception) {
-                    Timber.e(e, "Error with subject $subject: ${e.message}")
+            val subjectProgressList = subjects.mapNotNull { subject ->
+                if (subject.totalTopics > 0) {
+                    val progress = subject.completedTopics.toFloat() / subject.totalTopics.toFloat()
+                    SubjectProgress(subject.name, progress)
+                } else {
+                    null
                 }
             }
 
-            // Set the data even if empty - don't use placeholders
-            _subjectProgress.value = subjects
-            Timber.d("Loaded ${subjects.size} subjects with progress data")
-            
+            _subjectProgress.value = subjectProgressList
+            Timber.d("Loaded ${subjectProgressList.size} subjects with progress data")
+
         } catch (e: Exception) {
             if (e is CancellationException) {
                 Timber.d("Subject progress loading cancelled")
             } else {
                 Timber.e(e, "Error loading subjects")
             }
-            // Initialize with empty if we have real errors, otherwise maintain existing value
             if (e !is CancellationException || _subjectProgress.value.isEmpty()) {
                 _subjectProgress.value = emptyList()
             }
@@ -522,6 +485,15 @@ class AnalyticsViewModel @Inject constructor(
                     
                     // Get flashcard stats if we had a method for that
                     // Currently just using placeholder text
+                    try {
+                        val allFlashcards = flashcardRepository.getAll().first()
+                        val dueForReview = flashcardRepository.getDueForReview().first()
+                        val reviewedCount = allFlashcards.size - dueForReview.size
+                        flashcardMsg = "$reviewedCount/${allFlashcards.size} reviewed"
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Timber.e(e, "Error loading flashcard stats: ${e.message}")
+                    }
                 } catch (e: CancellationException) {
                     throw e  // Propagate cancellation to properly cancel the parent coroutine
                 } catch (e: Exception) {
@@ -572,7 +544,37 @@ class AnalyticsViewModel @Inject constructor(
 
     // Get syllabus coverage
     fun getSyllabusCoverage(): String {
-        return "No syllabus data available"
+        return syllabusCoverage.value
+    }
+
+    private suspend fun loadSyllabusCoverageFromRepository() {
+        try {
+            val totalTopics = topicRepository.getTotalTopicsCount()
+            val completedTopics = topicRepository.getTotalCompletedTopicsCount()
+
+            if (totalTopics > 0) {
+                val percentage = (completedTopics.toFloat() / totalTopics.toFloat() * 100).toInt()
+                _syllabusCoverage.value = "$percentage% completed"
+            } else {
+                _syllabusCoverage.value = "No syllabus data available"
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Error loading syllabus coverage")
+            _syllabusCoverage.value = "Error loading data"
+        }
+    }
+
+    private suspend fun loadPracticeAccuracyFromRepository() {
+        try {
+            val result = practiceRepository.getPracticeStats()
+            if (result is com.example.upscmate.util.Resource.Success<*>) {
+                val stats = result.data as com.example.upscmate.domain.model.practice.PracticeStats
+                _practiceAccuracy.value = stats.accuracyRate
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Error loading practice accuracy")
+            _practiceAccuracy.value = 0f
+        }
     }
 
     // Get strongest and weakest subjects

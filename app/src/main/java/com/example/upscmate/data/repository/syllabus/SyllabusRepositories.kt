@@ -76,6 +76,9 @@ interface TopicRepository {
 
     // New method to ensure subjects exist in the main table
     suspend fun ensureSubjectsInMainTable()
+
+    suspend fun getTotalTopicsCount(): Int
+    suspend fun getTotalCompletedTopicsCount(): Int
 }
 
 
