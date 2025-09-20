@@ -14,9 +14,9 @@ import com.example.upscmate.data.database.converter.SyllabusConverters
 import com.example.upscmate.data.database.dao.practice.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 // Import DAOs for profile
-import com.example.upscmate.data.database.dao.profile.ProfileDao
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
+import com.example.upscmate.data.database.dao.profile.UserMappingDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.MindMapDao
 import com.example.upscmate.data.database.dao.study.NoteDao
@@ -39,6 +39,7 @@ import com.example.upscmate.data.database.entity.practice.MockTestQuestionEntity
 import com.example.upscmate.data.database.entity.practice.QuestionEntity
 import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
 // Import Entities for profile
+import com.example.upscmate.data.database.entity.profile.UserMapping
 import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
 import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.data.database.entity.study.DailyProgressEntity
@@ -95,10 +96,11 @@ import timber.log.Timber
         
         // Profile Module
         UserProfileEntity::class,
-        UserPreferencesEntity::class
+        UserPreferencesEntity::class,
+        UserMapping::class
     ],
-    version = 26, // Incremented version number
-    exportSchema = true 
+    version = 27, // Incremented version number
+    exportSchema = true
 )
 @TypeConverters(
     BasicConverters::class,
@@ -130,9 +132,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun revisionScheduleDao(): RevisionScheduleDao
 
     // Profile Module DAOs
-    abstract fun profileDao(): ProfileDao
     abstract fun userPreferencesDao(): UserPreferencesDao
     abstract fun userProfileDao(): UserProfileDao
+    abstract fun userMappingDao(): UserMappingDao
 
     companion object {
         const val DATABASE_NAME = "upsc_mate.db"
@@ -153,9 +155,21 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
-            .addMigrations(MIGRATION_13_14, MIGRATION_23_24, MIGRATION_24_25)
+            .addMigrations(MIGRATION_13_14, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_26_27)
             .fallbackToDestructiveMigration() // Enabled destructive migration
             .build()
+        }
+
+        val MIGRATION_26_27 = object : Migration(26, 27) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `user_mapping` (
+                        `localUserId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `firebaseUserId` TEXT NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_user_mapping_firebase_user_id` ON `user_mapping` (`firebaseUserId`)")
+            }
         }
         
         val MIGRATION_13_14 = object : Migration(13, 14) {

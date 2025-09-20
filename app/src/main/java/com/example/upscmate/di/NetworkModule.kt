@@ -8,6 +8,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
 import okhttp3.Request
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -80,6 +82,16 @@ object NetworkModule {
             }
 
         return builder.build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideKtorClient(@FirebaseOkHttpClient okHttpClient: OkHttpClient): HttpClient {
+        return HttpClient(OkHttp) {
+            engine {
+                preconfigured = okHttpClient
+            }
+        }
     }
 
     private fun createLoggingInterceptor(): Interceptor {
