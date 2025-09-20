@@ -1,56 +1,58 @@
 package com.example.upscmate.data.manager
 
+import com.example.upscmate.data.database.dao.profile.UserMappingDao
+import com.example.upscmate.data.database.entity.profile.UserMapping
 import com.example.upscmate.data.repository.AuthRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.absoluteValue
 
-/**
- * UserManager provides a centralized way to access user information across the app.
- * It ensures all components can consistently access the current user ID.
- */
 @Singleton
 class UserManager @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val userMappingDao: UserMappingDao,
+    private val externalScope: CoroutineScope = CoroutineScope(Dispatchers.IO)
 ) {
-    /**
-     * The current user ID as a String, which is the format used by Firebase Auth
-     */
+
     val currentUserId: String?
         get() = authRepository.getCurrentUserId()
 
-    /**
-     * The current user ID as a Long, which is the format used by most local database operations
-     * Returns null if no user is authenticated
-     */
-    val currentUserIdAsLong: Long?
-        get() {
-            val userId = authRepository.getCurrentUserId()
-            return userId?.hashCode()?.toLong()?.absoluteValue
+    val currentLocalUserId: StateFlow<Long?> = authRepository.currentUserFlow
+        .map { it?.uid }
+        .flatMapLatest { firebaseUserId ->
+            if (firebaseUserId == null) {
+                flowOf(null)
+            } else {
+                getLocalUserIdFlow(firebaseUserId)
+            }
         }
-    
-    /**
-     * Provides a default user ID for database operations when no user is authenticated.
-     * This is used for local database operations where a Long is expected. While `hashCode()` can have collisions, for local, non-globally unique identifiers, it's generally acceptable.
-     */
-    val userIdForDatabase: Long
-        get() = currentUserIdAsLong ?: DEFAULT_USER_ID // Consider changing DEFAULT_USER_ID to 0L or an invalid ID to prevent writes.
+        .stateIn(externalScope, SharingStarted.Eagerly, null)
 
-    /**
-     * Check if user is currently authenticated
-     */
+    private fun getLocalUserIdFlow(firebaseUserId: String): Flow<Long?> = flow {
+        var localId = userMappingDao.getLocalUserId(firebaseUserId)
+        if (localId == null) {
+            val newUserMapping = UserMapping(firebaseUserId = firebaseUserId)
+            val insertedId = userMappingDao.insert(newUserMapping)
+            // If insert was successful, get the local user id
+            localId = if (insertedId != -1L) {
+                userMappingDao.getLocalUserId(firebaseUserId)
+            } else {
+                // If insert failed, it means another thread inserted it first.
+                userMappingDao.getLocalUserId(firebaseUserId)
+            }
+        }
+        emit(localId)
+    }
+
+
+    val currentUserIdAsLong: Long?
+        get() = currentLocalUserId.value
+
     fun isUserSignedIn(): Boolean = authRepository.isUserSignedIn()
-    
-    /**
-     * Flow that emits user authentication state changes
-     */
+
     val isAuthenticated: Flow<Boolean> = authRepository.currentUserFlow.map { it != null }
 
-    companion object {
-        // Default user ID for database operations when no user is authenticated
-        const val DEFAULT_USER_ID = 11L
-
-    }
 }
