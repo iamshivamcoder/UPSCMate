@@ -102,19 +102,6 @@ fun PrivacyScreen(navController: NavController) {
                 )
             }
             
-            item {
-                PrivacySection(
-                    title = "Profile Visibility",
-                    icon = Icons.Default.Visibility,
-                    options = listOf(
-                        "Profile Privacy",
-                        "Study Progress Visibility",
-                        "Activity Status"
-                    ),
-                    color = ThemeConfig.AppColors.special,
-                    navController = navController
-                )
-            }
         }
     }
 }
@@ -173,10 +160,6 @@ private fun PrivacySection(
                             "Delete Account Data" -> navController.navigate(Screen.DeleteAccount.route)
                             "Export Your Data" -> navController.navigate(Screen.ExportData.route)
                             
-                            // Profile Visibility
-                            "Profile Privacy" -> navController.navigate(Screen.ProfilePrivacy.route)
-                            "Study Progress Visibility" -> navController.navigate(Screen.StudyPrivacy.route)
-                            "Activity Status" -> navController.navigate(Screen.ActivityStatus.route)
                         }
                     }
                 )
