@@ -41,36 +41,31 @@ fun EnhancedSubtopicContent(
         try {
             val jsonObject = JSONObject(subtopicJson)
             
-            // Check if this uses the new attributes format with subSubtopics
-            if (jsonObject.has("subSubtopics")) {
-                val subSubtopics = mutableListOf<SubSubtopicData>()
-                val subSubtopicsArray = jsonObject.optJSONArray("subSubtopics") ?: JSONArray()
-                
-                // Parse all subSubtopics with their attributes
-                for (i in 0 until subSubtopicsArray.length()) {
-                    val subSubtopic = subSubtopicsArray.optJSONObject(i)
-                    if (subSubtopic != null) {
-                        val name = subSubtopic.optString("name", "")
-                        val attributesArray = subSubtopic.optJSONArray("attributes")
-                        val attributes = mutableListOf<String>()
-                        
-                        if (attributesArray != null) {
-                            for (j in 0 until attributesArray.length()) {
-                                attributes.add(attributesArray.optString(j, ""))
+            when {
+                jsonObject.has("subSubtopics") -> {
+                    val subSubtopics = mutableListOf<SubSubtopicData>()
+                    val subSubtopicsArray = jsonObject.optJSONArray("subSubtopics") ?: JSONArray()
+                    
+                    for (i in 0 until subSubtopicsArray.length()) {
+                        subSubtopicsArray.optJSONObject(i)?.let { subSubtopic ->
+                            val name = subSubtopic.optString("name", "")
+                            val attributesArray = subSubtopic.optJSONArray("attributes")
+                            val attributes = mutableListOf<String>()
+                            
+                            if (attributesArray != null) {
+                                for (j in 0 until attributesArray.length()) {
+                                    attributes.add(attributesArray.optString(j, ""))
+                                }
                             }
+                            
+                            subSubtopics.add(SubSubtopicData(name, attributes))
                         }
-                        
-                        subSubtopics.add(SubSubtopicData(name, attributes))
                     }
+                    
+                    ContentData.SubSubtopicsWithAttributes(subSubtopics)
                 }
-                
-                ContentData.SubSubtopicsWithAttributes(subSubtopics)
-            } 
-            // Legacy format with simple content
-            else if (jsonObject.has("content")) {
-                ContentData.SimpleContent(jsonObject.optString("content", ""))
-            } else {
-                ContentData.Empty
+                jsonObject.has("content") -> ContentData.SimpleContent(jsonObject.optString("content", ""))
+                else -> ContentData.Empty
             }
         } catch (e: Exception) {
             Timber.e(e, "Error parsing subtopic JSON")
@@ -169,17 +164,17 @@ fun GroupedAttributesList(
     color: Color = MaterialTheme.colorScheme.primary
 ) {
     Column(modifier = modifier) {
-        // Sub-subtopic name as heading
-        Text(
-            text = name,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = color
-        )
+        if (name.isNotEmpty()) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = color
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+        }
         
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        // List of attributes
         AttributesList(
             attributes = attributes,
             color = color

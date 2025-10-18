@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.content
+package com.example.upscmate.ui.components.common.content
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues

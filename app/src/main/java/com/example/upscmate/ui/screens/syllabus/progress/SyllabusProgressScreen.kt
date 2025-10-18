@@ -10,6 +10,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,16 +38,9 @@ import com.example.upscmate.ui.components.syllabus.PieChart
 import com.example.upscmate.ui.components.syllabus.RecommendationsCard
 import com.example.upscmate.ui.components.syllabus.SubjectProgressCard
 import com.example.upscmate.ui.components.syllabus.WeeklyStudyCard
+import com.example.upscmate.ui.components.syllabus.Metric
+import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.ProgressViewModel
-
-data class StudyData(
-    val weeklyStudyHours: Int,
-    val totalTopicsCovered: Int,
-    val totalTopics: Int,
-    val streakDays: Int,
-    val weeklyHours: List<Int>,
-    val weekDays: List<String>
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,28 +49,6 @@ fun SyllabusProgressScreen(
     viewModel: ProgressViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    
-    // Create study data from the view model state
-    val studyData = when {
-        uiState.isLoading -> StudyData(
-            weeklyStudyHours = 0,
-            totalTopicsCovered = 0,
-            totalTopics = 0,
-            streakDays = 0,
-            weeklyHours = listOf(0, 0, 0, 0, 0, 0, 0),
-            weekDays = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-        )
-        else -> StudyData(
-            weeklyStudyHours = uiState.weeklyStudyHours,
-            totalTopicsCovered = uiState.completedTopics,
-            totalTopics = uiState.totalTopics,
-            streakDays = uiState.currentStreak,
-            weeklyHours = uiState.weeklyHours,
-            weekDays = uiState.weekDays.ifEmpty {
-                listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-            }
-        )
-    }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -108,7 +82,6 @@ fun SyllabusProgressScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Show loading indicator if data is still loading
                 if (uiState.isLoading) {
                     item {
                         Box(
@@ -119,8 +92,7 @@ fun SyllabusProgressScreen(
                         }
                     }
                 } else {
-                    // Show error if any
-                    uiState.error?.let { error ->
+                    uiState.error?.let {
                         item {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -129,7 +101,7 @@ fun SyllabusProgressScreen(
                                 )
                             ) {
                                 Text(
-                                    text = error,
+                                    text = it,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colorScheme.onErrorContainer,
                                     modifier = Modifier.padding(16.dp)
@@ -138,12 +110,19 @@ fun SyllabusProgressScreen(
                         }
                     }
                     
-                    // Display metrics and charts with real data
-                    item { KeyMetricsCard(studyData.weeklyStudyHours, studyData.totalTopicsCovered, studyData.totalTopics, studyData.streakDays) }
-                    item { PieChart(uiState.categoryProgress, uiState.categoryColors) }
-                    item { WeeklyStudyCard(studyData.weeklyHours, studyData.weekDays, studyData.weeklyStudyHours) }
-                    item { SubjectProgressCard(uiState.subjectProgress) }
-                    item { RecommendationsCard(uiState.subjectProgress) }
+                    item {
+                        KeyMetricsCard(
+                            metrics = listOf(
+                                Metric(Icons.Filled.Timer, uiState.weeklyStudyHours.toString(), "hrs", "Weekly Study", ThemeConfig.AppColors.study),
+                                Metric(Icons.Filled.Whatshot, uiState.currentStreak.toString(), "days", "Current Streak", ThemeConfig.AppColors.focus),
+                                Metric(Icons.Filled.CheckCircle, "${uiState.completedTopics}/${uiState.totalTopics}", "topics", "Topics Completed", ThemeConfig.AppColors.practice)
+                            )
+                        )
+                    }
+                    item { PieChart("Category-wise Progress", uiState.categoryProgress, uiState.categoryColors) }
+                    item { WeeklyStudyCard("Weekly Study Pattern", uiState.weeklyHours, uiState.weekDays, uiState.weeklyStudyHours) }
+                    item { SubjectProgressCard("Subject-wise Progress", uiState.subjectProgress.toList()) }
+                    item { RecommendationsCard("Recommendations", uiState.subjectProgress.keys.toList(), listOf("Increase focus on weaker subjects", "Review completed topics regularly", "Take practice tests for better retention")) }
                 }
             }
         }

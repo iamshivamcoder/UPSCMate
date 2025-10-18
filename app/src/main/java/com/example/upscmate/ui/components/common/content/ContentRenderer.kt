@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.content
+package com.example.upscmate.ui.components.common.content
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier

@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.syllabus.SyllabusTopBar
+import com.example.upscmate.ui.components.syllabus.StandardTopBar
 import com.example.upscmate.ui.theme.BackwardCompatColors
 
 @Composable
@@ -21,9 +21,9 @@ fun NotesScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        SyllabusTopBar(
+        StandardTopBar(
             title = "Notes",
-            navController = navController
+            onBackClicked = { navController.navigateUp() }
         )
         
         Surface(

@@ -30,26 +30,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.upscmate.domain.model.syllabus.Topic // Domain Model
+import com.example.upscmate.ui.model.TopicData
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * Components for displaying syllabus chapter structures and topic hierarchies
@@ -58,38 +49,12 @@ import timber.log.Timber
 @Composable
 fun ChapterSection(
     chapterName: String,
-    topics: List<Pair<String, List<String>>>,
+    topics: List<TopicData>,
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
-    viewModel: SyllabusViewModel? = null,
-    onSubtopicClick: ((String, String) -> Unit)? = null
+    onTopicClick: (TopicData) -> Unit
 ) {
     var isExpanded by remember { mutableStateOf(initiallyExpanded) }
-    var selectedSubtopic by remember { mutableStateOf<String?>(null) }
-    var selectedTopicId by remember { mutableStateOf<Long?>(null) }
-    val coroutineScope = rememberCoroutineScope()
-
-    val uiState by viewModel?.uiState?.collectAsState() ?: remember { mutableStateOf(null) }
-    val subtopicProgress = remember { mutableStateMapOf<String, Float>() }
-
-    LaunchedEffect(uiState, topics, viewModel) {
-        val currentTopicsWithProgress = uiState?.topics ?: emptyList()
-        topics.forEach { (topicName, subtopics) ->
-            coroutineScope.launch {
-                val domainTopic = viewModel?.getTopicByName(topicName) // Returns DomainTopic?
-                if (domainTopic != null) {
-                    val progressData = currentTopicsWithProgress.find { it.topic.id == domainTopic.id }
-                    val currentProgress = progressData?.let { (it.prelimsProgress + it.mainsProgress) / 2f }
-                                         ?: domainTopic.overallProgress // Fallback to domain topic's own calculation
-
-                    subtopics.forEach { subtopic ->
-                        val subtopicKey = "$topicName:$subtopic"
-                        subtopicProgress[subtopicKey] = currentProgress
-                    }
-                }
-            }
-        }
-    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -111,10 +76,6 @@ fun ChapterSection(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(
-                androidx.compose.ui.unit.max(16.dp, 
-                    (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
-            )
         ) {
             Row(
                 modifier = Modifier
@@ -172,26 +133,12 @@ fun ChapterSection(
             ) {
                 Column(
                     modifier = Modifier.padding(top = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(
-                        androidx.compose.ui.unit.max(16.dp, 
-                            (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
-                    )
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    topics.forEach { (topic, subtopics) ->
+                    topics.forEach { topic ->
                         TopicGroup(
-                            topicName = topic,
-                            subtopics = subtopics,
-                            subtopicProgressMap = subtopicProgress, // Pass the map populated by ChapterSection
-                            onSubtopicClick = { subtopicClicked, topicIdClicked -> // Renamed for clarity
-                                if (onSubtopicClick != null) {
-                                    onSubtopicClick(topic, subtopicClicked)
-                                } else {
-                                    selectedSubtopic = "$topic:$subtopicClicked"
-                                    selectedTopicId = topicIdClicked
-                                }
-                            },
-                            viewModel = viewModel,
-                            coroutineScope = coroutineScope
+                            topic = topic,
+                            onSubtopicClick = { onTopicClick(topic) }
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                     }
@@ -199,80 +146,15 @@ fun ChapterSection(
             }
         }
     }
-
-    if (onSubtopicClick == null && selectedSubtopic != null && selectedTopicId != null) {
-        val currentProgress = subtopicProgress[selectedSubtopic] ?: 0f
-        val parts = selectedSubtopic!!.split(":")
-        val displayName = if (parts.size > 1) parts[1] else selectedSubtopic!!
-
-        TopicProgressTracker(
-            topicName = displayName,
-            currentProgress = currentProgress,
-            onDismiss = {
-                selectedSubtopic = null
-                selectedTopicId = null
-            },
-            onProgressSelected = { progress: Float ->
-                subtopicProgress[selectedSubtopic!!] = progress
-                viewModel?.let { vm ->
-                    selectedTopicId?.let { _ -> // topicId is selectedTopicId
-                        val mainTopicName = if (parts.size > 1) parts[0] else selectedSubtopic!!.substringBefore(':')
-                        coroutineScope.launch {
-                            try {
-                                val domainTopic = vm.getTopicByName(mainTopicName)
-                                if (domainTopic != null) {
-                                    vm.updateTopicProgressByName(mainTopicName, progress) // Uses name, viewmodel handles ID
-                                    Timber.d("✅ Updated progress for $mainTopicName ($selectedSubtopic): $progress")
-                                } else {
-                                    Timber.e("❌ Failed to find topic: $mainTopicName")
-                                }
-                            } catch (e: Exception) {
-                                Timber.e("Error updating topic: ${e.message}")
-                            }
-                        }
-                    }
-                }
-            }
-        )
-    }
 }
 
 @Composable
 fun TopicGroup(
-    topicName: String,
-    subtopics: List<String>,
-    subtopicProgressMap: SnapshotStateMap<String, Float>, // Received from ChapterSection
-    onSubtopicClick: (String, Long) -> Unit,
-    viewModel: SyllabusViewModel? = null,
-    coroutineScope: CoroutineScope
+    topic: TopicData,
+    onSubtopicClick: () -> Unit
 ) {
     var isExpanded by remember { mutableStateOf(false) }
-    val uiState by viewModel?.uiState?.collectAsState() ?: remember { mutableStateOf(null) }
-    var domainTopicState by remember { mutableStateOf<Topic?>(null) } // This is DomainTopic?
-    // Use topicName's hash as a fallback ID if domainTopicState is null initially,
-    // but prefer domainTopicState.id once loaded.
-    val topicId = domainTopicState?.id ?: topicName.hashCode().toLong()
-
-    LaunchedEffect(topicName, viewModel) {
-        Timber.d("Displaying topic: $topicName with ID: $topicId")
-        coroutineScope.launch {
-            val loadedDomainTopic = viewModel?.getTopicByName(topicName)
-            domainTopicState = loadedDomainTopic
-
-            if (loadedDomainTopic != null) {
-                // Access overallProgress safely
-                val progress = loadedDomainTopic.overallProgress
-                Timber.d("Found ${loadedDomainTopic.name} in database with progress: $progress")
-            } else {
-                Timber.d("$topicName not found in database, using hash ID: $topicId")
-            }
-        }
-    }
-
-    val overallProgress = domainTopicState?.let { currentDomainTopic ->
-        val progressInfo = uiState?.topics?.find { it.topic.id == currentDomainTopic.id }
-        progressInfo?.let { (it.prelimsProgress + it.mainsProgress) / 2f } ?: currentDomainTopic.overallProgress
-    } ?: 0f
+    val overallProgress = topic.subtopics.size.toFloat() / 10f // Dummy progress
     
     val topicColor = when {
         overallProgress >= 0.8f -> ThemeConfig.Progress.completed
@@ -312,7 +194,7 @@ fun TopicGroup(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = topicName,
+                    text = topic.title,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Medium
@@ -338,28 +220,13 @@ fun TopicGroup(
         ) {
             Column(
                 modifier = Modifier.padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(
-                    androidx.compose.ui.unit.max(8.dp, 
-                        (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
-                )
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val bookmarkedSubtopics = remember { mutableStateMapOf<String, Boolean>() }
-                subtopics.forEach { subtopic ->
-                    // Get the specific progress for this subtopic from the map,
-                    // or fall back to the parent topic's overall progress.
-                    val subtopicSpecificProgress = subtopicProgressMap["$topicName:$subtopic"] ?: overallProgress
-                    
-                    val currentTopicIdForSubtopic = domainTopicState?.id ?: topicName.hashCode().toLong()
-
-
+                topic.subtopics.forEach { subtopic ->
                     SubtopicProgressItem(
                         subtopicName = subtopic,
-                        progress = subtopicSpecificProgress,
-                        onClick = { onSubtopicClick(subtopic, currentTopicIdForSubtopic) }, // Pass the actual ID of the parent Topic
-                        isBookmarked = bookmarkedSubtopics[subtopic] ?: false,
-                        onBookmarkToggle = {
-                            bookmarkedSubtopics[subtopic] = !(bookmarkedSubtopics[subtopic] ?: false)
-                        }
+                        progress = overallProgress,
+                        onClick = onSubtopicClick
                     )
                 }
             }
@@ -424,4 +291,3 @@ fun SubtopicProgressItem(
         }
     }
 }
-

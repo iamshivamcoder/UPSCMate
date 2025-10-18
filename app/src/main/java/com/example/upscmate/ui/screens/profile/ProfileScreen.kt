@@ -69,7 +69,7 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.upscmate.UPSCMateApplication
-import com.example.upscmate.ui.components.dialogs.ConsentDialog
+import com.example.upscmate.ui.components.common.dialogs.ConsentDialog
 import com.example.upscmate.ui.components.profile.ProfileStatCard
 import com.example.upscmate.ui.components.profile.ProfileStatType
 import com.example.upscmate.ui.components.profile.SectionHeader

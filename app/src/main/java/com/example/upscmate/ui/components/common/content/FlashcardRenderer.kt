@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.content
+package com.example.upscmate.ui.components.common.content
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

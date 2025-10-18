@@ -20,16 +20,13 @@ fun SyllabusRecoveryCard(
     title: String = "🔄 Recover Missing Syllabus Data",
     subtitle: String = "Use this if topics are missing or progress shows 0/0"
 ) {
-    SyllabusCard(
+    InfoCard(
         title = title,
         subtitle = subtitle,
-        progress = 0f,
         modifier = modifier.fillMaxWidth(),
         onClick = {
-            // Show loading state
             viewModel.onEvent(SyllabusEvent.SetLoading(true, "Recovering syllabus data..."))
             
-            // Call the recovery utility
             SyllabusRecoveryUtil.recoverSyllabusData(
                 context = context,
                 onComplete = { success ->
@@ -57,16 +54,13 @@ fun EmergencySyllabusRecoveryCard(
     viewModel: SyllabusViewModel,
     modifier: Modifier = Modifier
 ) {
-    SyllabusCard(
+    InfoCard(
         title = "⚠️ Emergency Syllabus Recovery",
         subtitle = "Use this ONLY as a last resort. Will clear and reload ALL syllabus data.",
-        progress = 0f,
         modifier = modifier.fillMaxWidth(),
         onClick = {
-            // Show loading state
             viewModel.onEvent(SyllabusEvent.SetLoading(true, "Performing emergency syllabus recovery..."))
             
-            // Call the clear and reload utility
             SyllabusRecoveryUtil.clearAndReloadSyllabusData(
                 context = context,
                 onComplete = { success ->

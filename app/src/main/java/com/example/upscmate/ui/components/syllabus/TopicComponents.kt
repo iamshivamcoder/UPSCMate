@@ -48,9 +48,9 @@ import com.example.upscmate.BuildConfig
 import com.example.upscmate.data.model.syllabus.ContentBlock
 import com.example.upscmate.ui.components.common.progress.CircularProgressWithLabel
 import com.example.upscmate.ui.components.common.progress.ProgressOption
-import com.example.upscmate.ui.components.content.ContentInteraction
-import com.example.upscmate.ui.components.content.ContentRendererFactory
-import com.example.upscmate.ui.components.content.ContentSection
+import com.example.upscmate.ui.components.common.content.ContentInteraction
+import com.example.upscmate.ui.components.common.content.ContentRendererFactory
+import com.example.upscmate.ui.components.common.content.ContentSection
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress

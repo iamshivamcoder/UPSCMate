@@ -27,7 +27,7 @@ import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.components.common.ErrorMessage
 import com.example.upscmate.ui.components.common.LoadingSpinner
-import com.example.upscmate.ui.components.syllabus.SyllabusCard
+import com.example.upscmate.ui.components.syllabus.InfoCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
@@ -45,20 +45,12 @@ fun PreliminaryScreenContent(
     val uiState by viewModel.uiState.collectAsState()
     val hasInitialized = remember { mutableStateOf(false) }
     
-    // Initialize syllabus data if needed - using more forceful initialization
     LaunchedEffect(Unit) {
         Timber.d("Initializing Preliminary screen - Forcing data refresh")
         
-        // Clear any existing errors
         viewModel.onEvent(SyllabusEvent.ClearError)
-        
-        // First set preparation type to ensure proper filtering
         viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.PRELIMS))
-        
-        // Then clear any existing selection to ensure we get all prelim subjects
         viewModel.onEvent(SyllabusEvent.SelectSubject(null))
-        
-        // Then request data initialization and refresh
         viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
         viewModel.onEvent(SyllabusEvent.RefreshTopics)
         
@@ -67,11 +59,8 @@ fun PreliminaryScreenContent(
         Timber.d("PreliminaryScreen initialization complete")
     }
     
-    // Filter for Preliminary subjects only (IDs 1-10)
     val preliminarySubjects = remember(uiState.topics) {
         val filtered = uiState.topics
-            // Only include topics that are actually subjects (level 1 entries)
-            // AND have IDs in the preliminary range (1-10)
             .filter {
                 (it.topic.level == 1 || it.topic.level == null) &&
                         it.topic.id in 1L..10L &&
@@ -84,7 +73,6 @@ fun PreliminaryScreenContent(
         filtered
     }
     
-    // Fallback subjects in case database is empty
     val fallbackSubjects = listOf(
         Triple(1L, "History", "Ancient, Medieval & Modern Indian History"),
         Triple(2L, "Geography", "Indian & World Geography"),
@@ -96,7 +84,6 @@ fun PreliminaryScreenContent(
         Triple(8L, "CSAT", "Civil Services Aptitude Test")
     )
     
-    // Use subjects from database if available, otherwise use fallback
     val subjects = if (preliminarySubjects.isNotEmpty()) {
         Timber.d("Using ${preliminarySubjects.size} preliminary subjects from database")
         preliminarySubjects.map { topic ->
@@ -153,13 +140,12 @@ fun PreliminaryScreenContent(
                 items(subjects.size) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
-                    SyllabusCard(
+                    InfoCard(
                         title = title,
                         subtitle = subtitle,
                         progress = preliminarySubjects.find { it.topic.id == subjectId }?.prelimsProgress
                             ?: 0f,
                         onClick = {
-                            // Navigate using subject_detail route with appropriate ID
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from PreliminaryScreen")
                         }

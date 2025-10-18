@@ -1,6 +1,8 @@
-package com.example.upscmate.ui.components.content
+package com.example.upscmate.ui.components.common.content
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -69,16 +71,16 @@ class ContentRendererFactory @Inject constructor() {
        // Try to provide some useful content even for unsupported types
        when {
            contentType.equals("topic", ignoreCase = true) -> {
-               androidx.compose.material3.Text(
+               Text(
                    text = content,
-                   style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                   style = MaterialTheme.typography.bodyMedium,
                    modifier = modifier.padding(16.dp)
                )
            }
            else -> {
-               androidx.compose.material3.Text(
+               Text(
                    text = "Unsupported content type: $contentType\nContent: $content",
-                   style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                   style = MaterialTheme.typography.bodyMedium,
                    modifier = modifier.padding(16.dp)
                )
            }

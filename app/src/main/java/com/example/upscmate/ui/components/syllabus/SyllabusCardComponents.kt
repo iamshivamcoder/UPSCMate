@@ -26,9 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.upscmate.ui.components.common.progress.SimpleProgressBar
 import com.example.upscmate.ui.theme.AppSpacing
 import com.example.upscmate.ui.theme.ThemeConfig
 
@@ -42,212 +40,129 @@ fun ProgressCard(
    progress: Float,
    modifier: Modifier = Modifier,
    color: Color = MaterialTheme.colorScheme.primary,
-   onClick: (() -> Unit)? = null
+   onClick: (() -> Unit)? = null,
+   isElevated: Boolean = false
 ) {
-   val progressPercent = remember(progress) { (progress * 100).toInt() }
-   
-   Card(
-       modifier = modifier
-           .fillMaxWidth()
-           .let { if (onClick != null) it.clickable(onClick = onClick) else it },
-       colors = CardDefaults.cardColors(
-           containerColor = MaterialTheme.colorScheme.surface
-       )
-   ) {
-       Column(
-           modifier = Modifier.padding(16.dp),
-           verticalArrangement = Arrangement.spacedBy(8.dp)
-       ) {
-           Row(
-               modifier = Modifier.fillMaxWidth(),
-               horizontalArrangement = Arrangement.SpaceBetween,
-               verticalAlignment = Alignment.CenterVertically
-           ) {
-               Text(
-                   text = title,
-                   style = MaterialTheme.typography.titleMedium,
-                   color = MaterialTheme.colorScheme.onSurface
-               )
-               
-               Text(
-                   text = "$progressPercent%",
-                   style = MaterialTheme.typography.bodyMedium,
-                   color = color
-               )
-           }
-           
-           LinearProgressIndicator(
-               progress = { progress },
-               modifier = Modifier.fillMaxWidth(),
-               color = color,
-               trackColor = color.copy(alpha = 0.1f)
-           )
+   val cardModifier = modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }
+
+   if (isElevated) {
+       ElevatedCard(modifier = cardModifier) {
+           ProgressCardContent(title, progress, color)
+       }
+   } else {
+       Card(modifier = cardModifier) {
+           ProgressCardContent(title, progress, color)
        }
    }
 }
 
+
 @Composable
-fun ChapterProgressItem(
-   title: String,
-   progress: Float,
-   onClick: () -> Unit,
-   modifier: Modifier = Modifier
-) {
-   Card(
-       onClick = onClick,
-       modifier = modifier.fillMaxWidth(),
-       colors = CardDefaults.cardColors(
-           containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-       )
-   ) {
-       Column(
-           modifier = Modifier.padding(AppSpacing.medium)
-       ) {
-           Text(
-               text = title,
-               style = MaterialTheme.typography.titleMedium,
-               color = MaterialTheme.colorScheme.onSurface,
-               fontWeight = FontWeight.SemiBold
-           )
-           
-           Spacer(modifier = Modifier.height(AppSpacing.small))
-           
-           Row(
-               verticalAlignment = Alignment.CenterVertically
-           ) {
-               SimpleProgressBar(
-                   progress = progress,
-                   progressColor = MaterialTheme.colorScheme.primary,
-                   modifier = Modifier
-                       .weight(1f)
-                       .height(8.dp)
-               )
-               
-               Spacer(modifier = Modifier.width(AppSpacing.medium))
-               
-               Text(
-                   text = "${(progress * 100).toInt()}%",
-                   style = MaterialTheme.typography.bodySmall,
-                   color = MaterialTheme.colorScheme.primary,
-                   fontWeight = FontWeight.Bold
-               )
-           }
-       }
-   }
+private fun ProgressCardContent(title: String, progress: Float, color: Color) {
+    val progressPercent = remember(progress) { (progress * 100).toInt() }
+
+    Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Text(
+                text = "$progressPercent%",
+                style = MaterialTheme.typography.bodyMedium,
+                color = color,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            color = color,
+            trackColor = color.copy(alpha = 0.2f)
+        )
+    }
 }
 
 @Composable
-fun ActionItem(
+fun InfoCard(
    title: String,
    subtitle: String,
-   icon: ImageVector,
-   onClick: () -> Unit,
-   color: Color = MaterialTheme.colorScheme.primary,
    modifier: Modifier = Modifier,
-   showForwardIcon: Boolean = true,
-   elevation: Dp = 0.dp
+   icon: ImageVector? = null,
+   onClick: (() -> Unit)? = null,
+   progress: Float? = null,
+   showForwardIcon: Boolean = true
 ) {
-   Card(
-       modifier = modifier
-           .fillMaxWidth()
-           .clickable(onClick = onClick),
-       colors = CardDefaults.cardColors(
-           containerColor = color.copy(alpha = 0.1f)
-       ),
-       elevation = if (elevation > 0.dp) CardDefaults.cardElevation(defaultElevation = elevation) else CardDefaults.cardElevation()
-   ) {
-       Row(
-           modifier = Modifier
-               .padding(16.dp)
-               .fillMaxWidth(),
-           verticalAlignment = Alignment.CenterVertically
-       ) {
-           Icon(
-               imageVector = icon,
-               contentDescription = null,
-               tint = color,
-               modifier = Modifier.size(24.dp)
-           )
-           
-           Spacer(modifier = Modifier.width(16.dp))
-           
-           Column(
-               modifier = Modifier.weight(1f)
-           ) {
-               Text(
-                   text = title,
-                   style = MaterialTheme.typography.titleMedium,
-                   color = MaterialTheme.colorScheme.onSurface
-               )
-               
-               Text(
-                   text = subtitle,
-                   style = MaterialTheme.typography.bodyMedium,
-                   color = MaterialTheme.colorScheme.onSurfaceVariant
-               )
-           }
-           
-           if (showForwardIcon) {
-               Icon(
-                   imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                   contentDescription = null,
-                   tint = color,
-                   modifier = Modifier.size(20.dp)
-               )
-           }
-       }
-   }
+    Card(
+        modifier = modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
+        colors = CardDefaults.cardColors(containerColor = ThemeConfig.AppColors.getSurfaceColor(0))
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            icon?.let {
+                Icon(
+                    imageVector = it,
+                    contentDescription = null,
+                    tint = ThemeConfig.AppColors.study,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ThemeConfig.AppColors.study
+                )
+
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                progress?.let {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { it },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = ThemeConfig.AppColors.study,
+                        trackColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f)
+                    )
+                }
+            }
+
+            if (showForwardIcon && onClick != null) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = ThemeConfig.AppColors.study,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
 }
 
-@Composable
-fun SyllabusCard(
-   title: String,
-   subtitle: String,
-   onClick: () -> Unit,
-   modifier: Modifier = Modifier,
-   progress: Float? = null
-) {
-   Card(
-       modifier = modifier
-           .fillMaxWidth()
-           .clickable(onClick = onClick),
-       colors = CardDefaults.cardColors(
-           containerColor = ThemeConfig.AppColors.getSurfaceColor(0),
-       )
-   ) {
-       Column(
-           modifier = Modifier.padding(16.dp)
-       ) {
-           Text(
-               text = title,
-               style = MaterialTheme.typography.titleMedium,
-               color = ThemeConfig.AppColors.study
-           )
-           
-           Text(
-               text = subtitle,
-               style = MaterialTheme.typography.bodyMedium,
-               color = MaterialTheme.colorScheme.onSurfaceVariant
-           )
-           
-           if (progress != null) {
-               Spacer(modifier = Modifier.height(8.dp))
-               LinearProgressIndicator(
-                   progress = { progress },
-                   modifier = Modifier.fillMaxWidth(),
-                   color = ThemeConfig.AppColors.study,
-                   trackColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f)
-               )
-           }
-       }
-   }
-}
 
 @Composable
 fun SyllabusSection(
    title: String,
-   content: @Composable () -> Unit,
-   modifier: Modifier = Modifier
+   modifier: Modifier = Modifier,
+   content: @Composable () -> Unit
 ) {
    ElevatedCard(
        modifier = modifier.fillMaxWidth(),
@@ -257,7 +172,7 @@ fun SyllabusSection(
    ) {
        Column(
            modifier = Modifier.padding(16.dp),
-           verticalArrangement = Arrangement.spacedBy(8.dp)
+           verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
        ) {
            Text(
                text = title,
@@ -265,7 +180,6 @@ fun SyllabusSection(
                color = ThemeConfig.AppColors.study
            )
            
-           Spacer(modifier = Modifier.height(8.dp))
            content()
        }
    }

@@ -69,13 +69,13 @@ object SyllabusHelper {
     ): TopicData {
         return TopicData(
             title = topicWithProgress.topic.name,
-            subtopics = if (subtopicNames.isNotEmpty()) {
-                subtopicNames
-            } else if (topicWithProgress.topic.description?.isNotEmpty() == true) {
-                listOf(topicWithProgress.topic.description)
-            } else {
-                listOf("No details available")
-            },
+            subtopics = subtopicNames.ifEmpty { 
+                if (topicWithProgress.topic.description?.isNotEmpty() == true) {
+                    listOf(topicWithProgress.topic.description)
+                } else {
+                    listOf("No details available")
+                }
+             },
             topicId = topicWithProgress.topic.id
         )
     }
@@ -147,11 +147,12 @@ object SyllabusHelper {
         subjectId: Long
     ): List<SectionData> {
         // Check cache first for better performance
-        if (isCacheValid(subjectId) && sectionCache.containsKey(subjectId)) {
-            val cachedSections = sectionCache[subjectId]
-            if (cachedSections != null && cachedSections.isNotEmpty()) {
-                Timber.d("Using cached hierarchical sections for subject $subjectId")
-                return cachedSections
+        if (isCacheValid(subjectId)) {
+            sectionCache[subjectId]?.let { cachedSections ->
+                if (cachedSections.isNotEmpty()) {
+                    Timber.d("Using cached hierarchical sections for subject $subjectId")
+                    return cachedSections
+                }
             }
         }
     
@@ -232,15 +233,13 @@ object SyllabusHelper {
                             
                             TopicData(
                                 title = topicWithProgress.topic.name,
-                                subtopics = if (subtopicsForTopic.isEmpty()) {
+                                subtopics = subtopicsForTopic.ifEmpty { 
                                     if (topicWithProgress.topic.description?.isNotEmpty() == true) {
                                         listOf(topicWithProgress.topic.description)
                                     } else {
                                         listOf("No subtopics available")
                                     }
-                                } else {
-                                    subtopicsForTopic
-                                },
+                                 },
                                 topicId = topicWithProgress.topic.id
                             )
                         }
@@ -636,49 +635,8 @@ object SyllabusHelper {
             // Group topics by common theme words in their names
             val commonThemes = mapOf(
                 "Indian Culture" to listOf("culture", "art", "heritage", "literature"),
-                "Indian History" to listOf("history", "historical", "freedom", "colonial"),
-                "Geography" to listOf("geography", "physical", "climate", "ocean"),
-                "Society" to listOf("society", "social", "community", "population"),
-                "Governance" to listOf("governance", "constitution", "rights", "policy"),
-                "Economy" to listOf("economy", "economic", "finance", "market"),
-                "Technology" to listOf("technology", "tech", "science", "scientific"),
-                "Environment" to listOf("environment", "ecology", "biodiversity", "conservation"),
-                "Security" to listOf("security", "defense", "terrorism", "conflict"),
-                "Ethics" to listOf("ethics", "moral", "values", "integrity")
-            )
-
-            val groupedTopics = mutableMapOf<String, MutableList<TopicWithProgress>>()
-            val assignedTopics = mutableSetOf<Long>()
-
-            // First pass: assign topics to theme groups
-            subjectTopics.forEach { topic ->
-                if (topic.topic.id in assignedTopics) return@forEach
-
-                val name = topic.topic.name.lowercase()
-                for ((theme, keywords) in commonThemes) {
-                    if (keywords.any { name.contains(it) }) {
-                        groupedTopics.getOrPut(theme) { mutableListOf() }.add(topic)
-                        assignedTopics.add(topic.topic.id)
-                        break
-                    }
-                }
-            }
-
-            // Second pass: assign remaining topics to "Other Topics"
-            val unassignedTopics = subjectTopics.filter { it.topic.id !in assignedTopics }
-            if (unassignedTopics.isNotEmpty()) {
-                groupedTopics["Other Topics"] = unassignedTopics.toMutableList()
-            }
-
-            // Create sections from the grouped topics
-            return groupedTopics.map { (theme, themeTopics) ->
-                SectionData(
-                    title = theme,
-                    topics = themeTopics.map { topicWithProgress ->
-                        createTopicData(topicWithProgress)
-                    }
-                )
-            }
+                "Indian History" to listOf("history", "historical", "freedom", "colonial"
+            ))
         }
 
         // For each identified chapter, create a section
@@ -712,13 +670,13 @@ object SyllabusHelper {
                     // Create topic data with proper subtopics
                     createTopicData(
                         topicWithProgress = topicWithProgress,
-                        subtopicNames = if (subtopics.isNotEmpty()) {
-                            subtopics
-                        } else if (topicWithProgress.topic.description?.isNotEmpty() == true) {
-                            listOf(topicWithProgress.topic.description)
-                        } else {
-                            listOf("No additional details available")
-                        }
+                        subtopicNames = subtopics.ifEmpty { 
+                            if (topicWithProgress.topic.description?.isNotEmpty() == true) {
+                                listOf(topicWithProgress.topic.description)
+                            } else {
+                                listOf("No additional details available")
+                            }
+                         }
                     )
                 }
             )

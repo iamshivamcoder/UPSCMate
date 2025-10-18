@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.content
+package com.example.upscmate.ui.components.common.content
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme

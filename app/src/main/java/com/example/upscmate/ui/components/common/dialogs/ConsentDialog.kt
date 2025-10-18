@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.dialogs
+package com.example.upscmate.ui.components.common.dialogs
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text

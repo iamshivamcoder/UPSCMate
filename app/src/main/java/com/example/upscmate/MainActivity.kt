@@ -21,7 +21,7 @@ import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.service.FocusTimerService
 import com.example.upscmate.service.HeartbeatService
 import com.example.upscmate.ui.MainScreen
-import com.example.upscmate.ui.components.dialogs.ConsentDialog
+import com.example.upscmate.ui.components.common.dialogs.ConsentDialog
 import com.example.upscmate.ui.screens.splash.SplashScreen
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import com.example.upscmate.ui.theme.config.ThemeManager
