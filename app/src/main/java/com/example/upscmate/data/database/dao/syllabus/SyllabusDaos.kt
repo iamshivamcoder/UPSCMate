@@ -180,16 +180,11 @@ interface TopicDao {
         minProgress: Float = 0f
     ): Flow<List<TopicEntity>>
 
-    @Query("""
-        SELECT * FROM topics
-        WHERE subjectId = :subjectId
-        AND last_studied_for = :preparationType
-        ORDER BY last_studied DESC
-    """)
-    fun getTopicsByPreparationType(
-        subjectId: Long,
-        preparationType: PreparationType
-    ): Flow<List<TopicEntity>>
+    @Query("SELECT * FROM topics WHERE last_studied_for = :preparationType ORDER BY last_studied DESC")
+    fun getTopicsByPreparationType(preparationType: PreparationType): Flow<List<TopicEntity>>
+
+    @Query("SELECT * FROM topics WHERE subjectId = :subjectId AND last_studied_for = :preparationType ORDER BY last_studied DESC")
+    fun getTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>>
 
     @Query("SELECT * FROM topics WHERE subjectId = :subjectId ORDER BY name")
     suspend fun getTopicsBySubjectSync(subjectId: Long): List<TopicEntity>

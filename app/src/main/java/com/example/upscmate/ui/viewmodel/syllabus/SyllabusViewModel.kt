@@ -232,12 +232,7 @@ class SyllabusViewModel @Inject constructor(
                 dataManager.loadTopicsForSubject(currentSubjectId)
             } else {
                 logDebug("Refreshing topics for all subjects / selected preparation type: ${uiState.value.selectedType}")
-                val allSubjects = dataManager.getAllSubjects()
-                val allTopics = mutableListOf<TopicWithProgress>()
-                allSubjects.forEach { subject ->
-                    allTopics.addAll(dataManager.loadTopicsForSubject(subject.subjectId))
-                }
-                allTopics
+                dataManager.loadTopicsForPreparationType(uiState.value.selectedType)
             }
             stateManager.setTopics(topics)
         } catch (e: Exception) {

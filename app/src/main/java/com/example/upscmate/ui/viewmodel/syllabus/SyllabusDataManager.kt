@@ -1,4 +1,5 @@
 package com.example.upscmate.ui.viewmodel.syllabus
+
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepository // Added import
@@ -18,6 +19,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
 import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
 
 /**
  * Manager class that handles syllabus data operations,
@@ -58,7 +60,7 @@ class SyllabusDataManager @Inject constructor(
     // Check if cache needs refresh
     private fun shouldRefreshCache(): Boolean {
         val now = System.currentTimeMillis()
-        return allSubjectsCache == null || (now - lastCacheRefreshTime > 30000L)
+        return allSubjectsCache == null || (now - lastCacheRefreshTime > 300000L) // Increased cache time to 5 minutes
     }
 
     // Clear cache when data might be outdated
@@ -141,7 +143,7 @@ class SyllabusDataManager @Inject constructor(
     /**
      * Unified approach to syllabus data management that consolidates all refresh mechanisms.
      * Can handle both initial loading and subsequent updates.
-     * 
+     *
      * @param forceRefresh Whether to force a full refresh regardless of cache state
      * @param subjectId Optional subject ID to limit the update to a specific subject
      * @param isInitialLoad Whether this is the first load when app starts
@@ -252,8 +254,8 @@ class SyllabusDataManager @Inject constructor(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun updateSyllabusFromJsonForSubject(subjectId: Long): Int {
-        val (updatedCount, _, _) = manageSyllabusData(forceRefresh = true, subjectId = subjectId)
-        return updatedCount
+        manageSyllabusData(forceRefresh = true, subjectId = subjectId)
+        return 0
     }
     
     /**
@@ -331,12 +333,40 @@ class SyllabusDataManager @Inject constructor(
         // Process topics and return
         return withContext(dispatcher) {
             topicsForSubject
-                .filter { it.subjectId == subjectId } // Double-check filter
                 .map { domainTopic ->
                     createTopicWithProgress(domainTopic)
                 }
         }
     }
+
+    /**
+     * Load topics for a specific preparation type
+     * @param preparationType The preparation type to load topics for
+     * @return List of processed TopicWithProgress objects
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    suspend fun loadTopicsForPreparationType(preparationType: PreparationType): List<TopicWithProgress> {
+        logDebug("Loading topics for preparation type: $preparationType")
+
+        val dispatcher = Dispatchers.IO
+
+        val topics = topicRepository.getTopicsByPreparationType(preparationType)
+            .flowOn(dispatcher)
+            .catch { e ->
+                logError("Error getting topics by preparation type: ${e.message}", e)
+                throw e
+            }
+            .first()
+
+        logDebug("Fetched ${topics.size} topics for preparation type $preparationType")
+
+        return withContext(dispatcher) {
+            topics.map { topicEntity ->
+                createTopicWithProgress(topicMapper.mapToDomain(topicEntity))
+            }
+        }
+    }
+
 
     /**
      * Load topics for a specific subject with pagination
@@ -398,8 +428,7 @@ class SyllabusDataManager @Inject constructor(
             val result = mutableListOf<TopicWithProgress>()
 
             // First add all chapters as top-level items
-            val chapterTopics = paginatedChapters.map { createTopicWithProgress(it) }
-            result.addAll(chapterTopics)
+            result.addAll(paginatedChapters.map { createTopicWithProgress(it) })
 
             // Then for each chapter, load its direct children
             for (chapter in paginatedChapters) {

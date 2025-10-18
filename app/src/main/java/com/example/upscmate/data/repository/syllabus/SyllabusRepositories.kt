@@ -54,6 +54,7 @@ interface TopicRepository {
     fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>>
     fun getStudiedTopics(subjectId: Long, minProgress: Float = 0f): Flow<List<TopicEntity>>
     fun getTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>>
+    fun getTopicsByPreparationType(preparationType: PreparationType): Flow<List<TopicEntity>>
 
     // Topic status changes
     suspend fun markTopicAsStudied(topicId: Long)
