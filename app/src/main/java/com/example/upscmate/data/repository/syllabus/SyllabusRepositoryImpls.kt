@@ -3,14 +3,16 @@ package com.example.upscmate.data.repository.syllabus
 import android.content.Context
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
-import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.database.relations.SubjectWithTopics
+import com.example.upscmate.data.model.SyllabusData
+import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
 import java.io.IOException
 import javax.inject.Inject
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
+import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 
 class SubjectRepositoryImpl @Inject constructor(
     private val subjectDao: SubjectDao,
@@ -83,13 +85,65 @@ class SubjectRepositoryImpl @Inject constructor(
     override suspend fun loadSyllabusFromJson(fileName: String): Int {
         return try {
             val jsonString = context.assets.open(fileName).bufferedReader().use { it.readText() }
-            // TODO: Parse jsonString and insert data into database
-            // For now, returning the length of the string or a placeholder
-            jsonString.length // Placeholder, replace with actual count of items loaded or a status code
+            val syllabusData = Gson().fromJson(jsonString, SyllabusData::class.java)
+            var count = 0
+            syllabusData.subjects.forEach { subject ->
+                val subjectEntity = SubjectEntity(
+                    subjectId = subject.id.toLong(),
+                    name = subject.name,
+                    description = subject.description,
+                    type = com.example.upscmate.data.model.syllabus.SubjectType.valueOf(subject.type),
+                    iconUrl = subject.iconUrl,
+                    orderIndex = subject.orderIndex ?: 0,
+                    paperCode = subject.paperCode,
+                    examType = subject.examType
+                )
+                subjectDao.insertSubject(subjectEntity)
+                count++
+                subject.chapters.forEach { chapter ->
+                    val chapterEntity = TopicEntity(
+                        id = chapter.id.toLong(),
+                        subjectId = subject.id.toLong(),
+                        name = chapter.name,
+                        description = chapter.description,
+                        importance = chapter.importance ?: 0,
+                        level = 1,
+                        parentId = null
+                    )
+                    topicDao.insertTopic(chapterEntity)
+                    count++
+                    chapter.topics.forEach { topic ->
+                        val topicEntity = TopicEntity(
+                            id = topic.id.toLong(),
+                            subjectId = subject.id.toLong(),
+                            name = topic.name,
+                            description = topic.description,
+                            importance = topic.importance ?: 0,
+                            level = 2,
+                            parentId = chapter.id.toLong()
+                        )
+                        topicDao.insertTopic(topicEntity)
+                        count++
+                        topic.subtopics?.forEach { subtopic ->
+                            val subtopicEntity = TopicEntity(
+                                id = subtopic.id.toLong(),
+                                subjectId = subject.id.toLong(),
+                                name = subtopic.name,
+                                description = subtopic.description,
+                                importance = 0,
+                                level = 3,
+                                parentId = topic.id.toLong()
+                            )
+                            topicDao.insertTopic(subtopicEntity)
+                            count++
+                        }
+                    }
+                }
+            }
+            count
         } catch (e: IOException) {
             e.printStackTrace()
-            // Handle error, e.g., log it or throw a custom exception
-            0 // Return 0 or an error indicator
+            0
         }
     }
 
@@ -100,8 +154,7 @@ class SubjectRepositoryImpl @Inject constructor(
 }
 
 class TopicRepositoryImpl @Inject constructor(
-    private val topicDao: TopicDao,
-    private val subjectDao: SubjectDao // Keep if needed for some topic operations
+    private val topicDao: TopicDao
 ) : TopicRepository {
 
     override fun getTopicsBySubject(subjectId: Long): Flow<List<TopicEntity>> {
@@ -214,6 +267,10 @@ class TopicRepositoryImpl @Inject constructor(
 
     override fun getTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>> {
         return topicDao.getTopicsByPreparationType(subjectId, preparationType)
+    }
+
+    override fun getTopicsByPreparationType(preparationType: PreparationType): Flow<List<TopicEntity>> {
+        return topicDao.getTopicsByPreparationType(preparationType)
     }
 
     override suspend fun markTopicAsStudied(topicId: Long) {

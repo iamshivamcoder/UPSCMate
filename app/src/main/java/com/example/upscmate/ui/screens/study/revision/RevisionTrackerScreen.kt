@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.domain.model.study.RevisionSchedule
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.RevisionViewModel
 import java.util.Date
@@ -186,7 +187,7 @@ fun RevisionTrackerScreen(
                             modifier = Modifier.padding(top = 8.dp)
                         )
                         Button(
-                            onClick = { /* Navigate to syllabus or topics screen to add new revisions */ },
+                            onClick = { navController.navigate(Screen.Syllabus.route) },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ThemeConfig.AppColors.memory
                             ),
