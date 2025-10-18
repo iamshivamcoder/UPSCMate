@@ -5,9 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.model.Result
-import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.study.StudyRepository
+import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -30,6 +30,7 @@ class AnalyticsViewModel @Inject constructor(
     private val studyRepository: StudyRepository,
     private val practiceRepository: PracticeRepository,
     private val topicRepository: TopicRepository,
+    private val subjectRepository: SubjectRepository,
     private val flashcardRepository: com.example.upscmate.data.repository.study.FlashcardRepository
 ) : ViewModel() {
 
@@ -294,7 +295,7 @@ class AnalyticsViewModel @Inject constructor(
         }
     }
 
-    private fun calculateGrowthPercentage(currentStats: com.example.upscmate.data.model.study.StudyPatternStats, previousStats: com.example.upscmate.data.model.study.StudyPatternStats?): Int {
+    private fun calculateGrowthPercentage(currentStats: StudyRepository.StudyPatternStats, previousStats: StudyRepository.StudyPatternStats?): Int {
         if (previousStats == null || previousStats.totalFocusTime == 0) {
             return if (currentStats.totalFocusTime > 0) 100 else 0
         }
@@ -311,7 +312,7 @@ class AnalyticsViewModel @Inject constructor(
     }
 
     private fun buildExtendedStats(
-        stats: StudyPatternStats,
+        stats: StudyRepository.StudyPatternStats,
         dailyStats: Map<String, Float> = emptyMap(),
         growthPercentage: Int = 0
     ): ExtendedStudyStats {
@@ -398,7 +399,7 @@ class AnalyticsViewModel @Inject constructor(
                         val pendingTopics = topicRepository.getInProgressTopics(3 - goals.size).first()
                         
                         for (topic in pendingTopics) {
-                            val progress = (topic.prelimsProgress + topic.mainsProgress) / 2
+                            val progress = (topic.prelimsProgress + topic.mainsProgress) / 2f
                             goals.add(StudyGoal("Complete ${topic.name}", progress))
                         }
                     } catch (e: Exception) {
@@ -570,6 +571,8 @@ class AnalyticsViewModel @Inject constructor(
             if (result is com.example.upscmate.util.Resource.Success<*>) {
                 val stats = result.data as com.example.upscmate.domain.model.practice.PracticeStats
                 _practiceAccuracy.value = stats.accuracyRate
+            } else if (result is com.example.upscmate.util.Resource.Error) {
+                Timber.e(result.message)
             }
         } catch (e: Exception) {
             Timber.e(e, "Error loading practice accuracy")
