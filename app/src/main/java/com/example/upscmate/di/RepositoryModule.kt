@@ -89,7 +89,6 @@ interface RepositoryModule {
             topicDao,
             context
         )
-        
 
         @Provides
         @Singleton

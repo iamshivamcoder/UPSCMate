@@ -5,11 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.repository.study.RevisionRepository
 import com.example.upscmate.domain.model.study.RevisionSchedule
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.Date

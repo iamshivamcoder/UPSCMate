@@ -237,7 +237,7 @@ class StudyViewModel @Inject constructor(
      * Maps between StudyPatternStats types to avoid type mismatch
      */
     private fun mapStudyPatternStats(
-        result: Result<com.example.upscmate.data.repository.study.StudyRepository.StudyPatternStats>
+        result: Result<StudyRepository.StudyPatternStats>
     ): Result<com.example.upscmate.data.model.study.StudyPatternStats> {
         return when (result) {
             is Result.Success -> {

@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.upscmate.analytics.ErrorLogger
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
+import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.service.FocusTimerService
 import com.example.upscmate.service.HeartbeatService
 import com.example.upscmate.ui.MainScreen
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
     lateinit var errorLogger: ErrorLogger
 
     @Inject
-    lateinit var studyRepository: com.example.upscmate.data.repository.study.StudyRepository
+    lateinit var studyRepository: StudyRepository
 
     @Inject
     lateinit var userManager: com.example.upscmate.data.manager.UserManager

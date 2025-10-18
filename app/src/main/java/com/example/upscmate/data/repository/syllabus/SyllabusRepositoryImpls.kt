@@ -14,8 +14,8 @@ import javax.inject.Inject
 
 class SubjectRepositoryImpl @Inject constructor(
     private val subjectDao: SubjectDao,
-    private val topicDao: TopicDao, // Keep if needed for other subject-related ops
-    private val context: Context // Keep if needed for JSON loading
+    private val topicDao: TopicDao,
+    private val context: Context
 ) : SubjectRepository {
     override fun getAllSubjects(): Flow<List<SubjectEntity>> = subjectDao.getAllSubjects()
 
