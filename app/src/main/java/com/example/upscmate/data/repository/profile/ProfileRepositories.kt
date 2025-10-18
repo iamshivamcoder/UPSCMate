@@ -421,7 +421,8 @@ class ProgressRepository @Inject constructor(
      */
     suspend fun updateTopicStatus(topicId: Long, status: TopicStatus): Resource<Unit> {
         return try {
-            topicDao.updateTopicStatus(topicId, status)
+            // Use DAO method that updates status and timestamp (exists in TopicDao)
+            topicDao.updateTopicStatusAndTimestamp(topicId, status)
 
             // Get the topic to find its subject
             val topic = topicDao.getTopicById(topicId)

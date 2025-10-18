@@ -5,6 +5,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.upscmate.data.database.AppDatabase
+import com.example.upscmate.data.database.dao.syllabus.SubjectDao
+import com.example.upscmate.data.database.dao.syllabus.TopicDao
 import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.database.entity.study.StudySessionTopicCrossRef
@@ -24,8 +26,8 @@ import java.io.IOException
 class StudySessionDaoTest {
     private lateinit var db: AppDatabase
     private lateinit var studySessionDao: StudySessionDao
-    private lateinit var subjectDao: com.example.upscmate.data.database.dao.syllabus.SubjectDao
-    private lateinit var topicDao: com.example.upscmate.data.database.dao.syllabus.TopicDao
+    private lateinit var subjectDao: SubjectDao
+    private lateinit var topicDao: TopicDao
 
     @Before
     fun createDb() {

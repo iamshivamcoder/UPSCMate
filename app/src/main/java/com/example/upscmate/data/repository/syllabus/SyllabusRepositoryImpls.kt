@@ -202,7 +202,8 @@ class TopicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateTopicStatus(topicId: Long, status: TopicStatus) {
-        topicDao.updateTopicStatus(topicId, status)
+        // Use DAO method that also updates last_studied timestamp
+        topicDao.updateTopicStatusAndTimestamp(topicId, status)
     }
 
     override suspend fun updateLastStudied(topicId: Long, timestamp: Long) {
