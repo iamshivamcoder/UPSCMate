@@ -24,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.common.SystemBarScrimContainer
+import com.example.upscmate.ui.components.common.container.SystemBarScrimContainer
 import com.example.upscmate.ui.components.study.flashcards.FlashcardLeaderboard
 import com.example.upscmate.ui.components.study.flashcards.LeaderboardEntry
 import com.example.upscmate.ui.theme.ThemeConfig

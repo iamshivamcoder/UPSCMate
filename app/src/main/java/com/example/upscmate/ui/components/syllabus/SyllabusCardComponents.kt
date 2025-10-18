@@ -58,7 +58,7 @@ fun ProgressCard(
 
 
 @Composable
-private fun ProgressCardContent(title: String, progress: Float, color: Color) {
+ fun ProgressCardContent(title: String, progress: Float, color: Color) {
     val progressPercent = remember(progress) { (progress * 100).toInt() }
 
     Column(

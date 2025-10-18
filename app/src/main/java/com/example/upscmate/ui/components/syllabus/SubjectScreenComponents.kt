@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.ui.components.common.FullScreenError
 import com.example.upscmate.ui.components.common.LoadingIndicator
+import com.example.upscmate.ui.components.common.errors.FullScreenError
 import com.example.upscmate.ui.model.SectionData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
@@ -73,7 +73,7 @@ fun CommonSubjectScreen(
                                 SyllabusHelper.buildHierarchicalSections(uiState.topics, it)
                             }
                             if (sections.isNotEmpty()) {
-                                SubjectDetailContent(sections, uiState.message, viewModel)
+                                SubjectDetailContent(sections, uiState.message)
                             } else {
                                 EmptyStateView("No topics available for $title") {
                                     viewModel.onEvent(SyllabusEvent.RefreshTopics)
@@ -113,7 +113,6 @@ private fun EmptyStateView(
 private fun SubjectDetailContent(
     sections: List<SectionData>,
     message: String?,
-    viewModel: SyllabusViewModel,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -135,7 +134,7 @@ private fun SubjectDetailContent(
             ChapterSection(
                 chapterName = section.title,
                 topics = section.topics,
-                onTopicClick = { topic ->
+                onTopicClick = { _ ->
                     // Handle topic click
                 }
             )

@@ -43,10 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.base.ScreenTopBar
-import com.example.upscmate.ui.components.common.ErrorMessage
-import com.example.upscmate.ui.components.common.LoadingSpinner
 import com.example.upscmate.ui.components.AppChip
+import com.example.upscmate.ui.components.common.errors.ErrorMessage
 import com.example.upscmate.ui.components.common.layout.FlowRow
+import com.example.upscmate.ui.components.common.progress.LoadingSpinner
 import com.example.upscmate.ui.model.UiResourceDetail
 import com.example.upscmate.ui.theme.AppShape
 import com.example.upscmate.ui.theme.AppSpacing

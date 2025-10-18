@@ -26,8 +26,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.Accessibility
-import com.example.upscmate.ui.components.common.LoadingIndicator
-import com.example.upscmate.ui.components.common.ErrorMessage
+import com.example.upscmate.ui.components.common.errors.ErrorMessage
+import com.example.upscmate.ui.components.common.progress.LoadingIndicator
 import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.launch
 
@@ -130,7 +130,6 @@ fun <T> BaseScreenWithViewModel(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Handle events
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {

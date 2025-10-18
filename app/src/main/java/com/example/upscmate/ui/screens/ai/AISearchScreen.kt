@@ -50,8 +50,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.upscmate.ui.components.common.FeatureCard
-import com.example.upscmate.ui.components.common.ThemedColumnCard
+import com.example.upscmate.ui.components.common.cards.FeatureCard
+import com.example.upscmate.ui.components.common.cards.ThemedColumnCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.ai.AISearchViewModel
 import com.halilibo.richtext.markdown.Markdown
@@ -96,7 +96,6 @@ fun AISearchScreen(
                     titleContentColor = searchColor
                 ),
                 actions = {
-                    // AI Assistant Icon
                     IconButton(
                         onClick = { /* Optional: Show AI info dialog */ },
                         modifier = Modifier
@@ -121,7 +120,6 @@ fun AISearchScreen(
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            // Search Box
             ThemedColumnCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -204,7 +202,6 @@ fun AISearchScreen(
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Results Area
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -248,11 +245,9 @@ fun AISearchScreen(
                             Material3RichText(
                                 modifier = Modifier
                                     .padding(16.dp)
-                                    // Setting a fixed height for the content to be scrollable
                                     .height(500.dp)
                                     .verticalScroll(rememberScrollState())
                             ) {
-                                // Render the response as markdown for better formatting
                                 Markdown(response)
                             }
                         }

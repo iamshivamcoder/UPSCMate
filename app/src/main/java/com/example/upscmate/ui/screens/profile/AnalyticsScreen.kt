@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.LoadingIndicator
-import com.example.upscmate.ui.components.common.ErrorMessage
+import com.example.upscmate.ui.components.common.errors.ErrorMessage
 import com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget
 import com.example.upscmate.ui.components.practice.PracticeTopBar
 import com.example.upscmate.ui.components.profile.analytics.QuickStatsCard
@@ -27,7 +27,6 @@ import com.example.upscmate.ui.components.profile.analytics.StudyMethodsCard
 import com.example.upscmate.ui.components.profile.analytics.StudyTimeTrendCard
 import com.example.upscmate.ui.components.profile.analytics.TimePeriodFilter
 import com.example.upscmate.ui.components.profile.analytics.TopicCompletionCard
-import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 

@@ -4,7 +4,17 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,9 +23,31 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,17 +58,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.components.common.CollapsibleSection
-import com.example.upscmate.ui.components.common.PrimaryButton
-import com.example.upscmate.ui.components.common.SecondaryButton
-import com.example.upscmate.ui.components.common.EmptyStateMessage
-import com.example.upscmate.ui.components.common.LoadingSpinner
-import com.example.upscmate.ui.components.common.progress.OverallProgressCard
-import com.example.upscmate.ui.components.syllabus.TopicHierarchyList
+import com.example.upscmate.ui.components.common.buttons.PrimaryButton
+import com.example.upscmate.ui.components.common.buttons.SecondaryButton
+import com.example.upscmate.ui.components.common.content.EmptyStateMessage
+import com.example.upscmate.ui.components.common.progress.LoadingSpinner
+import com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
@@ -255,7 +286,7 @@ fun SyllabusScreen(
         }
     }
 
-    val progressData = remember(uiState.topics) {
+    val (prelimsProgress, mainsProgress, optionalProgress) = remember(uiState.topics) {
         val prelimsTopics = uiState.topics.filter { it.topic.subjectId in 1L..10L }
         val mainsTopics = uiState.topics.filter { it.topic.subjectId in 11L..20L }
         val optionalTopics = uiState.topics.filter { it.topic.subjectId in 21L..30L }
@@ -264,20 +295,8 @@ fun SyllabusScreen(
         val mainsProgress = if (mainsTopics.isNotEmpty()) mainsTopics.map { it.mainsProgress }.average().toFloat() else 0f
         val optionalProgress = if (optionalTopics.isNotEmpty()) optionalTopics.map { (it.prelimsProgress + it.mainsProgress) / 2 }.average().toFloat() else 0f
         
-        val completedTopics = uiState.topics.count { 
-            when (it.topic.subjectId) {
-                in 1L..10L -> it.prelimsProgress > 0.9f
-                in 11L..20L -> it.mainsProgress > 0.9f
-                else -> (it.prelimsProgress + it.mainsProgress) / 2 > 0.9f
-            }
-        }
-        
-        Triple(prelimsProgress, mainsProgress, optionalProgress) to Pair(completedTopics, uiState.topics.size)
+        Triple(prelimsProgress, mainsProgress, optionalProgress)
     }
-    
-    val (progressRates, topicCounts) = progressData
-    val (prelimsProgress, mainsProgress, optionalProgress) = progressRates
-    val (completedTopics, totalTopics) = topicCounts
 
     val subjectColors = mapOf(
         "History" to ThemeConfig.AppColors.history,
@@ -397,12 +416,7 @@ fun SyllabusScreen(
                 }
 
                 item {
-                    OverallProgressCard(
-                        prelimsProgress = prelimsProgress,
-                        mainsProgress = mainsProgress,
-                        optionalProgress = optionalProgress,
-                        completedTopics = completedTopics,
-                        totalTopics = totalTopics,
+                    ProgressOverviewWidget(
                         onViewDetailsClick = { navController.navigate("syllabus_progress") }
                     )
                 }

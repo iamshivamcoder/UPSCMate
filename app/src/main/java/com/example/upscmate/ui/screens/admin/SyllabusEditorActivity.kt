@@ -47,19 +47,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
-import com.example.upscmate.ui.components.common.ActionButton
-import com.example.upscmate.ui.components.common.TextIconButton
-import com.example.upscmate.ui.components.common.ThemedColumnCard
-import com.example.upscmate.ui.components.profile.SectionHeader
+import com.example.upscmate.ui.components.common.buttons.ActionButton
+import com.example.upscmate.ui.components.common.buttons.TextIconButton
+import com.example.upscmate.ui.components.common.cards.ThemedColumnCard
+import com.example.upscmate.ui.components.common.text.SectionHeader
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
 
-/**
- * Activity for editing, adding, and removing syllabus content.
- * This allows admins to modify syllabus data directly.
- */
 @AndroidEntryPoint
 class SyllabusEditorActivity : ComponentActivity() {
    
@@ -116,10 +112,8 @@ class SyllabusEditorActivity : ComponentActivity() {
 
                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                        
-                       // Syllabus Subject Selector
                        SyllabusSubjectSelector(viewModel)
                        
-                       // Action Buttons
                        Row(
                            modifier = Modifier.fillMaxWidth(),
                            horizontalArrangement = Arrangement.SpaceEvenly
@@ -148,7 +142,6 @@ class SyllabusEditorActivity : ComponentActivity() {
                        
                        Spacer(modifier = Modifier.height(16.dp))
                        
-                       // Content Display
                        SyllabusContentDisplay(viewModel)
                        
                        Spacer(modifier = Modifier.height(16.dp))
@@ -159,17 +152,14 @@ class SyllabusEditorActivity : ComponentActivity() {
                           color = ThemeConfig.AppColors.study
                       )
                        
-                       // Dialog for adding topics
                        if (viewModel.showAddDialog.value) {
                            AddTopicDialog(viewModel)
                        }
                        
-                       // Dialog for editing topics
                        if (viewModel.showEditDialog.value) {
                            EditTopicDialog(viewModel)
                        }
                        
-                       // Dialog for deleting topics
                        if (viewModel.showDeleteDialog.value) {
                            DeleteTopicDialog(viewModel)
                        }
@@ -192,7 +182,6 @@ private fun SyllabusSubjectSelector(viewModel: SyllabusEditorViewModel) {
    val selectedSubject by viewModel.selectedSubject.collectAsState(initial = null)
    val context = LocalContext.current
    
-   // Load subjects when this composable is first created
    LaunchedEffect(Unit) {
        viewModel.loadSubjects()
    }

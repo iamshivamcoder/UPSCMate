@@ -48,9 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.ui.base.ScreenTopBar
-import com.example.upscmate.ui.components.common.EmptyStateMessage
-import com.example.upscmate.ui.components.common.ErrorMessage
+import com.example.upscmate.ui.components.common.content.EmptyStateMessage
+import com.example.upscmate.ui.components.common.errors.ErrorMessage
 import com.example.upscmate.ui.components.common.icon.IconContainer
+import com.example.upscmate.ui.components.common.progress.LoadingSpinner
 import com.example.upscmate.ui.model.ResourceType
 import com.example.upscmate.ui.model.UiResource
 import com.example.upscmate.ui.screens.syllabus.ErrorMessageCard
@@ -59,7 +60,6 @@ import com.example.upscmate.ui.theme.AppShape
 import com.example.upscmate.ui.theme.AppSpacing
 import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.components.common.LoadingSpinner as FeedbackLoadingSpinner
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,7 +109,7 @@ fun ResourceBankScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             when {
                 state.isLoading -> {
-                    FeedbackLoadingSpinner(
+                    LoadingSpinner(
                         message = "Loading resources to help you prepare for the exam...",
                         modifier = Modifier.padding(16.dp)
                     )

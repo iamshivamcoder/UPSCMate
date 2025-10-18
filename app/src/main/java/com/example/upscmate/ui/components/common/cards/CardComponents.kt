@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.common
+package com.example.upscmate.ui.components.common.cards
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -150,43 +149,6 @@ fun FeatureCard(
                     color = color.copy(alpha = 0.7f)
                 )
             }
-        }
-    }
-}
-
-@Composable
-fun StatCard(
-    value: String,
-    label: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    color: Color = ThemeConfig.AppColors.practice
-) {
-    ThemedColumnCard(
-        modifier = modifier,
-        color = color
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(24.dp)
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = color.copy(alpha = 0.7f)
-            )
         }
     }
 }

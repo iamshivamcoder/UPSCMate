@@ -72,7 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.study.StudyPatternStats
-import com.example.upscmate.ui.components.common.TextIconButton
+import com.example.upscmate.ui.components.common.buttons.TextIconButton
 import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroScreen

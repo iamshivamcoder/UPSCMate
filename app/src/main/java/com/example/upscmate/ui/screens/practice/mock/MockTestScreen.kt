@@ -63,9 +63,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.upscmate.domain.model.practice.Question
-import com.example.upscmate.ui.components.common.ErrorMessage
-import com.example.upscmate.ui.components.common.FlashCardProgress
-import com.example.upscmate.ui.components.common.LoadingSpinner
+import com.example.upscmate.ui.components.common.errors.ErrorMessage
+import com.example.upscmate.ui.components.common.progress.FlashCardProgress
+import com.example.upscmate.ui.components.common.progress.LoadingSpinner
 import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.viewmodel.practice.MockTestUiState
 import com.example.upscmate.ui.viewmodel.practice.MockTestViewModel

@@ -20,13 +20,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -58,11 +55,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.example.upscmate.data.model.Result.Error
+import com.example.upscmate.data.model.Result.Success
 import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.domain.repository.AIRepository
-import com.example.upscmate.ui.components.common.SelectableChip
-import com.example.upscmate.ui.components.study.mindmap.BasicMindMapNode
+import com.example.upscmate.ui.components.common.chips.SelectableChip
 import com.example.upscmate.ui.components.study.mindmap.HierarchicalMindMapLayout
 import com.example.upscmate.ui.components.study.mindmap.MindMapComponents
 import com.example.upscmate.ui.components.study.mindmap.MindMapInteractionArea
@@ -76,8 +74,6 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import com.example.upscmate.data.model.Result // Added import
-import com.example.upscmate.data.model.Result.* // Added wildcard import
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)

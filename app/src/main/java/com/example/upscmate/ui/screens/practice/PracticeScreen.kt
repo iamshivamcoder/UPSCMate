@@ -67,15 +67,14 @@ import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.ActionCardSkeleton
 import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.LearningMethodItemSkeleton
-import com.example.upscmate.ui.components.common.LinearProgressWithLabel
 import com.example.upscmate.ui.components.common.PerformanceOverviewSkeleton
-import com.example.upscmate.ui.components.common.PrimaryButton
-import com.example.upscmate.ui.components.common.SecondaryButton
-import com.example.upscmate.ui.components.common.SectionHeader
 import com.example.upscmate.ui.components.common.SubjectPerformanceGridSkeleton
-import com.example.upscmate.ui.components.common.TextIconButton
-import com.example.upscmate.ui.components.practice.EnhancedLearningMethodItem
+import com.example.upscmate.ui.components.common.buttons.PrimaryButton
+import com.example.upscmate.ui.components.common.buttons.SecondaryButton
+import com.example.upscmate.ui.components.common.buttons.TextIconButton
+import com.example.upscmate.ui.components.common.progress.LinearProgressWithLabel
 import com.example.upscmate.ui.components.common.search.PracticeSearchAndFilterBar
+import com.example.upscmate.ui.components.common.text.SectionHeader
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.practice.ErrorSource
@@ -103,13 +102,9 @@ fun PracticeScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showDifficultyDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    // val scope = rememberCoroutineScope() // Unused variable
 
-    // Get state from ViewModel
     val uiState by viewModel.state.collectAsStateWithLifecycle()
-    // val searchResults by viewModel.searchResults.collectAsStateWithLifecycle() // Unused variable
 
-    // Using our psychological colors
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)
 
     Scaffold(
@@ -128,7 +123,6 @@ fun PracticeScreen(
                     containerColor = surfaceColor,
                 ),
                 actions = {
-                    // Settings
                     IconButton(onClick = { showSettingsDialog = true }) {
                         Icon(
                             Icons.Default.Settings, 
@@ -150,14 +144,8 @@ fun PracticeScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Show loading UI when loading
                 if (uiState.isLoading) {
-                    // Performance Overview Skeleton
-                    item {
-                        PerformanceOverviewSkeleton()
-                    }
-
-                    // Search Bar Placeholder
+                    item { PerformanceOverviewSkeleton() }
                     item {
                         Spacer(
                             modifier = Modifier
@@ -167,8 +155,6 @@ fun PracticeScreen(
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                         )
                     }
-
-                    // Quick Actions Header
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -186,20 +172,13 @@ fun PracticeScreen(
                             Spacer(modifier = Modifier.weight(1f))
                         }
                     }
-
-                    // Action Card Skeletons
                     item { ActionCardSkeleton() }
                     item { ActionCardSkeleton() }
                     item { ActionCardSkeleton() }
                     item { ActionCardSkeleton() }
-
-                    // Subject Performance Section Skeleton
                     item { SubjectPerformanceGridSkeleton() }
-
-                    // Learning Methods Section Skeleton
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            // Section header
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -216,15 +195,12 @@ fun PracticeScreen(
 
                                 Spacer(modifier = Modifier.weight(1f))
                             }
-
-                            // Learning method items
                             repeat(3) {
                                 LearningMethodItemSkeleton()
                             }
                         }
                     }
                 } else {
-                    // Performance Overview
                     item {
                         PerformanceOverviewCard(
                             stats = PracticeStats(
@@ -235,8 +211,6 @@ fun PracticeScreen(
                             )
                         )
                     }
-
-                    // Search and Filter Bar
                     item {
                         PracticeSearchAndFilterBar(
                             searchQuery = uiState.searchQuery,
@@ -263,8 +237,6 @@ fun PracticeScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-
-                    // Quick Actions Header
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -291,8 +263,6 @@ fun PracticeScreen(
                             }
                         }
                     }
-
-                    // Daily Challenge with Stats
                     item {
                         EnhancedActionCard(
                             title = "Daily Challenge",
@@ -304,8 +274,6 @@ fun PracticeScreen(
                             progress = uiState.accuracy
                         )
                     }
-
-                    // Focused Practice
                     item {
                         EnhancedActionCard(
                             title = "Focused Practice",
@@ -317,8 +285,6 @@ fun PracticeScreen(
                             progress = uiState.accuracy
                         )
                     }
-
-                    // Mock Test
                     item {
                         EnhancedActionCard(
                             title = "Mock Test",
@@ -330,8 +296,6 @@ fun PracticeScreen(
                             progress = 0.75f
                         )
                     }
-
-                    // Add Question Card
                     item {
                         EnhancedActionCard(
                             title = "Add Question",
@@ -343,8 +307,6 @@ fun PracticeScreen(
                             progress = 1.0f
                         )
                     }
-
-                    // Subject Performance Header
                     item {
                         var isPerformanceExpanded by remember { mutableStateOf(true) }
 
@@ -360,8 +322,6 @@ fun PracticeScreen(
                             )
                         }
                     }
-
-                    // Enhanced Learning Methods Section
                     item {
                         var isLearningMethodsExpanded by remember { mutableStateOf(true) }
                         CollapsibleSection(

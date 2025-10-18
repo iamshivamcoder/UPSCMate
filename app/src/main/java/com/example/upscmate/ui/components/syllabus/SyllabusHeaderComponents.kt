@@ -9,7 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import com.example.upscmate.ui.components.common.text.SectionTitle
+import com.example.upscmate.ui.components.common.text.SectionHeader
 import com.example.upscmate.ui.theme.ThemeConfig
 
 /**
@@ -20,7 +20,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 @Composable
 fun StandardTopBar(title: String, onBackClicked: () -> Unit) {
     TopAppBar(
-        title = { SectionTitle(text = title, color = ThemeConfig.AppColors.study) },
+        title = { SectionHeader(title = title, color = ThemeConfig.AppColors.study) },
         navigationIcon = {
             IconButton(onClick = onBackClicked) {
                 Icon(

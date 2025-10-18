@@ -30,7 +30,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.example.upscmate.ui.components.common.PrimaryButton
+import com.example.upscmate.ui.components.common.buttons.PrimaryButton
 import com.example.upscmate.ui.components.auth.AppLogo
 import com.example.upscmate.ui.components.auth.EmailTextField
 import com.example.upscmate.ui.theme.ThemeConfig

@@ -56,7 +56,7 @@ import com.example.upscmate.data.model.study.flashcard.AIFlashcard
 import com.example.upscmate.data.model.study.flashcard.AIFlashcardSet
 import com.example.upscmate.data.model.study.flashcard.FlashcardTemplateType
 import com.example.upscmate.ui.components.common.LoadingIndicator
-import com.example.upscmate.ui.components.common.TextIconButton
+import com.example.upscmate.ui.components.common.buttons.TextIconButton
 import com.example.upscmate.ui.components.study.flashcards.FlashcardThemeSelector
 import com.example.upscmate.ui.components.study.flashcards.EnhancedCountSlider
 import com.example.upscmate.ui.components.study.flashcards.FlashcardInfoCard
