@@ -1,9 +1,10 @@
 package com.example.upscmate.ui.viewmodel.syllabus
 
+// import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager // Removed
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
-import com.example.upscmate.data.repository.syllabus.TopicRepository // Added import
-// import com.example.upscmate.data.repository.syllabus.SyllabusJsonManager // Removed
+import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.usecase.syllabus.GetTopicsBySubjectUseCase
 import com.example.upscmate.util.syllabus.SyllabusConstants
@@ -19,7 +20,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
 import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
-import com.example.upscmate.data.database.entity.syllabus.PreparationType
 
 /**
  * Manager class that handles syllabus data operations,
@@ -33,23 +33,23 @@ class SyllabusDataManager @Inject constructor(
     private val getTopicsBySubjectUseCase: GetTopicsBySubjectUseCase
     // private val syllabusJsonManager: SyllabusJsonManager // Removed
 ) {
-    private val TAG = "SyllabusDataManager"
+    private val tag = "SyllabusDataManager"
 
     // Logging helper functions to ensure consistent logging
     private fun logDebug(message: String) {
-        Timber.tag(TAG).d(message)
+        Timber.tag(tag).d(message)
     }
 
     private fun logError(message: String, error: Throwable? = null) {
         if (error != null) {
-            Timber.tag(TAG).e(error, message)
+            Timber.tag(tag).e(error, message)
         } else {
-            Timber.tag(TAG).e(message)
+            Timber.tag(tag).e(message)
         }
     }
 
     private fun logWarning(message: String) {
-        Timber.tag(TAG).w(message)
+        Timber.tag(tag).w(message)
     }
 
     // Cache for subject data to avoid repeated collections
@@ -234,40 +234,6 @@ class SyllabusDataManager @Inject constructor(
         
         // Use the centralized map instead of duplicating the mapping logic
         return SyllabusConstants.SUBJECT_FILE_MAP[subjectId]
-    }
-
-    /**
-     * Force updates syllabus data from JSON files - LEGACY METHOD
-     * This will load new topics that have been added to the JSON files
-     * @return Pair<Int, Long> containing the number of updates and execution time
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    suspend fun updateSyllabusFromJson(): Pair<Int, Long> {
-        val (updatedCount, elapsedTime, _) = manageSyllabusData(forceRefresh = true)
-        return Pair(updatedCount, elapsedTime)
-    }
-    
-    /**
-     * Updates syllabus data specifically for a given subject ID - LEGACY METHOD
-     * @param subjectId The ID of the subject to update
-     * @return The number of entries updated
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    suspend fun updateSyllabusFromJsonForSubject(subjectId: Long): Int {
-        manageSyllabusData(forceRefresh = true, subjectId = subjectId)
-        return 0
-    }
-    
-    /**
-     * Initialize syllabus by loading data either from database or JSON files - LEGACY METHOD
-     * @return Boolean indicating success or failure
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    suspend fun initializeSyllabus(): Boolean {
-        val (updatedCount, _, errorMessage) = manageSyllabusData(isInitialLoad = true)
-        // Don't treat "0 entries" as an error condition - it's a valid state when
-        // the syllabus is already populated
-        return errorMessage?.contains("Error:") != true
     }
 
     /**
@@ -464,104 +430,6 @@ class SyllabusDataManager @Inject constructor(
             logError("Error loading topics for subject $subjectId: ${e.message}", e)
             return emptyList()
         }
-    }
-
-    /**
-     * Fetch additional topics for a specific parent topic
-     * This is used for lazy loading subtopics when expanding a topic
-     * @param parentTopicId The ID of the parent topic to load children for
-     * @return List of child topics with progress information
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    suspend fun fetchChildTopics(parentTopicId: Long): List<TopicWithProgress> {
-        logDebug("Fetching child topics for parent ID: $parentTopicId")
-
-        try {
-            val childTopics = withContext(Dispatchers.IO) {
-                topicRepository.getChildTopicsByParentIdSync(parentTopicId)
-                    .map { topicMapper.mapToDomain(it) }
-            }
-
-            if (childTopics.isEmpty()) {
-                logDebug("No child topics found for parent $parentTopicId")
-                return emptyList()
-            }
-
-            logDebug("Found ${childTopics.size} child topics for parent $parentTopicId")
-
-            return childTopics.map { createTopicWithProgress(it) }
-
-        } catch (e: Exception) {
-            logError("Error fetching child topics for parent $parentTopicId: ${e.message}", e)
-            return emptyList()
-        }
-    }
-
-    /**
-     * Get the total number of pages for a subject with a given page size
-     * @param subjectId The subject ID
-     * @param pageSize The number of items per page
-     * @return The total number of pages
-     */
-    suspend fun getTopicPageCount(subjectId: Long, pageSize: Int = 20): Int {
-        try {
-            // Get subject from cache if available
-            val subject = subjectCache[subjectId] ?: getSubjectWithTopicCount(subjectId)
-
-            if (subject == null) {
-                logError("Subject with ID $subjectId not found in database or cache")
-                return 0
-            }
-
-            // Count top-level topics (chapters) for this subject
-            val chapterCount = withContext(Dispatchers.IO) {
-                topicRepository.getTopLevelTopicCountBySubject(subjectId)
-            }
-
-            // Calculate total pages based on chapter count
-            return (chapterCount + pageSize - 1) / pageSize  // Ceiling division
-
-        } catch (e: Exception) {
-            logError("Error getting topic page count: ${e.message}", e)
-            return 0
-        }
-    }
-
-    /**
-     * Helper function to load all topics for a list of subjects
-     * @param subjects List of subjects to load topics for
-     * @return Triple containing the list of topics, a message, and an error if any
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    suspend fun loadTopicsForExistingSubjects(subjects: List<SubjectEntity>): Triple<List<TopicWithProgress>, String?, String?> {
-        var allTopics = mutableListOf<TopicWithProgress>()
-        var hasErrors = false
-        
-        for (subject in subjects) {
-            logDebug("Loading subject with ID: ${subject.subjectId}")
-            val subjectEntity = getSubjectWithTopicCount(subject.subjectId)
-
-            if (subjectEntity != null) {
-                try {
-                    // Add topics for this subject to the collection
-                    val processedTopics = loadTopicsForSubject(subject.subjectId, subject.subjectId == 1L)
-                    allTopics.addAll(processedTopics)
-                    
-                } catch (e: Exception) {
-                    logError("Error processing subject ${subject.subjectId}: ${e.message}")
-                    hasErrors = true
-                }
-            } else {
-                logError("Subject with ID ${subject.subjectId} not found")
-                hasErrors = true
-            }
-        }
-        
-        val message = if (hasErrors) "Some data may be incomplete" else "Syllabus loaded successfully"
-        val error = if (hasErrors) "Some subjects failed to load completely" else null
-        
-        logDebug("Loaded ${allTopics.size} topics across ${subjects.size} subjects")
-        return Triple(allTopics, message, error)
     }
 
     /**
