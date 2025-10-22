@@ -15,6 +15,7 @@ interface TopicRepository {
     suspend fun getTopicByName(name: String): TopicEntity?
     suspend fun getTopicBySubjectAndName(subjectId: Long, name: String): TopicEntity?
     suspend fun insertTopic(topic: TopicEntity): Long
+    suspend fun insertTopics(topics: List<TopicEntity>)
     suspend fun insertTopicsSafely(topics: List<TopicEntity>)
     suspend fun updateTopic(topic: TopicEntity)
     suspend fun deleteTopic(topic: TopicEntity)
@@ -89,6 +90,7 @@ interface SubjectRepository {
     suspend fun getSubjectById(subjectId: Long): SubjectEntity?
     suspend fun getSubjectByName(name: String): SubjectEntity?
     suspend fun insertSubject(subject: SubjectEntity): Long
+    suspend fun insertSubjects(subjects: List<SubjectEntity>)
     suspend fun updateSubject(subject: SubjectEntity)
     suspend fun deleteSubject(subject: SubjectEntity)
     suspend fun deleteAllSubjects()

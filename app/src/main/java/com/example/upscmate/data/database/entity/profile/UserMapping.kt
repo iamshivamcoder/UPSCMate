@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "user_mapping",
-    indices = [Index(value = ["firebase_user_id"], unique = true)]
+    indices = [Index(value = ["firebaseUserId"], unique = true)]
 )
 data class UserMapping(
     @PrimaryKey(autoGenerate = true)

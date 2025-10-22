@@ -224,8 +224,8 @@ object SyllabusHelper {
                             // Get potential subtopics
                             val subtopicsForTopic = topics.filter { subtopic ->
                                 val subtopicId = subtopic.topic.id
-                                val expectedPattern = (subtopicId > SyllabusIDUtil.generateSubtopicId(topicId, 0) && 
-                                                     subtopicId < SyllabusIDUtil.generateSubtopicId(topicId, 10) && 
+                                val expectedPattern = (subtopicId > SyllabusIDUtil.generateSubtopicId(topicId.toString(), "0") && 
+                                                     subtopicId < SyllabusIDUtil.generateSubtopicId(topicId.toString(), "10") && 
                                                      subtopic.topic.id != topicId)
                                 expectedPattern
                             }.sortedBy { it.topic.id }
@@ -289,7 +289,7 @@ object SyllabusHelper {
             val topicsForChapter = topics.filter { topic ->
                 val topicId = topic.topic.id
                 val expectedPattern = (chapterId < topicId && 
-                                     topicId < SyllabusIDUtil.generateTopicId(chapterId, 100) && 
+                                     topicId < SyllabusIDUtil.generateTopicId(chapterId.toString(), "100") && 
                                      topic.topic.id != chapterId)
                 expectedPattern
             }.sortedBy { it.topic.id }
@@ -298,13 +298,12 @@ object SyllabusHelper {
                 title = chapterTopic.topic.name,
                 topics = topicsForChapter.map { topicWithProgress ->
                     val topicId = topicWithProgress.topic.id
-                    val chapterId = chapterId
                     
                     // Find subtopics using SyllabusIDUtil for consistent ID generation
                     val subtopicsForTopic = topics.filter { subtopic ->
                         val subtopicId = subtopic.topic.id
-                        val expectedPattern = (subtopicId > SyllabusIDUtil.generateSubtopicId(topicId, 0) && 
-                                             subtopicId < SyllabusIDUtil.generateSubtopicId(topicId, 10) && 
+                        val expectedPattern = (subtopicId > SyllabusIDUtil.generateSubtopicId(topicId.toString(), "0") && 
+                                             subtopicId < SyllabusIDUtil.generateSubtopicId(topicId.toString(), "10") && 
                                              subtopic.topic.id != topicId)
                         expectedPattern
                     }.sortedBy { it.topic.id }
@@ -461,8 +460,8 @@ object SyllabusHelper {
                         val topicId = topicWithProgress.topic.id
                         val subtopicsForTopic = topics.filter { subtopic ->
                             val subtopicId = subtopic.topic.id
-                            val expectedPattern = (subtopicId > SyllabusIDUtil.generateSubtopicId(topicId, 0) && 
-                                                 subtopicId < SyllabusIDUtil.generateSubtopicId(topicId, 10) && 
+                            val expectedPattern = (subtopicId > SyllabusIDUtil.generateSubtopicId(topicId.toString(), "0") && 
+                                                 subtopicId < SyllabusIDUtil.generateSubtopicId(topicId.toString(), "10") && 
                                                  subtopic.topic.id != topicId)
                             expectedPattern
                         }.sortedBy { it.topic.id }
@@ -635,8 +634,8 @@ object SyllabusHelper {
             // Group topics by common theme words in their names
             val commonThemes = mapOf(
                 "Indian Culture" to listOf("culture", "art", "heritage", "literature"),
-                "Indian History" to listOf("history", "historical", "freedom", "colonial"
-            ))
+                "Indian History" to listOf("history", "historical", "freedom", "colonial")
+            )
         }
 
         // For each identified chapter, create a section

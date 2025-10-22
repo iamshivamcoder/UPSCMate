@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 27,
-    "identityHash": "1015ce655d57e2fbc6c9117537355487",
+    "identityHash": "89c0437edf0441f2bc88f8023d110cdc",
     "entities": [
       {
         "tableName": "study_sessions",
@@ -2748,14 +2748,24 @@
             "localUserId"
           ]
         },
-        "indices": [],
+        "indices": [
+          {
+            "name": "index_user_mapping_firebaseUserId",
+            "unique": true,
+            "columnNames": [
+              "firebaseUserId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_user_mapping_firebaseUserId` ON `${TABLE_NAME}` (`firebaseUserId`)"
+          }
+        ],
         "foreignKeys": []
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1015ce655d57e2fbc6c9117537355487')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '89c0437edf0441f2bc88f8023d110cdc')"
     ]
   }
 }

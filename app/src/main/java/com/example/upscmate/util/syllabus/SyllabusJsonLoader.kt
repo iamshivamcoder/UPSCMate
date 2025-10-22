@@ -458,7 +458,10 @@ class SyllabusJsonLoader @Inject constructor(
             
             // Process subtopics
             topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
-                val subtopicId = SyllabusIDUtil.generateSubtopicId(topicId, subtopicIndex + 1)
+                val subtopicId = SyllabusIDUtil.generateSubtopicId(
+                    topicId.toString(),
+                    (subtopicIndex + 1).toString()
+                )
                 
                 // Create subtopic entity
                 val subtopic = TopicEntity(

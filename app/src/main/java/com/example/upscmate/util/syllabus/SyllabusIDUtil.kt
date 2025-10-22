@@ -1,5 +1,7 @@
 package com.example.upscmate.util.syllabus
 
+import kotlin.math.absoluteValue
+
 /**
  * Utility object for standardized ID generation across the app
  */

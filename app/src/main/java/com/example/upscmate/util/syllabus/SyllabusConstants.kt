@@ -12,7 +12,26 @@ object SyllabusConstants {
     const val PRELIMINARY_PATH = "$BASE_PATH/preliminary"
     const val MAINS_PATH = "$BASE_PATH/mains"
     const val OPTIONALS_PATH = "$BASE_PATH/optionals"
-    
+
+    // Map subject IDs to their corresponding JSON file names
+    val SUBJECT_FILE_MAP: Map<Long, String> = mapOf(
+        1L to "$PRELIMINARY_PATH/history_syllabus.json",
+        2L to "$PRELIMINARY_PATH/geography_syllabus.json",
+        3L to "$PRELIMINARY_PATH/polity_syllabus.json",
+        4L to "$PRELIMINARY_PATH/economy_syllabus.json",
+        5L to "$PRELIMINARY_PATH/environment_syllabus.json",
+        6L to "$PRELIMINARY_PATH/science_tech_syllabus.json",
+        8L to "$PRELIMINARY_PATH/csat_syllabus.json",
+        9L to "$PRELIMINARY_PATH/gs_prelim_syllabus.json",
+        11L to "$MAINS_PATH/gs_paper1_syllabus.json",
+        12L to "$MAINS_PATH/gs_paper2_syllabus.json",
+        13L to "$MAINS_PATH/gs_paper3_syllabus.json",
+        14L to "$MAINS_PATH/gs_paper4_syllabus.json",
+        15L to "$MAINS_PATH/essay_syllabus.json",
+        21L to "$OPTIONALS_PATH/psychology_paper1_syllabus.json",
+        22L to "$OPTIONALS_PATH/psychology_paper2_syllabus.json"
+    )
+
     val SUBJECT_ID_MAP: Map<String, Long> = mapOf(
         "history" to 1L,
         "geography" to 2L,

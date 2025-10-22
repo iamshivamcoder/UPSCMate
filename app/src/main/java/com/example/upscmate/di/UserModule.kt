@@ -1,5 +1,6 @@
 package com.example.upscmate.di
 
+import com.example.upscmate.data.database.dao.profile.UserMappingDao
 import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.repository.AuthRepository
 import dagger.Module
@@ -14,7 +15,10 @@ object UserModule {
 
     @Singleton
     @Provides
-    fun provideUserManager(authRepository: AuthRepository): UserManager {
-        return UserManager(authRepository)
+    fun provideUserManager(
+        authRepository: AuthRepository,
+        userMappingDao: UserMappingDao
+    ): UserManager {
+        return UserManager(authRepository, userMappingDao)
     }
 }

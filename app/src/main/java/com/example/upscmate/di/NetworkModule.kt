@@ -1,16 +1,14 @@
 package com.example.upscmate.di
 
 import com.example.upscmate.util.FirebaseAppCheckInterceptor
-import com.google.firebase.appcheck.FirebaseAppCheck
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp // Corrected import
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
-import okhttp3.Request
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
@@ -89,7 +87,7 @@ object NetworkModule {
     fun provideKtorClient(@FirebaseOkHttpClient okHttpClient: OkHttpClient): HttpClient {
         return HttpClient(OkHttp) {
             engine {
-                preconfigured = okHttpClient
+                this.preconfigured = okHttpClient
             }
         }
     }

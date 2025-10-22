@@ -3,16 +3,16 @@ package com.example.upscmate.data.repository.syllabus
 import android.content.Context
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
+import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
+import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.database.relations.SubjectWithTopics
 import com.example.upscmate.data.model.SyllabusData
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
 import java.io.IOException
 import javax.inject.Inject
-import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 
 class SubjectRepositoryImpl @Inject constructor(
     private val subjectDao: SubjectDao,
@@ -29,6 +29,10 @@ class SubjectRepositoryImpl @Inject constructor(
 
     override suspend fun insertSubject(subject: SubjectEntity): Long =
         subjectDao.insertSubject(subject)
+
+    override suspend fun insertSubjects(subjects: List<SubjectEntity>) {
+        subjectDao.insertAllSubjects(subjects)
+    }
 
     override suspend fun updateSubject(subject: SubjectEntity) = subjectDao.updateSubject(subject)
 
@@ -179,6 +183,10 @@ class TopicRepositoryImpl @Inject constructor(
 
     override suspend fun insertTopic(topic: TopicEntity): Long {
         return topicDao.insertTopic(topic)
+    }
+
+    override suspend fun insertTopics(topics: List<TopicEntity>) {
+        topicDao.insertTopics(topics)
     }
 
     override suspend fun insertTopicsSafely(topics: List<TopicEntity>) {

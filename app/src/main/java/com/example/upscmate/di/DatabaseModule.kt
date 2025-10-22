@@ -6,9 +6,9 @@ import androidx.room.RoomDatabase
 import com.example.upscmate.data.database.AppDatabase
 import com.example.upscmate.data.database.dao.practice.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
-import com.example.upscmate.data.database.dao.profile.ProfileDao // Corrected
-import com.example.upscmate.data.database.dao.profile.UserPreferencesDao // Corrected
-import com.example.upscmate.data.database.dao.profile.UserProfileDao // Corrected
+import com.example.upscmate.data.database.dao.profile.UserMappingDao
+import com.example.upscmate.data.database.dao.profile.UserProfileDao
+import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
@@ -126,18 +126,13 @@ object DatabaseModule {
     // Profile Module DAOs
     @Provides
     @Singleton
-    fun provideProfileDao(database: AppDatabase): ProfileDao =
-        database.profileDao()
+    fun provideUserProfileDao(database: AppDatabase): UserProfileDao =
+        database.userProfileDao()
 
     @Provides
     @Singleton
     fun provideUserPreferencesDao(database: AppDatabase): UserPreferencesDao =
         database.userPreferencesDao()
-
-    @Provides
-    @Singleton
-    fun provideUserProfileDao(database: AppDatabase): UserProfileDao =
-        database.userProfileDao()
 
     @Provides
     @Singleton
@@ -148,4 +143,9 @@ object DatabaseModule {
     @Singleton
     fun provideTopicRevisionDao(database: AppDatabase): TopicRevisionDao =
         database.topicRevisionDao()
+
+    @Provides
+    @Singleton
+    fun provideUserMappingDao(database: AppDatabase): UserMappingDao =
+        database.userMappingDao()
 }
