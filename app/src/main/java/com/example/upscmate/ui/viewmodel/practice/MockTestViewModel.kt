@@ -78,7 +78,7 @@ class MockTestViewModel @Inject constructor(
                     else -> 30
                 }
                 
-                val newTest = MockTest(
+                val newTestEntity = com.example.upscmate.data.database.entity.practice.MockTestEntity(
                     title = "$difficulty Mock Test",
                     description = "A mock test with $totalQuestions questions",
                     duration = duration,
@@ -92,13 +92,14 @@ class MockTestViewModel @Inject constructor(
                     createdAt = Date(),
                     startedAt = Date()
                 )
+                val newTest = MockTest(newTestEntity)
                 
                 // Get test ID based on difficulty
                 val existingTests = mockTestRepository.getAllMockTests().first()
-                val existingTest = existingTests.find { it.difficulty == difficulty.uppercase() }
+                val existingTest = existingTests.find { it.mockTestEntity.difficulty == difficulty.uppercase() }
                 
                 // Use existingTest.id if exists, or default to 1L
-                val testId = if (existingTest != null) existingTest.id else 1L
+                val testId = if (existingTest != null) existingTest.mockTestEntity.id else 1L
                 
                 // Load questions from the database
                 val questions = mockTestRepository.getMockTestQuestions(testId).first()
@@ -132,7 +133,7 @@ class MockTestViewModel @Inject constructor(
                 }
                 
                 _uiState.value = MockTestUiState.InProgress(
-                    mockTest = newTest.copy(id = testId),
+                    mockTest = newTest.copy(mockTestEntity = newTest.mockTestEntity.copy(id = testId)),
                     questions = finalQuestions,
                     timeRemaining = (duration * 60).toInt() // Convert to seconds
                 )
@@ -249,8 +250,8 @@ class MockTestViewModel @Inject constructor(
                 }
                 
                 val unattemptedCount = currentState.questions.size - (correctCount + wrongCount)
-                val score = (correctCount * mockTest.marksPerQuestion) - (wrongCount * mockTest.marksPerQuestion * mockTest.negativeMarking).roundToInt()
-                val totalMarks = currentState.questions.size * mockTest.marksPerQuestion
+                val score = (correctCount * mockTest.mockTestEntity.marksPerQuestion) - (wrongCount * mockTest.mockTestEntity.marksPerQuestion * (mockTest.mockTestEntity.negativeMarking ?: 0f)).roundToInt()
+                val totalMarks = currentState.questions.size * mockTest.mockTestEntity.marksPerQuestion
                 val accuracy = if (correctCount + wrongCount > 0) {
                     (correctCount.toFloat() / (correctCount + wrongCount)) * 100
                 } else 0f
@@ -280,12 +281,12 @@ class MockTestViewModel @Inject constructor(
                 
                 // In a real implementation, update the mock test in the database
                 // Get evaluation result (not used yet but might be useful in future)
-                @Suppress("UNUSED_VARIABLE") val evaluationResult = evaluateMockTestUseCase(mockTest.id).getOrNull()
+                @Suppress("UNUSED_VARIABLE") val evaluationResult = evaluateMockTestUseCase(mockTest.mockTestEntity.id).getOrNull()
                 
                 // Update UI state with results
                 val result = MockTestResult(
-                    id = mockTest.id,
-                    title = mockTest.title,
+                    id = mockTest.mockTestEntity.id,
+                    title = mockTest.mockTestEntity.title,
                     score = score,
                     totalMarks = totalMarks,
                     correctAnswers = correctCount,
