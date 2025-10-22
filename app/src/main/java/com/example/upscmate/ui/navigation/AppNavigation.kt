@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,11 +67,11 @@ import com.example.upscmate.ui.screens.profile.PrivacyScreen
 import com.example.upscmate.ui.screens.profile.ProfileOnboardingScreen
 import com.example.upscmate.ui.screens.profile.ProfileScreen
 import com.example.upscmate.ui.screens.profile.StatsScreen
-import com.example.upscmate.ui.screens.profile.security.ActivityStatusScreen
 import com.example.upscmate.ui.screens.profile.security.ChangePasswordScreen
 import com.example.upscmate.ui.screens.profile.security.DataCollectionScreen
 import com.example.upscmate.ui.screens.profile.security.DeleteAccountScreen
 import com.example.upscmate.ui.screens.profile.security.ExportDataScreen
+import com.example.upscmate.ui.screens.profile.security.LoginHistoryScreen
 import com.example.upscmate.ui.screens.profile.security.TwoFactorAuthScreen
 import com.example.upscmate.ui.screens.study.StudyScreen
 import com.example.upscmate.ui.screens.study.SummarizerScreen
