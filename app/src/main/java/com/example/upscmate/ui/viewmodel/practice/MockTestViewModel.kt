@@ -2,6 +2,7 @@ package com.example.upscmate.ui.viewmodel.practice
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.upscmate.data.database.entity.practice.MockTestEntity
 import com.example.upscmate.domain.model.mocktest.MockTest
 import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.domain.usecase.practice.CreateMockTestUseCase
@@ -77,8 +78,8 @@ class MockTestViewModel @Inject constructor(
                     "medium" -> 20
                     else -> 30
                 }
-                
-                val newTestEntity = com.example.upscmate.data.database.entity.practice.MockTestEntity(
+
+                val newTestEntity = MockTestEntity(
                     title = "$difficulty Mock Test",
                     description = "A mock test with $totalQuestions questions",
                     duration = duration,
@@ -93,37 +94,37 @@ class MockTestViewModel @Inject constructor(
                     startedAt = Date()
                 )
                 val newTest = MockTest(newTestEntity)
-                
+
                 // Get test ID based on difficulty
                 val existingTests = mockTestRepository.getAllMockTests().first()
-                val existingTest = existingTests.find { it.mockTestEntity.difficulty == difficulty.uppercase() }
-                
+                val existingTest = existingTests.find { it.entity.difficulty == difficulty.uppercase() }
+
                 // Use existingTest.id if exists, or default to 1L
-                val testId = if (existingTest != null) existingTest.mockTestEntity.id else 1L
-                
+                val testId = if (existingTest != null) existingTest.entity.id else 1L
+
                 // Load questions from the database
                 val questions = mockTestRepository.getMockTestQuestions(testId).first()
-                
+
                 // If we have questions in the database, use them
-                val formattedQuestions = questions.map { entity ->
+                val formattedQuestions = questions.map { mockTestQuestion ->
                     DomainQuestion(
-                        id = entity.id.toString(),
-                        index = entity.orderNumber - 1,
-                        text = entity.questionText,
-                        options = entity.options,
-                        correctOptionIndex = entity.correctOptionIndex,
-                        explanation = entity.explanation,
-                        topicId = entity.questionId ?: 1L,
-                        difficulty = when (entity.difficulty) {
+                        id = mockTestQuestion.entity.id.toString(),
+                        index = mockTestQuestion.entity.orderNumber - 1,
+                        text = mockTestQuestion.entity.questionText,
+                        options = mockTestQuestion.entity.options,
+                        correctOptionIndex = mockTestQuestion.entity.correctOptionIndex,
+                        explanation = mockTestQuestion.entity.explanation,
+                        topicId = mockTestQuestion.entity.externalQuestionId ?: 1L,
+                        difficulty = when (mockTestQuestion.entity.difficulty) {
                             "EASY" -> 1
                             "MEDIUM" -> 2
                             "HARD" -> 3
                             else -> 2
                         },
-                        topic = entity.topic ?: ""
+                        topic = mockTestQuestion.entity.topic
                     )
                 }
-                
+
                 // Fallback to generated questions if database is empty
                 val finalQuestions = if (formattedQuestions.isNotEmpty()) {
                     formattedQuestions
@@ -131,9 +132,9 @@ class MockTestViewModel @Inject constructor(
                     println("DEBUG: No questions found in database for $difficulty difficulty, using generated questions")
                     generateSampleQuestions(totalQuestions)
                 }
-                
+
                 _uiState.value = MockTestUiState.InProgress(
-                    mockTest = newTest.copy(mockTestEntity = newTest.mockTestEntity.copy(id = testId)),
+                    mockTest = newTest,
                     questions = finalQuestions,
                     timeRemaining = (duration * 60).toInt() // Convert to seconds
                 )
@@ -227,7 +228,7 @@ class MockTestViewModel @Inject constructor(
                     val isCorrect = userAnswer == correctAnswer
                     
                     // Track subject-wise performance
-                    val subject = if (question.topic.isNullOrEmpty()) "General" else question.topic
+                    val subject = if (question.topic.isNullOrEmpty()) "General" else question.topic!!
                     subjectPerformance.getOrPut(subject) { mutableListOf() }.add(isCorrect)
                     
                     // Track difficulty-wise performance
@@ -250,8 +251,10 @@ class MockTestViewModel @Inject constructor(
                 }
                 
                 val unattemptedCount = currentState.questions.size - (correctCount + wrongCount)
-                val score = (correctCount * mockTest.mockTestEntity.marksPerQuestion) - (wrongCount * mockTest.mockTestEntity.marksPerQuestion * (mockTest.mockTestEntity.negativeMarking ?: 0f)).roundToInt()
-                val totalMarks = currentState.questions.size * mockTest.mockTestEntity.marksPerQuestion
+                val score =
+                    (correctCount * (mockTest.entity.marksPerQuestion)) - (wrongCount * (mockTest.entity.marksPerQuestion) * (mockTest.entity.negativeMarking
+                        ?: 0f)).roundToInt()
+                val totalMarks = currentState.questions.size * (mockTest.entity.marksPerQuestion)
                 val accuracy = if (correctCount + wrongCount > 0) {
                     (correctCount.toFloat() / (correctCount + wrongCount)) * 100
                 } else 0f
@@ -281,12 +284,12 @@ class MockTestViewModel @Inject constructor(
                 
                 // In a real implementation, update the mock test in the database
                 // Get evaluation result (not used yet but might be useful in future)
-                @Suppress("UNUSED_VARIABLE") val evaluationResult = evaluateMockTestUseCase(mockTest.mockTestEntity.id).getOrNull()
+                @Suppress("UNUSED_VARIABLE") val evaluationResult = evaluateMockTestUseCase(mockTest.entity.id).getOrNull()
                 
                 // Update UI state with results
                 val result = MockTestResult(
-                    id = mockTest.mockTestEntity.id,
-                    title = mockTest.mockTestEntity.title,
+                    id = mockTest.entity.id,
+                    title = mockTest.entity.title,
                     score = score,
                     totalMarks = totalMarks,
                     correctAnswers = correctCount,

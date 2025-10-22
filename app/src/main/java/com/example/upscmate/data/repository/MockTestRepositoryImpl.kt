@@ -226,7 +226,9 @@ class MockTestRepositoryImpl @Inject constructor(
             val attempt = attempts.find { it.questionId == question.id }
             when (attempt?.isCorrect) {
                 true -> score += (question.marks ?: mockTest.marksPerQuestion)
-                false -> score -= ((question.negativeMarks ?: mockTest.negativeMarking) * (question.marks ?: mockTest.marksPerQuestion)).toInt()
+                false -> score -= ((question.negativeMarks
+                    ?: mockTest.negativeMarking) * (question.marks
+                    ?: mockTest.marksPerQuestion)).toInt()
                 null -> { /* No points for skipped questions */ }
             }
         }

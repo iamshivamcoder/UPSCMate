@@ -387,7 +387,8 @@ fun MockTestScreen(
             }
             is MockTestUiState.InProgress -> {
                 // Calculate time per question (in seconds)
-                val totalTimeInSeconds = (state.mockTest?.duration ?: 120) * 60 // Default 120 minutes
+                val totalTimeInSeconds =
+                    (state.mockTest?.entity?.duration ?: 120L) * 60 // Default 120 minutes
                 val timePerQuestion = totalTimeInSeconds / state.questions.size
                 
                 // Calculate time remaining for current question
@@ -502,7 +503,7 @@ private fun MockTestContent(
     val coroutineScope = rememberCoroutineScope()
 
     // Calculate time per question (in seconds)
-    val totalTimeInSeconds = (state.mockTest?.duration ?: 120) * 60 // Default 120 minutes
+    val totalTimeInSeconds = (state.mockTest?.entity?.duration ?: 120L) * 60 // Default 120 minutes
     val timePerQuestion = totalTimeInSeconds / state.questions.size
     
     // Calculate time remaining for current question
@@ -817,10 +818,4 @@ private fun ResultItem(
             style = MaterialTheme.typography.bodyMedium
         )
     }
-}
-
-private fun formatTime(minutes: Int): String {
-    val hours = minutes / 60
-    val mins = minutes % 60
-    return "%02d:%02d".format(hours, mins)
 }

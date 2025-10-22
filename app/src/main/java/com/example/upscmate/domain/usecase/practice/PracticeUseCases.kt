@@ -38,17 +38,17 @@ class EvaluateMockTestUseCase @Inject constructor(
             ?: throw IllegalArgumentException("Mock test not found")
 
         // Update the mock test with calculated results
-        val updatedEntity = mockTest.mockTestEntity.copy(
+        val updatedEntity = mockTest.entity.copy(
             score = score,
             accuracy = accuracy,
             isCompleted = true,
             subjectWisePerformance = subjectWisePerformance,
             difficultyWiseAccuracy = difficultyWiseAccuracy
         )
-        repository.updateMockTest(mockTest.copy(mockTestEntity = updatedEntity))
+        repository.updateMockTest(mockTest.copy(entity = updatedEntity))
 
         // Return the updated mock test
-        val updatedMockTest = mockTest.copy(mockTestEntity = updatedEntity)
+        val updatedMockTest = mockTest.copy(entity = updatedEntity)
         updatedMockTest
     }
 }
