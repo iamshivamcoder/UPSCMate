@@ -73,9 +73,6 @@ import com.example.upscmate.ui.screens.profile.security.ChangePasswordScreen
 import com.example.upscmate.ui.screens.profile.security.DataCollectionScreen
 import com.example.upscmate.ui.screens.profile.security.DeleteAccountScreen
 import com.example.upscmate.ui.screens.profile.security.ExportDataScreen
-import com.example.upscmate.ui.screens.profile.security.LoginHistoryScreen
-import com.example.upscmate.ui.screens.profile.security.ProfilePrivacyScreen
-import com.example.upscmate.ui.screens.profile.security.StudyPrivacyScreen
 import com.example.upscmate.ui.screens.profile.security.TwoFactorAuthScreen
 import com.example.upscmate.ui.screens.study.StudyScreen
 import com.example.upscmate.ui.screens.study.SummarizerScreen
@@ -193,9 +190,6 @@ sealed class Screen(
     object DataCollection : Screen("privacy/data_collection", "Data Collection Settings", Icons.Default.Settings)
     object DeleteAccount : Screen("privacy/delete_account", "Delete Account Data", Icons.Default.Delete)
     object ExportData : Screen("privacy/export_data", "Export Your Data", Icons.Default.Download)
-    object ProfilePrivacy : Screen("privacy/profile_privacy", "Profile Privacy", Icons.Default.Person)
-    object StudyPrivacy : Screen("privacy/study_privacy", "Study Progress Visibility", Icons.Default.Visibility)
-    object ActivityStatus : Screen("privacy/activity_status", "Activity Status", Icons.Default.Schedule)
 
     // Authentication
     object Login : Screen("login", "Login", Icons.Default.Person)
@@ -581,15 +575,6 @@ private fun NavGraphBuilder.profileScreens(
    }
    composable(Screen.ExportData.route) {
        ExportDataScreen(navController = navController)
-   }
-   composable(Screen.ProfilePrivacy.route) {
-       ProfilePrivacyScreen(navController = navController)
-   }
-   composable(Screen.StudyPrivacy.route) {
-       StudyPrivacyScreen(navController = navController)
-   }
-   composable(Screen.ActivityStatus.route) {
-       ActivityStatusScreen(navController = navController)
    }
 }
 
