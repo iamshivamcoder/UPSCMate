@@ -195,7 +195,8 @@ dependencies {
 
     // OpenAI Client
     implementation ("com.aallam.openai:openai-client:3.5.0")
-    implementation ("io.ktor:ktor-client-android:2.3.7")
+    implementation("io.ktor:ktor-client-core:2.3.10")
+    implementation ("io.ktor:ktor-client-android:2.3.10")
 
     // DataStore dependencies
     implementation("androidx.datastore:datastore-preferences:1.0.0")
