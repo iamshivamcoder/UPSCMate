@@ -42,7 +42,7 @@ class SyllabusTest {
         val topic = TopicEntity(id = 1, name = "Test Topic", subjectId = 1)
         topicRepository.insertTopic(topic)
 
-        // Assuming repository call triggers a sync to firestore
+        kotlinx.coroutines.delay(1000) // Allow time for sync to complete
         val docRef = firestore.collection("topics").document("1")
         val document = docRef.get().await()
         assertThat(document).isNotNull()
@@ -57,7 +57,7 @@ class SyllabusTest {
         val updatedTopic = topic.copy(name = "Updated Topic")
         topicRepository.updateTopic(updatedTopic)
 
-        // Assuming repository call triggers a sync to firestore
+        kotlinx.coroutines.delay(1000) // Allow time for sync to complete
         val docRef = firestore.collection("topics").document("1")
         val document = docRef.get().await()
         assertThat(document).isNotNull()

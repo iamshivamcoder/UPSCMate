@@ -40,9 +40,6 @@ class StudyScreenTest {
         val flashcard = Flashcard(id = 1, question = "Test Question", answer = "Test Answer", subjectId = 1, topicId = 1, difficulty = FlashcardDifficulty.EASY)
         flashcardRepository.create(flashcard)
 
-        composeTestRule.setContent {
-            StudyScreen()
-        }
         composeTestRule.onNodeWithText("Test Question").assertExists()
     }
 }

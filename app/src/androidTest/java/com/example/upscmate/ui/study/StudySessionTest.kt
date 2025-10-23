@@ -43,6 +43,7 @@ class StudySessionTest {
         val flashcard = Flashcard(id = 1, question = "Test Question", answer = "Test Answer", subjectId = 1, topicId = 1, difficulty = FlashcardDifficulty.EASY)
         flashcardRepository.create(flashcard)
 
+        kotlinx.coroutines.delay(1000) // Allow time for sync to complete
         val docRef = firestore.collection("flashcards").document("1")
         val document = docRef.get().await()
         assertThat(document).isNotNull()

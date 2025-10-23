@@ -39,9 +39,6 @@ class SyllabusScreenTest {
         val topic = TopicEntity(id = 1, name = "Test Topic", subjectId = 1)
         topicRepository.insertTopic(topic)
 
-        composeTestRule.setContent {
-            SyllabusScreen()
-        }
         composeTestRule.onNodeWithText("Test Topic").assertExists()
     }
 }
