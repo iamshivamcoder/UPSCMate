@@ -180,6 +180,10 @@ dependencies {
     androidTestImplementation("com.google.dagger:hilt-android-testing:2.50")
     kspAndroidTest("com.google.dagger:hilt-android-compiler:2.50")
 
+    androidTestImplementation(platform("com.google.firebase:firebase-bom:32.7.2"))
+    androidTestImplementation("com.google.firebase:firebase-auth")
+    androidTestImplementation("com.google.firebase:firebase-firestore")
+
     implementation(platform("com.google.firebase:firebase-bom:32.7.2"))
     implementation("com.google.firebase:firebase-common-ktx")
     implementation("com.google.firebase:firebase-analytics-ktx")
