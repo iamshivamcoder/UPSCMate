@@ -273,7 +273,7 @@ class AnalyticsViewModel @Inject constructor(
                         listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
 
                     // Initialize with all months
-                    val statsMap = monthLabels.mapIndexed { index, label ->
+                    val statsMap = monthLabels.mapIndexed { _, label ->
                         label to 0f
                     }.toMap().toMutableMap()
 

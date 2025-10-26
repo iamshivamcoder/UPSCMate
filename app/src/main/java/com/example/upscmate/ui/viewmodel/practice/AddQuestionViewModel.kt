@@ -39,7 +39,7 @@ class AddQuestionViewModel @Inject constructor(
             _uiState.value = AddQuestionState.Loading
             
             try {
-                val id = questionRepository.addQuestion(question, syncWithRemote)
+                questionRepository.addQuestion(question, syncWithRemote)
                 _uiState.value = AddQuestionState.Success(
                     "Question added successfully${if (syncWithRemote) " and synced to remote" else ""}"
                 )

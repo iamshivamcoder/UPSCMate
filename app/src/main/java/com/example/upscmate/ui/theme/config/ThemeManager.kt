@@ -46,13 +46,13 @@ class ThemeManager @Inject constructor(
         // Observe theme type
         themePrefs.themeType.onEach { type ->
             _themeConfig.update { it.copy(themeType = type) }
-            updateDarkThemeStatus(type, _themeConfig.value.themeMode)
+            updateDarkThemeStatus(type)
         }.launchIn(CoroutineScope(Dispatchers.Main + SupervisorJob()))
 
         // Observe theme mode
         themePrefs.themeMode.onEach { mode ->
             _themeConfig.update { it.copy(themeMode = mode) }
-            updateDarkThemeStatus(_themeConfig.value.themeType, mode)
+            updateDarkThemeStatus(_themeConfig.value.themeType)
         }.launchIn(CoroutineScope(Dispatchers.Main + SupervisorJob()))
 
         // Observe dynamic color
@@ -66,7 +66,7 @@ class ThemeManager @Inject constructor(
         }.launchIn(CoroutineScope(Dispatchers.Main + SupervisorJob()))
     }
 
-    private fun updateDarkThemeStatus(themeType: ThemeType, themeMode: ThemeMode) {
+    private fun updateDarkThemeStatus(themeType: ThemeType) {
         val isSystemDark = false // Placeholder, as isSystemInDarkTheme is removed
 
         val newDarkTheme = when (themeType) {

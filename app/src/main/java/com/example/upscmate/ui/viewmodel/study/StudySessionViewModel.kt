@@ -256,7 +256,6 @@ class StudySessionViewModel(
                 viewModelScope.launch {
                     try {
                         // Connect with session repository for saving
-                        val elapsedMinutes = (elapsedTimeMs / 60000).toInt()
 
                         // TODO: Update study progress repository
 

@@ -56,9 +56,7 @@ fun MyPreferencesScreen(
 ) {
     // UI state
     var showThemeDialog by remember { mutableStateOf(false) }
-    var showLanguageDialog by remember { mutableStateOf(false) }
     var showExamTargetDialog by remember { mutableStateOf(false) }
-    var showOptionalSubjectDialog by remember { mutableStateOf(false) }
     var showStudyGoalsDialog by remember { mutableStateOf(false) }
     var showErrorDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }

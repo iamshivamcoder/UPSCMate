@@ -131,7 +131,7 @@ private fun QuestionCard(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Divider(
+            HorizontalDivider(
                 modifier = Modifier.fillMaxWidth(),
                 thickness = 1.dp,
                 color = Color(0xFFE0E0E0)
@@ -247,7 +247,7 @@ private fun QuestionCard(
             if (showAnswer) {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Divider(
+                HorizontalDivider(
                     modifier = Modifier.fillMaxWidth(),
                     thickness = 1.dp,
                     color = Color(0xFFE0E0E0)
@@ -402,7 +402,6 @@ fun MockTestScreen(
                         questionTimeElapsed = (System.currentTimeMillis() - state.currentQuestionStartTime) / 1000
                     }
                 }
-                val questionTimeRemaining = (timePerQuestion - questionTimeElapsed).coerceAtLeast(0)
 
                 Column(
                     modifier = Modifier

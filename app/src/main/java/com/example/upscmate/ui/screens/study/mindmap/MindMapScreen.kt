@@ -86,8 +86,7 @@ interface AIRepositoryEntryPoint {
 fun MindMapTopAppBar(
     title: String,
     isFlowchart: Boolean,
-    onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onBackClick: () -> Unit
 ) {
     val color = if (isFlowchart) ThemeConfig.AppColors.creativity else ThemeConfig.AppColors.study
     
@@ -427,7 +426,7 @@ fun MindMapScreen(
                         }
                     }
                     is Error -> { // Now uses imported Error
-                        snackbarHostState.showSnackbar("Error: ${(result as Error).exception.message ?: "Unknown error"}") // Access exception.message
+                        snackbarHostState.showSnackbar("Error: ${(result).exception.message ?: "Unknown error"}") // Access exception.message
                     }
                     else -> {
                         snackbarHostState.showSnackbar("Unexpected error occurred")
@@ -454,12 +453,6 @@ fun MindMapScreen(
         if (initialText != null && initialText.isNotBlank()) {
             generateMindMapFromText()
         }
-    }
-
-    val colorScheme = when (selectedColorScheme) {
-        "vibrant" -> ThemeConfig.AppColors.important
-        "pastels" -> ThemeConfig.AppColors.creativity
-        else -> ThemeConfig.AppColors.study
     }
 
     Scaffold(
@@ -722,10 +715,10 @@ fun MindMapScreen(
                                             RadialMindMapLayout(
                                                 node = node,
                                                 isSelected = node.id == state.selectedNode?.id,
-                                                onNodeClick = { n -> viewModel.selectNode(n) },
-                                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
-                                                onNodeExpand = { n -> viewModel.toggleNode(n) },
-                                                onAddChild = { n -> viewModel.showAddNodeDialog(n) }
+                                                onNodeClick = { viewModel.selectNode(it) },
+                                                onNodeEdit = { _ -> viewModel.showNodeEditDialog() },
+                                                onNodeExpand = { viewModel.toggleNode(it) },
+                                                onAddChild = { viewModel.showAddNodeDialog(it) }
                                             )
                                         }
                                         "hierarchical" -> {
@@ -733,10 +726,10 @@ fun MindMapScreen(
                                             HierarchicalMindMapLayout(
                                                 node = node,
                                                 isSelected = node.id == state.selectedNode?.id,
-                                                onNodeClick = { n -> viewModel.selectNode(n) },
-                                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
-                                                onNodeExpand = { n -> viewModel.toggleNode(n) },
-                                                onAddChild = { n -> viewModel.showAddNodeDialog(n) },
+                                                onNodeClick = { viewModel.selectNode(it) },
+                                                onNodeEdit = { _ -> viewModel.showNodeEditDialog() },
+                                                onNodeExpand = { viewModel.toggleNode(it) },
+                                                onAddChild = { viewModel.showAddNodeDialog(it) },
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                         }
@@ -745,10 +738,10 @@ fun MindMapScreen(
                                             TreeMindMapLayout(
                                                 node = node,
                                                 isSelected = node.id == state.selectedNode?.id,
-                                                onNodeClick = { n -> viewModel.selectNode(n) },
-                                                onNodeEdit = { n -> viewModel.showNodeEditDialog() },
-                                                onNodeExpand = { n -> viewModel.toggleNode(n) },
-                                                onAddChild = { n -> viewModel.showAddNodeDialog(n) },
+                                                onNodeClick = { viewModel.selectNode(it) },
+                                                onNodeEdit = { _ -> viewModel.showNodeEditDialog() },
+                                                onNodeExpand = { viewModel.toggleNode(it) },
+                                                onAddChild = { viewModel.showAddNodeDialog(it) },
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                         }

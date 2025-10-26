@@ -293,7 +293,7 @@ private fun SummaryActionButtons(
                                     text = summaryText,
                                     aiRepository = aiRepository,
                                     options = options,
-                                    onSuccess = { mindMap ->
+                                    onSuccess = { _ ->
                                         // Navigate to mind map screen
                                         val encodedSummary = URLEncoder.encode(summaryText, "UTF-8")
                                         navController.navigate("mindmap/generate?sourceText=$encodedSummary")

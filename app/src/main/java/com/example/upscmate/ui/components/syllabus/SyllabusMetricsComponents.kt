@@ -2,53 +2,54 @@ package com.example.upscmate.ui.components.syllabus
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PriorityHigh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.upscmate.ui.components.common.progress.SimpleProgressBar
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @Composable
 fun PieChart(
-    title: String,
     categories: List<Pair<String, Float>>,
     categoryColors: List<Color>
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = colorScheme.surface
+        )
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                text = "Category-wise Progress",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = colorScheme.onSurface
+            )
+            
             Spacer(modifier = Modifier.height(16.dp))
+            
+            // Extract chart to its own function
             CategoryPieChart(categories, categoryColors)
         }
     }
@@ -60,58 +61,129 @@ private fun CategoryPieChart(
     categoryColors: List<Color>
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surface
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.size(160.dp).padding(8.dp), contentAlignment = Alignment.Center) {
+    
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Chart
+        Box(
+            modifier = Modifier
+                .size(160.dp)
+                .padding(8.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val total = categories.sumOf { it.second.toDouble() }.toFloat()
                 var startAngle = -90f
+                
+                // Draw chart arcs
                 categories.forEachIndexed { index, (_, value) ->
                     val sweepAngle = (value / total) * 360f
-                    drawArc(categoryColors[index], startAngle, sweepAngle, true)
+                    drawArc(
+                        color = categoryColors[index],
+                        startAngle = startAngle,
+                        sweepAngle = sweepAngle,
+                        useCenter = true
+                    )
                     startAngle += sweepAngle
                 }
-                drawCircle(color = surfaceColor, radius = size.minDimension / 4)
+                
+                // Draw center circle for donut chart
+                drawCircle(
+                    color = surfaceColor,
+                    radius = size.minDimension / 4
+                )
             }
         }
+        
+        // Legend
         Column(
-            modifier = Modifier.weight(1f).padding(8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             categories.forEachIndexed { index, (name, value) ->
-                ChartLegendItem(name, value, categoryColors[index])
+                ChartLegendItem(
+                    name = name,
+                    value = value,
+                    color = categoryColors[index]
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ChartLegendItem(name: String, value: Float, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-        Box(modifier = Modifier.size(12.dp).background(color, CircleShape))
+private fun ChartLegendItem(
+    name: String,
+    value: Float,
+    color: Color
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(vertical = 4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(12.dp)
+                .background(color, CircleShape)
+        )
+        
         Spacer(modifier = Modifier.width(8.dp))
+        
         Text(
             text = "$name (${(value * 100).toInt()}%)",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface
+            color = colorScheme.onSurface
         )
     }
 }
 
 @Composable
-fun WeeklyStudyCard(title: String, weeklyHours: List<Int>, weekDays: List<String>, totalHours: Int) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+fun WeeklyStudyCard(
+    weeklyHours: List<Int>,
+    weekDays: List<String>,
+    totalHours: Int
+) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "Weekly Study Pattern",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = colorScheme.onSurface
+            )
+            
             Spacer(modifier = Modifier.height(16.dp))
+            
             Row(
-                modifier = Modifier.fillMaxWidth().height(150.dp).padding(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .padding(8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
                 weeklyHours.forEachIndexed { index, hours ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
                         Box(
-                            modifier = Modifier.width(24.dp).height((hours.toFloat() / 10f * 100).dp)
+                            modifier = Modifier
+                                .width(24.dp)
+                                .height((hours.toFloat() / 10f * 100).dp)
                                 .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                                 .background(
                                     when {
@@ -121,12 +193,20 @@ fun WeeklyStudyCard(title: String, weeklyHours: List<Int>, weekDays: List<String
                                     }
                                 )
                         )
+                        
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = weekDays[index], style = MaterialTheme.typography.bodySmall)
+                        
+                        Text(
+                            text = weekDays[index],
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onSurface
+                        )
                     }
                 }
             }
+            
             Spacer(modifier = Modifier.height(8.dp))
+            
             Text(
                 text = "Total: $totalHours hours this week",
                 style = MaterialTheme.typography.bodyMedium,
@@ -139,46 +219,149 @@ fun WeeklyStudyCard(title: String, weeklyHours: List<Int>, weekDays: List<String
 }
 
 @Composable
-fun KeyMetricsCard(metrics: List<Metric>) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(text = "Key Metrics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(16.dp))
-            metrics.forEach { metric ->
-                MetricDisplay(metric, Modifier.fillMaxWidth())
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-data class Metric(val icon: ImageVector, val value: String, val unit: String, val label: String, val color: Color)
-
-@Composable
-fun MetricDisplay(metric: Metric, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.padding(8.dp),
-        colors = CardDefaults.cardColors(containerColor = metric.color.copy(alpha = 0.1f))
+fun KeyMetricsCard(
+    weeklyStudyHours: Int,
+    totalTopicsCovered: Int,
+    totalTopics: Int,
+    streakDays: Int
+) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = colorScheme.surface
+        )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
-            Icon(imageVector = metric.icon, contentDescription = null, tint = metric.color)
-            Text(text = "${metric.value} ${metric.unit}", style = MaterialTheme.typography.titleMedium)
-            Text(text = metric.label, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = "Key Metrics",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = colorScheme.onSurface
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MetricDisplay(
+                    icon = Icons.Filled.Timer,
+                    value = "$weeklyStudyHours",
+                    unit = "hrs",
+                    label = "Weekly Study",
+                    color = ThemeConfig.AppColors.study,
+                    modifier = Modifier.weight(1f)
+                )
+                
+                MetricDisplay(
+                    icon = Icons.Filled.Whatshot,
+                    value = "$streakDays",
+                    unit = "days",
+                    label = "Current Streak",
+                    color = ThemeConfig.AppColors.focus,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            MetricDisplay(
+                icon = Icons.Filled.CheckCircle,
+                value = "$totalTopicsCovered/$totalTopics",
+                unit = "topics",
+                label = "Topics Completed",
+                color = ThemeConfig.AppColors.practice,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
 
 @Composable
-fun SubjectProgressCard(title: String, subjectProgress: List<Pair<String, Float>>) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+fun MetricDisplay(
+    icon: ImageVector,
+    value: String,
+    unit: String,
+    label: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.padding(8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = color.copy(alpha = 0.1f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = color
+            )
+            Text(
+                text = "$value $unit",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+@Composable
+fun SubjectProgressCard(
+    subjectProgress: Map<String, Float>
+) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "Subject-wise Progress",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = colorScheme.onSurface
+            )
+
             Spacer(modifier = Modifier.height(16.dp))
+
             subjectProgress.forEach { (subject, progress) ->
-                ProgressCard(title = subject, progress = progress)
+                when {
+                    subject.startsWith("Prelims") -> SimpleProgressBar(
+                        progress = progress,
+                        color = ThemeConfig.AppColors.study
+                    )
+
+                    subject.startsWith("GS") -> SimpleProgressBar(
+                        progress = progress,
+                        color = ThemeConfig.AppColors.practice
+                    )
+
+                    else -> SimpleProgressBar(
+                        progress = progress,
+                        color = ThemeConfig.AppColors.focus
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
@@ -186,52 +369,112 @@ fun SubjectProgressCard(title: String, subjectProgress: List<Pair<String, Float>
 }
 
 @Composable
-fun RecommendationsCard(title: String, recommendations: List<String>, tips: List<String>) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+fun RecommendationsCard(
+    subjectProgress: Map<String, Float>
+) {
+    val weakestSubjects = remember(subjectProgress) {
+        subjectProgress.entries
+            .sortedBy { it.value }
+            .take(3)
+            .map { it.key }
+    }
+
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "Recommendations",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = colorScheme.onSurface
+            )
+
             Spacer(modifier = Modifier.height(16.dp))
-            Text(text = "Focus Areas:", style = MaterialTheme.typography.titleMedium)
+
+            Text(
+                text = "Focus Areas:",
+                style = MaterialTheme.typography.titleMedium,
+                color = colorScheme.onSurface
+            )
+
             Spacer(modifier = Modifier.height(8.dp))
-            recommendations.forEach { recommendation ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+
+            weakestSubjects.forEach { subject ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Filled.PriorityHigh,
                         contentDescription = null,
                         tint = ThemeConfig.AppColors.important,
                         modifier = Modifier.size(16.dp)
                     )
+
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = recommendation, style = MaterialTheme.typography.bodyLarge)
+
+                    Text(
+                        text = subject,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colorScheme.onSurface
+                    )
                 }
             }
+
             Spacer(modifier = Modifier.height(16.dp))
-            Text(text = "Study Tips:", style = MaterialTheme.typography.titleMedium)
+
+            Text(
+                text = "Study Tips:",
+                style = MaterialTheme.typography.titleMedium,
+                color = colorScheme.onSurface
+            )
+
             Spacer(modifier = Modifier.height(8.dp))
+
             Card(
-                colors = CardDefaults.cardColors(containerColor = ThemeConfig.AppColors.reading.copy(alpha = 0.1f)),
+                colors = CardDefaults.cardColors(
+                    containerColor = ThemeConfig.AppColors.reading.copy(alpha = 0.1f)
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    tips.forEach { tip ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                Column(
+                    modifier = Modifier.padding(12.dp)
+                ) {
+                    listOf(
+                        "Increase focus on weaker subjects",
+                        "Review completed topics regularly",
+                        "Take practice tests for better retention"
+                    ).forEach { tip ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.Filled.Lightbulb,
                                 contentDescription = null,
                                 tint = ThemeConfig.AppColors.reading,
                                 modifier = Modifier.size(16.dp)
                             )
+
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = tip, style = MaterialTheme.typography.bodyMedium)
+
+                            Text(
+                                text = tip,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colorScheme.onSurface
+                            )
                         }
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-fun ProgressCard(title: String, progress: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    // Dummy implementation, will be replaced with the actual one.
 }

@@ -123,7 +123,6 @@ class FirebaseAppCheckManager @Inject constructor(
                 lastTokenRequestTime = System.currentTimeMillis()
                 
                 // Execute token request with retry logic
-                var currentDelay = 1000L // Start with 1 second delay
                 var attempt = 0
                 val maxAttempts = if (isRateLimited.get()) 2 else 3
                 

@@ -286,7 +286,7 @@ private fun SubjectPerformanceItem(
        ) {
            LinearProgressIndicator(
                modifier = Modifier.width(100.dp),
-               progress = score / 100f,
+               progress = { score / 100f },
                color = color,
                trackColor = color.copy(alpha = 0.2f)
            )

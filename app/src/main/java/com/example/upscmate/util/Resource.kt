@@ -20,7 +20,7 @@ sealed class Resource<T> {
        // Convert from Result to Resource
        fun <T> fromResult(result: Result<T>): Resource<T> = when(result) {
            is Result.Success -> success(result.data)
-           is Result.Error -> error(result.exception?.message ?: "Unknown error", result.exception)
+           is Result.Error -> error(result.exception.message ?: "Unknown error", result.exception)
            is Result.Loading -> loading()
        }
    }

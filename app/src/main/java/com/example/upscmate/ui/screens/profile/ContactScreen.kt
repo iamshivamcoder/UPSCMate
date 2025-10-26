@@ -73,7 +73,7 @@ fun ContactScreen(navController: NavController) {
                     
                     ContactSection(
                         title = "Support",
-                        icon = Icons.Default.Help,
+                        icon = Icons.AutoMirrored.Filled.Help,
                         content = "support@upscmate.com",
                         color = ThemeConfig.AppColors.special
                     )

@@ -5,17 +5,13 @@ import com.example.upscmate.data.database.entity.profile.UserMapping
 import com.example.upscmate.data.repository.AuthRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 class UserManager @Inject constructor(
     private val authRepository: AuthRepository,
@@ -27,7 +23,7 @@ class UserManager @Inject constructor(
         get() = authRepository.getCurrentUserId()
 
     val currentLocalUserId: StateFlow<Long?> = authRepository.currentUserFlow
-        .map { it?.userId }
+        .map { it?.uid }
         .flatMapLatest { firebaseUserId ->
             if (firebaseUserId == null) {
                 flowOf(null)
@@ -56,9 +52,6 @@ class UserManager @Inject constructor(
 
     val currentUserIdAsLong: Long?
         get() = currentLocalUserId.value
-
-    val userIdForDatabase: Long
-        get() = currentLocalUserId.value ?: 0L
 
     fun isUserSignedIn(): Boolean = authRepository.isUserSignedIn()
 

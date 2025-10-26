@@ -99,7 +99,6 @@ class PracticeViewModel @Inject constructor(
                             is Resource.Success<List<SubjectPerformance>> -> perfResult.data
                             is Resource.Error<List<SubjectPerformance>> -> emptyList()
                             is Resource.Loading<List<SubjectPerformance>> -> emptyList()
-                            else -> emptyList()
                         }
                         
                         _state.value = _state.value.copy(
@@ -128,10 +127,13 @@ class PracticeViewModel @Inject constructor(
                     is Resource.Loading<PracticeStats> -> {
                         // No need to show loading state for refresh
                     }
-                    else -> {
-                        // Handle unknown state
-                        _state.value = _state.value.copy(
-                            error = "Unknown result state",
+                    is Resource.Success -> TODO()
+                }
+            } catch (e: Exception) {
+                Log.e("PracticeViewModel", "Error loading initial data", e)
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    error = "Failed to load practice data: ${e.message}",
                             errorSource = ErrorSource.INITIAL_LOAD,
                             retryCount = _state.value.retryCount + 1,
                             isLoading = false
@@ -235,10 +237,10 @@ class PracticeViewModel @Inject constructor(
                     is Resource.Loading<List<Question>> -> {
                         // Already set loading state above
                     }
-                    else -> {
-                        // Handle unknown state
-                        _state.value = _state.value.copy(
-                            isLoading = false,
+                }
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
                             error = "Unknown result state",
                             errorSource = ErrorSource.SEARCH,
                             retryCount = _state.value.retryCount + 1
@@ -293,10 +295,10 @@ class PracticeViewModel @Inject constructor(
                     is Resource.Loading<PracticeSettings> -> {
                         // No need to handle loading state for settings update
                     }
-                    else -> {
-                        // Handle unknown state
-                        _state.value = _state.value.copy(
-                            error = "Unknown result state",
+                }
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    error = "Failed to update settings: ${e.message}",
                             errorSource = ErrorSource.SETTINGS_UPDATE,
                             retryCount = _state.value.retryCount + 1
                         )
@@ -362,10 +364,10 @@ class PracticeViewModel @Inject constructor(
                     is Resource.Loading<Practice> -> {
                         // Already set loading state above
                     }
-                    else -> {
-                        // Handle unknown state
-                        _state.value = _state.value.copy(
-                            isLoading = false,
+                }
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
                             error = "Unknown result state",
                             errorSource = ErrorSource.PRACTICE_START,
                             retryCount = _state.value.retryCount + 1
@@ -400,7 +402,6 @@ class PracticeViewModel @Inject constructor(
                             is Resource.Success<List<SubjectPerformance>> -> perfResult.data
                             is Resource.Error<List<SubjectPerformance>> -> emptyList()
                             is Resource.Loading<List<SubjectPerformance>> -> emptyList()
-                            else -> emptyList()
                         }
                         
                        _state.value = _state.value.copy(
@@ -428,10 +429,10 @@ class PracticeViewModel @Inject constructor(
                     is Resource.Loading<PracticeStats> -> {
                         // No need to show loading state for refresh
                     }
-                    else -> {
-                        // Handle unknown state
-                        _state.value = _state.value.copy(
-                            error = "Unknown result state",
+                }
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    error = "Failed to refresh stats: ${e.message}",
                             errorSource = ErrorSource.STATS_REFRESH,
                             retryCount = _state.value.retryCount + 1
                         )

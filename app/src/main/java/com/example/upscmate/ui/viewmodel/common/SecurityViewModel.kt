@@ -35,6 +35,15 @@ class SecurityViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<SecurityUiState>(SecurityUiState.Initial)
     val uiState: StateFlow<SecurityUiState> = _uiState.asStateFlow()
     
+    // Privacy settings
+    private val _profilePrivacy = MutableStateFlow(false)
+    val profilePrivacy: StateFlow<Boolean> = _profilePrivacy.asStateFlow()
+    
+    private val _studyProgressVisibility = MutableStateFlow(false)
+    val studyProgressVisibility: StateFlow<Boolean> = _studyProgressVisibility.asStateFlow()
+    
+    private val _activityStatusVisibility = MutableStateFlow(true)
+    val activityStatusVisibility: StateFlow<Boolean> = _activityStatusVisibility.asStateFlow()
     
     fun onEvent(event: SecurityEvent) {
         when (event) {
@@ -139,8 +148,20 @@ class SecurityViewModel @Inject constructor(
         }
     }
     
-    private fun updatePrivacySetting(setting: String, value: Any) {
+    private fun updatePrivacySetting(_setting: String, _value: Any) {
         viewModelScope.launch {
+            if (_value is Boolean) {
+                when (_setting) {
+                    "profile_privacy" -> _profilePrivacy.value = _value
+                    "study_progress" -> _studyProgressVisibility.value = _value
+                    "activity_status" -> _activityStatusVisibility.value = _value
+                }
+            } else if (_value is String && _setting == "profile_privacy_settings") {
+                // For complex settings stored as a string
+                _profilePrivacy.value = true // Set privacy enabled
+                // TODO: Parse the settings string and update individual privacy options
+            }
+            
             // TODO: Save these settings to the repository
             _uiState.value = SecurityUiState.Success("Privacy settings updated")
         }
