@@ -67,7 +67,7 @@ fun MainsScreenContent(
             // Only include topics that are actually subjects (level 1 entries)
             // AND have IDs in the mains range (11-15)
             .filter {
-                (it.topic.level == 1 || it.topic.level == null) &&
+                (it.topic.level == 1) &&
                         it.topic.id in 11L..15L &&
                         it.topic.parentId == null
             }

@@ -38,7 +38,6 @@ object ProgressUtil {
         viewModel: SyllabusViewModel,
         topicIdOrName: Any,
         progress: Float,
-        preparationType: PreparationType? = null,
         scope: CoroutineScope,
         callback: ((Boolean) -> Unit)? = null
     ) {

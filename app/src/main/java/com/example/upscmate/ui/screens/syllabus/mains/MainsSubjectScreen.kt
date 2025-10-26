@@ -95,10 +95,8 @@ fun MainsScreen(
                   progress = mainsPapers.find { it.topic.subjectId == subjectId }?.mainsProgress ?: 0f,
                   onClick = {
                       // Navigate using subject_detail route with appropriate ID
-                      if (subjectId != null) {
-                          navController.navigate("subject_detail/$subjectId")
-                          Timber.d("Navigating to subject_detail/$subjectId for $title")
-                      }
+                      navController.navigate("subject_detail/$subjectId")
+                      Timber.d("Navigating to subject_detail/$subjectId for $title")
                   }
               )
           }

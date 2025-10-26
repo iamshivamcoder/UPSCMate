@@ -77,7 +77,7 @@ fun AboutScreen(navController: NavController) {
                 AboutSection(
                     title = "Help & Support",
                     subtitle = "Get help with using the app",
-                    icon = Icons.Default.Help,
+                    icon = Icons.AutoMirrored.Filled.Help,
                     color = ThemeConfig.AppColors.special
                 )
             }

@@ -74,7 +74,7 @@ class MindMapViewModel @Inject constructor(
             _maps.value = updatedMaps
             
             // Explicitly save to persistent storage (TODO: Replace with actual DB save)
-            saveMapsToStorage(updatedMaps)
+            saveMapsToStorage()
             
             _state.value = state.copy(
                 currentMap = newMap,
@@ -141,7 +141,7 @@ class MindMapViewModel @Inject constructor(
             _maps.value = updatedMaps
             
             // Explicitly save to persistent storage (TODO: Replace with actual DB save)
-            saveMapsToStorage(updatedMaps)
+            saveMapsToStorage()
             
             _state.value = state.copy(
                 currentMap = updatedMap,
@@ -162,7 +162,7 @@ class MindMapViewModel @Inject constructor(
         _maps.value = updatedMaps
         
         // Explicitly save to persistent storage (TODO: Replace with actual DB save)
-        saveMapsToStorage(updatedMaps)
+        saveMapsToStorage()
         
         _state.value = _state.value.copy(
             currentMap = updatedMap,
@@ -202,7 +202,7 @@ class MindMapViewModel @Inject constructor(
         _maps.value = updatedMaps
         
         // Explicitly save to persistent storage (TODO: Replace with actual DB save)
-        saveMapsToStorage(updatedMaps)
+        saveMapsToStorage()
         
         _state.value = state.copy(
             currentMap = updatedMap,
@@ -241,7 +241,7 @@ class MindMapViewModel @Inject constructor(
             _maps.value = updatedMaps
             
             // Explicitly save to persistent storage (TODO: Replace with actual DB save)
-            saveMapsToStorage(updatedMaps)
+            saveMapsToStorage()
             
             // Select the newly created map
             _state.value = _state.value.copy(
@@ -252,7 +252,7 @@ class MindMapViewModel @Inject constructor(
     }
     
     // Temporary method to ensure maps persist - replace with proper DB implementation
-    private fun saveMapsToStorage(maps: List<MindMap>) {
+    private fun saveMapsToStorage() {
         // This should be implemented with proper database persistence
         // For now, we're just ensuring the maps stay in memory
     }

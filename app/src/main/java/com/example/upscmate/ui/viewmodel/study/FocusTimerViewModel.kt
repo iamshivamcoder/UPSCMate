@@ -50,7 +50,7 @@ class FocusTimerViewModel @Inject constructor(
     constructor(application: Application) : this(
         application,
         (application.applicationContext as com.example.upscmate.UPSCMateApplication).let {
-            it.analyticsManager ?: throw IllegalStateException("AnalyticsManager not initialized")
+            it.analyticsManager
         }
     )
 
@@ -194,7 +194,7 @@ class FocusTimerViewModel @Inject constructor(
      * Update the timer state from the service
      */
     private fun updateTimerState() {
-        val service = focusService ?: return
+        focusService ?: return
         
         if (!bound) return
         

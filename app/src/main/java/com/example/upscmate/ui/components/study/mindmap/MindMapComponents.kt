@@ -142,7 +142,7 @@ object MindMapComponents {
         fun flattenNodeToItems(rootNode: MindMapNode): List<MindMapItem> {
             val result = mutableListOf<MindMapItem>()
             
-            fun processNode(node: MindMapNode, level: Int, index: Int) {
+            fun processNode(node: MindMapNode, level: Int) {
                 val progress = if (node.children.isEmpty()) 1.0f else 0.7f
                 
                 val item = MindMapItem(
@@ -155,13 +155,13 @@ object MindMapComponents {
                 result.add(item)
                 
                 if (node.isExpanded) {
-                    node.children.forEachIndexed { i, childNode ->
-                        processNode(childNode, level + 1, i)
+                    node.children.forEachIndexed { _, childNode ->
+                        processNode(childNode, level + 1)
                     }
                 }
             }
             
-            processNode(rootNode, 0, 0)
+            processNode(rootNode, 0)
             return result
         }
         

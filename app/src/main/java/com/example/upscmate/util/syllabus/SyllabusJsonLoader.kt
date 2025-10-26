@@ -80,7 +80,7 @@ class SyllabusJsonLoader @Inject constructor(
                         // Use our cached adapter for better performance
                         val data = syllabusAdapter.fromJson(repairedJson)
                         if (data != null) {
-                            Timber.d("Parsed syllabus data: ${data.subjects?.size ?: 0} subjects")
+                            Timber.d("Parsed syllabus data: ${data.subjects.size} subjects")
 
                             // Validate the parsed data
                             val validationResult = syllabusValidator.validate(data)
@@ -358,7 +358,7 @@ class SyllabusJsonLoader @Inject constructor(
         Timber.d("Processing ${subjectData.subSubjects?.size} subSubjects for ${subjectData.name}")
        
         subjectData.subSubjects?.forEach { subSubjectData ->
-            val subSubjectId = SyllabusIDUtil.generateSubSubjectId(subjectData.name!!, subSubjectData.name)
+            val subSubjectId = SyllabusIDUtil.generateSubSubjectId(subjectData.name, subSubjectData.name)
             
             // Create subSubject as Level 1 topic
             val subSubjectTopic = TopicEntity(
@@ -405,7 +405,7 @@ class SyllabusJsonLoader @Inject constructor(
         topics: MutableList<TopicEntity>
     ) {
         subjectData.chapters?.forEach { chapterData ->
-            val chapterId = SyllabusIDUtil.generateChapterId(subjectData.name!!, chapterData.name)
+            val chapterId = SyllabusIDUtil.generateChapterId(subjectData.name, chapterData.name)
             
             // Create chapter as Level 1 topic
             val chapter = TopicEntity(

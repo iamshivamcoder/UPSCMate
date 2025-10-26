@@ -216,7 +216,7 @@ fun StudySessionScreen(
                             modifier = Modifier.padding(vertical = 8.dp)
                         ) {
                             Icon(
-                                Icons.Default.Notes,
+                                Icons.AutoMirrored.Filled.Notes,
                                 contentDescription = "Session Notes",
                                 tint = ThemeConfig.AppColors.textSecondary
                             )
@@ -315,7 +315,7 @@ fun SessionInfoCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Subject,
+                    imageVector = Icons.AutoMirrored.Filled.Subject,
                     contentDescription = null,
                     tint = ThemeConfig.AppColors.study,
                     modifier = Modifier.size(20.dp)

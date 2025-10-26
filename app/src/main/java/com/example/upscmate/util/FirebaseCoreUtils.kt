@@ -29,10 +29,8 @@ object FirebaseConfigDiagnostics {
         try {
             val _isInitialized = FirebaseApp.getApps(FirebaseApp.getInstance().applicationContext).isNotEmpty()
             Timber.d("Firebase isInitialized: $_isInitialized")
-            if (FirebaseApp.getInstance() != null) {
-                Timber.d("FirebaseApp name: ${FirebaseApp.getInstance().name}")
-                Timber.d("FirebaseApp options: ${FirebaseApp.getInstance().options.applicationId}")
-            }
+            Timber.d("FirebaseApp name: ${FirebaseApp.getInstance().name}")
+            Timber.d("FirebaseApp options: ${FirebaseApp.getInstance().options.applicationId}")
         } catch (e: Exception) {
             Timber.e(e, "Error checking Firebase initialization")
         }
@@ -40,8 +38,8 @@ object FirebaseConfigDiagnostics {
 
     fun checkFirebaseAuth() {
         try {
-            val _auth = FirebaseAuth.getInstance()
-            Timber.d("FirebaseAuth instance: ${_auth != null}")
+            FirebaseAuth.getInstance()
+            Timber.d("FirebaseAuth instance: true")
             Timber.d("Current user: ${FirebaseAuth.getInstance().currentUser?.uid}")
         } catch (e: Exception) {
             Timber.e(e, "Error checking Firebase Auth")
@@ -51,7 +49,7 @@ object FirebaseConfigDiagnostics {
     fun checkFirebaseFirestore() {
         try {
             val firestore = FirebaseFirestore.getInstance()
-            Timber.d("FirebaseFirestore instance: ${firestore != null}")
+            Timber.d("FirebaseFirestore instance: true")
             // Attempt to get a dummy document to confirm connectivity (read-only, no data written)
             firestore.document("diagnostics/test").get()
                 .addOnSuccessListener { Timber.d("Firestore connectivity test success") }
@@ -63,8 +61,8 @@ object FirebaseConfigDiagnostics {
 
     fun checkFirebaseStorage() {
         try {
-            val storage = FirebaseStorage.getInstance()
-            Timber.d("FirebaseStorage instance: ${storage != null}")
+            FirebaseStorage.getInstance()
+            Timber.d("FirebaseStorage instance: true")
         } catch (e: Exception) {
             Timber.e(e, "Error checking Firebase Storage")
         }
@@ -75,7 +73,7 @@ object FirebaseConfigDiagnostics {
             val context = FirebaseApp.getInstance().applicationContext
             val resourceId = context.resources.getIdentifier("google_services", "raw", context.packageName)
             if (resourceId != 0) {
-                val _googleServiceJson = context.resources.openRawResource(resourceId).bufferedReader().use { it.readText() }
+                context.resources.openRawResource(resourceId).bufferedReader().use { it.readText() }
                 Timber.d("google-services.json found and readable.")
                 // You can parse the JSON here if you want to validate specific fields
             } else {

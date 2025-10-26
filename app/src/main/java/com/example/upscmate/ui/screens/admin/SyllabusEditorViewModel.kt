@@ -119,7 +119,7 @@ class SyllabusEditorViewModel @Inject constructor(
     }
     
     // Update an existing topic
-    fun updateTopic(id: Long, name: String, description: String, importance: Int) {
+    fun updateTopic(name: String, description: String, importance: Int) {
         val topic = _selectedTopic.value ?: return
         
         viewModelScope.launch {

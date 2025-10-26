@@ -227,7 +227,7 @@ class MockTestViewModel @Inject constructor(
                     
                     // Track subject-wise performance
                     val subject = if (question.topic.isNullOrEmpty()) "General" else question.topic
-                    subjectPerformance.getOrPut(subject) { mutableListOf() }.add(isCorrect)
+                    subjectPerformance.getOrPut(subject!!) { mutableListOf() }.add(isCorrect)
                     
                     // Track difficulty-wise performance
                     val difficulty = when (question.difficulty) {
@@ -262,7 +262,7 @@ class MockTestViewModel @Inject constructor(
                 // Calculate average time per question
                 val averageTimePerQuestion = if (questionTimes.isNotEmpty()) {
                     questionTimes.average().toFloat()
-                } else null
+                } else 0f
                 
                 // Calculate subject-wise accuracy
                 val subjectWiseAccuracy = subjectPerformance.mapValues { (_, attempts) ->
