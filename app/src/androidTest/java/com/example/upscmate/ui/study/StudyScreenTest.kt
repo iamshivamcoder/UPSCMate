@@ -7,7 +7,6 @@ import com.example.upscmate.MainActivity
 import com.example.upscmate.data.database.entity.study.FlashcardDifficulty
 import com.example.upscmate.data.repository.study.FlashcardRepository
 import com.example.upscmate.domain.model.study.Flashcard
-import com.example.upscmate.ui.screens.study.StudyScreen
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.runBlocking
@@ -37,7 +36,7 @@ class StudyScreenTest {
 
     @Test
     fun testStudyScreenDisplaysCorrectly() = runBlocking {
-        val flashcard = Flashcard(id = 1, question = "Test Question", answer = "Test Answer", subjectId = 1, topicId = 1, difficulty = FlashcardDifficulty.EASY)
+        val flashcard = Flashcard(id = 1, front = "Test Question", back = "Test Answer", topicId = 1, difficulty = FlashcardDifficulty.EASY, nextReviewDate = System.currentTimeMillis())
         flashcardRepository.create(flashcard)
 
         composeTestRule.onNodeWithText("Test Question").assertExists()

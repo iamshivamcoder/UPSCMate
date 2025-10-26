@@ -14,7 +14,6 @@ import com.example.upscmate.data.database.converter.SyllabusConverters
 import com.example.upscmate.data.database.dao.practice.MockTestDao
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 // Import DAOs for profile
-import com.example.upscmate.data.database.dao.profile.ProfileDao
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.profile.UserMappingDao
@@ -136,7 +135,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun userPreferencesDao(): UserPreferencesDao
     abstract fun userProfileDao(): UserProfileDao
     abstract fun userMappingDao(): UserMappingDao
-    abstract fun profileDao(): ProfileDao
 
     companion object {
         const val DATABASE_NAME = "upsc_mate.db"

@@ -15,7 +15,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
-import com.google.firebase.firestore.PersistentCacheSettings // Added import
+import com.google.firebase.firestore.PersistentCacheSettings
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.ktx.app
@@ -41,7 +41,7 @@ object FirebaseModule {
     fun provideFirestore(): FirebaseFirestore {
         val firestore = Firebase.firestore
         val settings = FirebaseFirestoreSettings.Builder()
-            .setLocalCacheSettings( // Changed this line
+            .setLocalCacheSettings(
                 PersistentCacheSettings.newBuilder()
                     .setSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
                     .build()
@@ -57,36 +57,8 @@ object FirebaseModule {
 
     @Singleton
     @Provides
-    fun provideFirebaseAppCheck(): FirebaseAppCheck {
-        val appCheck = Firebase.appCheck
-
-        try {
-            if (BuildConfig.DEBUG) {
-                // Debug provider for development - this eliminates quota issues during testing
-                try {
-                    // Use reflection to access the debug provider - this avoids adding the dependency in prod builds
-                    val debugProviderClass = Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
-                    val getInstance = debugProviderClass.getMethod("getInstance")
-                    val debugProvider = getInstance.invoke(null)
-
-                    // Install debug provider
-                    appCheck.installAppCheckProviderFactory(debugProvider as AppCheckProviderFactory)
-                    Timber.d("Firebase AppCheck configured with DEBUG provider for development")
-                } catch (e: Exception) {
-                    // Fallback to Play Integrity if debug provider isn'''t available
-                    Timber.w("Debug provider not available, using Play Integrity even in debug mode")
-                    appCheck.installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
-                }
-            } else {
-                // Play Integrity provider for production
-                appCheck.installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
-                Timber.d("Firebase AppCheck configured with PlayIntegrityAppCheckProviderFactory for production")
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to configure Firebase AppCheck")
-        }
-
-        return appCheck
+    fun provideAppPreferences(): SharedPreferences {
+        return PreferenceManager.getDefaultSharedPreferences(Firebase.app.applicationContext)
     }
 
     @Singleton
@@ -96,12 +68,6 @@ object FirebaseModule {
         appCheckDebugHelper: FirebaseAppCheckDebugHelper
     ): FirebaseAppCheckInterceptor {
         return FirebaseAppCheckInterceptor(appCheckManager, appCheckDebugHelper)
-    }
-
-    @Singleton
-    @Provides
-    fun provideAppPreferences(): SharedPreferences {
-        return PreferenceManager.getDefaultSharedPreferences(Firebase.app.applicationContext)
     }
 
     @Singleton

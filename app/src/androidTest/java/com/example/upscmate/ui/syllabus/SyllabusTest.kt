@@ -39,7 +39,7 @@ class SyllabusTest {
 
     @Test
     fun testCreateAndSyncSyllabus() = runBlocking {
-        val topic = TopicEntity(id = 1, name = "Test Topic", subjectId = 1)
+        val topic = TopicEntity(id = 1, name = "Test Topic", subjectId = 1, description = "Test Description", importance = 1)
         topicRepository.insertTopic(topic)
 
         kotlinx.coroutines.delay(1000) // Allow time for sync to complete
@@ -51,7 +51,7 @@ class SyllabusTest {
 
     @Test
     fun testUpdateAndSyncSyllabus() = runBlocking {
-        val topic = TopicEntity(id = 1, name = "Test Topic", subjectId = 1)
+        val topic = TopicEntity(id = 1, name = "Test Topic", subjectId = 1, description = "Test Description", importance = 1)
         topicRepository.insertTopic(topic)
 
         val updatedTopic = topic.copy(name = "Updated Topic")

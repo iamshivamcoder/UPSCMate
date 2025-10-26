@@ -123,6 +123,11 @@ object DatabaseModule {
     fun provideOptionalSubjectDao(database: AppDatabase): OptionalSubjectDao =
         database.optionalSubjectDao()
 
+    @Provides
+    @Singleton
+    fun provideMainsSectionDao(database: AppDatabase): MainsSectionDao =
+        database.mainsSectionDao()
+
     // Profile Module DAOs
     @Provides
     @Singleton

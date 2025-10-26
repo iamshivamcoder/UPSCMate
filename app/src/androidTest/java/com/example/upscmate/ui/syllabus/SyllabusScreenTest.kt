@@ -36,7 +36,7 @@ class SyllabusScreenTest {
 
     @Test
     fun testSyllabusScreenDisplaysCorrectly() = runBlocking {
-        val topic = TopicEntity(id = 1, name = "Test Topic", subjectId = 1)
+        val topic = TopicEntity(id = 1, name = "Test Topic", subjectId = 1, description = "Test Description", importance = 1)
         topicRepository.insertTopic(topic)
 
         composeTestRule.onNodeWithText("Test Topic").assertExists()

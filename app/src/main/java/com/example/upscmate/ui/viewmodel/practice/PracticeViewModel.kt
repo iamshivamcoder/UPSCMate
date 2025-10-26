@@ -134,20 +134,6 @@ class PracticeViewModel @Inject constructor(
                 _state.value = _state.value.copy(
                     isLoading = false,
                     error = "Failed to load practice data: ${e.message}",
-                            errorSource = ErrorSource.INITIAL_LOAD,
-                            retryCount = _state.value.retryCount + 1,
-                            isLoading = false
-                        )
-                        if (shouldAutoRetry()) {
-                            retryWithBackoff()
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e("PracticeViewModel", "Error loading initial data", e)
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    error = "Failed to load practice data: ${e.message}",
                     errorSource = ErrorSource.INITIAL_LOAD,
                     retryCount = _state.value.retryCount + 1
                 )
@@ -241,18 +227,6 @@ class PracticeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isLoading = false,
-                            error = "Unknown result state",
-                            errorSource = ErrorSource.SEARCH,
-                            retryCount = _state.value.retryCount + 1
-                        )
-                        if (shouldAutoRetry()) {
-                            retryWithBackoff()
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    isLoading = false,
                     error = "Search failed: ${e.message}",
                     errorSource = ErrorSource.SEARCH,
                     retryCount = _state.value.retryCount + 1
@@ -294,17 +268,6 @@ class PracticeViewModel @Inject constructor(
                     }
                     is Resource.Loading<PracticeSettings> -> {
                         // No need to handle loading state for settings update
-                    }
-                }
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    error = "Failed to update settings: ${e.message}",
-                            errorSource = ErrorSource.SETTINGS_UPDATE,
-                            retryCount = _state.value.retryCount + 1
-                        )
-                        if (shouldAutoRetry()) {
-                            retryWithBackoff()
-                        }
                     }
                 }
             } catch (e: Exception) {
@@ -368,18 +331,6 @@ class PracticeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isLoading = false,
-                            error = "Unknown result state",
-                            errorSource = ErrorSource.PRACTICE_START,
-                            retryCount = _state.value.retryCount + 1
-                        )
-                        if (shouldAutoRetry()) {
-                            retryWithBackoff()
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    isLoading = false,
                     error = "Failed to start practice: ${e.message}",
                     errorSource = ErrorSource.PRACTICE_START,
                     retryCount = _state.value.retryCount + 1
@@ -428,17 +379,6 @@ class PracticeViewModel @Inject constructor(
                     }
                     is Resource.Loading<PracticeStats> -> {
                         // No need to show loading state for refresh
-                    }
-                }
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    error = "Failed to refresh stats: ${e.message}",
-                            errorSource = ErrorSource.STATS_REFRESH,
-                            retryCount = _state.value.retryCount + 1
-                        )
-                        if (shouldAutoRetry()) {
-                            retryWithBackoff()
-                        }
                     }
                 }
             } catch (e: Exception) {

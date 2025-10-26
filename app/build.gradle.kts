@@ -123,6 +123,8 @@ dependencies {
     ksp("com.google.dagger:hilt-android-compiler:$hiltVersion")
     implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
     ksp("androidx.hilt:hilt-compiler:1.1.0")
+    androidTestImplementation("com.google.dagger:hilt-android-testing:$hiltVersion")
+    kspAndroidTest("com.google.dagger:hilt-android-compiler:$hiltVersion")
 
     // Compose
     implementation(platform("androidx.compose:compose-bom:2024.02.00"))
@@ -141,6 +143,7 @@ dependencies {
     implementation("androidx.work:work-runtime:2.8.1")
     implementation("androidx.work:work-runtime-ktx:2.8.1")
     implementation("androidx.hilt:hilt-work:1.1.0")
+    ksp("androidx.hilt:hilt-compiler:1.1.0")
 
     // Testing
     testImplementation("junit:junit:4.13.2")
@@ -178,8 +181,6 @@ dependencies {
     implementation("com.google.code.gson:gson:2.10.1")
 
     androidTestImplementation("androidx.navigation:navigation-testing:2.7.6")
-    androidTestImplementation("com.google.dagger:hilt-android-testing:2.50")
-    kspAndroidTest("com.google.dagger:hilt-android-compiler:2.50")
 
     androidTestImplementation(platform("com.google.firebase:firebase-bom:32.7.2"))
     androidTestImplementation("com.google.firebase:firebase-auth")
@@ -194,7 +195,7 @@ dependencies {
     implementation("com.google.firebase:firebase-config-ktx")
     implementation("com.google.firebase:firebase-storage-ktx")
     implementation("com.google.firebase:firebase-crashlytics-ktx")
-    implementation("com.google.firebase:firebase-appcheck:17.1.1")
+    implementation("com.google.firebase:firebase-appcheck-ktx:17.1.1")
     implementation("com.google.firebase:firebase-appcheck-debug:17.1.1")
     implementation("com.google.firebase:firebase-appcheck-playintegrity:17.1.1")
 
@@ -220,7 +221,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0") // For JSON handling
 
-    // Moshi for JSON parsing
+    // Moshi for JSON parsing - MIGRATED FROM KAPT TO KSP
     implementation("com.squareup.moshi:moshi:1.15.0")
     implementation("com.squareup.moshi:moshi-kotlin:1.15.0")
     ksp("com.squareup.moshi:moshi-kotlin-codegen:1.15.0")
