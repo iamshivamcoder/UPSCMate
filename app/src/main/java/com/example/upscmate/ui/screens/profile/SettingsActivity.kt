@@ -20,7 +20,7 @@ class SettingsActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(navController: NavHostController? = null) {
+fun SettingsScreen() {
     Scaffold(
         topBar = {
             TopAppBar(

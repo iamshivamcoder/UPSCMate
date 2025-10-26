@@ -73,10 +73,11 @@ class AnalyticsManager @Inject constructor(
     fun logScreenView(screenName: String, screenClass: String? = null) {
         if (consentManager.hasUserConsented.value) {
             try {
-                firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
-                    param(FirebaseAnalytics.Param.SCREEN_NAME, screenName)
-                    screenClass?.let { param(FirebaseAnalytics.Param.SCREEN_CLASS, it) }
+                val bundle = Bundle().apply {
+                    putString(FirebaseAnalytics.Param.SCREEN_NAME, screenName)
+                    screenClass?.let { putString(FirebaseAnalytics.Param.SCREEN_CLASS, it) }
                 }
+                firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, bundle)
                 Timber.d("Screen view logged: $screenName")
             } catch (e: Exception) {
                 Timber.e(e, "Failed to log screen view: $screenName")
@@ -92,9 +93,10 @@ class AnalyticsManager @Inject constructor(
     fun logLogin(method: String = "default") {
         if (consentManager.hasUserConsented.value) {
             try {
-                firebaseAnalytics.logEvent(FirebaseAnalytics.Event.LOGIN) {
-                    param(FirebaseAnalytics.Param.METHOD, method)
+                val bundle = Bundle().apply {
+                    putString(FirebaseAnalytics.Param.METHOD, method)
                 }
+                firebaseAnalytics.logEvent(FirebaseAnalytics.Event.LOGIN, bundle)
                 Timber.d("Login event logged: method=$method")
             } catch (e: Exception) {
                 Timber.e(e, "Failed to log login event")
@@ -165,10 +167,11 @@ class AnalyticsManager @Inject constructor(
      */
     fun recordUserPresence() {
         if (consentManager.hasUserConsented.value) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
-                param(FirebaseAnalytics.Param.SCREEN_NAME, "app_heartbeat")
-                param(FirebaseAnalytics.Param.SCREEN_CLASS, "HeartbeatService")
+            val bundle = Bundle().apply {
+                putString(FirebaseAnalytics.Param.SCREEN_NAME, "app_heartbeat")
+                putString(FirebaseAnalytics.Param.SCREEN_CLASS, "HeartbeatService")
             }
+            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, bundle)
             Timber.d("User presence recorded with standard Firebase Analytics event")
         }
     }

@@ -73,7 +73,7 @@ fun PreliminaryScreenContent(
             // Only include topics that are actually subjects (level 1 entries)
             // AND have IDs in the preliminary range (1-10)
             .filter {
-                (it.topic.level == 1 || it.topic.level == null) &&
+                (it.topic.level == 1) &&
                         it.topic.id in 1L..10L &&
                         it.topic.parentId == null
             }

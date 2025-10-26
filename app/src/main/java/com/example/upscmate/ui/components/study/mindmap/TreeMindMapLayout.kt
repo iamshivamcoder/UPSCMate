@@ -116,7 +116,6 @@ private fun TreeNode(
     level: Int,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
     var nodePosition by remember { mutableStateOf(Offset.Zero) }
     val childPositions = remember { mutableMapOf<Long, Offset>() }
     
@@ -315,10 +314,6 @@ private fun NodeCard(
     }
     
     // Scale animation for selection
-    val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.05f else 1.0f, 
-        label = "node_scale"
-    )
     
     Card(
         shape = nodeShape,

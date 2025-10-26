@@ -59,7 +59,7 @@ suspend fun generateMindMapFromText(
                 }
             }
             is Error -> { // Now uses imported Error
-                onError("Error: ${(result as Error).exception.message ?: "Unknown error"}") // Access exception.message
+                onError("Error: ${(result).exception.message ?: "Unknown error"}") // Access exception.message
             }
             else -> {
                 onError("Unexpected error occurred")

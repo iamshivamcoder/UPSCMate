@@ -177,7 +177,7 @@ fun FirebaseDebugScreen(
                             tokenStatus = "Requesting token..."
                             withContext(Dispatchers.Default) {
                                 try {
-                                    val tokenResult = FirebaseAppCheck.getInstance().getToken(false).await()
+                                    FirebaseAppCheck.getInstance().getToken(false).await()
                                     tokenStatus = "Token retrieved successfully"
                                     isRateLimited = false
                                     statusMessage = "AppCheck token test: SUCCESS\n" +
@@ -239,7 +239,7 @@ fun FirebaseDebugScreen(
                                 
                                 withContext(Dispatchers.IO) {
                                     val appCheck = FirebaseAppCheck.getInstance()
-                                    val tokenResult = appCheck.getToken(false).await()
+                                    appCheck.getToken(false).await()
                                     statusMessage = "Token successfully retrieved on attempt $attempt\n" +
                                                 "Token expires at: ${System.currentTimeMillis() + 3600000}"
                                     isRateLimited = false

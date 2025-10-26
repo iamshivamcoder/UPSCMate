@@ -347,19 +347,16 @@ fun SubjectProgressCard(
             subjectProgress.forEach { (subject, progress) ->
                 when {
                     subject.startsWith("Prelims") -> SimpleProgressBar(
-                        title = subject,
                         progress = progress,
                         color = ThemeConfig.AppColors.study
                     )
 
                     subject.startsWith("GS") -> SimpleProgressBar(
-                        title = subject,
                         progress = progress,
                         color = ThemeConfig.AppColors.practice
                     )
 
                     else -> SimpleProgressBar(
-                        title = subject,
                         progress = progress,
                         color = ThemeConfig.AppColors.focus
                     )

@@ -113,7 +113,7 @@ fun ProfileEditField(
                     FieldType.NUMBER -> KeyboardOptions(keyboardType = KeyboardType.Number)
                     else -> KeyboardOptions.Default
                 },
-                colors = TextFieldDefaults.outlinedTextFieldColors(
+                colors = TextFieldDefaults.colors(
                     focusedBorderColor = ThemeConfig.AppColors.focus,
                     unfocusedBorderColor = ThemeConfig.AppColors.border,
                     focusedLabelColor = ThemeConfig.AppColors.focus,

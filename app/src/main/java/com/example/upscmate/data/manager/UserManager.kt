@@ -5,11 +5,13 @@ import com.example.upscmate.data.database.entity.profile.UserMapping
 import com.example.upscmate.data.repository.AuthRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 class UserManager @Inject constructor(
     private val authRepository: AuthRepository,

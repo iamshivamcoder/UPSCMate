@@ -260,7 +260,7 @@ object SyllabusHelper {
                 .groupBy { it.topic.id.toString()[0] }
                 .mapValues { (_, topics) -> topics.sortedBy { it.topic.id } }
             
-            val result = idGroups.map { (groupKey, groupTopics) ->
+            val result = idGroups.map { (_, groupTopics) ->
                 // First topic in group becomes the section title
                 val firstTopic = groupTopics.firstOrNull()
                 

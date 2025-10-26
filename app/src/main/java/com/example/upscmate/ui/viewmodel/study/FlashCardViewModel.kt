@@ -181,7 +181,7 @@ class FlashCardViewModel @Inject constructor(
         )
     }
 
-    fun showCardCreationDialog(deck: FlashCardDeck) {
+    fun showCardCreationDialog() {
         _creationState.value = _creationState.value.copy(isAddingCard = true)
     }
 

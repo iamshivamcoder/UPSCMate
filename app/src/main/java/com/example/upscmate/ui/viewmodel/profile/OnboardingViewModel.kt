@@ -98,7 +98,7 @@ class OnboardingViewModel @Inject constructor(
             try {
                 _uiState.value = OnboardingUiState.Loading
                 // _onboardingState.value = OnboardingState.InProgress // No longer exists, Loading UI state covers this
-                val userId = currentUserId ?: run {
+                currentUserId ?: run {
                     _uiState.value = OnboardingUiState.Error("User not logged in")
                     _onboardingState.value = OnboardingState.Error("User not logged in")
                     return@launch

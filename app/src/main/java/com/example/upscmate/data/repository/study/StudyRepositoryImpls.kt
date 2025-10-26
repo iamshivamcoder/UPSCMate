@@ -126,14 +126,14 @@ class StudyRepository @Inject constructor(
     }
 
     @Transaction
-    suspend fun updateSession(_session: StudySessionEntity): Result<Unit> {
+    suspend fun updateSession(session: StudySessionEntity): Result<Unit> {
         return try {
-            val validation = StudySessionValidation.validateSession(_session)
+            val validation = StudySessionValidation.validateSession(session)
             when (validation) {
                 is ValidationResult.Invalid ->
                     Result.Error(Exception(validation.errors.joinToString()))
                 is ValidationResult.Valid -> {
-                    studySessionDao.updateSession(_session)
+                    studySessionDao.updateSession(session)
                     Result.Success(Unit)
                 }
             }
@@ -148,7 +148,7 @@ class StudyRepository @Inject constructor(
     ): Flow<Result<StudyPatternStats>> = studySessionDao.getSessionsBetweenDates(startDate, endDate, userManager.userIdForDatabase)
         .map { sessions ->
             Timber.d("Calculating stats for ${'$'}{sessions.size} sessions")
-            sessions.forEach { session ->
+            sessions.forEach { _ ->
                 Timber.d("Processing session: startTime=${'$'}{session.startTime}, duration=${'$'}{session.duration}, type=${'$'}{session.sessionType}")
             }
             
