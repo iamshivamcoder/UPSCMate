@@ -7,9 +7,6 @@ import com.example.upscmate.data.database.entity.study.MindMapLayoutType
 import com.example.upscmate.data.database.entity.study.MindMapNode
 import com.example.upscmate.data.database.entity.study.ResourceType
 import com.example.upscmate.data.database.entity.study.SessionType
-import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.data.database.entity.syllabus.TopicStatus
-import com.example.upscmate.data.model.syllabus.SubjectType
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.util.Date
@@ -114,32 +111,4 @@ class PracticeConverters {
     }
     
     // Removed Date Converters to avoid conflict with BasicConverters
-}
-
-/**
- * Type converters for syllabus-related enums and types
- */
-class SyllabusConverters {
-    @TypeConverter
-    fun fromSubjectType(value: SubjectType?): String? = value?.name
-
-    @TypeConverter
-    fun toSubjectType(value: String?): SubjectType? = 
-        value?.let { enumValueOf<SubjectType>(it) }
-
-    @TypeConverter
-    fun toTopicStatus(value: String?): TopicStatus? =
-        value?.let { enumValueOf<TopicStatus>(it) }
-
-    @TypeConverter
-    fun fromTopicStatus(value: TopicStatus?): String? =
-        value?.name
-
-    @TypeConverter
-    fun toPreparationType(value: String?): PreparationType? =
-        value?.let { enumValueOf<PreparationType>(it) }
-
-    @TypeConverter
-    fun fromPreparationType(value: PreparationType?): String? =
-        value?.name
 }

@@ -9,6 +9,7 @@ import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.model.syllabus.SubjectType
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,13 +48,13 @@ class TopicDaoTest {
         database = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext(),
             AppDatabase::class.java
-        ).allowMainThreadQueries().build()
+        ).build()
 
         topicDao = database.topicDao()
         subjectDao = database.subjectDao()
 
         // Insert test data
-        runTest {
+        runBlocking {
             subjectDao.insertSubject(testSubject)
             topicDao.insertTopic(testTopic)
         }
@@ -116,8 +117,10 @@ class TopicDaoTest {
         // Given
         val topic2 = testTopic.copy(id = 2)
         val topic3 = testTopic.copy(id = 3)
-        topicDao.insertTopic(topic2)
-        topicDao.insertTopic(topic3)
+        runBlocking {
+            topicDao.insertTopic(topic2)
+            topicDao.insertTopic(topic3)
+        }
 
         // When
         topicDao.updatePrelimsProgress(topic2.id, 0.5f)
@@ -134,7 +137,7 @@ class TopicDaoTest {
     fun getTopicsByPreparationType_returnsCorrectTopics() = runTest {
         // Given
         val topic2 = testTopic.copy(id = 2)
-        topicDao.insertTopic(topic2)
+        runBlocking { topicDao.insertTopic(topic2) }
         topicDao.updatePrelimsProgress(testTopic.id, 0.5f)
         topicDao.updateMainsProgress(topic2.id, 0.7f)
 

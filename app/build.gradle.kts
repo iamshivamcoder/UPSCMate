@@ -24,10 +24,6 @@ android {
         // Skip tests during development builds
         testOptions {
             unitTests.isIncludeAndroidResources = true
-            unitTests.all {
-                it.enabled = project.hasProperty("runTests") // Only run tests with explicit flag
-            }
-            execution = "ANDROIDX_TEST_ORCHESTRATOR"
             animationsDisabled = true
         }
         

@@ -37,15 +37,15 @@ interface TopicDao {
     """)
     fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.Companion.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertTopic(topic: TopicEntity): Long
 
     @Transaction
-    @Insert(onConflict = OnConflictStrategy.Companion.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertTopics(topics: List<TopicEntity>): List<Long>
 
     @Transaction
-    @Insert(onConflict = OnConflictStrategy.Companion.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAllTopics(topics: List<TopicEntity>): List<Long>
 
     @Update
@@ -64,6 +64,10 @@ interface TopicDao {
     @Query("UPDATE topics SET last_studied = :timestamp WHERE id = :topicId")
     suspend fun updateLastStudied(topicId: Long, timestamp: Long = System.currentTimeMillis())
 
+    @Query("UPDATE topics SET last_studied_for = :preparationType WHERE id = :topicId")
+    suspend fun updateLastStudiedFor(topicId: Long, preparationType: PreparationType)
+
+
     @Transaction
     @Query("""
        UPDATE topics 
@@ -79,6 +83,15 @@ interface TopicDao {
 
     @Query("UPDATE topics SET revision_count = revision_count + 1 WHERE id = :topicId")
     suspend fun incrementRevisionCount(topicId: Long)
+
+    @Query("UPDATE topics SET prelims_revision_count = prelims_revision_count + 1 WHERE id = :topicId")
+    suspend fun incrementPrelimsRevisionCount(topicId: Long)
+
+    @Query("UPDATE topics SET mains_revision_count = mains_revision_count + 1 WHERE id = :topicId")
+    suspend fun incrementMainsRevisionCount(topicId: Long)
+
+    @Query("UPDATE topics SET prelims_revision_count = prelims_revision_count + 1, mains_revision_count = mains_revision_count + 1 WHERE id = :topicId")
+    suspend fun incrementBothRevisionCounts(topicId: Long)
 
     @Query("UPDATE topics SET prelims_progress = :progress WHERE id = :topicId")
     suspend fun updateTopicPrelimsProgress(topicId: Long, progress: Float): Int
@@ -97,12 +110,13 @@ interface TopicDao {
     ): Boolean {
         val updateResult = updateTopicPrelimsProgress(topicId, progress)
         if (updateResult > 0) {
-           updateLastStudied(topicId, timestamp)
-           incrementRevisionCount(topicId)
-           val updatedTopic = getTopicById(topicId) ?: return false
-           return updatedTopic.prelimsProgress == progress
-       }
-       return false
+            updateLastStudied(topicId, timestamp)
+            updateLastStudiedFor(topicId, PreparationType.PRELIMS)
+            incrementPrelimsRevisionCount(topicId)
+            val updatedTopic = getTopicById(topicId) ?: return false
+            return updatedTopic.prelimsProgress == progress
+        }
+        return false
     }
 
     @Transaction
@@ -113,7 +127,8 @@ interface TopicDao {
     ): Boolean {
         updateTopicMainsProgressOnly(topicId, progress)
         updateLastStudied(topicId, timestamp)
-        incrementRevisionCount(topicId)
+        updateLastStudiedFor(topicId, PreparationType.MAINS)
+        incrementMainsRevisionCount(topicId)
         val updatedTopic = getTopicById(topicId) ?: return false
         return updatedTopic.mainsProgress == progress
     }
@@ -126,7 +141,8 @@ interface TopicDao {
     ): Boolean {
         updateTopicBothProgress(topicId, progress)
         updateLastStudied(topicId, timestamp)
-        incrementRevisionCount(topicId)
+        updateLastStudiedFor(topicId, PreparationType.BOTH)
+        incrementBothRevisionCounts(topicId)
         val updatedTopic = getTopicById(topicId) ?: return false
         return updatedTopic.prelimsProgress == progress && updatedTopic.mainsProgress == progress
     }
@@ -162,7 +178,7 @@ interface TopicDao {
     @Query("""
         SELECT * FROM topics 
         WHERE subjectId = :subjectId 
-        AND (prelims_progress >= :minProgress OR mains_progress >= :minProgress)
+        AND (prelims_progress > :minProgress OR mains_progress > :minProgress)
         ORDER BY last_studied DESC
     """)
     fun getStudiedTopics(
