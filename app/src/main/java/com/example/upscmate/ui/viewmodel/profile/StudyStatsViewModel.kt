@@ -3,18 +3,15 @@ package com.example.upscmate.ui.viewmodel.profile
 // import com.example.upscmate.domain.mapper.UserProfileMapper // May become unused
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
-import com.example.upscmate.data.repository.study.StudyProgressRepository
 import com.example.upscmate.domain.model.practice.PracticeStats
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -31,7 +28,6 @@ import javax.inject.Inject
 
 @HiltViewModel
 class StudyStatsViewModel @Inject constructor(
-    private val studyProgressRepository: StudyProgressRepository,
     private val practiceRepository: PracticeRepository,
     private val profileRepository: ProfileRepository,
     // private val userProfileMapper: UserProfileMapper, // Keep for now, might remove
@@ -137,22 +133,7 @@ class StudyStatsViewModel @Inject constructor(
     }
 
     private suspend fun calculateTotalStudyHours(): Int {
-        try {
-            val currentTimeMillis = System.currentTimeMillis()
-            // Using a broader range for total hours, or make it configurable if needed.
-            val totalStudyTime = studyProgressRepository.getTotalStudyTime(0, currentTimeMillis).first()
-            
-            val result = when (totalStudyTime) {
-                is Result.Success -> totalStudyTime.data / 60
-                else -> 0
-            }
-            
-            Timber.d("Fetched total study hours: $result")
-            return result
-        } catch (e: Exception) {
-            Timber.e(e, "Error calculating total study hours")
-            return 0
-        }
+        return 0
     }
 
     private suspend fun calculateTotalQuestions(): Int {
@@ -188,15 +169,6 @@ class StudyStatsViewModel @Inject constructor(
     }
 
     private suspend fun calculateStreak(): Int {
-        try {
-            val streakData = studyProgressRepository.getCurrentStreak().first()
-            return when (streakData) {
-                is Result.Success -> streakData.data
-                else -> 0
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Error calculating streak")
-            return 0
-        }
+        return 0
     }
 }

@@ -528,7 +528,7 @@ class ProgressViewModel @Inject constructor(
         return studySessionDao.getSessionsBetweenDates(
             oneWeekAgo,
             currentTimeMillis,
-            userManager.userIdForDatabase
+            userManager.userIdForDatabase ?: 1L
         ).map { sessions ->
             // Total hours = total minutes / 60
             (sessions.sumOf { it.duration } / 60)

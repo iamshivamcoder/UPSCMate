@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
-import com.example.upscmate.data.database.dao.study.FlashcardDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
@@ -28,7 +27,6 @@ import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
-import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.domain.repository.StudyStreakRepository
 import com.google.firebase.auth.FirebaseAuth
@@ -50,6 +48,14 @@ interface RepositoryModule {
     @Singleton
     fun bindMockTestRepository(impl: MockTestRepositoryImpl): MockTestRepository
 
+    @Binds
+    @Singleton
+    fun bindStudyStreakRepository(impl: StudyStreakRepositoryImpl): StudyStreakRepository
+
+    @Binds
+    @Singleton
+    fun bindFlashcardRepository(impl: FlashcardRepositoryImpl): FlashcardRepository
+
     companion object {
         @Provides
         @Singleton
@@ -57,20 +63,6 @@ interface RepositoryModule {
             studySessionDao: StudySessionDao,
             userManager: com.example.upscmate.data.manager.UserManager
         ): StudyRepository = StudyRepository(studySessionDao, userManager)
-
-        @Provides
-        @Singleton
-        fun provideFlashcardRepository(
-            flashcardDao: FlashcardDao,
-            mapper: FlashcardMapper
-        ): FlashcardRepository = FlashcardRepositoryImpl(flashcardDao, mapper)
-
-        @Provides
-        @Singleton
-        fun provideStudyStreakRepository(
-            firestore: FirebaseFirestore,
-            auth: FirebaseAuth
-        ): StudyStreakRepository = StudyStreakRepositoryImpl(firestore, auth)
 
         @Provides
         @Singleton

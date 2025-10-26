@@ -125,6 +125,7 @@ class FirebaseAppCheckManager @Inject constructor(
                 // Execute token request with retry logic
                 var attempt = 0
                 val maxAttempts = if (isRateLimited.get()) 2 else 3
+                var currentDelay = 1000L
                 
                 while (attempt < maxAttempts) {
                     attempt++

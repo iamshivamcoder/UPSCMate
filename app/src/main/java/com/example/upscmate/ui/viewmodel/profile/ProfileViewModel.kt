@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
-import com.example.upscmate.data.repository.study.StudyProgressRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.model.profile.UserProfile
 import com.example.upscmate.ui.model.UiUserProfile
@@ -20,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
@@ -46,7 +44,6 @@ sealed class ProfileUiState {
 class ProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val profileRepository: ProfileRepository,
-    private val studyProgressRepository: StudyProgressRepository,
     private val practiceRepository: PracticeRepository,
     private val userProfileMapper: UserProfileMapper,
     private val firebaseStorage: FirebaseStorage
@@ -410,18 +407,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private suspend fun calculateTotalStudyHours(): Int {
-        try {
-            val joinDate = _userProfile.value?.createdAt ?: 0L // Changed from joinDate
-            val totalMinutes: Long =
-                studyProgressRepository.getTotalStudyTime(joinDate, System.currentTimeMillis()).first()
-                    .getOrNull()?.toLong() ?: 0L
-            val totalHours = (totalMinutes / 60L).toInt()
-            Timber.d("Fetched total study hours: $totalHours")
-            return totalHours
-        } catch (e: Exception) {
-            Timber.e(e, "Error calculating total study hours")
-            return 0
-        }
+        return 0
     }
 
     private suspend fun calculateTotalQuestions(): Int {
@@ -453,16 +439,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private suspend fun calculateStreak(): Int {
-        try {
-            val streakData = studyProgressRepository.getCurrentStreak().first()
-            return when (streakData) {
-                is com.example.upscmate.data.model.Result.Success -> streakData.data
-                else -> 0
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Error calculating streak")
-            return 0
-        }
+        return 0
     }
 
     fun completeOnboarding(

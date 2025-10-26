@@ -35,6 +35,65 @@ import com.example.upscmate.ui.theme.ThemeConfig
  */
 
 @Composable
+fun SyllabusCard(
+    title: String,
+    subtitle: String,
+    progress: Float,
+    onClick: (() -> Unit)
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = ThemeConfig.AppColors.getSurfaceColor(0))
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ThemeConfig.AppColors.study
+                )
+
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = ThemeConfig.AppColors.study,
+                    trackColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f)
+                )
+
+                Text(
+                    text = "${(progress * 100).toInt()}% completed",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ThemeConfig.AppColors.study,
+                    modifier = Modifier.align(Alignment.End)
+                )
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = ThemeConfig.AppColors.study,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
 fun ProgressCard(
    title: String,
    progress: Float,
@@ -86,7 +145,9 @@ fun ProgressCard(
 
         LinearProgressIndicator(
             progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp),
             color = color,
             trackColor = color.copy(alpha = 0.2f)
         )
@@ -108,7 +169,9 @@ fun InfoCard(
         colors = CardDefaults.cardColors(containerColor = ThemeConfig.AppColors.getSurfaceColor(0))
     ) {
         Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             icon?.let {

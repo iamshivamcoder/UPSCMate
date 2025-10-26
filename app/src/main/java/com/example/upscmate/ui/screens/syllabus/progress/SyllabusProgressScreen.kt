@@ -38,7 +38,6 @@ import com.example.upscmate.ui.components.syllabus.PieChart
 import com.example.upscmate.ui.components.syllabus.RecommendationsCard
 import com.example.upscmate.ui.components.syllabus.SubjectProgressCard
 import com.example.upscmate.ui.components.syllabus.WeeklyStudyCard
-import com.example.upscmate.ui.components.syllabus.Metric
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.ProgressViewModel
 
@@ -85,7 +84,9 @@ fun SyllabusProgressScreen(
                 if (uiState.isLoading) {
                     item {
                         Box(
-                            modifier = Modifier.fillMaxWidth().padding(32.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator()
@@ -109,20 +110,38 @@ fun SyllabusProgressScreen(
                             }
                         }
                     }
-                    
+
                     item {
                         KeyMetricsCard(
-                            metrics = listOf(
-                                Metric(Icons.Filled.Timer, uiState.weeklyStudyHours.toString(), "hrs", "Weekly Study", ThemeConfig.AppColors.study),
-                                Metric(Icons.Filled.Whatshot, uiState.currentStreak.toString(), "days", "Current Streak", ThemeConfig.AppColors.focus),
-                                Metric(Icons.Filled.CheckCircle, "${uiState.completedTopics}/${uiState.totalTopics}", "topics", "Topics Completed", ThemeConfig.AppColors.practice)
-                            )
+                            weeklyStudyHours = uiState.weeklyStudyHours,
+                            totalTopicsCovered = uiState.completedTopics,
+                            totalTopics = uiState.totalTopics,
+                            streakDays = uiState.currentStreak
                         )
                     }
-                    item { PieChart("Category-wise Progress", uiState.categoryProgress, uiState.categoryColors) }
-                    item { WeeklyStudyCard("Weekly Study Pattern", uiState.weeklyHours, uiState.weekDays, uiState.weeklyStudyHours) }
-                    item { SubjectProgressCard("Subject-wise Progress", uiState.subjectProgress.toList()) }
-                    item { RecommendationsCard("Recommendations", uiState.subjectProgress.keys.toList(), listOf("Increase focus on weaker subjects", "Review completed topics regularly", "Take practice tests for better retention")) }
+                    item {
+                        PieChart(
+                            categories = uiState.categoryProgress.toList(),
+                            categoryColors = uiState.categoryColors
+                        )
+                    }
+                    item {
+                        WeeklyStudyCard(
+                            weeklyHours = uiState.weeklyHours,
+                            weekDays = uiState.weekDays,
+                            totalHours = uiState.weeklyStudyHours
+                        )
+                    }
+                    item {
+                        SubjectProgressCard(
+                            subjectProgress = uiState.subjectProgress
+                        )
+                    }
+                    item {
+                        RecommendationsCard(
+                            subjectProgress = uiState.subjectProgress
+                        )
+                    }
                 }
             }
         }

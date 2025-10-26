@@ -420,7 +420,6 @@ private fun EditTopicDialog(viewModel: SyllabusEditorViewModel) {
                    onClick = {
                        if (topicName.isNotBlank() && selectedTopic != null) {
                            viewModel.updateTopic(
-                               id = selectedTopic!!.id,
                                name = topicName,
                                description = topicDescription,
                                importance = importance.toIntOrNull() ?: selectedTopic!!.importance

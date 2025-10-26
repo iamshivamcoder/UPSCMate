@@ -40,8 +40,7 @@ data class StudySessionState(
 ) : Parcelable
 
 class StudySessionViewModel(
-    private val savedStateHandle: SavedStateHandle,
-    private val studyProgressRepository: com.example.upscmate.data.repository.study.StudyProgressRepository
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val _sessionState = MutableStateFlow(
         savedStateHandle.get<StudySessionState>("session_state") ?: StudySessionState()

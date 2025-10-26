@@ -151,7 +151,7 @@ fun FlashcardsScreen(
 
                         // Standard add button
                         FloatingActionButton(
-                            onClick = { state.currentDeck?.let { viewModel.showCardCreationDialog(it) } },
+                            onClick = { viewModel.showCardCreationDialog() },
                             containerColor = ThemeConfig.AppColors.study,
                             modifier = Modifier.padding(bottom = 4.dp)
                         ) {

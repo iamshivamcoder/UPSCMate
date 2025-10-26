@@ -139,7 +139,7 @@ class StudyViewModel @Inject constructor(
             val currentTime = System.currentTimeMillis()
             
             val session = StudySessionEntity(
-                userId = userManager.userIdForDatabase,
+                userId = userManager.userIdForDatabase ?: 1L,
                 startTime = currentTime,
                 duration = durationMinutes * 60 * 1000,
                 sessionType = SessionType.FOCUS
@@ -173,7 +173,7 @@ class StudyViewModel @Inject constructor(
             // Update session end time
             val session = StudySessionEntity(
                 sessionId = sessionId,
-                userId = userManager.userIdForDatabase,
+                userId = userManager.userIdForDatabase ?: 1L,
                 startTime = currentState.startTime,
                 duration = (System.currentTimeMillis() - currentState.startTime).toInt(),
                 sessionType = SessionType.FOCUS

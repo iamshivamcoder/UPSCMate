@@ -8,7 +8,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.repository.practice.IPracticeRepository
 import com.example.upscmate.data.repository.practice.IQuestionRepository
-import com.example.upscmate.data.repository.study.StudyProgressRepository
 import com.example.upscmate.domain.model.practice.Practice
 import com.example.upscmate.domain.model.practice.PracticeMode
 import com.example.upscmate.domain.model.practice.PracticeSettings
@@ -68,8 +67,7 @@ sealed class PracticeEvent {
 @HiltViewModel
 class PracticeViewModel @Inject constructor(
     private val practiceRepository: IPracticeRepository,
-    private val questionRepository: IQuestionRepository,
-    private val studyProgressRepository: StudyProgressRepository
+    private val questionRepository: IQuestionRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PracticeUiState())
@@ -437,46 +435,4 @@ class PracticeViewModel @Inject constructor(
             onEvent(PracticeEvent.RetryOperation(errorSource))
         }
     }
-   
-    /**
-     * Get a user-friendly error message from the technical error
-     */
-    fun getUserFriendlyErrorMessage(): String {
-       val error = _state.value.error ?: return "An unknown error occurred"
-       
-       return when {
-           error.contains("network", ignoreCase = true) || 
-           error.contains("connection", ignoreCase = true) || 
-           error.contains("timeout", ignoreCase = true) -> 
-               "Network connection issue. Please check your internet connection and try again."
-               
-           error.contains("not found", ignoreCase = true) -> 
-               "The requested resource could not be found. Please try a different query."
-               
-           error.contains("permission", ignoreCase = true) || 
-           error.contains("unauthorized", ignoreCase = true) || 
-           error.contains("access", ignoreCase = true) -> 
-               "You don't have permission to access this feature. Please log in again or contact support."
-               
-           error.contains("service", ignoreCase = true) || 
-           error.contains("server", ignoreCase = true) -> 
-               "The service is currently unavailable. Please try again later."
-               
-           _state.value.retryCount > 0 -> 
-               "Still having trouble? Our servers might be busy. Please try again in a few moments."
-               
-           else -> error
-       }
-   }
-   
-   /**
-    * Check if the error is a network-related error
-    */
-   fun isNetworkError(): Boolean {
-       val error = _state.value.error ?: return false
-       return error.contains("network", ignoreCase = true) || 
-              error.contains("connection", ignoreCase = true) || 
-              error.contains("timeout", ignoreCase = true) ||
-              error.contains("server", ignoreCase = true)
-   }
 }

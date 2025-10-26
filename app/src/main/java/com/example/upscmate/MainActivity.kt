@@ -92,12 +92,12 @@ class MainActivity : ComponentActivity() {
         // Automatically start a study session when the app launches, but only after user is authenticated
         lifecycleScope.launch {
             // Wait for a valid userId (non-default, non-null)
-            var userId = userManager.userIdForDatabase
+            var userId = userManager.userIdForDatabase ?: 1L // Provide default non-nullable value
             var attempts = 0
             while ((userId == 0L || userId == 1L) && attempts < 20) { // 0L/1L are likely defaults
                 Timber.d("[SessionCreation] Waiting for valid userId, current=$userId (attempt $attempts)")
                 kotlinx.coroutines.delay(200)
-                userId = userManager.userIdForDatabase
+                userId = userManager.userIdForDatabase ?: 1L // Provide default non-nullable value
                 attempts++
             }
             Timber.d("[SessionCreation] Using userId=$userId for session creation after $attempts attempts")
@@ -110,13 +110,15 @@ class MainActivity : ComponentActivity() {
             val startSessionResult = studyRepository.startSession(session, topicIds = emptyList())
             val sessionIdResult: com.example.upscmate.data.model.Result<Long> = when (startSessionResult) {
                 is com.example.upscmate.data.model.Result.Success -> {
-                    com.example.upscmate.data.model.Result.Success(startSessionResult.data)
+                    // Handle nullable data by providing a default value or handling null case
+                    val sessionId = startSessionResult.data ?: -1L
+                    com.example.upscmate.data.model.Result.Success(sessionId)
                 }
                 is com.example.upscmate.data.model.Result.Error -> {
                     com.example.upscmate.data.model.Result.Error(startSessionResult.exception)
                 }
                 is com.example.upscmate.data.model.Result.Loading -> {
-                    com.example.upscmate.data.model.Result.Loading // Fixed: Removed ()
+                    com.example.upscmate.data.model.Result.Loading
                 }
             }
 
@@ -199,6 +201,7 @@ class MainActivity : ComponentActivity() {
                         })
                     } else if (!isInitialized) {
                         SplashScreen(
+                            // Fix function signature to match expected () -> Unit
                             onSplashFinished = {
                                 // Only mark as initialized when splash animation completes
                                 isInitialized = true
