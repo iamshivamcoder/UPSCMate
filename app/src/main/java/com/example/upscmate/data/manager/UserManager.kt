@@ -35,14 +35,8 @@ class UserManager @Inject constructor(
         var localId = userMappingDao.getLocalUserId(firebaseUserId)
         if (localId == null) {
             val newUserMapping = UserMapping(firebaseUserId = firebaseUserId)
-            val insertedId = userMappingDao.insert(newUserMapping)
-            // If insert was successful, get the local user id
-            localId = if (insertedId != -1L) {
-                userMappingDao.getLocalUserId(firebaseUserId)
-            } else {
-                // If insert failed, it means another thread inserted it first.
-                userMappingDao.getLocalUserId(firebaseUserId)
-            }
+            userMappingDao.insert(newUserMapping)
+            localId = userMappingDao.getLocalUserId(firebaseUserId)
         }
         emit(localId)
     }
@@ -50,6 +44,9 @@ class UserManager @Inject constructor(
 
     val currentUserIdAsLong: Long?
         get() = currentLocalUserId.value
+
+    val userIdForDatabase: Long
+        get() = currentLocalUserId.value ?: 0L
 
     fun isUserSignedIn(): Boolean = authRepository.isUserSignedIn()
 
