@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 27,
-    "identityHash": "89c0437edf0441f2bc88f8023d110cdc",
+    "identityHash": "b48f7101acf9edc5b8102dbeab01a585",
     "entities": [
       {
         "tableName": "study_sessions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` INTEGER NOT NULL, `startTime` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `sessionType` TEXT NOT NULL, `progressPercentage` REAL NOT NULL, `completed` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` INTEGER NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER, `duration` INTEGER NOT NULL, `sessionType` TEXT NOT NULL, `progressPercentage` REAL NOT NULL, `completed` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "sessionId",
@@ -25,6 +25,12 @@
             "columnName": "startTime",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "endTime",
+            "columnName": "endTime",
+            "affinity": "INTEGER",
+            "notNull": false
           },
           {
             "fieldPath": "duration",
@@ -2765,7 +2771,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '89c0437edf0441f2bc88f8023d110cdc')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b48f7101acf9edc5b8102dbeab01a585')"
     ]
   }
 }

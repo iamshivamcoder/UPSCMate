@@ -40,12 +40,12 @@ class StudyRepository @Inject constructor(
         val userId = userManager.userIdForDatabase ?: 1L
         return studySessionDao.getRecentSessions(limit, userId)
             .onEach { sessions ->
-                Timber.d("Fetched ${sessions.size} recent sessions")
+                Timber.d("Fetched ${'$'}{sessions.size} recent sessions")
                 if (sessions.isEmpty()) {
                     Timber.w("No study sessions found in database")
                 } else {
                     sessions.forEach { session ->
-                        Timber.d("Session: startTime=${session.startTime}, duration=${session.duration}, type=${session.sessionType}")
+                        Timber.d("Session: startTime=${'$'}{session.startTime}, duration=${'$'}{session.duration}, type=${'$'}{session.sessionType}")
                     }
                 }
             }
@@ -81,15 +81,19 @@ class StudyRepository @Inject constructor(
     }
 
     @Transaction
-    suspend fun updateSession(_session: StudySessionEntity): Result<Unit> {
+    suspend fun updateSession(session: StudySessionEntity): Result<Unit> {
         return try {
-            val validation = StudySessionValidation.validateSession(_session)
-            when (validation) {
+            val validation = StudySessionValidation.validateSession(session)
+            return when (validation) {
                 is ValidationResult.Invalid ->
                     Result.Error(Exception(validation.errors.joinToString()))
                 is ValidationResult.Valid -> {
-                    studySessionDao.updateSession(_session)
-                    Result.Success(Unit)
+                    if (session.endTime == null) {
+                        Result.Error(Exception("Session end time cannot be null when updating."))
+                    } else {
+                        studySessionDao.updateSessionEndTime(session.sessionId, session.endTime, session.duration)
+                        Result.Success(Unit)
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -105,25 +109,25 @@ class StudyRepository @Inject constructor(
         val userId = userManager.userIdForDatabase ?: 1L
         return studySessionDao.getSessionsBetweenDates(startDate, endDate, userId)
             .map { sessions ->
-                Timber.d("Calculating stats for ${sessions.size} sessions")
+                Timber.d("Calculating stats for ${'$'}{sessions.size} sessions")
                 sessions.forEach { session ->
-                    Timber.d("Processing session: startTime=${session.startTime}, duration=${session.duration}, type=${session.sessionType}")
+                    Timber.d("Processing session: startTime=${'$'}{session.startTime}, duration=${'$'}{session.duration}, type=${'$'}{session.sessionType}")
                 }
 
                 val focusSessions = sessions.filter { it.sessionType == SessionType.FOCUS }
-                Timber.d("Found ${focusSessions.size} focus sessions")
+                Timber.d("Found ${'$'}{focusSessions.size} focus sessions")
 
                 val totalFocusTime = focusSessions.sumOf { it.duration }
-                Timber.d("Total focus time: $totalFocusTime")
+                Timber.d("Total focus time: ${'$'}{totalFocusTime}")
 
                 val averageSessionDuration = if (sessions.isNotEmpty()) {
                     sessions.map { it.duration }.average().toInt()
                 } else 0
-                Timber.d("Average session duration: $averageSessionDuration")
+                Timber.d("Average session duration: ${'$'}{averageSessionDuration}")
 
                 val uniqueDays = sessions.map { it.startTime / (24 * 60 * 60 * 1000) }.distinct()
                 val totalDaysStudied = uniqueDays.size
-                Timber.d("Total days studied: $totalDaysStudied")
+                Timber.d("Total days studied: ${'$'}{totalDaysStudied}")
 
                 StudyPatternStats(
                     totalSessions = sessions.size,
@@ -136,7 +140,7 @@ class StudyRepository @Inject constructor(
                         sessions.size.toFloat() / calculateDaysBetween(startDate, endDate)
                     } else 0f
                 ).also {
-                    Timber.d("Generated stats: $it")
+                    Timber.d("Generated stats: ${'$'}{it}")
                 }
             }
             .map<StudyPatternStats, Result<StudyPatternStats>> { Result.Success(it) }

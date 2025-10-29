@@ -353,6 +353,9 @@ interface StudySessionDao {
     @Update
     suspend fun updateSession(session: StudySessionEntity)
 
+    @Query("UPDATE study_sessions SET duration = :duration, endTime = :endTime WHERE sessionId = :sessionId")
+    suspend fun updateSessionEndTime(sessionId: Long, endTime: Long, duration: Int)
+
     @Delete
     suspend fun deleteSession(session: StudySessionEntity)
 

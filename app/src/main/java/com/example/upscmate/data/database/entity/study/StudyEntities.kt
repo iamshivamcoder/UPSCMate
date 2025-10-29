@@ -318,6 +318,7 @@ data class StudySessionEntity(
     val sessionId: Long = 0,
     val userId: Long = 1L,  
     val startTime: Long,
+    val endTime: Long? = null,
     val duration: Int,
     val sessionType: SessionType,  
     val progressPercentage: Float = 0f,
@@ -349,7 +350,7 @@ data class DailyProgressEntity(
     foreignKeys = [
         ForeignKey(
             entity = TopicEntity::class,
-            parentColumns = ["id"],
+            parentColumns = ["id"],  
             childColumns = ["topic_id"],
             onDelete = ForeignKey.CASCADE
         )
@@ -397,7 +398,7 @@ data class TopicRevisionEntity(
         ),
         ForeignKey(
             entity = TopicEntity::class,
-            parentColumns = ["id"],
+            parentColumns = ["id"],  
             childColumns = ["topicId"],
             onDelete = ForeignKey.NO_ACTION
         )
