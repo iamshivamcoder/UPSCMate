@@ -115,7 +115,13 @@ class SubjectRepositoryImpl @Inject constructor(
                     paperCode = subject.paperCode,
                     examType = subject.examType
                 )
-                subjectDao.insertSubject(subjectEntity)
+                // Use insertOrUpdate to ensure subject exists before inserting topics
+                try {
+                    subjectDao.insertSubject(subjectEntity)
+                } catch (e: Exception) {
+                    // If insert fails due to conflict, update instead
+                    subjectDao.updateSubject(subjectEntity)
+                }
                 count++
                 subject.chapters.forEach { chapter ->
                     val chapterIdLong = chapter.id.toLongOrNull() ?: chapter.id.hashCode().toLong()

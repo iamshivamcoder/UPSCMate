@@ -71,9 +71,7 @@ fun RevisionTrackerScreen(
     viewModel: RevisionViewModel = hiltViewModel(),
     @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
 ) {
-    val dueRevisions by viewModel.dueRevisions.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val error by viewModel.error.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(key1 = Unit) {
         viewModel.loadDueRevisions()
@@ -111,7 +109,7 @@ fun RevisionTrackerScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (isLoading) {
+            if (uiState.isLoading) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -121,7 +119,7 @@ fun RevisionTrackerScreen(
                         modifier = Modifier.size(48.dp)
                     )
                 }
-            } else if (error != null) {
+            } else if (uiState.error != null) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -137,7 +135,7 @@ fun RevisionTrackerScreen(
                             modifier = Modifier.size(48.dp)
                         )
                         Text(
-                            text = error ?: "An error occurred",
+                            text = uiState.error ?: "An error occurred",
                             style = MaterialTheme.typography.bodyLarge,
                             color = ThemeConfig.AppColors.important,
                             textAlign = TextAlign.Center
@@ -152,7 +150,7 @@ fun RevisionTrackerScreen(
                         }
                     }
                 }
-            } else if (dueRevisions.isEmpty()) {
+            } else if (uiState.dueRevisions.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -199,7 +197,7 @@ fun RevisionTrackerScreen(
                 }
             } else {
                 // Summary Card
-                RevisionSummaryCard(dueRevisions)
+                RevisionSummaryCard(uiState.dueRevisions)
                 
                 // Section Title with Quick Actions
                 Row(
@@ -284,7 +282,7 @@ fun RevisionTrackerScreen(
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Take a practice test on ${dueRevisions.firstOrNull()?.subjectName ?: "your subjects"} to improve retention",
+                                text = "Take a practice test on ${uiState.dueRevisions.firstOrNull()?.subjectName ?: "your subjects"} to improve retention",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = ThemeConfig.AppColors.textSecondary
                             )
@@ -307,7 +305,7 @@ fun RevisionTrackerScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(dueRevisions.sortedBy { it.nextRevisionDate }) { revision ->
+                    items(uiState.dueRevisions.sortedBy { it.nextRevisionDate }) { revision ->
                         RevisionItemCard(
                             revision = revision,
                             onStartRevision = { viewModel.markTopicAsRevised(revision.topicId, revision.confidence) }

@@ -1,7 +1,5 @@
 package com.example.upscmate.ui.viewmodel.study
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.model.study.flashcard.DeckCreationState
 import com.example.upscmate.data.model.study.flashcard.Difficulty
 import com.example.upscmate.data.model.study.flashcard.DifficultyFilter
@@ -13,121 +11,136 @@ import com.example.upscmate.domain.model.study.StudyStreak
 import com.example.upscmate.domain.model.study.Flashcard
 import com.example.upscmate.domain.repository.StudyStreakRepository
 import com.example.upscmate.data.repository.study.FlashcardRepository
-import com.example.upscmate.data.repository.syllabus.TopicRepository // Added this import
+import com.example.upscmate.data.repository.syllabus.TopicRepository
+import com.example.upscmate.ui.viewmodel.common.BaseViewModel
+import com.example.upscmate.ui.viewmodel.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
+/**
+ * UI State for Flashcard screen
+ */
+data class FlashCardUiState(
+    val state: FlashCardState = FlashCardState(),
+    val decks: List<FlashCardDeck> = emptyList(),
+    val creationState: DeckCreationState = DeckCreationState(),
+    val studyStreak: StudyStreak = StudyStreak(0, 0, 0),
+    val newBadges: List<Badge> = emptyList(),
+    val navigateToLeaderboard: Boolean = false,
+    override val isLoading: Boolean = false,
+    override val error: String? = null,
+    override val message: String? = null
+) : UiState {
+    override fun copy(
+        isLoading: Boolean,
+        error: String?,
+        message: String?
+    ): UiState = copy(
+        isLoading = isLoading,
+        error = error,
+        message = message
+    )
+}
+
+/**
+ * ViewModel for Flashcard functionality
+ * MIGRATED TO BaseViewModel
+ */
 @HiltViewModel
 class FlashCardViewModel @Inject constructor(
     private val streakRepository: StudyStreakRepository,
     private val flashcardRepository: FlashcardRepository,
     private val topicRepository: TopicRepository
-) : ViewModel() {
-    private val _state = MutableStateFlow(FlashCardState())
-    val state: StateFlow<FlashCardState> = _state.asStateFlow()
-
-    private val _decks = MutableStateFlow<List<FlashCardDeck>>(emptyList())
-    val decks: StateFlow<List<FlashCardDeck>> = _decks.asStateFlow()
-
-    private val _creationState = MutableStateFlow(DeckCreationState())
-    val creationState: StateFlow<DeckCreationState> = _creationState.asStateFlow()
-
-    private val _studyStreak = MutableStateFlow(StudyStreak(0, 0, 0))
-    val studyStreak: StateFlow<StudyStreak> = _studyStreak.asStateFlow()
-
-    private val _newBadges = MutableStateFlow<List<Badge>>(emptyList())
-    val newBadges: StateFlow<List<Badge>> = _newBadges.asStateFlow()
+) : BaseViewModel<FlashCardUiState>(FlashCardUiState()) {
 
     private var totalReviewedCardsSession = 0
-    
-    // Flag to track if user wants to navigate to leaderboard
-    private val _navigateToLeaderboard = MutableStateFlow(false)
-    val navigateToLeaderboard: StateFlow<Boolean> = _navigateToLeaderboard.asStateFlow()
-    
-    // Function to set navigation flag
-    fun setNavigateToLeaderboard(value: Boolean) {
-        _navigateToLeaderboard.value = value
-    }
 
     init {
-        // Initialize with placeholder data until streakRepository is fully set up
-        _studyStreak.value = StudyStreak(0, 0, 0)
-        _newBadges.value = emptyList()
-
-        // Load decks from database
         loadDecks()
     }
 
-    private fun loadDecks() {
-        viewModelScope.launch {
-            try {
-                val flashcards = flashcardRepository.getAll().first()
-                val groupedByTopic = flashcards.groupBy { it.topicId }
+    // Function to set navigation flag
+    fun setNavigateToLeaderboard(value: Boolean) {
+        updateState { it.copy(navigateToLeaderboard = value) }
+    }
 
-                val loadedDecks = groupedByTopic.map { (topicId, cards) ->
-                    val topicName = cards.firstOrNull()?.front?.take(20) ?: "Deck $topicId"
-                    FlashCardDeck(
-                        id = topicId,
-                        name = topicName,
-                        subject = "UPSC",
-                        topic = "Study",
-                        cards = cards.map { flashcard ->
-                            FlashCard(
-                                id = flashcard.id,
-                                front = flashcard.front,
-                                back = flashcard.back,
-                                deckId = topicId,
-                                difficulty = when (flashcard.difficulty) {
-                                    com.example.upscmate.data.database.entity.study.FlashcardDifficulty.EASY -> Difficulty.EASY
-                                    com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM -> Difficulty.MEDIUM
-                                    com.example.upscmate.data.database.entity.study.FlashcardDifficulty.HARD -> Difficulty.HARD
-                                },
-                                lastReviewed = flashcard.lastReviewed ?: System.currentTimeMillis()
-                            )
-                        }
-                    )
-                }
+    private fun loadDecks() = launch {
+        try {
+            val flashcards = flashcardRepository.getAll().first()
+            val groupedByTopic = flashcards.groupBy { it.topicId }
 
-                _decks.value = loadedDecks
-            } catch (_: Exception) {
-                // Handle error
+            val loadedDecks = groupedByTopic.map { (topicId, cards) ->
+                val topicName = cards.firstOrNull()?.front?.take(20) ?: "Deck $topicId"
+                FlashCardDeck(
+                    id = topicId,
+                    name = topicName,
+                    subject = "UPSC",
+                    topic = "Study",
+                    cards = cards.map { flashcard ->
+                        FlashCard(
+                            id = flashcard.id,
+                            front = flashcard.front,
+                            back = flashcard.back,
+                            deckId = topicId,
+                            difficulty = when (flashcard.difficulty) {
+                                com.example.upscmate.data.database.entity.study.FlashcardDifficulty.EASY -> Difficulty.EASY
+                                com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM -> Difficulty.MEDIUM
+                                com.example.upscmate.data.database.entity.study.FlashcardDifficulty.HARD -> Difficulty.HARD
+                            },
+                            lastReviewed = flashcard.lastReviewed ?: System.currentTimeMillis()
+                        )
+                    }
+                )
             }
+
+            updateState { it.copy(decks = loadedDecks) }
+        } catch (e: Exception) {
+            Timber.e(e, "Error loading decks")
         }
     }
 
     fun selectDeck(deck: FlashCardDeck) {
-        _state.value = _state.value.copy(
-            currentDeck = deck,
-            currentCard = deck.cards.firstOrNull(),
-            isCardFlipped = false,
-            reviewedCards = 0
-        )
+        updateState { state ->
+            state.copy(
+                state = state.state.copy(
+                    currentDeck = deck,
+                    currentCard = deck.cards.firstOrNull(),
+                    isCardFlipped = false,
+                    reviewedCards = 0
+                )
+            )
+        }
     }
 
     fun exitDeck() {
-        _state.value = _state.value.copy(
-            currentDeck = null,
-            currentCard = null,
-            isCardFlipped = false,
-            reviewedCards = 0
-        )
+        updateState { state ->
+            state.copy(
+                state = state.state.copy(
+                    currentDeck = null,
+                    currentCard = null,
+                    isCardFlipped = false,
+                    reviewedCards = 0
+                )
+            )
+        }
     }
 
     fun flipCard() {
-        _state.value = _state.value.copy(isCardFlipped = !_state.value.isCardFlipped)
+        updateState { state ->
+            state.copy(
+                state = state.state.copy(isCardFlipped = !state.state.isCardFlipped)
+            )
+        }
     }
 
     fun markCardDifficulty(difficulty: Difficulty) {
-        val state = _state.value
-        val currentCard = state.currentCard ?: return
-        val deck = state.currentDeck ?: return
+        val currentState = uiState.value.state
+        val currentCard = currentState.currentCard ?: return
+        val deck = currentState.currentDeck ?: return
         
-        viewModelScope.launch {
+        launch {
             // Update card difficulty in database
             val domainFlashcard = Flashcard(
                 id = currentCard.id,
@@ -139,103 +152,111 @@ class FlashCardViewModel @Inject constructor(
                     Difficulty.MEDIUM -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM
                     Difficulty.HARD -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.HARD
                 },
-                nextReviewDate = System.currentTimeMillis() + (24 * 60 * 60 * 1000), // Review in 1 day
+                nextReviewDate = System.currentTimeMillis() + (24 * 60 * 60 * 1000),
                 confidenceLevel = 0
             )
             flashcardRepository.update(domainFlashcard)
 
-            val nextCard = getNextCard(deck, state.reviewedCards + 1)
-            _state.value = state.copy(
-                currentCard = nextCard,
-                isCardFlipped = false,
-                reviewedCards = state.reviewedCards + 1
-            )
+            val nextCard = getNextCard(deck, currentState.reviewedCards + 1)
+            updateState { state ->
+                state.copy(
+                    state = state.state.copy(
+                        currentCard = nextCard,
+                        isCardFlipped = false,
+                        reviewedCards = state.state.reviewedCards + 1
+                    )
+                )
+            }
 
-            // Increment total reviewed cards
             totalReviewedCardsSession++
         }
     }
 
     fun resetDeck() {
-        val deck = _state.value.currentDeck ?: return
-        _state.value = _state.value.copy(
-            currentCard = deck.cards.firstOrNull(),
-            isCardFlipped = false,
-            reviewedCards = 0
-        )
-
-        // Reset session counter
+        val deck = uiState.value.state.currentDeck ?: return
+        updateState { state ->
+            state.copy(
+                state = state.state.copy(
+                    currentCard = deck.cards.firstOrNull(),
+                    isCardFlipped = false,
+                    reviewedCards = 0
+                )
+            )
+        }
         totalReviewedCardsSession = 0
     }
 
     fun showDeckCreationDialog() {
-        _creationState.value = _creationState.value.copy(isCreatingDeck = true)
+        updateState { it.copy(creationState = it.creationState.copy(isCreatingDeck = true)) }
     }
 
     fun hideDeckCreationDialog() {
-        _creationState.value = _creationState.value.copy(
-            isCreatingDeck = false,
-            tempDeckName = "",
-            tempDeckSubject = "",
-            tempDeckTopic = ""
-        )
+        updateState { it.copy(
+            creationState = it.creationState.copy(
+                isCreatingDeck = false,
+                tempDeckName = "",
+                tempDeckSubject = "",
+                tempDeckTopic = ""
+            )
+        )}
     }
 
     fun showCardCreationDialog() {
-        _creationState.value = _creationState.value.copy(isAddingCard = true)
+        updateState { it.copy(creationState = it.creationState.copy(isAddingCard = true)) }
     }
 
     fun hideCardCreationDialog() {
-        _creationState.value = _creationState.value.copy(
-            isAddingCard = false,
-            tempCardFront = "",
-            tempCardBack = "",
-            tempCardHint = "",
-            enableHint = false
-        )
+        updateState { it.copy(
+            creationState = it.creationState.copy(
+                isAddingCard = false,
+                tempCardFront = "",
+                tempCardBack = "",
+                tempCardHint = "",
+                enableHint = false
+            )
+        )}
     }
 
     fun updateTempDeckName(name: String) {
-        _creationState.value = _creationState.value.copy(tempDeckName = name)
+        updateState { it.copy(creationState = it.creationState.copy(tempDeckName = name)) }
     }
 
     fun updateTempDeckSubject(subject: String) {
-        _creationState.value = _creationState.value.copy(tempDeckSubject = subject)
+        updateState { it.copy(creationState = it.creationState.copy(tempDeckSubject = subject)) }
     }
 
     fun updateTempDeckTopic(topic: String) {
-        _creationState.value = _creationState.value.copy(tempDeckTopic = topic)
+        updateState { it.copy(creationState = it.creationState.copy(tempDeckTopic = topic)) }
     }
 
     fun updateTempCardFront(front: String) {
-        _creationState.value = _creationState.value.copy(tempCardFront = front)
+        updateState { it.copy(creationState = it.creationState.copy(tempCardFront = front)) }
     }
 
     fun updateTempCardBack(back: String) {
-        _creationState.value = _creationState.value.copy(tempCardBack = back)
+        updateState { it.copy(creationState = it.creationState.copy(tempCardBack = back)) }
     }
 
     fun updateTempCardHint(hint: String) {
-        _creationState.value = _creationState.value.copy(tempCardHint = hint)
+        updateState { it.copy(creationState = it.creationState.copy(tempCardHint = hint)) }
     }
 
     fun toggleHintEnabled(enabled: Boolean) {
-        _creationState.value = _creationState.value.copy(enableHint = enabled)
+        updateState { it.copy(creationState = it.creationState.copy(enableHint = enabled)) }
     }
 
     fun setFilterMode(filter: DifficultyFilter) {
-        _state.value = _state.value.copy(filterMode = filter)
+        updateState { it.copy(state = it.state.copy(filterMode = filter)) }
     }
 
     fun createNewDeck() {
-        val state = _creationState.value
-        viewModelScope.launch {
-            // Create a new topic entry in the database
+        val creationState = uiState.value.creationState
+        launch {
             val topicEntity = com.example.upscmate.data.database.entity.syllabus.TopicEntity(
-                id = 0, // Auto-generated
-                subjectId = 1, // Default subject ID
-                name = state.tempDeckName,
-                description = "Flashcard deck for ${state.tempDeckSubject}",
+                id = 0,
+                subjectId = 1,
+                name = creationState.tempDeckName,
+                description = "Flashcard deck for ${creationState.tempDeckSubject}",
                 importance = 2,
                 status = com.example.upscmate.data.database.entity.syllabus.TopicStatus.NOT_STARTED,
                 lastStudied = System.currentTimeMillis()
@@ -246,57 +267,55 @@ class FlashCardViewModel @Inject constructor(
 
                 val newDeck = FlashCardDeck(
                     id = topicId,
-                    name = state.tempDeckName,
-                    subject = state.tempDeckSubject,
-                    topic = state.tempDeckTopic
+                    name = creationState.tempDeckName,
+                    subject = creationState.tempDeckSubject,
+                    topic = creationState.tempDeckTopic
                 )
-                _decks.value = _decks.value + newDeck
+                updateState { it.copy(decks = it.decks + newDeck) }
                 hideDeckCreationDialog()
-            } catch (_: Exception) {
-                // Handle error
+            } catch (e: Exception) {
+                Timber.e(e, "Error creating deck")
             }
         }
     }
 
     fun addCardToDeck(deck: FlashCardDeck) {
-        val state = _creationState.value
-        viewModelScope.launch {
+        val creationState = uiState.value.creationState
+        launch {
             try {
-                // Create a domain model flashcard
                 val domainFlashcard = Flashcard(
                     id = 0,
-                    front = state.tempCardFront,
-                    back = state.tempCardBack,
+                    front = creationState.tempCardFront,
+                    back = creationState.tempCardBack,
                     topicId = deck.id,
                     difficulty = com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM,
-                    nextReviewDate = System.currentTimeMillis() + (24 * 60 * 60 * 1000), // Review in 1 day
+                    nextReviewDate = System.currentTimeMillis() + (24 * 60 * 60 * 1000),
                     confidenceLevel = 0
                 )
 
-                // Save to database
                 val newId = flashcardRepository.create(domainFlashcard)
 
-                // Update in-memory state
                 val newCard = FlashCard(
                     id = newId,
-                    front = state.tempCardFront,
-                    back = state.tempCardBack,
-                    hint = if (state.enableHint) state.tempCardHint else "",
+                    front = creationState.tempCardFront,
+                    back = creationState.tempCardBack,
+                    hint = if (creationState.enableHint) creationState.tempCardHint else "",
                     deckId = deck.id
                 )
                 val updatedDeck = deck.copy(cards = deck.cards + newCard)
-                _decks.value = _decks.value.map { if (it.id == deck.id) updatedDeck else it }
-
-                // If this deck is currently selected, update the current deck too
-                if (_state.value.currentDeck?.id == deck.id) {
-                    _state.value = _state.value.copy(
-                        currentDeck = updatedDeck
-                    )
+                updateState { state ->
+                    val updatedDecks = state.decks.map { if (it.id == deck.id) updatedDeck else it }
+                    val updatedState = if (state.state.currentDeck?.id == deck.id) {
+                        state.state.copy(currentDeck = updatedDeck)
+                    } else {
+                        state.state
+                    }
+                    state.copy(decks = updatedDecks, state = updatedState)
                 }
 
                 hideCardCreationDialog()
             } catch (e: Exception) {
-                // Handle error
+                Timber.e(e, "Error adding card")
             }
         }
     }
@@ -311,7 +330,7 @@ class FlashCardViewModel @Inject constructor(
     }
 
     private fun getFilteredCards(deck: FlashCardDeck): List<FlashCard> {
-        return when (_state.value.filterMode) {
+        return when (uiState.value.state.filterMode) {
             DifficultyFilter.ALL -> deck.cards
             DifficultyFilter.EASY -> deck.cards.filter { it.difficulty == Difficulty.EASY }
             DifficultyFilter.MEDIUM -> deck.cards.filter { it.difficulty == Difficulty.MEDIUM }
@@ -324,8 +343,6 @@ class FlashCardViewModel @Inject constructor(
      * Mark all badges as viewed
      */
     fun markAllBadgesAsViewed() {
-        viewModelScope.launch {
-            _newBadges.value = emptyList()
-        }
+        updateState { it.copy(newBadges = emptyList()) }
     }
 }

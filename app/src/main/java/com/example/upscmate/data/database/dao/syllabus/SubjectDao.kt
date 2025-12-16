@@ -34,10 +34,10 @@ interface SubjectDao {
     @Query("SELECT * FROM subjects ORDER BY orderIndex")
     fun getAllSubjectsWithTopics(): Flow<List<SubjectWithTopics>>
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSubject(subject: SubjectEntity): Long
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllSubjects(subjects: List<SubjectEntity>): List<Long>
 
     @Update
