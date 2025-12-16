@@ -63,7 +63,17 @@ class SubjectRepositoryImpl @Inject constructor(
     }
 
     override suspend fun populateUPSCSyllabus(): Int {
-        return loadSyllabusFromJson("syllabus/upsc_syllabus_schema.json")
+        var totalItems = 0
+        try {
+            // Load all syllabus files directly to avoid circular dependency
+            // SyllabusInitializer handles version tracking and validation separately
+            com.example.upscmate.util.syllabus.SyllabusConstants.ALL_SYLLABUS_FILES.forEach { fileName ->
+                totalItems += loadSyllabusFromJson(fileName)
+            }
+        } catch (e: Exception) {
+            timber.log.Timber.e(e, "Error populating UPSC syllabus")
+        }
+        return totalItems
     }
 
     override suspend fun populateMainsSyllabus() {
@@ -92,8 +102,11 @@ class SubjectRepositoryImpl @Inject constructor(
             val syllabusData = Gson().fromJson(jsonString, SyllabusData::class.java)
             var count = 0
             syllabusData.subjects.forEach { subject ->
+                // Convert string IDs to Long using hashCode (handles both numeric and string IDs)
+                val subjectIdLong = subject.id.toLongOrNull() ?: subject.id.hashCode().toLong()
+                
                 val subjectEntity = SubjectEntity(
-                    subjectId = subject.id.toLong(),
+                    subjectId = subjectIdLong,
                     name = subject.name,
                     description = subject.description,
                     type = com.example.upscmate.data.model.syllabus.SubjectType.valueOf(subject.type),
@@ -105,9 +118,11 @@ class SubjectRepositoryImpl @Inject constructor(
                 subjectDao.insertSubject(subjectEntity)
                 count++
                 subject.chapters.forEach { chapter ->
+                    val chapterIdLong = chapter.id.toLongOrNull() ?: chapter.id.hashCode().toLong()
+                    
                     val chapterEntity = TopicEntity(
-                        id = chapter.id.toLong(),
-                        subjectId = subject.id.toLong(),
+                        id = chapterIdLong,
+                        subjectId = subjectIdLong,
                         name = chapter.name,
                         description = chapter.description,
                         importance = chapter.importance ?: 0,
@@ -117,26 +132,30 @@ class SubjectRepositoryImpl @Inject constructor(
                     topicDao.insertTopic(chapterEntity)
                     count++
                     chapter.topics.forEach { topic ->
+                        val topicIdLong = topic.id.toLongOrNull() ?: topic.id.hashCode().toLong()
+                        
                         val topicEntity = TopicEntity(
-                            id = topic.id.toLong(),
-                            subjectId = subject.id.toLong(),
+                            id = topicIdLong,
+                            subjectId = subjectIdLong,
                             name = topic.name,
                             description = topic.description,
                             importance = topic.importance ?: 0,
                             level = 2,
-                            parentId = chapter.id.toLong()
+                            parentId = chapterIdLong
                         )
                         topicDao.insertTopic(topicEntity)
                         count++
                         topic.subtopics?.forEach { subtopic ->
+                            val subtopicIdLong = subtopic.id.toLongOrNull() ?: subtopic.id.hashCode().toLong()
+                            
                             val subtopicEntity = TopicEntity(
-                                id = subtopic.id.toLong(),
-                                subjectId = subject.id.toLong(),
+                                id = subtopicIdLong,
+                                subjectId = subjectIdLong,
                                 name = subtopic.name,
                                 description = subtopic.description,
                                 importance = 0,
                                 level = 3,
-                                parentId = topic.id.toLong()
+                                parentId = topicIdLong
                             )
                             topicDao.insertTopic(subtopicEntity)
                             count++

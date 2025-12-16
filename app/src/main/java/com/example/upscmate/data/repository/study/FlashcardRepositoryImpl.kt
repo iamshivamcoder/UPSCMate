@@ -76,9 +76,14 @@ class FlashcardRepositoryImpl @Inject constructor(
         confidenceLevel: Int,
         difficulty: FlashcardDifficulty
     ) {
-        // This is a placeholder implementation since we don't know how to calculate nextReviewDate
-        // In a real implementation, this would use a spaced repetition algorithm
-        val nextReviewDate = reviewTime + 86400000 // Default to 1 day from now
+        // Spaced repetition logic
+        val intervalDays = when (difficulty) {
+            FlashcardDifficulty.EASY -> 7L
+            FlashcardDifficulty.MEDIUM -> 3L
+            FlashcardDifficulty.HARD -> 1L
+        }
+        val nextReviewDate = reviewTime + (intervalDays * 24 * 60 * 60 * 1000)
+
         flashcardDao.updateReviewStatus(
             id,
             reviewTime,
@@ -89,7 +94,26 @@ class FlashcardRepositoryImpl @Inject constructor(
     }
 
     override suspend fun saveFlashcards(flashcards: List<com.example.upscmate.data.model.study.flashcard.FlashCard>): List<Long> {
-        // This is a placeholder implementation - would need to be properly implemented based on requirements
-        return emptyList()
+        val resultIds = mutableListOf<Long>()
+        
+        flashcards.forEach { flashCard ->
+            val entity = com.example.upscmate.data.database.entity.study.FlashcardEntity(
+                front = flashCard.front,
+                back = flashCard.back,
+                topicId = flashCard.deckId, // Mapping deckId to topicId as per assumption
+                difficulty = try {
+                    FlashcardDifficulty.valueOf(flashCard.difficulty.name)
+                } catch (e: Exception) {
+                    FlashcardDifficulty.MEDIUM
+                },
+                nextReviewDate = System.currentTimeMillis(), // Due immediately
+                createdAt = System.currentTimeMillis(),
+                updatedAt = System.currentTimeMillis()
+            )
+            val id = flashcardDao.insert(entity)
+            resultIds.add(id)
+        }
+        
+        return resultIds
     }
 }

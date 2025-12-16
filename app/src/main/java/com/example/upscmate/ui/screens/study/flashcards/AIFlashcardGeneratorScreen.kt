@@ -59,10 +59,10 @@ import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.common.buttons.TextIconButton
 import com.example.upscmate.ui.components.study.flashcards.FlashcardThemeSelector
 import com.example.upscmate.ui.components.study.flashcards.EnhancedCountSlider
-import com.example.upscmate.ui.components.study.flashcards.FlashcardInfoCard
 import com.example.upscmate.ui.components.study.flashcards.SelectedDeckInfo
 import com.example.upscmate.ui.components.study.flashcards.FlashcardGenerationLoading
 import com.example.upscmate.ui.components.study.flashcards.KeywordHighlightText
+import com.example.upscmate.ui.components.study.flashcards.FlashcardResults
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.AIFlashcardViewModel
 import kotlinx.coroutines.delay
@@ -141,7 +141,7 @@ fun AIFlashcardGeneratorScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(paddingValues)
+                            .padding(16.dp)
                     ) {
                         FlashcardResults(
                             flashcardSet = flashcardSet,
@@ -176,76 +176,59 @@ fun AIFlashcardGeneratorScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(paddingValues)
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
                         item {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = CardDefaults.cardColors(
                                     containerColor = MaterialTheme.colorScheme.surface
-                                )
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                             ) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                        .padding(20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(24.dp)
                                 ) {
-                                    Text(
-                                        text = "Generate Flashcards with AI",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = ThemeConfig.AppColors.study
-                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = "Generate Flashcards with AI",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = ThemeConfig.AppColors.study
+                                        )
+                                        Text(
+                                            text = "Enter a topic and let AI create study cards for you",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
 
                                     OutlinedTextField(
                                         value = topic,
                                         onValueChange = viewModel::updateTopic,
                                         label = { Text("Study Topic") },
-                                        placeholder = { Text("e.g., Indian Constitution") },
-                                        modifier = Modifier.fillMaxWidth()
+                                        placeholder = { Text("e.g., Indian Constitution, Rivers of India") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = MaterialTheme.shapes.medium,
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.Info,
+                                                contentDescription = "Topic",
+                                                tint = ThemeConfig.AppColors.study.copy(alpha = 0.7f)
+                                            )
+                                        }
                                     )
 
-                                    Text(
-                                        text = "Number of Flashcards: $count",
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        color = ThemeConfig.AppColors.study
-                                    )
-
+                                    // Slider now handles its own labels and title
                                     EnhancedCountSlider(
                                         count = count,
                                         onCountChange = viewModel::updateCount,
                                         modifier = Modifier.fillMaxWidth()
                                     )
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = "1",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                        )
-                                        
-                                        Text(
-                                            text = when {
-                                                count < 5 -> "Quick Review"
-                                                count < 10 -> "Standard Set"
-                                                count < 15 -> "Comprehensive"
-                                                else -> "Deep Dive"
-                                            },
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = ThemeConfig.AppColors.study
-                                        )
-                                        
-                                        Text(
-                                            text = "20",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                        )
-                                    }
 
                                     // Template selector
                                     Column(
@@ -254,6 +237,7 @@ fun AIFlashcardGeneratorScreen(
                                         Text(
                                             text = "Choose Template Style",
                                             style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Medium,
                                             color = ThemeConfig.AppColors.study,
                                             modifier = Modifier.padding(vertical = 8.dp)
                                         )
@@ -268,44 +252,87 @@ fun AIFlashcardGeneratorScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        TextIconButton(
-                                            text = "Generate Flashcards",
-                                            icon = Icons.Default.Add,
+                                        Button(
                                             onClick = { viewModel.generateFlashcards() },
                                             enabled = topic.isNotBlank(),
-                                            color = ThemeConfig.AppColors.study,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                        
-                                        if (topic.isBlank()) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(top = 58.dp),
-                                                horizontalArrangement = Arrangement.Center,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Info,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text(
-                                                    text = "Enter a study topic to enable the button",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                                )
-                                            }
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = ThemeConfig.AppColors.study
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(50.dp),
+                                            shape = MaterialTheme.shapes.medium
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Add,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                "Generate Flashcards",
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
+                                        }
+                                    }
+                                    
+                                    if (topic.isBlank()) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Info,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = "Enter a study topic to enable the button",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                            )
                                         }
                                     }
 
                                     if (selectedDeckId == 0L) {
-                                        SelectedDeckInfo(
-                                            deckId = selectedDeckId,
-                                            deckName = selectedDeckName
-                                        )
+                                        Card(
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
+                                            ),
+                                            shape = MaterialTheme.shapes.small,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Info,
+                                                    contentDescription = "Alert",
+                                                    tint = MaterialTheme.colorScheme.error,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(12.dp))
+                                                Column {
+                                                    Text(
+                                                        text = "No Desk Selected",
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        color = MaterialTheme.colorScheme.error
+                                                    )
+                                                    Text(
+                                                        text = "Flashcards will need a deck to be saved",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -335,20 +362,7 @@ fun AIFlashcardGeneratorScreen(
 
                         when (generationState) {
                             is AIFlashcardViewModel.FlashcardGenerationState.Initial -> {
-                                item {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "Enter a UPSC topic and click Generate to create AI-powered flashcards",
-                                            textAlign = TextAlign.Center,
-                                            style = MaterialTheme.typography.bodyLarge
-                                        )
-                                    }
-                                }
+                                // Hint text is already shown in the top card
                             }
 
                             is AIFlashcardViewModel.FlashcardGenerationState.Loading -> {
@@ -373,42 +387,38 @@ fun AIFlashcardGeneratorScreen(
                                 val errorMessage =
                                     (generationState as AIFlashcardViewModel.FlashcardGenerationState.Error).message
                                 item {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentAlignment = Alignment.Center
+                                    Card(
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.errorContainer
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
+                                            modifier = Modifier.padding(16.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
                                             Text(
                                                 text = "Error: $errorMessage",
-                                                color = MaterialTheme.colorScheme.error,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
                                                 textAlign = TextAlign.Center
                                             )
                                             Spacer(modifier = Modifier.height(16.dp))
                                             Button(
                                                 onClick = { viewModel.generateFlashcards() },
                                                 colors = ButtonDefaults.buttonColors(
-                                                    containerColor = ThemeConfig.AppColors.study
+                                                    containerColor = MaterialTheme.colorScheme.onErrorContainer,
+                                                    contentColor = MaterialTheme.colorScheme.errorContainer
                                                 )
                                             ) {
                                                 Text("Try Again")
                                             }
-                                            Spacer(modifier = Modifier.height(16.dp))
-                                            Text(
-                                                text = "Tip: Try entering a more specific topic name",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                textAlign = TextAlign.Center
-                                            )
                                         }
                                     }
                                 }
                             }
 
                             is AIFlashcardViewModel.FlashcardGenerationState.Success -> {
-                                // This shouldn't happen since we handle Success in the outer when
-                                // But needed for exhaustive when check
+                                // Handled in outer when
                             }
                         }
                     }
@@ -418,217 +428,4 @@ fun AIFlashcardGeneratorScreen(
     }
 }
 
-@Composable
-private fun FlashcardResults(
-    flashcardSet: AIFlashcardSet,
-    templateType: FlashcardTemplateType,
-    onSaveFlashcards: (List<AIFlashcard>) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Generated ${flashcardSet.flashcards.size} flashcards",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            
-            OutlinedButton(onClick = { onSaveFlashcards(flashcardSet.flashcards) }) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.size(4.dp))
-                Text("Save All")
-            }
-        }
-
-        // List the flashcards
-        flashcardSet.flashcards.forEach { flashcard ->
-            FlashcardItem(flashcard = flashcard, templateType = templateType)
-        }
-    }
-}
-
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun FlashcardItem(flashcard: AIFlashcard, templateType: FlashcardTemplateType) {
-    var showAnswer by remember { mutableStateOf(false) }
-    
-    // Determine colors based on template type
-    val (backgroundColor, textColor, accentColor) = when (templateType) {
-        FlashcardTemplateType.DEFAULT -> Triple(
-            if (showAnswer) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-            ThemeConfig.AppColors.study,
-            ThemeConfig.AppColors.focus
-        )
-        FlashcardTemplateType.GRADIENT -> Triple(
-            if (showAnswer) ThemeConfig.AppColors.important.copy(alpha = 0.2f) else ThemeConfig.AppColors.creativity.copy(alpha = 0.2f),
-            ThemeConfig.AppColors.important,
-            ThemeConfig.AppColors.creativity
-        )
-        FlashcardTemplateType.MINIMAL -> Triple(
-            if (showAnswer) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface,
-            ThemeConfig.AppColors.expert,
-            ThemeConfig.AppColors.analysis
-        )
-        FlashcardTemplateType.CLASSIC -> Triple(
-            if (showAnswer) Color(0xFFEDE7F6) else Color(0xFFF5F5F5),
-            Color(0xFF5D4037),
-            Color(0xFF795548)
-        )
-        FlashcardTemplateType.MODERN -> Triple(
-            if (showAnswer) MaterialTheme.colorScheme.surface.copy(alpha = 0.9f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
-            ThemeConfig.AppColors.focus,
-            ThemeConfig.AppColors.study
-        )
-    }
-    
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(240.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = backgroundColor
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (templateType == FlashcardTemplateType.MINIMAL) 1.dp else 4.dp
-        ),
-        onClick = { showAnswer = !showAnswer }
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = if (showAnswer) "Answer" else "Question",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                KeywordHighlightText(
-                    text = if (showAnswer) flashcard.back else flashcard.front,
-                    keywords = flashcard.keywords,
-                    style = if ((showAnswer && flashcard.back.length < 100) || 
-                           (!showAnswer && flashcard.front.length < 100))
-                        MaterialTheme.typography.headlineSmall
-                    else 
-                        MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    highlightColor = accentColor,
-                    modifier = Modifier.fillMaxWidth(0.9f)
-                )
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                Text(
-                    text = "Tap to ${if (showAnswer) "show question" else "show answer"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = textColor.copy(alpha = 0.7f)
-                )
-                
-                // Show hint if available and we're showing the question
-                if (!showAnswer && flashcard.hint != null && flashcard.hint.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Hint: ${flashcard.hint}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = accentColor,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-    }
-}
-
-// Helper to check if text contains complex terms that might benefit from a memory aid
-private fun containsComplexTerms(text: String): Boolean {
-    val complexTerms = listOf(
-        "constitution", "amendment", "article", "parliamentary", "federation", "sovereignty",
-        "legislature", "judiciary", "executive", "fundamental", "committee", "commission",
-        "protocol", "treaty", "convention", "biodiversity", "sustainable", "ecosystem",
-        "international", "constitutional", "development", "governance", "jurisdiction"
-    )
-
-    return complexTerms.any { term ->
-        text.contains(term, ignoreCase = true)
-    }
-}
-
-// Generate a simple mnemonic or memory aid based on the card content
-private fun generateMnemonic(question: String, answer: String): String {
-    // Extract key words from question and answer
-    val content = "$question $answer"
-    val words = content.split(" ", ".", ",", ":", ";", "(", ")")
-        .filter { it.length > 4 }  // Only consider words longer than 4 chars
-        .take(5)                    // Take up to 5 key words
-
-    if (words.isEmpty()) return ""
-
-    // Generate mnemonic based on pattern in content
-    return when {
-        content.contains("steps", ignoreCase = true) || content.contains(
-            "process",
-            ignoreCase = true
-        ) -> {
-            "Remember the sequence: " + words.mapIndexed { index, word ->
-                "${index + 1}. ${word.take(3).uppercase()}"
-            }.joinToString(" → ")
-        }
-
-        content.contains("concept", ignoreCase = true) || content.contains(
-            "definition",
-            ignoreCase = true
-        ) -> {
-            "Think of it as: " + words.take(3).joinToString(" + ") {
-                it.take(1).uppercase() + it.drop(1)
-            }
-        }
-
-        content.contains("year", ignoreCase = true) || content.contains(
-            "date",
-            ignoreCase = true
-        ) -> {
-            val years = content.split(" ")
-                .filter { it.matches(Regex("\\d{4}")) }
-                .take(3)
-
-            if (years.isNotEmpty()) {
-                "Remember: ${years.joinToString(", ")} - " +
-                        words.take(2).joinToString(" & ") { it.take(3).uppercase() }
-            } else {
-                "Associate with: " + words.joinToString(" + ") { it.take(1).uppercase() }
-            }
-        }
-
-        else -> {
-            // Create an acronym from first letters
-            val acronym = words.take(4)
-                .map { it.first().uppercase() }
-                .joinToString("")
-
-            "Remember the acronym: $acronym (${words.take(4).joinToString(", ")})"
-        }
-    }
-}
+// End of file - moved code to separate files

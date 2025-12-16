@@ -184,10 +184,15 @@ class SyllabusDataManager @Inject constructor(
                 // Initial load - check if subjects exist first
                 val existingSubjects = subjectRepository.getAllSubjects().first()
                 
-                if (existingSubjects.isEmpty() || forceRefresh) {
-                    // Delegate to SubjectRepository for full initialization
-                    totalUpdated = subjectRepository.populateUPSCSyllabus() // Assumes this handles all necessary files
+                if (existingSubjects.isEmpty()) {
+                    // Delegate to SubjectRepository which now uses SyllabusInitializer
+                    // This will properly initialize the syllabus with version tracking
+                    totalUpdated = subjectRepository.populateUPSCSyllabus()
                     invalidateCache() // Ensure cache is refreshed
+                } else if (forceRefresh) {
+                    // Force refresh requested - reload everything
+                    totalUpdated = subjectRepository.populateUPSCSyllabus()
+                    invalidateCache()
                 } else {
                     logDebug("📊 Found ${existingSubjects.size} existing subjects, skipping initial load")
                     // Cache the subjects we just loaded
@@ -199,7 +204,7 @@ class SyllabusDataManager @Inject constructor(
                 }
             } else {
                 // Full refresh/update - delegate to SubjectRepository
-                totalUpdated = subjectRepository.populateUPSCSyllabus() // Assumes this handles all necessary files
+                totalUpdated = subjectRepository.populateUPSCSyllabus()
                 invalidateCache() // Ensure cache is refreshed
             }
             

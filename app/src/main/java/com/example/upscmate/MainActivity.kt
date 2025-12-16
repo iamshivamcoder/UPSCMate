@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
             val sessionIdResult: com.example.upscmate.data.model.Result<Long> = when (startSessionResult) {
                 is com.example.upscmate.data.model.Result.Success -> {
                     // Handle nullable data by providing a default value or handling null case
-                    val sessionId = startSessionResult.data ?: -1L
+                    val sessionId = startSessionResult.data
                     com.example.upscmate.data.model.Result.Success(sessionId)
                 }
                 is com.example.upscmate.data.model.Result.Error -> {

@@ -99,7 +99,7 @@ import timber.log.Timber
         UserPreferencesEntity::class,
         UserMapping::class
     ],
-    version = 27, // Incremented version number
+    version = 28, // Incremented version number
     exportSchema = true
 )
 @TypeConverters(

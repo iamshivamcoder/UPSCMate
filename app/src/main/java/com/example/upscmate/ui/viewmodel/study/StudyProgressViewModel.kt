@@ -164,10 +164,12 @@ class StudyProgressViewModel @Inject constructor(
         }
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun setStudyGoal(dailyMinutes: Int, weeklyMinutes: Int) {
         
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun updateProgress(
         totalMinutes: Int,
         focusMinutes: Int,
@@ -264,11 +266,8 @@ class StudySessionViewModel @Inject constructor(
                             // Try to update progress directly
                             try {
                                 // Calculate focus and break time
-                                val focusMinutes = when (session.studyType) {
-                                    "FOCUS" -> durationMinutes
-                                    else -> (durationMinutes * 0.8f).toInt()
-                                }
-                                val breakMinutes = durationMinutes - focusMinutes
+                                // Logic pending implementation
+
                                 
                                 
                                 Timber.d("Updated study progress for analytics")

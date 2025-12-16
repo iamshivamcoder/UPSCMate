@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -179,12 +180,11 @@ class MockTestRepositoryImpl @Inject constructor(
             )
             
             mockTestDao.updateMockTest(updatedTest)
-            android.util.Log.d("MockTestRepository", "Updated test progress for $mockTestId: " +
+            Timber.d("Updated test progress for $mockTestId: " +
                                "attempted=$attemptedCount, correct=$correctCount, accuracy=$accuracy%")
             
         } catch (e: Exception) {
-            android.util.Log.e("MockTestRepository", "Failed to update test progress", e)
-            // Don't throw here to avoid breaking the main flow
+            Timber.e(e, "Failed to update test progress")
         }
     }
 

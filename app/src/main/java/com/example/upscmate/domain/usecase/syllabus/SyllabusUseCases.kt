@@ -9,6 +9,7 @@ import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.model.syllabus.Topic
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import timber.log.Timber
 import javax.inject.Inject
 import com.example.upscmate.domain.model.Topic as DomainTopic // Alias from GetTopicsByPreparationTypeUseCase.kt
 
@@ -160,9 +161,8 @@ class UpdateTopicProgressUseCase @Inject constructor(
 
             result
         } catch (e: Exception) {
-            android.util.Log.e("UpdateTopicProgress", "Error updating topic progress: ${e.message}")
+            Timber.e(e, "Error updating topic progress: ${e.message}")
             errorLogger.logError(e)
-            e.printStackTrace()
             false
         }
     }

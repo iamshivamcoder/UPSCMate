@@ -39,8 +39,11 @@ data class StudySessionState(
     val notes: String = ""
 ) : Parcelable
 
-class StudySessionViewModel(
-    private val savedStateHandle: SavedStateHandle
+@dagger.hilt.android.lifecycle.HiltViewModel
+class StudySessionViewModel @javax.inject.Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
+    private val studyRepository: com.example.upscmate.data.repository.study.StudyRepository,
+    private val userManager: com.example.upscmate.data.manager.UserManager
 ) : ViewModel() {
     private val _sessionState = MutableStateFlow(
         savedStateHandle.get<StudySessionState>("session_state") ?: StudySessionState()
@@ -254,9 +257,27 @@ class StudySessionViewModel(
                 // Save session data
                 viewModelScope.launch {
                     try {
-                        // Connect with session repository for saving
+                        val userId = userManager.userIdForDatabase ?: 1L // Default to 1L if null
+                        val sessionEntity = com.example.upscmate.data.database.entity.study.StudySessionEntity(
+                            userId = userId,
+                            startTime = currentState.startTime,
+                            endTime = System.currentTimeMillis(),
+                            duration = elapsedTimeMs.toInt(),
+                            sessionType = com.example.upscmate.data.database.entity.study.SessionType.FOCUS, // Assuming standard study session is FOCUS
+                            progressPercentage = 100f, // Or calculated based on topics?
+                            completed = true
+                        )
 
-                        // TODO: Update study progress repository
+                        val result = studyRepository.startSession(
+                            session = sessionEntity,
+                            topicIds = currentState.currentTopicIds
+                        )
+                        
+                        if (result is com.example.upscmate.data.model.Result.Success) {
+                            Timber.d("Session successfully saved with ID: ${result.data}")
+                        } else {
+                            Timber.e("Failed to save session: ${(result as? com.example.upscmate.data.model.Result.Error)?.exception?.message}")
+                        }
 
                         // Update local state
                         _sessionState.update { state ->

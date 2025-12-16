@@ -2,7 +2,6 @@ package com.example.upscmate.ui.screens.profile
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -31,7 +27,6 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -69,11 +63,14 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.upscmate.UPSCMateApplication
+import com.example.upscmate.ui.components.common.buttons.CustomIconButton
+import com.example.upscmate.ui.components.common.buttons.ProfileInfoButton
+import com.example.upscmate.ui.components.common.buttons.ProfileOptionButton
 import com.example.upscmate.ui.components.common.dialogs.ConsentDialog
-import com.example.upscmate.ui.components.profile.ProfileStatCard
-import com.example.upscmate.ui.components.profile.ProfileStatType
+import com.example.upscmate.ui.components.common.cards.ProfileStatCard
+import com.example.upscmate.ui.components.common.cards.ProfileStatType
 import com.example.upscmate.ui.components.profile.SectionHeader
-import com.example.upscmate.ui.components.profile.StatCard
+import com.example.upscmate.ui.components.common.cards.StatCard
 import com.example.upscmate.ui.components.profile.StatusBadge
 import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.navigation.Screen
@@ -220,70 +217,54 @@ fun ProfileScreen(
             }
 
             item {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 120.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(170.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    item {
-                        if (studyStats != null) {
-                            ProfileStatCard(
-                                statType = ProfileStatType.STUDY_HOURS,
-                                studyStats = studyStats,
-                                icon = Icons.Default.Schedule,
-                                color = ThemeConfig.AppColors.study,
-                                modifier = Modifier.fillMaxSize().padding(8.dp)
-                            )
-                        } else {
-                            StatCard(
-                                title = "Study Hours",
-                                value = "-",
-                                icon = Icons.Default.Schedule,
-                                color = ThemeConfig.AppColors.study,
-                                modifier = Modifier.fillMaxSize().padding(8.dp)
-                            )
-                        }
-                    }
-                    item {
-                        if (studyStats != null) {
-                            ProfileStatCard(
-                                statType = ProfileStatType.QUESTIONS,
-                                studyStats = studyStats,
-                                icon = Icons.Default.Quiz,
-                                color = ThemeConfig.AppColors.practice,
-                                modifier = Modifier.fillMaxSize().padding(8.dp)
-                            )
-                        } else {
-                            StatCard(
-                                title = "Questions",
-                                value = "-",
-                                icon = Icons.Default.Quiz,
-                                color = ThemeConfig.AppColors.practice,
-                                modifier = Modifier.fillMaxSize().padding(8.dp)
-                            )
-                        }
-                    }
-                    item {
-                        if (studyStats != null) {
-                            ProfileStatCard(
-                                statType = ProfileStatType.TESTS,
-                                studyStats = studyStats,
-                                icon = Icons.AutoMirrored.Filled.Assignment,
-                                color = ThemeConfig.AppColors.analysis,
-                                modifier = Modifier.fillMaxSize().padding(8.dp)
-                            )
-                        } else {
-                            StatCard(
-                                title = "Tests",
-                                value = "-",
-                                icon = Icons.AutoMirrored.Filled.Assignment,
-                                color = ThemeConfig.AppColors.analysis,
-                                modifier = Modifier.fillMaxSize().padding(8.dp)
-                            )
-                        }
+                    if (studyStats != null) {
+                        ProfileStatCard(
+                            modifier = Modifier.weight(1f),
+                            statType = ProfileStatType.STUDY_HOURS,
+                            studyStats = studyStats,
+                            icon = Icons.Default.Schedule,
+                            color = ThemeConfig.AppColors.study
+                        )
+                        ProfileStatCard(
+                            modifier = Modifier.weight(1f),
+                            statType = ProfileStatType.QUESTIONS,
+                            studyStats = studyStats,
+                            icon = Icons.Default.Quiz,
+                            color = ThemeConfig.AppColors.practice
+                        )
+                        ProfileStatCard(
+                            modifier = Modifier.weight(1f),
+                            statType = ProfileStatType.TESTS,
+                            studyStats = studyStats,
+                            icon = Icons.AutoMirrored.Filled.Assignment,
+                            color = ThemeConfig.AppColors.analysis
+                        )
+                    } else {
+                        StatCard(
+                            modifier = Modifier.weight(1f),
+                            title = "Study Hours",
+                            value = "-",
+                            icon = Icons.Default.Schedule,
+                            color = ThemeConfig.AppColors.study
+                        )
+                        StatCard(
+                            modifier = Modifier.weight(1f),
+                            title = "Questions",
+                            value = "-",
+                            icon = Icons.Default.Quiz,
+                            color = ThemeConfig.AppColors.practice
+                        )
+                        StatCard(
+                            modifier = Modifier.weight(1f),
+                            title = "Tests",
+                            value = "-",
+                            icon = Icons.AutoMirrored.Filled.Assignment,
+                            color = ThemeConfig.AppColors.analysis
+                        )
                     }
                 }
             }
@@ -363,52 +344,6 @@ fun ProfileScreen(
                 }
             }
 
-            if (onboardingState == OnboardingState.Required) {
-                item {
-                    ThemedCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = ThemeConfig.AppColors.important.copy(alpha = 0.1f),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                text = "Complete your UPSC profile",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = ThemeConfig.AppColors.important,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Set your exam preferences, optional subject and study goals",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = ThemeConfig.AppColors.textSecondary
-                            )
-                            Text(
-                                text = "To fully utilize the app, please set your exam type, target year, and optional subject",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = ThemeConfig.AppColors.textSecondary
-                            )
-                            Button(
-                                onClick = {
-                                    navController.navigate("profile/onboarding") {
-                                        launchSingleTop = true
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = ThemeConfig.AppColors.important
-                                )
-                            ) {
-                                Text("Complete Onboarding")
-                            }
-                        }
-                    }
-                }
-            }
-
             item {
                 ThemedCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -456,98 +391,6 @@ fun ProfileScreen(
                 app.disableAnalytics()
             }
         })
-    }
-}
-
-@Composable
-fun CustomIconButton(
-    icon: ImageVector, 
-    contentDescription: String, 
-    onClick: () -> Unit, 
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = color,
-            modifier = Modifier.size(24.dp)
-        )
-    }
-}
-
-@Composable
-private fun ProfileOptionButton(
-    icon: ImageVector,
-    text: String,
-    color: Color,
-    onClick: () -> Unit,
-    description: String? = null
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = color
-        )
-        Column {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = color.copy(alpha = 0.7f)
-            )
-            if (description != null) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = color.copy(alpha = 0.5f)
-                )
-            }
-        }
-        Icon(
-            imageVector = Icons.Default.ChevronRight,
-            contentDescription = null,
-            tint = color.copy(alpha = 0.5f)
-        )
-    }
-
-}
-
-@Composable
-private fun ProfileInfoButton(
-    text: String,
-    color: Color,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = color.copy(alpha = 0.7f)
-        )
-        Icon(
-            imageVector = Icons.Default.ChevronRight,
-            contentDescription = null,
-            tint = color.copy(alpha = 0.5f)
-        )
     }
 }
 

@@ -13,6 +13,7 @@ import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 
 @Composable
+@Suppress("UNUSED_PARAMETER")
 fun CommonSubjectDetailScreen(
     subjectId: Long,
     navController: NavController,

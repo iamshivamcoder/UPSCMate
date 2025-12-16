@@ -246,9 +246,9 @@ class UserPreferencesRepository @Inject constructor(
 
                     firestorePrefsMap["ui.theme"]?.let { updatedPrefs = updatedPrefs.copy(theme = it.toString()) } // Changed
                     firestorePrefsMap["app.language"]?.let { updatedPrefs = updatedPrefs.copy(language = it.toString()) } // Changed
-                    firestorePrefsMap["app.notifications_enabled"]?.let { updatedPrefs = updatedPrefs.copy(notificationsEnabled = (it as? Boolean) ?: false) } // Changed
+                    firestorePrefsMap["app.notifications_enabled"]?.let { updatedPrefs = updatedPrefs.copy(notificationsEnabled = it.toBoolean()) } // Changed
                     firestorePrefsMap["study.study_goal_hours_per_day"]?.let { value ->
-                        val hours = (value as? Number)?.toFloat()
+                        val hours = value.toFloatOrNull()
                         updatedPrefs = updatedPrefs.copy(studyGoalHoursPerDay = hours)
                     } // Changed
                     firestorePrefsMap["ui.font_size"]?.let { updatedPrefs = updatedPrefs.copy(fontSize = it.toString()) } // Changed

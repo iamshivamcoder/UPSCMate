@@ -10,4 +10,14 @@
     <string name="analytics_consent_message">We collect anonymous usage data to improve your experience and the app\'s features. Do you consent to this data collection?</string>
     <string name="accept">Accept</string>
     <string name="decline">Decline</string>
+    <string name="focus_timer_paused">Focus Timer Paused</string>
+    <string name="focus_timer_running">Focus Timer Running</string>
+    <string name="focus_session_completed">Focus Session Completed!</string>
+    <string name="focus_session_completed_msg">%1$d minute session completed with %2$d interruptions</string>
+    <string name="focus_timer_notification_content">%1$s: %2$s - %3$s remaining</string>
+    <string name="resume">Resume</string>
+    <string name="pause">Pause</string>
+    <string name="stop">Stop</string>
+    <string name="session_completed">Session saved</string>
+    <string name="session_discarded">Session discarded (too short)</string>
 </resources>

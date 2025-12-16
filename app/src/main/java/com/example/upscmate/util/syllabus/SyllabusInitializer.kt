@@ -28,7 +28,7 @@ class SyllabusInitializer @Inject constructor(
         try {
             val remoteSyllabus = syllabusRemoteDataSource.getRemoteSyllabus()
             val localVersion = syllabusPrefs.getString(KEY_SYLLABUS_VERSION, "0.0.0")
-            if (remoteSyllabus.version > localVersion!!) {
+            if (remoteSyllabus.version > (localVersion ?: "0.0.0")) {
                 val (subjects, topics) = syllabusJsonLoader.convertToEntities(remoteSyllabus)
                 subjectRepository.deleteAllSubjects()
                 topicRepository.deleteAllTopics()

@@ -59,6 +59,9 @@ class FocusTimerService : Service() {
     lateinit var analyticsManager: AnalyticsManager
     
     @Inject
+    lateinit var userManager: com.example.upscmate.data.manager.UserManager
+    
+    @Inject
     lateinit var firestore: FirebaseFirestore
 
     private val binder = LocalBinder()
@@ -628,15 +631,17 @@ class FocusTimerService : Service() {
         val progress = (binder.getProgress() * 100).toInt()
         val timeDisplay = formatTimeRemaining()
         val title = if (isPaused) {
-            "Focus Timer Paused"
+            getString(R.string.focus_timer_paused)
         } else {
-            "Focus Timer Running"
+            getString(R.string.focus_timer_running)
         }
+        
+        val contentText = getString(R.string.focus_timer_notification_content, studySubject, studyTopic, timeDisplay)
         
         // Create the notification
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(title)
-            .setContentText("$studySubject: $studyTopic - $timeDisplay remaining")
+            .setContentText(contentText)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
@@ -644,12 +649,12 @@ class FocusTimerService : Service() {
             .setProgress(100, progress, false)
             .addAction(
                 if (isPaused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause,
-                if (isPaused) "Resume" else "Pause",
+                if (isPaused) getString(R.string.resume) else getString(R.string.pause),
                 pauseResumeAction
             )
             .addAction(
                 android.R.drawable.ic_delete,
-                "Stop",
+                getString(R.string.stop),
                 stopPendingIntent
             )
             .build()
@@ -674,8 +679,8 @@ class FocusTimerService : Service() {
         
         // Create the notification
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-            .setContentTitle("Focus Session Completed!")
-            .setContentText("${goalDurationMinutes} minute session completed with ${focusBreaks} interruptions")
+            .setContentTitle(getString(R.string.focus_session_completed))
+            .setContentText(getString(R.string.focus_session_completed_msg, goalDurationMinutes, focusBreaks))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -683,8 +688,6 @@ class FocusTimerService : Service() {
     }
     
     private fun getUserId(): String {
-        // This would be implemented to get the current user ID from FirebaseAuth
-        // For now, return a placeholder
-        return "current_user"
+        return userManager.currentUserId ?: "anonymous_user"
     }
 }

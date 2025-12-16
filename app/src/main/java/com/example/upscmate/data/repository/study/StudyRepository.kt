@@ -44,9 +44,11 @@ class StudyRepository @Inject constructor(
                 if (sessions.isEmpty()) {
                     Timber.w("No study sessions found in database")
                 } else {
-                    sessions.forEach { session ->
-                        Timber.d("Session: startTime=${'$'}{session.startTime}, duration=${'$'}{session.duration}, type=${'$'}{session.sessionType}")
-                    }
+                if (sessions.isEmpty()) {
+                    Timber.w("No study sessions found in database")
+                } else {
+                    Timber.d("Found sessions")
+                }
                 }
             }
             .catch { error ->
@@ -110,9 +112,7 @@ class StudyRepository @Inject constructor(
         return studySessionDao.getSessionsBetweenDates(startDate, endDate, userId)
             .map { sessions ->
                 Timber.d("Calculating stats for ${'$'}{sessions.size} sessions")
-                sessions.forEach { session ->
-                    Timber.d("Processing session: startTime=${'$'}{session.startTime}, duration=${'$'}{session.duration}, type=${'$'}{session.sessionType}")
-                }
+
 
                 val focusSessions = sessions.filter { it.sessionType == SessionType.FOCUS }
                 Timber.d("Found ${'$'}{focusSessions.size} focus sessions")

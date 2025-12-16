@@ -16,6 +16,10 @@ interface SubjectDao {
     @Query("SELECT * FROM subjects ORDER BY orderIndex")
     fun getAllSubjects(): Flow<List<SubjectEntity>>
 
+    @Query("SELECT * FROM subjects ORDER BY orderIndex")
+    suspend fun getAllSubjectsSync(): List<SubjectEntity>
+
+
     @Query("SELECT * FROM subjects WHERE subjectId = :subjectId")
     suspend fun getSubjectById(subjectId: Long): SubjectEntity?
 

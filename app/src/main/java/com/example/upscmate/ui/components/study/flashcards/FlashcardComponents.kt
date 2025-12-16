@@ -754,13 +754,17 @@ fun EnhancedCountSlider(
 ) {
     Column(modifier = modifier) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "Number of Flashcards: $count",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                color = ThemeConfig.AppColors.study
             )
             
             Text(
@@ -771,7 +775,13 @@ fun EnhancedCountSlider(
                     else -> "Deep Dive"
                 },
                 style = MaterialTheme.typography.labelMedium,
-                color = ThemeConfig.AppColors.study
+                color = ThemeConfig.AppColors.study,
+                modifier = Modifier
+                    .background(
+                        color = ThemeConfig.AppColors.study.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(4.dp)
+                    )
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
 
@@ -783,7 +793,9 @@ fun EnhancedCountSlider(
             colors = SliderDefaults.colors(
                 thumbColor = ThemeConfig.AppColors.study,
                 activeTrackColor = ThemeConfig.AppColors.study,
-                inactiveTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.3f)
+                inactiveTrackColor = ThemeConfig.AppColors.study.copy(alpha = 0.2f),
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -795,78 +807,16 @@ fun EnhancedCountSlider(
             Text(
                 text = min.toInt().toString(),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
             Text(
                 text = max.toInt().toString(),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
         }
     }
 }
-
-/**
- * Displays flashcard management information in a visually appealing card
- */
-@Composable
-fun FlashcardInfoCard(
-    title: String,
-    description: String,
-    modifier: Modifier = Modifier,
-    color: Color = ThemeConfig.AppColors.memory
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = color.copy(alpha = 0.1f)
-        ),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(color.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Style,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = color
-                )
-            }
-            
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = color
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = color.copy(alpha = 0.7f)
-                )
-            }
-        }
-    }
-}
-
 /**
  * A component that displays the selected deck with appropriate feedback.
  * 

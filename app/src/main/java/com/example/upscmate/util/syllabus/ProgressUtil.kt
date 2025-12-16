@@ -2,15 +2,16 @@ package com.example.upscmate.util.syllabus
 
 import com.example.upscmate.analytics.ErrorLogger
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
-import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
-import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
+import com.example.upscmate.ui.viewmodel.syllabus.Topic as UiTopic
 
 /**
  * Unified progress utility for managing topic progress across the app
@@ -20,8 +21,9 @@ object ProgressUtil {
     private const val TAG = "ProgressUtil"
     private const val PROGRESS_DEBOUNCE_MS = 300L
     
-    private val progressDebounceJobs = mutableMapOf<String, Job>()
-    private val progressCache = mutableMapOf<String, Float>()
+    private val progressDebounceJobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
+    private val progressCache = java.util.concurrent.ConcurrentHashMap<String, Float>()
+    private val mutex = kotlinx.coroutines.sync.Mutex()
     private lateinit var errorLogger: ErrorLogger
     
     /**
@@ -48,54 +50,62 @@ object ProgressUtil {
             else -> return // Unsupported type
         }
         
-        // Check cache to avoid duplicate updates
-        val cachedProgress = progressCache[updateKey]
-        if (cachedProgress != null && kotlin.math.abs(cachedProgress - progress) < 0.01f) {
-            Timber.tag(TAG).d("Skipping duplicate progress update for $updateKey: $progress")
-            callback?.invoke(true)
-            return
-        }
-        
-        // Cancel any pending update for this topic
-        progressDebounceJobs[updateKey]?.cancel()
-        
-        // Update cache immediately
-        progressCache[updateKey] = progress
-        
-        // Debounce the update
-        progressDebounceJobs[updateKey] = scope.launch {
-            try {
-                delay(PROGRESS_DEBOUNCE_MS)
-                
-                // Perform the update based on ID or name
-                when (topicIdOrName) {
-                    is Long -> {
-                        Timber.tag(TAG).d("Updating progress by ID $topicIdOrName to $progress")
-                        viewModel.updateTopicProgress(topicIdOrName, progress)
-                    }
-                    is String -> {
-                        Timber.tag(TAG).d("Updating progress by name '$topicIdOrName' to $progress")
-                        viewModel.updateTopicProgressByName(topicIdOrName, progress)
-                    }
+        // Launch in scope to allow mutex suspension
+        scope.launch {
+            mutex.withLock {
+                // Check cache to avoid duplicate updates
+                val cachedProgress = progressCache[updateKey]
+                if (cachedProgress != null && kotlin.math.abs(cachedProgress - progress) < 0.01f) {
+                    Timber.tag(TAG).d("Skipping duplicate progress update for $updateKey: $progress")
+                    callback?.invoke(true)
+                    return@withLock
                 }
                 
-                // Verify update after a short delay
-                delay(500)
-                val verified = verifyProgressUpdate(viewModel, topicIdOrName, progress)
+                // Cancel any pending update for this topic
+                progressDebounceJobs[updateKey]?.cancel()
                 
-                if (verified) {
-                    Timber.tag(TAG).d("✅ Progress update verified for $updateKey")
-                } else {
-                    Timber.tag(TAG).w("⚠️ Progress update could not be verified for $updateKey")
+                // Update cache immediately
+                progressCache[updateKey] = progress
+                
+                // Debounce the update
+                val job = launch {
+                    try {
+                        delay(PROGRESS_DEBOUNCE_MS)
+                        
+                        // Perform the update based on ID or name
+                        when (topicIdOrName) {
+                            is Long -> {
+                                Timber.tag(TAG).d("Updating progress by ID $topicIdOrName to $progress")
+                                viewModel.updateTopicProgress(topicIdOrName, progress)
+                            }
+                            is String -> {
+                                Timber.tag(TAG).d("Updating progress by name '$topicIdOrName' to $progress")
+                                viewModel.updateTopicProgressByName(topicIdOrName, progress)
+                            }
+                        }
+                        
+                        // Verify update after a short delay
+                        delay(500)
+                        val verified = verifyProgressUpdate(viewModel, topicIdOrName, progress)
+                        
+                        if (verified) {
+                            Timber.tag(TAG).d("✅ Progress update verified for $updateKey")
+                        } else {
+                            Timber.tag(TAG).w("⚠️ Progress update could not be verified for $updateKey")
+                        }
+                        
+                        callback?.invoke(verified)
+                    } catch (e: Exception) {
+                        Timber.tag(TAG).e(e, "❌ Error updating progress for $updateKey: ${e.message}")
+                        if (::errorLogger.isInitialized) {
+                            errorLogger.logError(e)
+                        }
+                        callback?.invoke(false)
+                    } finally {
+                        progressDebounceJobs.remove(updateKey)
+                    }
                 }
-                
-                callback?.invoke(verified)
-            } catch (e: Exception) {
-                Timber.tag(TAG).e(e, "❌ Error updating progress for $updateKey: ${e.message}")
-                errorLogger.logError(e)
-                callback?.invoke(false)
-            } finally {
-                progressDebounceJobs.remove(updateKey)
+                progressDebounceJobs[updateKey] = job
             }
         }
     }
@@ -142,7 +152,9 @@ object ProgressUtil {
             return kotlin.math.abs(currentProgress - expectedProgress) < 0.01f
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error verifying progress update: ${e.message}")
-            errorLogger.logError(e)
+            if (::errorLogger.isInitialized) {
+                errorLogger.logError(e)
+            }
             return false
         }
     }
