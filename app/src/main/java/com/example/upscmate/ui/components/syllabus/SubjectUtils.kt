@@ -140,12 +140,12 @@ fun SyllabusSubjectInitEffect(
     LaunchedEffect(subjectId) {
         Timber.d("$screenName: Initializing subject $subjectId with $preparationType")
         
-        // Standard initialization sequence
-        viewModel.onEvent(SyllabusEvent.SelectPreparationType(preparationType))
         viewModel.onEvent(SyllabusEvent.ClearError)
-        viewModel.onEvent(SyllabusEvent.SelectSubject(null)) // Clear previous selection
-        viewModel.onEvent(SyllabusEvent.SelectSubject(subjectId))
-        viewModel.onEvent(SyllabusEvent.RefreshTopics)
+        // Use combined Initialize event to avoid race conditions
+        viewModel.onEvent(SyllabusEvent.Initialize(
+            preparationType = preparationType,
+            subjectId = subjectId
+        ))
         
         Timber.d("$screenName loaded for subject ID: $subjectId")
         onInitialized?.invoke()
@@ -172,12 +172,12 @@ fun SyllabusOverviewInitEffect(
 ) {
     LaunchedEffect(Unit) {
         Timber.d("$screenName: Initializing overview for $preparationType")
-        viewModel.onEvent(SyllabusEvent.SelectPreparationType(preparationType))
-        
-        if (uiStateTopicsEmpty && !isLoading) {
-            viewModel.onEvent(SyllabusEvent.RefreshTopics)
-        }
-        
+        // Use combined Initialize event to avoid race conditions
+        viewModel.onEvent(SyllabusEvent.Initialize(
+            preparationType = preparationType,
+            subjectId = null
+        ))
         Timber.d("$screenName initialized")
     }
 }
+

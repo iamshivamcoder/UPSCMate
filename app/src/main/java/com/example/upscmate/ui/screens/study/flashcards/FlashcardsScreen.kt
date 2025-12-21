@@ -47,11 +47,12 @@ fun FlashcardsScreen(
     navController: NavController,
     viewModel: FlashCardViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
-    val decks by viewModel.decks.collectAsState()
-    val creationState by viewModel.creationState.collectAsState()
-    val newBadges by viewModel.newBadges.collectAsState()
-    val navigateToLeaderboard by viewModel.navigateToLeaderboard.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val state = uiState.state
+    val decks = uiState.decks
+    val creationState = uiState.creationState
+    val newBadges = uiState.newBadges
+    val navigateToLeaderboard = uiState.navigateToLeaderboard
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(navigateToLeaderboard) {

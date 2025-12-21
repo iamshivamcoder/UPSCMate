@@ -266,8 +266,9 @@ fun MindMapScreen(
         ).getAIRepository()
     }
 
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val maps by viewModel.maps.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val state = uiState.state
+    val maps = uiState.maps
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -291,21 +292,38 @@ fun MindMapScreen(
 
     // Helper function to extract JSON from a response that might contain explanatory text
     fun extractJsonFromResponse(response: String): String {
+        // Clean up the response - remove markdown code blocks if present
+        var cleanedResponse = response.trim()
+        if (cleanedResponse.startsWith("```json")) {
+            cleanedResponse = cleanedResponse.removePrefix("```json")
+        } else if (cleanedResponse.startsWith("```")) {
+            cleanedResponse = cleanedResponse.removePrefix("```")
+        }
+        if (cleanedResponse.endsWith("```")) {
+            cleanedResponse = cleanedResponse.removeSuffix("```")
+        }
+        cleanedResponse = cleanedResponse.trim()
+
         // Try to find JSON within the response
-        val jsonStartIndex = response.indexOf("{")
-        val jsonEndIndex = response.lastIndexOf("}")
+        val jsonStartIndex = cleanedResponse.indexOf("{")
+        val jsonEndIndex = cleanedResponse.lastIndexOf("}")
 
         if (jsonStartIndex >= 0 && jsonEndIndex > jsonStartIndex) {
-            return response.substring(jsonStartIndex, jsonEndIndex + 1)
+            val extractedJson = cleanedResponse.substring(jsonStartIndex, jsonEndIndex + 1)
+            // Validate that it's balanced JSON
+            if (extractedJson.count { it == '{' } == extractedJson.count { it == '}' }) {
+                return extractedJson
+            }
         }
 
-        // If no JSON structure is found, create a basic one
+        // If no valid JSON structure is found, create a basic one
+        timber.log.Timber.w("Could not extract valid JSON from AI response, using fallback")
         return """
             {
               "content": "Generated Topic",
               "children": [
                 {
-                  "content": "Could not parse response properly",
+                  "content": "Could not parse AI response. Please try again with different text.",
                   "children": []
                 }
               ]
@@ -315,18 +333,48 @@ fun MindMapScreen(
 
     // Helper function to parse a node and its children from JSON
     fun parseNodeFromJson(jsonNode: JSONObject): MindMapNode {
-        val content = jsonNode.getString("content")
-        val nodeId = System.currentTimeMillis()
+        // Safely get content with fallback
+        val content = try {
+            if (jsonNode.has("content")) {
+                jsonNode.getString("content")
+            } else if (jsonNode.has("title")) {
+                jsonNode.getString("title")
+            } else if (jsonNode.has("text")) {
+                jsonNode.getString("text")
+            } else {
+                "Unnamed Node"
+            }
+        } catch (e: Exception) {
+            timber.log.Timber.w(e, "Error parsing node content")
+            "Unnamed Node"
+        }
 
-        val childrenArray =
-            if (jsonNode.has("children")) jsonNode.getJSONArray("children") else null
+        val nodeId = System.currentTimeMillis() + (0..999).random() // Add randomness to avoid ID collisions
+
+        val childrenArray = try {
+            when {
+                jsonNode.has("children") -> jsonNode.getJSONArray("children")
+                jsonNode.has("nodes") -> jsonNode.getJSONArray("nodes")
+                jsonNode.has("subtopics") -> jsonNode.getJSONArray("subtopics")
+                else -> null
+            }
+        } catch (e: Exception) {
+            timber.log.Timber.w(e, "Error parsing children array")
+            null
+        }
+
         val children = mutableListOf<MindMapNode>()
 
         if (childrenArray != null && childrenArray.length() > 0) {
             for (i in 0 until childrenArray.length()) {
-                val childJson = childrenArray.getJSONObject(i)
-                val childNode = parseNodeFromJson(childJson)
-                children.add(childNode.copy(parentId = nodeId))
+                try {
+                    val childJson = childrenArray.getJSONObject(i)
+                    val childNode = parseNodeFromJson(childJson)
+                    children.add(childNode.copy(parentId = nodeId))
+                } catch (e: Exception) {
+                    timber.log.Timber.w(e, "Error parsing child node at index $i")
+                    // Skip malformed child nodes instead of failing completely
+                }
             }
         }
 
@@ -340,19 +388,32 @@ fun MindMapScreen(
 
     // Function to parse AI-generated mind map content
     fun parseMindMapFromJson(jsonString: String): MindMapNode? {
-        try {
+        return try {
             // Create a root node from the JSON content
             val jsonObject = JSONObject(jsonString)
-            return parseNodeFromJson(jsonObject)
+            parseNodeFromJson(jsonObject)
+        } catch (e: org.json.JSONException) {
+            timber.log.Timber.e(e, "JSON parsing error: ${e.message}")
+            // Return a meaningful fallback node
+            MindMapNode(
+                id = System.currentTimeMillis(),
+                content = "Mind Map",
+                children = listOf(
+                    MindMapNode(
+                        id = System.currentTimeMillis() + 1,
+                        content = "The AI response couldn't be parsed into a mind map. This might be due to an unusual response format. Please try again."
+                    )
+                )
+            )
         } catch (e: Exception) {
-            // Fall back to simple parsing if JSON parsing fails
-            return MindMapNode(
+            timber.log.Timber.e(e, "Unexpected error parsing mind map: ${e.message}")
+            MindMapNode(
                 id = System.currentTimeMillis(),
                 content = "Main Topic",
                 children = listOf(
                     MindMapNode(
                         id = System.currentTimeMillis() + 1,
-                        content = "Failed to parse AI response properly. Please try again."
+                        content = "An error occurred while creating the mind map. Please try again with different text."
                     )
                 )
             )
@@ -703,7 +764,9 @@ fun MindMapScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            state.currentMap?.rootNode?.let { node ->
+                            val currentMap = state.currentMap
+                            if (currentMap != null) {
+                                val node = currentMap.rootNode
                                 MindMapInteractionArea(
                                     minScale = 0.5f,
                                     maxScale = 2.5f,

@@ -282,13 +282,10 @@ class SyllabusDataManager @Inject constructor(
             Dispatchers.IO
         }
         
-        // Get subject from cache if available
-        val subject = subjectCache[subjectId] ?: getSubjectWithTopicCount(subjectId)
-        
-        if (subject == null) {
-            logError("Subject with ID $subjectId not found in database or cache")
-            return emptyList()
-        }
+        // NOTE: Removed subject validation check. 
+        // Subjects are stored in preliminary_subjects/mains_subjects/optional_subjects tables,
+        // not in the subjects table. Topics exist in topics table with valid subjectId.
+        // load topics directly without requiring SubjectEntity to exist.
         
         // Load topics directly for this specific subject
         val topicsForSubject = getTopicsBySubjectUseCase(subjectId)
@@ -321,7 +318,14 @@ class SyllabusDataManager @Inject constructor(
 
         val dispatcher = Dispatchers.IO
 
-        val topics = topicRepository.getTopicsByPreparationType(preparationType)
+        // Use new queries that return ALL topics based on subject ID range
+        val topicsFlow = when (preparationType) {
+            PreparationType.PRELIMS -> topicRepository.getPrelimsTopics()
+            PreparationType.MAINS -> topicRepository.getMainsTopics()
+            PreparationType.BOTH -> topicRepository.getOptionalTopics() // BOTH used for optional subjects
+        }
+        
+        val topics = topicsFlow
             .flowOn(dispatcher)
             .catch { e ->
                 logError("Error getting topics by preparation type: ${e.message}", e)

@@ -110,6 +110,16 @@ class SyllabusViewModel @Inject constructor(
                  stateManager.setSubjectId(event.subjectId)
                  refreshTopics()
             }
+            // New combined initialization event - sets both values before refreshing
+            is SyllabusEvent.Initialize -> {
+                logDebug("Initialize event: preparationType=${event.preparationType}, subjectId=${event.subjectId}")
+                stateManager.setPreparationType(event.preparationType)
+                stateManager.setSubjectId(event.subjectId)
+                // Only trigger refresh if topics are empty or we have a specific subject
+                if (uiState.value.topics.isEmpty() || event.subjectId != null) {
+                    refreshTopics()
+                }
+            }
             is SyllabusEvent.UpdateProgress -> {
                 logDebug("SyllabusEvent.UpdateProgress: ${event.topicId}, ${event.progress}, ${event.preparationType}")
                 viewModelScope.launch {
@@ -401,9 +411,10 @@ class SyllabusViewModel @Inject constructor(
 
 /**
  * ViewModel for the "My Progress" screen that tracks progress across all syllabus components
+ * NOTE: Renamed from ProgressViewModel to avoid conflict with common/ProgressViewModel
  */
 @HiltViewModel
-class ProgressViewModel @Inject constructor(
+class SyllabusProgressViewModel @Inject constructor(
     private val studySessionDao: StudySessionDao,
     private val studyProgressDao: StudyProgressDao,
     private val preliminarySubjectDao: PreliminarySubjectDao,

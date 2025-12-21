@@ -45,12 +45,11 @@ fun CommonSubjectScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(subjectId, preparationType) {
-        viewModel.onEvent(SyllabusEvent.SelectPreparationType(preparationType))
-        subjectId?.let { viewModel.onEvent(SyllabusEvent.SelectSubject(it)) }
-
-        if (uiState.topics.isEmpty() && !uiState.isLoading) {
-            viewModel.onEvent(SyllabusEvent.RefreshTopics)
-        }
+        // Use combined Initialize event to avoid race conditions from multiple refresh calls
+        viewModel.onEvent(SyllabusEvent.Initialize(
+            preparationType = preparationType,
+            subjectId = subjectId
+        ))
     }
 
     Scaffold(

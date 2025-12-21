@@ -36,7 +36,8 @@ fun LeaderboardScreen(
     navController: NavController,
     viewModel: FlashCardViewModel = hiltViewModel()
 ) {
-    val streak by viewModel.studyStreak.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val streak = uiState.studyStreak
 
     // Sample leaderboard entries - in a real app, this would come from a repository
     val leaderboardEntries = getSampleLeaderboardEntries()

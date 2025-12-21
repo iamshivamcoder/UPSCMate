@@ -10,5 +10,8 @@ data class ProgressSummary(
     val optionalProgress: Float, // 0.0 to 1.0
     val totalTopics: Int,
     val completedTopics: Int,
-    val currentStreak: Int
+    val currentStreak: Int,
+    val weeklyStudyHours: Float = 0f,
+    val weeklyHoursList: List<Float> = emptyList(),
+    val subjectProgress: Map<String, Float> = emptyMap()
 )

@@ -29,6 +29,12 @@ sealed class SyllabusEvent {
     // Selection events
     data class SelectPreparationType(val type: PreparationType) : SyllabusEvent()
     data class SelectSubject(val subjectId: Long?) : SyllabusEvent()
+    
+    // Combined initialization event to avoid race conditions
+    data class Initialize(
+        val preparationType: PreparationType,
+        val subjectId: Long? = null
+    ) : SyllabusEvent()
 
     // Status events
     object RefreshTopics : SyllabusEvent()

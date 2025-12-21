@@ -40,6 +40,40 @@ class GeminiAIRepositoryImpl @Inject constructor(
         ).startChat()
     }
 
+    /**
+     * Checks if an exception indicates API quota has been exceeded
+     */
+    private fun isQuotaExceededError(e: Exception): Boolean {
+        val message = e.message?.lowercase() ?: return false
+        return message.contains("quota") ||
+                message.contains("rate limit") ||
+                message.contains("429") ||
+                message.contains("exceeded") ||
+                message.contains("resource exhausted") ||
+                message.contains("too many requests")
+    }
+
+    /**
+     * Creates a user-friendly error for quota exceeded situations
+     */
+    private fun createQuotaExceededError(): Result<String> {
+        return Result.Error(
+            Exception("AI features are temporarily unavailable. The app has reached its daily API limit. Please try again later or tomorrow.")
+        )
+    }
+
+    /**
+     * Handles exceptions and returns appropriate Result, with special handling for quota errors
+     */
+    private fun handleAIException(e: Exception, operation: String): Result<String> {
+        Timber.Forest.e(e, "AI operation failed: $operation")
+        return if (isQuotaExceededError(e)) {
+            createQuotaExceededError()
+        } else {
+            Result.Error(e)
+        }
+    }
+
     override suspend fun searchWithAI(query: String): Result<String> = withContext(Dispatchers.IO) {
         try {
             val systemPrompt = """
@@ -63,6 +97,11 @@ class GeminiAIRepositoryImpl @Inject constructor(
             val response = geminiModel.generateContent(systemPrompt)
             return@withContext Result.Success(response.text ?: "No response generated")
         } catch (e: Exception) {
+            // Check if this is a quota error first
+            if (isQuotaExceededError(e)) {
+                return@withContext createQuotaExceededError()
+            }
+
             Timber.Forest.e(e, "Error searching with AI: $query")
 
             // Fallback with a simpler prompt if any error occurs
@@ -75,7 +114,7 @@ class GeminiAIRepositoryImpl @Inject constructor(
                 return@withContext Result.Success(fallbackResponse.text ?: "No response available")
             } catch (fallbackError: Exception) {
                 Timber.Forest.e(fallbackError, "Fallback search also failed: $query")
-                return@withContext Result.Error(fallbackError)
+                return@withContext handleAIException(fallbackError, "searchWithAI: $query")
             }
         }
     }
@@ -92,6 +131,11 @@ class GeminiAIRepositoryImpl @Inject constructor(
                 val response = geminiModel.generateContent(systemPrompt)
                 return@withContext Result.Success(response.text ?: "No response generated")
             } catch (e: Exception) {
+                // Check if this is a quota error first
+                if (isQuotaExceededError(e)) {
+                    return@withContext createQuotaExceededError()
+                }
+
                 Timber.Forest.e(e, "Error asking UPSC question: $question")
 
                 // Fallback with a simpler prompt if any error occurs
@@ -106,7 +150,7 @@ class GeminiAIRepositoryImpl @Inject constructor(
                     )
                 } catch (fallbackError: Exception) {
                     Timber.Forest.e(fallbackError, "Fallback question also failed: $question")
-                    return@withContext Result.Error(fallbackError)
+                    return@withContext handleAIException(fallbackError, "askUPSCQuestion: $question")
                 }
             }
         }
@@ -122,6 +166,11 @@ class GeminiAIRepositoryImpl @Inject constructor(
                 val response = geminiModel.generateContent(systemPrompt)
                 return@withContext Result.Success(response.text ?: "No study notes generated")
             } catch (e: Exception) {
+                // Check if this is a quota error first
+                if (isQuotaExceededError(e)) {
+                    return@withContext createQuotaExceededError()
+                }
+
                 Timber.Forest.e(e, "Error generating study notes: $topic")
 
                 // Fallback with a simpler prompt if any error occurs
@@ -136,7 +185,7 @@ class GeminiAIRepositoryImpl @Inject constructor(
                     )
                 } catch (fallbackError: Exception) {
                     Timber.Forest.e(fallbackError, "Fallback study notes also failed: $topic")
-                    return@withContext Result.Error(fallbackError)
+                    return@withContext handleAIException(fallbackError, "generateStudyNotes: $topic")
                 }
             }
         }
@@ -150,7 +199,7 @@ class GeminiAIRepositoryImpl @Inject constructor(
             emit(Result.Success(response.text ?: ""))
         } catch (e: Exception) {
             Timber.Forest.e(e, "Error in AI stream: $query")
-            emit(Result.Error(e))
+            emit(if (isQuotaExceededError(e)) createQuotaExceededError() else Result.Error(e))
         }
     }.flowOn(Dispatchers.IO)
 
@@ -227,12 +276,12 @@ class GeminiAIRepositoryImpl @Inject constructor(
                         )
                     } catch (e2: Exception) {
                         Timber.Forest.e(e2, "All attempts to generate flashcards failed")
-                        return@withContext Result.Error(e2)
+                        return@withContext handleAIException(e2, "generateFlashcards: $topic")
                     }
                 }
             } catch (e: Exception) {
                 Timber.Forest.e(e, "Unexpected error generating flashcards: $topic")
-                return@withContext Result.Error(e)
+                return@withContext handleAIException(e, "generateFlashcards: $topic")
             }
         }
 
@@ -271,6 +320,11 @@ class GeminiAIRepositoryImpl @Inject constructor(
             val response = geminiModel.generateContent(systemPrompt)
             return@withContext Result.Success(response.text ?: "No recommendations generated")
         } catch (e: Exception) {
+            // Check if this is a quota error first
+            if (isQuotaExceededError(e)) {
+                return@withContext createQuotaExceededError()
+            }
+
             Timber.Forest.e(e, "Error generating syllabus recommendations")
 
             // Fallback with a simpler prompt if any error occurs
@@ -283,7 +337,7 @@ class GeminiAIRepositoryImpl @Inject constructor(
                 return@withContext Result.Success(fallbackResponse.text ?: "No response available")
             } catch (fallbackError: Exception) {
                 Timber.Forest.e(fallbackError, "Fallback syllabus recommendations also failed")
-                return@withContext Result.Error(fallbackError)
+                return@withContext handleAIException(fallbackError, "getSyllabusRecommendations")
             }
         }
     }
@@ -386,6 +440,11 @@ class GeminiAIRepositoryImpl @Inject constructor(
             val response = geminiModel.generateContent(systemPrompt)
             return@withContext Result.Success(response.text ?: "No mind map generated")
         } catch (e: Exception) {
+            // Check if this is a quota error first
+            if (isQuotaExceededError(e)) {
+                return@withContext createQuotaExceededError()
+            }
+
             Timber.Forest.e(e, "Error generating mind map from text: ${text.take(100)}...")
 
             // Fallback with a simpler prompt if any error occurs
@@ -398,7 +457,7 @@ class GeminiAIRepositoryImpl @Inject constructor(
                 return@withContext Result.Success(fallbackResponse.text ?: "No response available")
             } catch (fallbackError: Exception) {
                 Timber.Forest.e(fallbackError, "Fallback mind map also failed")
-                return@withContext Result.Error(fallbackError)
+                return@withContext handleAIException(fallbackError, "generateMindMapFromText")
             }
         }
     }

@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import javax.inject.Inject
-import com.example.upscmate.domain.model.Topic as DomainTopic // Alias from GetTopicsByPreparationTypeUseCase.kt
 
 // Content from GetTopicUseCases.kt
 class GetTopicByIdUseCase @Inject constructor(
@@ -176,33 +175,16 @@ data class GetTopicsByPreparationTypeParams(
 
 class GetTopicsByPreparationTypeUseCase @Inject constructor(
     private val topicRepository: TopicRepository,
-    private val mapper: TopicMapper // Changed from topicMapper
+    private val mapper: TopicMapper
 ) {
-    operator fun invoke(params: GetTopicsByPreparationTypeParams): Flow<List<DomainTopic>> {
-        return topicRepository.getTopicsByPreparationType(
+    operator fun invoke(params: GetTopicsByPreparationTypeParams): Flow<List<Topic>> {
+        // NOTE: This use case returns only STUDIED topics for a subject/prep type
+        // For ALL topics regardless of study status, use TopicRepository directly
+        return topicRepository.getStudiedTopicsByPreparationType(
             subjectId = params.subjectId,
             preparationType = params.preparationType
         ).map { entities ->
-            entities.map { entity ->
-              // Manual mapping since we have time property issues
-              DomainTopic(
-                  id = entity.id,
-                  subjectId = entity.subjectId,
-                  name = entity.name,
-                  description = entity.description,
-                  importance = entity.importance,
-                  status = entity.status,
-                  lastStudied = entity.lastStudied,
-                  revisionCount = entity.prelimsRevisionCount + entity.mainsRevisionCount,
-                  prelimsProgress = entity.prelimsProgress,
-                  mainsProgress = entity.mainsProgress,
-                  lastStudiedFor = entity.lastStudiedFor,
-                  prelimsRevisionCount = entity.prelimsRevisionCount,
-                  mainsRevisionCount = entity.mainsRevisionCount,
-                  createdAt = entity.createdAt,
-                  updatedAt = entity.updatedAt
-              )
-          }
-      }
+            entities.map { entity -> mapper.mapToDomain(entity) }
+        }
    }
 }

@@ -46,7 +46,8 @@ fun NotificationsScreen(
     navController: NavController,
     viewModel: NotificationsViewModel = hiltViewModel()
 ) {
-    val preferences by viewModel.notificationPreferences.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val preferences = uiState.preferences
 
     LaunchedEffect(Unit) {
         viewModel.loadNotificationPreferences()

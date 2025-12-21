@@ -49,10 +49,11 @@ fun PreliminaryScreenContent(
         Timber.d("Initializing Preliminary screen - Forcing data refresh")
         
         viewModel.onEvent(SyllabusEvent.ClearError)
-        viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.PRELIMS))
-        viewModel.onEvent(SyllabusEvent.SelectSubject(null))
-        viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-        viewModel.onEvent(SyllabusEvent.RefreshTopics)
+        // Use combined Initialize event to avoid race conditions
+        viewModel.onEvent(SyllabusEvent.Initialize(
+            preparationType = PreparationType.PRELIMS,
+            subjectId = null
+        ))
         
         hasInitialized.value = true
         

@@ -78,6 +78,22 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+        
+        // Compose compiler optimizations via plugin args (for Compose 1.5.x)
+        freeCompilerArgs += listOf(
+            // Strong Skipping Mode - treats unstable parameters as skippable when values haven't changed
+            "-P", "plugin:androidx.compose.compiler.plugins.kotlin:experimentalStrongSkipping=true",
+            // Stability configuration file
+            "-P", "plugin:androidx.compose.compiler.plugins.kotlin:stabilityConfigurationPath=${project.projectDir.absolutePath}/compose-stability.conf"
+        )
+        
+        // Enable Compose compiler reports when requested (use -PcomposeCompilerReports=true)
+        if (project.findProperty("composeCompilerReports") == "true") {
+            freeCompilerArgs += listOf(
+                "-P", "plugin:androidx.compose.compiler.plugins.kotlin:reportsDestination=${project.layout.buildDirectory.get()}/compose_compiler",
+                "-P", "plugin:androidx.compose.compiler.plugins.kotlin:metricsDestination=${project.layout.buildDirectory.get()}/compose_compiler"
+            )
+        }
     }
 
     packaging {
@@ -195,15 +211,13 @@ dependencies {
     implementation("com.google.firebase:firebase-appcheck-debug:17.1.1")
     implementation("com.google.firebase:firebase-appcheck-playintegrity:17.1.1")
 
-    // OpenAI Client
+    // OpenAI Client (uses Ktor with OkHttp engine to share connections with Retrofit)
     implementation ("com.aallam.openai:openai-client:3.5.0")
     implementation("io.ktor:ktor-client-core:2.3.10")
-    implementation("io.ktor:ktor-client-android:2.3.10")
-    implementation("io.ktor:ktor-client-okhttp:2.3.10") // Added missing dependency
+    implementation("io.ktor:ktor-client-okhttp:2.3.10") // Uses OkHttp engine to share connection pool with Retrofit
 
-    // DataStore dependencies
+    // DataStore dependencies (preferences-core is included in datastore-preferences)
     implementation("androidx.datastore:datastore-preferences:1.0.0")
-    implementation("androidx.datastore:datastore-preferences-core:1.0.0")
 
 
     implementation("androidx.security:security-crypto:1.1.0-alpha06")

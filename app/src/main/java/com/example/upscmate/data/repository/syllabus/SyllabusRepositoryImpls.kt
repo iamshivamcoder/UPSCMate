@@ -8,7 +8,6 @@ import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.database.relations.SubjectWithTopics
-import com.example.upscmate.data.model.SyllabusData
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
 import java.io.IOException
@@ -99,9 +98,9 @@ class SubjectRepositoryImpl @Inject constructor(
     override suspend fun loadSyllabusFromJson(fileName: String): Int {
         return try {
             val jsonString = context.assets.open(fileName).bufferedReader().use { it.readText() }
-            val syllabusData = Gson().fromJson(jsonString, SyllabusData::class.java)
+            val syllabusData = Gson().fromJson(jsonString, com.example.upscmate.data.model.syllabus.SyllabusData::class.java)
             var count = 0
-            syllabusData.subjects.forEach { subject ->
+            syllabusData.subjects.forEach { subject: com.example.upscmate.data.model.syllabus.SubjectData ->
                 // Convert string IDs to Long using hashCode (handles both numeric and string IDs)
                 val subjectIdLong = subject.id.toLongOrNull() ?: subject.id.hashCode().toLong()
                 
@@ -123,7 +122,7 @@ class SubjectRepositoryImpl @Inject constructor(
                     subjectDao.updateSubject(subjectEntity)
                 }
                 count++
-                subject.chapters.forEach { chapter ->
+                subject.chapters?.forEach { chapter: com.example.upscmate.data.model.syllabus.ChapterData ->
                     val chapterIdLong = chapter.id.toLongOrNull() ?: chapter.id.hashCode().toLong()
                     
                     val chapterEntity = TopicEntity(
@@ -135,9 +134,9 @@ class SubjectRepositoryImpl @Inject constructor(
                         level = 1,
                         parentId = null
                     )
-                    topicDao.insertTopic(chapterEntity)
+                    topicDao.insertTopicSync(chapterEntity)
                     count++
-                    chapter.topics.forEach { topic ->
+                    chapter.topics.forEach { topic: com.example.upscmate.data.model.syllabus.TopicData ->
                         val topicIdLong = topic.id.toLongOrNull() ?: topic.id.hashCode().toLong()
                         
                         val topicEntity = TopicEntity(
@@ -149,9 +148,9 @@ class SubjectRepositoryImpl @Inject constructor(
                             level = 2,
                             parentId = chapterIdLong
                         )
-                        topicDao.insertTopic(topicEntity)
+                        topicDao.insertTopicSync(topicEntity)
                         count++
-                        topic.subtopics?.forEach { subtopic ->
+                        topic.subtopics?.forEach { subtopic: com.example.upscmate.data.model.syllabus.SubtopicData ->
                             val subtopicIdLong = subtopic.id.toLongOrNull() ?: subtopic.id.hashCode().toLong()
                             
                             val subtopicEntity = TopicEntity(
@@ -163,7 +162,7 @@ class SubjectRepositoryImpl @Inject constructor(
                                 level = 3,
                                 parentId = topicIdLong
                             )
-                            topicDao.insertTopic(subtopicEntity)
+                            topicDao.insertTopicSync(subtopicEntity)
                             count++
                         }
                     }
@@ -299,12 +298,26 @@ class TopicRepositoryImpl @Inject constructor(
         return topicDao.getStudiedTopics(subjectId, minProgress)
     }
 
-    override fun getTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>> {
-        return topicDao.getTopicsByPreparationType(subjectId, preparationType)
+    // Legacy methods - only return topics that have been studied
+    override fun getStudiedTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>> {
+        return topicDao.getStudiedTopicsByPreparationType(subjectId, preparationType)
     }
 
-    override fun getTopicsByPreparationType(preparationType: PreparationType): Flow<List<TopicEntity>> {
-        return topicDao.getTopicsByPreparationType(preparationType)
+    override fun getStudiedTopicsByPreparationType(preparationType: PreparationType): Flow<List<TopicEntity>> {
+        return topicDao.getStudiedTopicsByPreparationType(preparationType)
+    }
+
+    // NEW: Get ALL topics by preparation type (not filtered by study status)
+    override fun getPrelimsTopics(): Flow<List<TopicEntity>> {
+        return topicDao.getPrelimsTopics()
+    }
+
+    override fun getMainsTopics(): Flow<List<TopicEntity>> {
+        return topicDao.getMainsTopics()
+    }
+
+    override fun getOptionalTopics(): Flow<List<TopicEntity>> {
+        return topicDao.getOptionalTopics()
     }
 
     override suspend fun markTopicAsStudied(topicId: Long) {

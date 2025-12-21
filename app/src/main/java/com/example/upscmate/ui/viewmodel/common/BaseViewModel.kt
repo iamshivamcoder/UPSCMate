@@ -99,9 +99,9 @@ abstract class BaseViewModel<T : UiState>(
     }
 
     /**
-     * Clear error message
+     * Clear error message - public for UI to call
      */
-    protected fun clearError() {
+    fun clearError() {
         setError(null)
     }
 

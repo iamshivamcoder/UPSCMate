@@ -40,6 +40,9 @@ interface TopicDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertTopic(topic: TopicEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertTopicSync(topic: TopicEntity): Long
+
     @Transaction
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertTopics(topics: List<TopicEntity>): List<Long>
@@ -186,11 +189,36 @@ interface TopicDao {
         minProgress: Float = 0f
     ): Flow<List<TopicEntity>>
 
+    // Legacy query - only returns studied topics (kept for compatibility)
     @Query("SELECT * FROM topics WHERE last_studied_for = :preparationType ORDER BY last_studied DESC")
-    fun getTopicsByPreparationType(preparationType: PreparationType): Flow<List<TopicEntity>>
+    fun getStudiedTopicsByPreparationType(preparationType: PreparationType): Flow<List<TopicEntity>>
 
     @Query("SELECT * FROM topics WHERE subjectId = :subjectId AND last_studied_for = :preparationType ORDER BY last_studied DESC")
-    fun getTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>>
+    fun getStudiedTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>>
+
+    // NEW: Get ALL topics for preliminary subjects (IDs 1-10) - not filtered by study status
+    @Query("""
+        SELECT * FROM topics 
+        WHERE subjectId BETWEEN 1 AND 10 
+        ORDER BY subjectId, level, name
+    """)
+    fun getPrelimsTopics(): Flow<List<TopicEntity>>
+
+    // NEW: Get ALL topics for mains subjects (IDs 11-20)
+    @Query("""
+        SELECT * FROM topics 
+        WHERE subjectId BETWEEN 11 AND 20 
+        ORDER BY subjectId, level, name
+    """)
+    fun getMainsTopics(): Flow<List<TopicEntity>>
+
+    // NEW: Get ALL topics for optional subjects (IDs 21+)
+    @Query("""
+        SELECT * FROM topics 
+        WHERE subjectId >= 21 
+        ORDER BY subjectId, level, name
+    """)
+    fun getOptionalTopics(): Flow<List<TopicEntity>>
 
     @Query("SELECT * FROM topics WHERE subjectId = :subjectId ORDER BY name")
     suspend fun getTopicsBySubjectSync(subjectId: Long): List<TopicEntity>

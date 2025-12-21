@@ -628,7 +628,7 @@ fun FlashCardReviewScreen(
                 )
                 
                 // Show a streak summary
-                val streak by viewModel.studyStreak.collectAsState()
+                val streak = viewModel.uiState.collectAsState().value.studyStreak
                 
                 Card(
                     colors = CardDefaults.cardColors(

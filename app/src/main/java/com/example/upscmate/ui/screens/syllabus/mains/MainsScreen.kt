@@ -46,10 +46,11 @@ fun MainsScreenContent(
         Timber.d("Initializing Mains screen - Forcing data refresh")
 
         viewModel.onEvent(SyllabusEvent.ClearError)
-        viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-        viewModel.onEvent(SyllabusEvent.SelectSubject(null))
-        viewModel.onEvent(SyllabusEvent.InitializeSyllabus)
-        viewModel.onEvent(SyllabusEvent.RefreshTopics)
+        // Use combined Initialize event to avoid race conditions
+        viewModel.onEvent(SyllabusEvent.Initialize(
+            preparationType = PreparationType.MAINS,
+            subjectId = null
+        ))
         hasInitialized.value = true
         
         Timber.d("MainsScreen initialization complete")

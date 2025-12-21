@@ -273,7 +273,8 @@ class SyllabusTopicManager @Inject constructor( // Added @Inject
  * Manages UI state updates for the Syllabus screen
  * Extracted from SyllabusViewModel to reduce complexity
  */
-class SyllabusUiStateManager {
+@Singleton
+class SyllabusUiStateManager @Inject constructor() {
     private val TAG = "SyllabusUiStateManager"
 
     private val _uiState = MutableStateFlow(SyllabusUiState())

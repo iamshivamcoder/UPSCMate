@@ -49,7 +49,8 @@ fun ProgressOverviewWidget(
     onViewDetailsClick: () -> Unit,
     viewModel: ProgressViewModel = hiltViewModel()
 ) {
-    val progressState by viewModel.progressSummary.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val progressState = uiState.progressSummary
     
     // Use derivedStateOf to minimize recompositions
     val progressPercent = remember(progressState) {
@@ -101,7 +102,7 @@ fun ProgressOverviewWidget(
             
             // Main progress bar
             when (progressState) {
-                is Resource.Success -> {
+                is Resource.Success<*> -> {
                     val data = (progressState as Resource.Success<ProgressSummary>).data
                     val animatedProgress by animateFloatAsState(
                         targetValue = data.overallProgress,
@@ -130,7 +131,7 @@ fun ProgressOverviewWidget(
                     )
                 }
                 
-                is Resource.Loading -> {
+                is Resource.Loading<*> -> {
                     LinearProgressIndicator(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -150,7 +151,7 @@ fun ProgressOverviewWidget(
                     )
                 }
                 
-                is Resource.Error -> {
+                is Resource.Error<*> -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -162,7 +163,7 @@ fun ProgressOverviewWidget(
                     Spacer(modifier = Modifier.height(8.dp))
                     
                     // Error state
-                    val errorMessage = (progressState as Resource.Error).message
+                    val errorMessage = (progressState as Resource.Error<*>).message
                     Text(
                         text = if (errorMessage.contains("sign in")) "Please sign in to view progress" else "Error loading progress",
                         style = MaterialTheme.typography.bodyMedium,
@@ -176,7 +177,7 @@ fun ProgressOverviewWidget(
             Spacer(modifier = Modifier.height(16.dp))
             
             // Category progress (Prelims, Mains, Optional)
-            if (progressState is Resource.Success) {
+            if (progressState is Resource.Success<*>) {
                 val data = (progressState as Resource.Success<ProgressSummary>).data
                 
                 Column(

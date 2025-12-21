@@ -10,9 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,14 +35,13 @@ import com.example.upscmate.ui.components.syllabus.PieChart
 import com.example.upscmate.ui.components.syllabus.RecommendationsCard
 import com.example.upscmate.ui.components.syllabus.SubjectProgressCard
 import com.example.upscmate.ui.components.syllabus.WeeklyStudyCard
-import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.syllabus.ProgressViewModel
+import com.example.upscmate.ui.viewmodel.syllabus.SyllabusProgressViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SyllabusProgressScreen(
     navController: NavController,
-    viewModel: ProgressViewModel = hiltViewModel()
+    viewModel: SyllabusProgressViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 

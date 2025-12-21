@@ -2,6 +2,7 @@ package com.example.upscmate.ui.screens.profile
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -206,6 +207,47 @@ fun ProfileScreen(
                     (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 40).dp)
             )
         ) {
+            // Onboarding Required Banner
+            if (onboardingState == OnboardingState.Required) {
+                item {
+                    ThemedCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .clickable { navController.navigate("profile/onboarding") },
+                        color = ThemeConfig.AppColors.important.copy(alpha = 0.1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Complete Profile",
+                                tint = ThemeConfig.AppColors.important,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 12.dp)
+                            ) {
+                                Text(
+                                    text = "Complete Your Profile",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ThemeConfig.AppColors.important
+                                )
+                                Text(
+                                    text = "Set up your exam preferences to personalize your experience",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 ProfileHeader(
                     userName = userProfile?.displayName ?: "User", // Changed to displayName

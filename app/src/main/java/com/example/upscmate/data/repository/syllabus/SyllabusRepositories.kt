@@ -54,8 +54,15 @@ interface TopicRepository {
     fun getTopicsByStatus(subjectId: Long, status: TopicStatus): Flow<List<TopicEntity>>
     fun getInProgressTopics(limit: Int): Flow<List<TopicEntity>>
     fun getStudiedTopics(subjectId: Long, minProgress: Float = 0f): Flow<List<TopicEntity>>
-    fun getTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>>
-    fun getTopicsByPreparationType(preparationType: PreparationType): Flow<List<TopicEntity>>
+    
+    // Legacy methods - only return topics that have been studied
+    fun getStudiedTopicsByPreparationType(subjectId: Long, preparationType: PreparationType): Flow<List<TopicEntity>>
+    fun getStudiedTopicsByPreparationType(preparationType: PreparationType): Flow<List<TopicEntity>>
+    
+    // NEW: Get ALL topics by preparation type (not filtered by study status)
+    fun getPrelimsTopics(): Flow<List<TopicEntity>>
+    fun getMainsTopics(): Flow<List<TopicEntity>>
+    fun getOptionalTopics(): Flow<List<TopicEntity>>
 
     // Topic status changes
     suspend fun markTopicAsStudied(topicId: Long)
