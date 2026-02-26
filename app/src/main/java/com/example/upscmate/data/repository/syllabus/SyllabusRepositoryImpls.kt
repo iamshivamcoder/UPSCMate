@@ -8,15 +8,15 @@ import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.database.relations.SubjectWithTopics
-import com.google.gson.Gson
+import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import kotlinx.coroutines.flow.Flow
-import java.io.IOException
 import javax.inject.Inject
 
 class SubjectRepositoryImpl @Inject constructor(
     private val subjectDao: SubjectDao,
     private val topicDao: TopicDao,
-    private val context: Context
+    private val context: Context,
+    private val syllabusJsonLoader: SyllabusJsonLoader
 ) : SubjectRepository {
     override fun getAllSubjects(): Flow<List<SubjectEntity>> = subjectDao.getAllSubjects()
 
@@ -97,80 +97,33 @@ class SubjectRepositoryImpl @Inject constructor(
 
     override suspend fun loadSyllabusFromJson(fileName: String): Int {
         return try {
-            val jsonString = context.assets.open(fileName).bufferedReader().use { it.readText() }
-            val syllabusData = Gson().fromJson(jsonString, com.example.upscmate.data.model.syllabus.SyllabusData::class.java)
-            var count = 0
-            syllabusData.subjects.forEach { subject: com.example.upscmate.data.model.syllabus.SubjectData ->
-                // Convert string IDs to Long using hashCode (handles both numeric and string IDs)
-                val subjectIdLong = subject.id.toLongOrNull() ?: subject.id.hashCode().toLong()
-                
-                val subjectEntity = SubjectEntity(
-                    subjectId = subjectIdLong,
-                    name = subject.name,
-                    description = subject.description,
-                    type = com.example.upscmate.data.model.syllabus.SubjectType.valueOf(subject.type),
-                    iconUrl = subject.iconUrl,
-                    orderIndex = subject.orderIndex ?: 0,
-                    paperCode = subject.paperCode,
-                    examType = subject.examType
-                )
-                // Use insertOrUpdate to ensure subject exists before inserting topics
+            // Delegate to SyllabusJsonLoader which correctly handles:
+            // - subSubjects hierarchy (for History, Mains papers, etc.)
+            // - Proper subject ID mapping via SyllabusConstants
+            // - Moshi-based JSON parsing
+            val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName)
+                ?: return 0
+
+            val (subjects, topics) = syllabusJsonLoader.convertToEntities(syllabusData)
+
+            // Insert subjects
+            subjects.forEach { subjectEntity ->
                 try {
                     subjectDao.insertSubject(subjectEntity)
                 } catch (e: Exception) {
                     // If insert fails due to conflict, update instead
                     subjectDao.updateSubject(subjectEntity)
                 }
-                count++
-                subject.chapters?.forEach { chapter: com.example.upscmate.data.model.syllabus.ChapterData ->
-                    val chapterIdLong = chapter.id.toLongOrNull() ?: chapter.id.hashCode().toLong()
-                    
-                    val chapterEntity = TopicEntity(
-                        id = chapterIdLong,
-                        subjectId = subjectIdLong,
-                        name = chapter.name,
-                        description = chapter.description,
-                        importance = chapter.importance ?: 0,
-                        level = 1,
-                        parentId = null
-                    )
-                    topicDao.insertTopicSync(chapterEntity)
-                    count++
-                    chapter.topics.forEach { topic: com.example.upscmate.data.model.syllabus.TopicData ->
-                        val topicIdLong = topic.id.toLongOrNull() ?: topic.id.hashCode().toLong()
-                        
-                        val topicEntity = TopicEntity(
-                            id = topicIdLong,
-                            subjectId = subjectIdLong,
-                            name = topic.name,
-                            description = topic.description,
-                            importance = topic.importance ?: 0,
-                            level = 2,
-                            parentId = chapterIdLong
-                        )
-                        topicDao.insertTopicSync(topicEntity)
-                        count++
-                        topic.subtopics?.forEach { subtopic: com.example.upscmate.data.model.syllabus.SubtopicData ->
-                            val subtopicIdLong = subtopic.id.toLongOrNull() ?: subtopic.id.hashCode().toLong()
-                            
-                            val subtopicEntity = TopicEntity(
-                                id = subtopicIdLong,
-                                subjectId = subjectIdLong,
-                                name = subtopic.name,
-                                description = subtopic.description,
-                                importance = 0,
-                                level = 3,
-                                parentId = topicIdLong
-                            )
-                            topicDao.insertTopicSync(subtopicEntity)
-                            count++
-                        }
-                    }
-                }
             }
-            count
-        } catch (e: IOException) {
-            e.printStackTrace()
+
+            // Insert topics
+            topics.forEach { topicEntity ->
+                topicDao.insertTopicSync(topicEntity)
+            }
+
+            subjects.size + topics.size
+        } catch (e: Exception) {
+            timber.log.Timber.e(e, "Error loading syllabus from $fileName")
             0
         }
     }

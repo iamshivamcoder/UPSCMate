@@ -54,6 +54,10 @@ import com.example.upscmate.ui.components.common.icon.SubtleIconButton
 import com.example.upscmate.ui.components.practice.PracticeCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
+import com.example.upscmate.ui.viewmodel.profile.ExtendedStudyStats
+import com.example.upscmate.ui.viewmodel.profile.SubjectProgress
+import com.example.upscmate.ui.viewmodel.profile.StudyGoal
+import com.example.upscmate.ui.viewmodel.profile.StudyMethodStats
 import java.util.Locale
 
 /**
@@ -146,7 +150,7 @@ fun QuickStatsCard(
  */
 @Composable
 fun StudyTimeTrendCard(
-    studyTimeStats: AnalyticsViewModel.ExtendedStudyStats,
+    studyTimeStats: ExtendedStudyStats,
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {
@@ -273,7 +277,7 @@ fun StudyTimeTrendCard(
  */
 @Composable
 fun TopicCompletionCard(
-    subjects: List<AnalyticsViewModel.SubjectProgress>,
+    subjects: List<SubjectProgress>,
     onViewAllClick: () -> Unit,
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
@@ -330,7 +334,7 @@ fun TopicCompletionCard(
  */
 @Composable
 fun StudyGoalsCard(
-    goals: List<AnalyticsViewModel.StudyGoal>,
+    goals: List<StudyGoal>,
     onAddGoalClick: (String) -> Unit,
     onGoalProgressUpdate: (Int, Float) -> Unit,
     color: Color = ThemeConfig.AppColors.analysis,
@@ -467,7 +471,7 @@ fun StudyGoalsCard(
  */
 @Composable
 fun StudyMethodsCard(
-    studyMethodStats: AnalyticsViewModel.StudyMethodStats,
+    studyMethodStats: StudyMethodStats,
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {

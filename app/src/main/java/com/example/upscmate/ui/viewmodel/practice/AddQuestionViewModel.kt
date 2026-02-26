@@ -10,7 +10,7 @@ import javax.inject.Inject
 import com.example.upscmate.domain.model.practice.Question
 
 // Simple data class to represent a topic until proper implementation
-data class Topic(val id: Long, val name: String)
+data class TopicOption(val id: Long, val name: String)
 
 @HiltViewModel
 class AddQuestionViewModel @Inject constructor(
@@ -21,18 +21,18 @@ class AddQuestionViewModel @Inject constructor(
     val uiState: StateFlow<AddQuestionState> = _uiState.asStateFlow()
     
     // Temporary hardcoded topics for testing
-    private val _topics = MutableStateFlow<List<Topic>>(
+    private val _topics = MutableStateFlow<List<TopicOption>>(
         listOf(
-            Topic(1, "Indian Polity"),
-            Topic(2, "Geography"),
-            Topic(3, "History"),
-            Topic(4, "Economy"),
-            Topic(5, "Science & Technology"),
-            Topic(6, "Environment"),
-            Topic(7, "Current Affairs")
+            TopicOption(1, "Indian Polity"),
+            TopicOption(2, "Geography"),
+            TopicOption(3, "History"),
+            TopicOption(4, "Economy"),
+            TopicOption(5, "Science & Technology"),
+            TopicOption(6, "Environment"),
+            TopicOption(7, "Current Affairs")
         )
     )
-    val topics: StateFlow<List<Topic>> = _topics.asStateFlow()
+    val topics: StateFlow<List<TopicOption>> = _topics.asStateFlow()
     
     fun addQuestion(question: Question, syncWithRemote: Boolean = true) {
         viewModelScope.launch {

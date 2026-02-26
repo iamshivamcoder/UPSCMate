@@ -61,6 +61,15 @@ fun ProfileOnboardingScreen(
     val userProfile by viewModel.userProfile.collectAsState()
     val onboardingState by viewModel.onboardingState.collectAsState()
 
+    // Navigate back when onboarding is completed
+    LaunchedEffect(onboardingState) {
+        if (onboardingState == OnboardingState.Completed) {
+            Timber.d("Onboarding completed, navigating back to Profile")
+            navController.previousBackStackEntry?.savedStateHandle?.set("refresh_profile", true)
+            navController.popBackStack()
+        }
+    }
+
     var examType by remember { mutableStateOf("Civil Services Exam") }
     var targetYear by remember { mutableStateOf(2025) }
     var attemptNumber by remember { mutableStateOf(1) }

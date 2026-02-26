@@ -71,8 +71,7 @@ class OnboardingViewModel @Inject constructor(
         Timber.d("updateLocalOnboardingStateFromProfile with data: examType=${profile.examType}, targetYear=${profile.targetYear}, optionalSubject=${profile.optionalSubject}")
         
         val needsOnboarding = profile.examType.isNullOrBlank() ||
-                profile.targetYear == null || profile.targetYear <= 0 ||
-                profile.optionalSubject.isNullOrBlank()
+                profile.targetYear == null || profile.targetYear <= 0
         _onboardingState.value = if (needsOnboarding) {
             Timber.d("Onboarding is required because: examType is %s, targetYear is %s, optionalSubject is %s",
                 if (profile.examType.isNullOrBlank()) "missing/blank" else "present",
@@ -106,9 +105,9 @@ class OnboardingViewModel @Inject constructor(
 
                 Timber.d("Starting onboarding completion with examType: %s, targetYear: %d, attemptNumber: %s", examType, targetYear, attemptNumber)
 
-                if (examType.isBlank() || targetYear <= 0 || optionalSubject.isNullOrBlank()) {
-                    Timber.w("Onboarding validation failed - required fields missing: examType: %b, targetYear: %b, optionalSubject: %b", examType.isBlank(), targetYear <= 0, optionalSubject.isNullOrBlank())
-                    _uiState.value = OnboardingUiState.Error("Please fill in all required fields: Exam Type, Target Year, and Optional Subject.")
+                if (examType.isBlank() || targetYear <= 0) {
+                    Timber.w("Onboarding validation failed - required fields missing: examType blank: %b, targetYear invalid: %b", examType.isBlank(), targetYear <= 0)
+                    _uiState.value = OnboardingUiState.Error("Please fill in all required fields: Exam Type and Target Year.")
                     return@launch
                 }
 

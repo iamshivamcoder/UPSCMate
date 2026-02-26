@@ -38,7 +38,7 @@ import com.example.upscmate.ui.components.common.icon.ExtraLargeIcon
 import com.example.upscmate.ui.components.common.icon.LargeIcon
 import com.example.upscmate.ui.components.common.icon.SmallIcon
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel.TimePeriod
+import com.example.upscmate.ui.viewmodel.profile.TimePeriod
 
 /**
  * A composable for displaying an analytics stat with an icon

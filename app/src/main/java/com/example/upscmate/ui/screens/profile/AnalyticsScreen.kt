@@ -29,6 +29,7 @@ import com.example.upscmate.ui.components.profile.analytics.TimePeriodFilter
 import com.example.upscmate.ui.components.profile.analytics.TopicCompletionCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
+import com.example.upscmate.ui.viewmodel.profile.AnalyticsUiState
 
 @Composable
 fun AnalyticsScreen(
@@ -59,7 +60,7 @@ fun AnalyticsScreen(
         }
     ) { padding ->
         when (val state = uiState) {
-            is AnalyticsViewModel.AnalyticsUiState.Loading -> {
+            is AnalyticsUiState.Loading -> {
                 LoadingIndicator(
                     message = "Loading your analytics data...",
                     modifier = Modifier
@@ -67,7 +68,7 @@ fun AnalyticsScreen(
                         .padding(padding)
                 )
             }
-            is AnalyticsViewModel.AnalyticsUiState.Error -> {
+            is AnalyticsUiState.Error -> {
                 ErrorMessage(
                     message = state.message,
                     onRetry = {
@@ -79,7 +80,7 @@ fun AnalyticsScreen(
                         .padding(padding)
                 )
             }
-            is AnalyticsViewModel.AnalyticsUiState.Success -> {
+            is AnalyticsUiState.Success -> {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()

@@ -189,8 +189,7 @@ class ProfileViewModel @Inject constructor(
         Timber.d("Checking onboarding state with profile data: examType=${profile.examType}, targetYear=${profile.targetYear}, optionalSubject=${profile.optionalSubject}")
         
         val needsOnboarding = profile.examType.isNullOrBlank() ||
-                profile.targetYear == null || profile.targetYear <= 0 || 
-                profile.optionalSubject.isNullOrBlank()
+                profile.targetYear == null || profile.targetYear <= 0
 
         Timber.d("checkOnboardingState - examType: ${profile.examType}, targetYear: ${profile.targetYear}, needsOnboarding: $needsOnboarding")
 
@@ -250,6 +249,19 @@ class ProfileViewModel @Inject constructor(
             Timber.d("refreshData called for user $userId")
 
             try {
+                // First check local DB (most reliable source right after onboarding)
+                val cachedProfile = profileRepository.getCurrentProfileDirectly()
+                if (cachedProfile != null) {
+                    Timber.d("refreshData: Found local cached profile. examType=${cachedProfile.examType}, targetYear=${cachedProfile.targetYear}")
+                    val uiProfile = userProfileMapper.mapToUiModel(cachedProfile)
+                    val authEmail = getAuthenticatedUserEmail()
+                    _userProfile.value = uiProfile.copy(email = authEmail ?: uiProfile.email)
+                    checkOnboardingState(cachedProfile)
+                    loadStudyStats()
+                    _uiState.value = ProfileUiState.Success
+                }
+
+                // Then try Firestore sync in background
                 val syncedProfile = profileRepository.syncProfileFromFirestore(userId)
                 if (syncedProfile != null) {
                     Timber.d("refreshData: Profile synced from Firestore. Name: ${syncedProfile.displayName}")
@@ -259,18 +271,16 @@ class ProfileViewModel @Inject constructor(
                     checkOnboardingState(syncedProfile)
                     loadStudyStats()
                     _uiState.value = ProfileUiState.Success
-                } else {
-                    Timber.w("refreshData: syncProfileFromFirestore returned null for user $userId. May fallback to local cache if available.")
-                    if (_userProfile.value == null) {
-                         _uiState.value = ProfileUiState.Error("Failed to refresh profile. No data available.")
-                         _onboardingState.value = OnboardingState.Error("Failed to refresh profile")
-                    } else {
-                        _uiState.value = ProfileUiState.Success
-                    }
+                } else if (cachedProfile == null) {
+                    Timber.w("refreshData: No profile from Firestore or local cache for user $userId.")
+                    _uiState.value = ProfileUiState.Error("Failed to refresh profile. No data available.")
+                    _onboardingState.value = OnboardingState.Error("Failed to refresh profile")
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Error refreshing data")
-                _uiState.value = ProfileUiState.Error("Failed to refresh data: ${e.message}")
+                if (_userProfile.value == null) {
+                    _uiState.value = ProfileUiState.Error("Failed to refresh data: ${e.message}")
+                }
             } finally {
                 isRefreshing = false
             }

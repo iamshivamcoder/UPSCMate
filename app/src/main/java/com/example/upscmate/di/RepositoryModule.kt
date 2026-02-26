@@ -24,6 +24,7 @@ import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.study.StudyStreakRepositoryImpl
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
+import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
 import com.example.upscmate.domain.mapper.practice.QuestionMapper
@@ -75,11 +76,13 @@ interface RepositoryModule {
         fun provideSubjectRepository(
             subjectDao: SubjectDao,
             topicDao: TopicDao,
-            @ApplicationContext context: Context
+            @ApplicationContext context: Context,
+            syllabusJsonLoader: SyllabusJsonLoader
         ): SubjectRepository = SubjectRepositoryImpl(
             subjectDao,
             topicDao,
-            context
+            context,
+            syllabusJsonLoader
         )
 
         @Provides

@@ -68,47 +68,55 @@ fun RadialMindMapLayout(
     onAddChild: (MindMapNode) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Use a large enough container to hold all nodes without overlapping
+    val totalChildren = node.children.size
+    val mapSize = max(800, 400 + totalChildren * 200).dp
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // Create a canvas for the entire mind map
-        Canvas(
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .fillMaxSize()
-                .alpha(0.4f)
+                .size(mapSize)
         ) {
-            // Draw concentric circles to guide the eye
-            val centerX = size.width / 2
-            val centerY = size.height / 2
-            
-            // Draw decorative circles
-            for (i in 1..3) {
-                val radius = min(centerX, centerY) * 0.2f * i
-                drawCircle(
-                    color = ThemeConfig.AppColors.study.copy(alpha = 0.05f * (4 - i)),
-                    center = Offset(centerX, centerY),
-                    radius = radius,
-                    style = Stroke(
-                        width = 1f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
+            // Create a canvas for decorative background
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(0.4f)
+            ) {
+                val centerX = size.width / 2
+                val centerY = size.height / 2
+
+                for (i in 1..3) {
+                    val radius = min(centerX, centerY) * 0.2f * i
+                    drawCircle(
+                        color = ThemeConfig.AppColors.study.copy(alpha = 0.05f * (4 - i)),
+                        center = Offset(centerX, centerY),
+                        radius = radius,
+                        style = Stroke(
+                            width = 1f,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
+                        )
                     )
-                )
+                }
             }
+
+            // Position the root node at the center
+            RadialMindMapNode(
+                node = node,
+                isSelected = isSelected,
+                onNodeClick = onNodeClick,
+                onNodeEdit = onNodeEdit,
+                onNodeExpand = onNodeExpand,
+                onAddChild = onAddChild,
+                modifier = Modifier.zIndex(10f)
+            )
         }
-        
-        // Position the root node at the center
-        RadialMindMapNode(
-            node = node,
-            isSelected = isSelected,
-            onNodeClick = onNodeClick,
-            onNodeEdit = onNodeEdit,
-            onNodeExpand = onNodeExpand,
-            onAddChild = onAddChild,
-            modifier = Modifier.zIndex(10f)
-        )
     }
 }
 
@@ -190,12 +198,12 @@ fun RadialMindMapNode(
                 .offset(
                     x = if (level > 0) {
                         with(density) {
-                            (cos(angle) * 140 * level).dp
+                            (cos(angle) * 220 * level).dp
                         }
                     } else 0.dp,
                     y = if (level > 0) {
                         with(density) {
-                            (sin(angle) * 140 * level).dp
+                            (sin(angle) * 220 * level).dp
                         }
                     } else 0.dp
                 )
@@ -303,8 +311,8 @@ fun RadialMindMapNode(
             }
         }
         
-        // Draw children nodes if expanded
-        if (node.isExpanded && node.children.isNotEmpty()) {
+        // Draw children nodes if expanded (limit to 3 levels to prevent layout explosion)
+        if (node.isExpanded && node.children.isNotEmpty() && level < 3) {
             val childCount = node.children.size
             node.children.forEachIndexed { index, childNode ->
                 // Calculate position in a circular pattern

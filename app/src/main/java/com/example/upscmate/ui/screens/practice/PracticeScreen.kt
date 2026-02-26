@@ -81,7 +81,7 @@ import com.example.upscmate.ui.viewmodel.practice.ErrorSource
 import com.example.upscmate.ui.viewmodel.practice.PracticeEvent
 import com.example.upscmate.ui.viewmodel.practice.PracticeViewModel
 
-data class PracticeStats(
+data class PracticeOverviewStats(
     val dailyStreak: Int = 3,
     val questionsAnswered: Int = 125,
     val accuracy: Float = 0.75f,
@@ -203,7 +203,7 @@ fun PracticeScreen(
                 } else {
                     item {
                         PerformanceOverviewCard(
-                            stats = PracticeStats(
+                            stats = PracticeOverviewStats(
                                 dailyStreak = uiState.dailyStreak,
                                 questionsAnswered = uiState.questionsAnswered,
                                 accuracy = uiState.accuracy,
@@ -387,7 +387,7 @@ fun PracticeScreen(
 }
 
 @Composable
-private fun PerformanceOverviewCard(stats: PracticeStats) {
+private fun PerformanceOverviewCard(stats: PracticeOverviewStats) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
