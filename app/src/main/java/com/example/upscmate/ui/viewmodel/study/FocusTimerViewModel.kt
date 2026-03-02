@@ -9,10 +9,10 @@ import android.os.IBinder
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.service.FocusTimerService
 import com.example.upscmate.util.AnalyticsManager
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,20 +39,13 @@ data class FocusTimerState(
 
 /**
  * ViewModel that manages the Focus Timer functionality.
- * This replaces the old PomodoroTimerViewModel with a more robust implementation
- * that uses a foreground service to track focus time even when the app is in background.
+ * Uses a foreground service to track focus time even when the app is in background.
  */
+@HiltViewModel
 class FocusTimerViewModel @Inject constructor(
     application: Application,
     private val analyticsManager: AnalyticsManager
 ) : AndroidViewModel(application), DefaultLifecycleObserver {
-
-    constructor(application: Application) : this(
-        application,
-        (application.applicationContext as com.example.upscmate.UPSCMateApplication).let {
-            it.analyticsManager
-        }
-    )
 
     private val _timerState = MutableStateFlow(FocusTimerState())
     val timerState: StateFlow<FocusTimerState> = _timerState.asStateFlow()

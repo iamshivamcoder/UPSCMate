@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.*
@@ -62,13 +60,13 @@ private fun ActiveRecallContent(modifier: Modifier = Modifier) {
             QuickActionButton(
                 text = "Create Questions",
                 icon = Icons.Default.Edit,
-                onClick = { /* TODO: Implement question creation */ },
+                onClick = { /* Feature under development */ },
                 modifier = Modifier.weight(1f)
             )
             QuickActionButton(
                 text = "Practice Now",
                 icon = Icons.Default.Psychology,
-                onClick = { /* TODO: Implement practice mode */ },
+                onClick = { /* Feature under development */ },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -77,7 +75,7 @@ private fun ActiveRecallContent(modifier: Modifier = Modifier) {
 
         // Recent Questions Section
         Text(
-            text = "Recent Questions",
+            text = "Sample Questions",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = ThemeConfig.AppColors.focus,
@@ -89,6 +87,30 @@ private fun ActiveRecallContent(modifier: Modifier = Modifier) {
         ) {
             items(getSampleQuestions()) { question ->
                 QuestionCard(question)
+            }
+            
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = ThemeConfig.AppColors.focus.copy(alpha = 0.05f)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "✨ Full Active Recall with custom question creation is coming soon!",
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                            color = ThemeConfig.AppColors.focus.copy(alpha = 0.7f)
+                        )
+                    }
+                }
             }
         }
     }
@@ -146,7 +168,7 @@ private fun QuestionCard(question: RecallQuestion) {
     }
 
     Card(
-        onClick = { /* TODO: Open question details */ },
+        onClick = { /* View question details - under development */ },
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = subjectColor.copy(alpha = 0.05f)

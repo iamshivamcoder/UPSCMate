@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.upscmate.BuildConfig
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,14 +73,14 @@ fun AppVersionScreen(navController: NavController) {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Version 1.0.0",
+                        text = "Version ${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.titleMedium,
                         color = ThemeConfig.AppColors.textPrimary,
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Build: 2024.02.21.01",
+                        text = "Build: ${BuildConfig.VERSION_CODE}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = ThemeConfig.AppColors.textSecondary
                     )
@@ -110,8 +111,9 @@ fun AppVersionScreen(navController: NavController) {
                         color = ThemeConfig.AppColors.border
                     )
                     
+                    val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
                     Text(
-                        text = "© 2024 UPSC Mate\nAll rights reserved",
+                        text = "© $currentYear UPSC Mate\nAll rights reserved",
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                         color = ThemeConfig.AppColors.textSecondary

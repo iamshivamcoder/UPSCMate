@@ -96,13 +96,7 @@ class StudyViewModel @Inject constructor(
                         when (result) {
                             is Result.Success -> {
                                 if (result.data.isEmpty()) {
-                                    Timber.d("No sessions found, adding test data")
-                                    try {
-                                        studyRepository.addTestData()
-                                        Timber.d("Test data added successfully")
-                                    } catch (e: Exception) {
-                                        Timber.e(e, "Error adding test data")
-                                    }
+                                    Timber.d("No sessions found for user")
                                 }
                                 // Load study data
                                 loadRecentSessions()
@@ -230,34 +224,8 @@ class StudyViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .collect { result ->
                     Timber.d("Received stats result: $result")
-                    _studyStats.value = mapStudyPatternStats(result)
+                    _studyStats.value = result
                 }
-        }
-    }
-
-    /**
-     * Maps between StudyPatternStats types to avoid type mismatch
-     */
-    private fun mapStudyPatternStats(
-        result: Result<StudyRepository.StudyPatternStats>
-    ): Result<com.example.upscmate.data.model.study.StudyPatternStats> {
-        return when (result) {
-            is Result.Success -> {
-                val repoStats = result.data
-                Result.Success(
-                    com.example.upscmate.data.model.study.StudyPatternStats(
-                        totalSessions = repoStats.totalSessions,
-                        totalFocusTime = repoStats.totalFocusTime,
-                        averageSessionDuration = repoStats.averageSessionDuration,
-                        mostProductiveTimeOfDay = repoStats.mostProductiveTimeOfDay,
-                        totalDaysStudied = repoStats.totalDaysStudied,
-                        streakDays = repoStats.streakDays,
-                        averageSessionsPerDay = repoStats.averageSessionsPerDay
-                    )
-                )
-            }
-            is Result.Error -> Result.Error(result.exception)
-            Result.Loading -> Result.Loading
         }
     }
 }

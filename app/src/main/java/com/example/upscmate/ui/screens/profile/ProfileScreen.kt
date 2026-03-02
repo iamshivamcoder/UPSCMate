@@ -53,7 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -63,6 +63,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.upscmate.BuildConfig
 import com.example.upscmate.UPSCMateApplication
 import com.example.upscmate.ui.components.common.buttons.CustomIconButton
 import com.example.upscmate.ui.components.common.buttons.ProfileInfoButton
@@ -376,12 +377,14 @@ fun ProfileScreen(
                             onClick = { showAnalyticsConsentDialog = true },
                             description = if (hasAnalyticsConsent) "Analytics are currently enabled" else "Analytics are currently disabled"
                         )
-                       ProfileOptionButton(
-                           icon = Icons.Default.Settings,
-                           text = "Admin Tools",
-                           color = ThemeConfig.AppColors.important,
-                           onClick = { navController.navigate(Screen.AdminTools.route) }
-                       )
+                       if (BuildConfig.DEBUG) {
+                           ProfileOptionButton(
+                               icon = Icons.Default.Settings,
+                               text = "Admin Tools",
+                               color = ThemeConfig.AppColors.important,
+                               onClick = { navController.navigate(Screen.AdminTools.route) }
+                           )
+                       }
                     }
                 }
             }

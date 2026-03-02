@@ -404,25 +404,19 @@ private fun TimeDistribution() {
             )
             Spacer(modifier = Modifier.height(8.dp))
             
-            val subjectDistribution = listOf(
-                Triple("History", 0.3f, ThemeConfig.AppColors.reading),
-                Triple("Geography", 0.25f, ThemeConfig.AppColors.writing),
-                Triple("Economy", 0.2f, ThemeConfig.AppColors.memory),
-                Triple("Polity", 0.25f, ThemeConfig.AppColors.problemSolving)
-            )
+            val subjectDistribution = emptyList<Triple<String, Float, androidx.compose.ui.graphics.Color>>()
+            // TODO: Replace with real subject time data from repository
             
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                subjectDistribution.forEach { (subject, progress, color) ->
-                    SubjectTimeBar(
-                        subject = subject,
-                        progress = progress,
-                        color = color
-                    )
-                }
+            if (subjectDistribution.isEmpty()) {
+                Text(
+                    text = "Subject time distribution will appear once you start tracking study sessions by subject.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ThemeConfig.AppColors.textSecondary,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
             }
+            
+
         }
     }
 }
@@ -462,7 +456,7 @@ private fun EngagementMetrics(
             EngagementItem(
                 icon = Icons.Default.CheckCircle,
                 metric = "Completion Rate",
-                value = "${(completedSessions * 100f / totalSessions).toInt()}% completed",
+                value = if (totalSessions > 0) "${(completedSessions * 100f / totalSessions).toInt()}% completed" else "No sessions yet",
                 color = ThemeConfig.AppColors.success
             )
             
@@ -505,46 +499,16 @@ private fun WeeklyUsageTrends() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                val weekData = listOf(
-                    Pair("Mon", 1.5f),
-                    Pair("Tue", 2.3f),
-                    Pair("Wed", 3.7f),
-                    Pair("Thu", 2.0f),
-                    Pair("Fri", 0.5f),
-                    Pair("Sat", 4.5f),
-                    Pair("Sun", 2.8f)
-                )
+                val weekData = emptyList<Pair<String, Float>>()
+                // TODO: Replace with real weekly data from repository
                 
-                val maxValue = weekData.maxOf { it.second }
-                
-                weekData.forEach { (day, hours) ->
-                    val barHeight = (hours / maxValue) * 150f
-                    
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(30.dp)
-                                .height(barHeight.dp)
-                                .clip(MaterialTheme.shapes.small)
-                                .background(ThemeConfig.AppColors.highlight.copy(alpha = 0.7f))
-                        )
-                        
-                        Spacer(modifier = Modifier.height(4.dp))
-                        
-                        Text(
-                            text = day,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ThemeConfig.AppColors.textPrimary
-                        )
-                        
-                        Text(
-                            text = "${hours}h",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ThemeConfig.AppColors.textSecondary
-                        )
-                    }
+                if (weekData.isEmpty()) {
+                    Text(
+                        text = "Weekly study trends will appear after your first week of usage.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ThemeConfig.AppColors.textSecondary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
                 }
             }
         }

@@ -107,11 +107,8 @@ fun AnalyticsScreen(
                             syllabusCoverage = viewModel.getSyllabusCoverage(),
                             averageStudyTime = "${String.format("%.1f", studyTimeStats.totalFocusTime / 3600f / 7)} hours/day",
                             subjectPerformance = viewModel.getStrongestAndWeakestSubjects(),
-                            growthStats = listOf(
-                                Triple("Study Time", "+15%", true),
-                                Triple("Questions", "+23%", true),
-                                Triple("Accuracy", "+8%", true)
-                            )
+                            // TODO: Calculate real growth from ViewModel data
+                            growthStats = emptyList()
                         )
                     }
 

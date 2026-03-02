@@ -69,7 +69,7 @@ fun StudyScreen(
             TopAppBar(
                 title = { 
                     Text(
-                        "SHIVAM'S",
+                        "Study Hub",
                         color = ThemeConfig.AppColors.study,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold

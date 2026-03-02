@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +71,9 @@ fun DataCollectionScreen(
                 .padding(padding)
                 .padding(16.dp)
         ) {
+            val context = LocalContext.current
+            val prefs = remember { context.getSharedPreferences("data_collection_prefs", Context.MODE_PRIVATE) }
+            
             // Explanation card
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -86,56 +91,71 @@ fun DataCollectionScreen(
             Spacer(modifier = Modifier.height(24.dp))
             
             // Usage statistics
-            var usageStatsEnabled by remember { mutableStateOf(true) }
+            var usageStatsEnabled by remember { mutableStateOf(prefs.getBoolean("usage_stats", true)) }
             SettingsSwitchItem(
                 title = "Usage Statistics",
                 description = "Allow the app to collect data about how you use the app to improve your experience",
                 isChecked = usageStatsEnabled,
-                onCheckedChange = { usageStatsEnabled = it }
+                onCheckedChange = { 
+                    usageStatsEnabled = it 
+                    prefs.edit().putBoolean("usage_stats", it).apply()
+                }
             )
             
             Spacer(modifier = Modifier.height(16.dp))
             
             // Study analytics
-            var studyAnalyticsEnabled by remember { mutableStateOf(true) }
+            var studyAnalyticsEnabled by remember { mutableStateOf(prefs.getBoolean("study_analytics", true)) }
             SettingsSwitchItem(
                 title = "Study Analytics",
                 description = "Track your study patterns to provide personalized recommendations",
                 isChecked = studyAnalyticsEnabled,
-                onCheckedChange = { studyAnalyticsEnabled = it }
+                onCheckedChange = { 
+                    studyAnalyticsEnabled = it 
+                    prefs.edit().putBoolean("study_analytics", it).apply()
+                }
             )
             
             Spacer(modifier = Modifier.height(16.dp))
             
             // Performance tracking
-            var performanceTrackingEnabled by remember { mutableStateOf(true) }
+            var performanceTrackingEnabled by remember { mutableStateOf(prefs.getBoolean("perf_tracking", true)) }
             SettingsSwitchItem(
                 title = "Performance Tracking",
                 description = "Collect data about your test performance to show progress and insights",
                 isChecked = performanceTrackingEnabled,
-                onCheckedChange = { performanceTrackingEnabled = it }
+                onCheckedChange = { 
+                    performanceTrackingEnabled = it 
+                    prefs.edit().putBoolean("perf_tracking", it).apply()
+                }
             )
             
             Spacer(modifier = Modifier.height(16.dp))
             
             // Crash reports
-            var crashReportsEnabled by remember { mutableStateOf(true) }
+            var crashReportsEnabled by remember { mutableStateOf(prefs.getBoolean("crash_reports", true)) }
             SettingsSwitchItem(
                 title = "Crash Reports",
                 description = "Send anonymous crash reports to help improve app stability",
                 isChecked = crashReportsEnabled,
-                onCheckedChange = { crashReportsEnabled = it }
+                onCheckedChange = { 
+                    crashReportsEnabled = it 
+                    prefs.edit().putBoolean("crash_reports", it).apply()
+                }
             )
             
             Spacer(modifier = Modifier.height(16.dp))
             
             // Third party analytics
-            var thirdPartyEnabled by remember { mutableStateOf(false) }
+            var thirdPartyEnabled by remember { mutableStateOf(prefs.getBoolean("third_party", false)) }
             SettingsSwitchItem(
                 title = "Third-party Analytics",
                 description = "Allow third-party analytics to improve app features (no personal data shared)",
                 isChecked = thirdPartyEnabled,
-                onCheckedChange = { thirdPartyEnabled = it }
+                onCheckedChange = { 
+                    thirdPartyEnabled = it 
+                    prefs.edit().putBoolean("third_party", it).apply()
+                }
             )
         }
     }

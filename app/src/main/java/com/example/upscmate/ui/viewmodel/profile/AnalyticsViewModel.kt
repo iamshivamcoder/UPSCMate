@@ -6,6 +6,7 @@ import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.repository.practice.PracticeRepository
+import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepository
@@ -295,7 +296,7 @@ class AnalyticsViewModel @Inject constructor(
         }
     }
 
-    private fun calculateGrowthPercentage(currentStats: StudyRepository.StudyPatternStats, previousStats: StudyRepository.StudyPatternStats?): Int {
+    private fun calculateGrowthPercentage(currentStats: StudyPatternStats, previousStats: StudyPatternStats?): Int {
         if (previousStats == null || previousStats.totalFocusTime == 0) {
             return if (currentStats.totalFocusTime > 0) 100 else 0
         }
@@ -312,7 +313,7 @@ class AnalyticsViewModel @Inject constructor(
     }
 
     private fun buildExtendedStats(
-        stats: StudyRepository.StudyPatternStats,
+        stats: StudyPatternStats,
         dailyStats: Map<String, Float> = emptyMap(),
         growthPercentage: Int = 0
     ): ExtendedStudyStats {

@@ -331,89 +331,18 @@ private fun ThemeOption(
 }
 
 @Composable
-private fun LanguageSelectionDialog(
-    onDismiss: () -> Unit,
-    currentLanguage: String,
-    onLanguageSelected: (String) -> Unit
-) {
-    val languages = listOf("English", "Hindi", "Tamil", "Telugu", "Bengali", "Marathi")
-    
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { 
-            Text(
-                "Select Language",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.creativity
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                languages.forEach { language ->
-                    LanguageOption(
-                        title = language,
-                        selected = currentLanguage == language,
-                        onClick = { onLanguageSelected(language) }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            SecondaryButton(
-                text = "Cancel",
-                onClick = onDismiss,
-                color = ThemeConfig.AppColors.creativity
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.large
-    )
-}
-
-@Composable
-private fun LanguageOption(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            colors = RadioButtonDefaults.colors(
-                selectedColor = com.example.upscmate.ui.theme.ThemeConfig.AppColors.creativity,
-                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        )
-        
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
 private fun ExamTargetSelectionDialog(
     onDismiss: () -> Unit,
     currentTarget: String,
     onTargetSelected: (String) -> Unit
 ) {
+    val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
     val examTargets = listOf(
-        "UPSC CSE 2024", 
-        "UPSC CSE 2025", 
-        "UPSC CSE 2026", 
-        "UPSC ESE 2024", 
-        "UPSC ESE 2025"
+        "UPSC CSE $currentYear",
+        "UPSC CSE ${currentYear + 1}",
+        "UPSC CSE ${currentYear + 2}",
+        "UPSC ESE $currentYear",
+        "UPSC ESE ${currentYear + 1}"
     )
     
     AlertDialog(
@@ -480,111 +409,7 @@ private fun ExamTargetOption(
     }
 }
 
-@Composable
-private fun OptionalSubjectSelectionDialog(
-    onDismiss: () -> Unit,
-    currentSubject: String,
-    onSubjectSelected: (String) -> Unit
-) {
-    val optionalSubjects = listOf(
-        "Not Selected",
-        "Agriculture",
-        "Animal Husbandry & Veterinary Science",
-        "Anthropology",
-        "Botany",
-        "Chemistry",
-        "Civil Engineering",
-        "Commerce & Accountancy",
-        "Economics",
-        "Electrical Engineering",
-        "Geography",
-        "Geology",
-        "History",
-        "Law",
-        "Management",
-        "Mathematics",
-        "Mechanical Engineering",
-        "Medical Science",
-        "Philosophy",
-        "Physics",
-        "Political Science & IR",
-        "Psychology",
-        "Public Administration",
-        "Sociology",
-        "Statistics",
-        "Zoology"
-    )
-    
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { 
-            Text(
-                "Select Optional Subject",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = com.example.upscmate.ui.theme.ThemeConfig.AppColors.study
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.heightIn(max = 350.dp)
-            ) {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    items(optionalSubjects.size) { index ->
-                        val subject = optionalSubjects[index]
-                        OptionalSubjectOption(
-                            title = subject,
-                            selected = currentSubject == subject,
-                            onClick = { onSubjectSelected(subject) }
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            SecondaryButton(
-                text = "Cancel",
-                onClick = onDismiss,
-                color = ThemeConfig.AppColors.study
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.large
-    )
-}
 
-@Composable
-private fun OptionalSubjectOption(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            colors = RadioButtonDefaults.colors(
-                selectedColor = com.example.upscmate.ui.theme.ThemeConfig.AppColors.study,
-                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        )
-        
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
 
 @Composable
 private fun StudyGoalsDialog(

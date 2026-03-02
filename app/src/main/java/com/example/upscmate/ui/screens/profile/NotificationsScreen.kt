@@ -184,6 +184,11 @@ private fun NotificationPreference(
 ) {
     var isEnabled by remember { mutableStateOf(initialState) }
     
+    // Sync local state when ViewModel state changes externally
+    LaunchedEffect(initialState) {
+        isEnabled = initialState
+    }
+    
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),

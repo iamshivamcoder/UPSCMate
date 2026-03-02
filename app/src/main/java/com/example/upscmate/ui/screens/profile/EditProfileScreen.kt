@@ -83,6 +83,7 @@ fun EditProfileScreen(
     var attemptNumber by remember { mutableStateOf("") }
     var preparationStage by remember { mutableStateOf("") }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -120,7 +121,11 @@ fun EditProfileScreen(
     LaunchedEffect(uiState, userProfile) {
         when (val currentState = uiState) {
             is ProfileUiState.Success -> {
-                if (userProfile?.photoUrl != photoUrl) {
+                if (isSaving) {
+                    // Save completed successfully, navigate back
+                    navController.navigateUp()
+                    isSaving = false
+                } else if (userProfile?.photoUrl != photoUrl) {
                     photoUrl = userProfile?.photoUrl
                     selectedImageUri = null 
                 }
@@ -351,26 +356,20 @@ fun EditProfileScreen(
                         )
 
                         viewModel.updateBasicProfile(
-                            displayName = name, // Changed from name to displayName
+                            displayName = name,
                             photoUrl = photoUrl,
                             examType = examType,
                             targetYear = targetYear.toIntOrNull(),
                             attemptNumber = attemptNumber.toIntOrNull(),
                             preparationStage = preparationStage
                         )
+                        isSaving = true
                         
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                message = "Profile update initiated...",
-                                duration = SnackbarDuration.Short
-                            )
-                        }
-
                         navController.previousBackStackEntry?.savedStateHandle?.set(
                             "refresh_profile",
                             true
                         )
-                        navController.navigateUp()
+                        // Navigation happens via the LaunchedEffect that observes uiState Success
                     },
                     modifier = Modifier
                         .fillMaxWidth()

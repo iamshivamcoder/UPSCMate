@@ -7,6 +7,7 @@ import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.model.Result
 import com.example.upscmate.data.model.ValidationResult
+import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.model.study.StudySessionValidation
 import com.example.upscmate.util.core.FlowUtils.asResult
 import kotlinx.coroutines.CancellationException
@@ -40,15 +41,11 @@ class StudyRepository @Inject constructor(
         val userId = userManager.userIdForDatabase ?: 1L
         return studySessionDao.getRecentSessions(limit, userId)
             .onEach { sessions ->
-                Timber.d("Fetched ${'$'}{sessions.size} recent sessions")
-                if (sessions.isEmpty()) {
-                    Timber.w("No study sessions found in database")
-                } else {
+                Timber.d("Fetched ${sessions.size} recent sessions")
                 if (sessions.isEmpty()) {
                     Timber.w("No study sessions found in database")
                 } else {
                     Timber.d("Found sessions")
-                }
                 }
             }
             .catch { error ->
@@ -193,19 +190,4 @@ class StudyRepository @Inject constructor(
 
     private fun calculateDaysBetween(startDate: Long, endDate: Long): Int =
         ((endDate - startDate) / (24 * 60 * 60 * 1000) + 1).toInt()
-
-    fun addTestData() {
-        Timber.d("Skipping test data creation - using real user data only")
-        return
-    }
-
-    data class StudyPatternStats(
-        val totalSessions: Int,
-        val totalFocusTime: Int,
-        val averageSessionDuration: Int,
-        val mostProductiveTimeOfDay: String,
-        val totalDaysStudied: Int,
-        val streakDays: Int,
-        val averageSessionsPerDay: Float
-    )
 }

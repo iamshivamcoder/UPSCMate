@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.screens.profile.security
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,15 +37,48 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.common.SecurityEvent
+import com.example.upscmate.ui.viewmodel.common.SecurityUiState
+import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeleteAccountScreen(
-    navController: NavController
+    navController: NavController,
+    viewModel: SecurityViewModel = hiltViewModel()
 ) {
     var showConfirmDialog by remember { mutableStateOf(false) }
-    var confirmText by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(uiState) {
+        when (uiState) {
+            is SecurityUiState.Success -> {
+                // Delete account logic succeeded
+                navController.navigate("auth_graph") {
+                    popUpTo("profile") { inclusive = true }
+                }
+            }
+            is SecurityUiState.Error -> {
+                snackbarHostState.showSnackbar(
+                    message = (uiState as SecurityUiState.Error).message
+                )
+                showConfirmDialog = false
+            }
+            else -> {}
+        }
+    }
     
     Scaffold(
         topBar = {
@@ -73,7 +107,8 @@ fun DeleteAccountScreen(
             )
         }
     ) { padding ->
-        Column(
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -184,7 +219,9 @@ fun DeleteAccountScreen(
         // Confirmation Dialog
         if (showConfirmDialog) {
             AlertDialog(
-                onDismissRequest = { showConfirmDialog = false },
+                onDismissRequest = { 
+                    if (uiState !is SecurityUiState.Loading) showConfirmDialog = false 
+                },
                 title = { 
                     Text(
                         text = "Confirm Account Deletion",
@@ -193,40 +230,48 @@ fun DeleteAccountScreen(
                 },
                 text = { 
                     Column {
-                        Text("This action cannot be undone. Type DELETE to confirm.")
+                        Text("This action cannot be undone. Please enter your password to confirm.")
                         
                         Spacer(modifier = Modifier.height(16.dp))
                         
                         OutlinedTextField(
-                            value = confirmText,
-                            onValueChange = { confirmText = it },
-                            label = { Text("Type DELETE") },
-                            modifier = Modifier.fillMaxWidth()
+                            value = password,
+                            onValueChange = { password = it },
+                            label = { Text("Password") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = uiState !is SecurityUiState.Loading
                         )
                     }
                 },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            // Handle account deletion
-                            if (confirmText == "DELETE") {
-                                // Delete account logic here
-                                navController.navigate("auth_graph") {
-                                    popUpTo("profile") { inclusive = true }
-                                }
-                            }
+                            viewModel.onEvent(SecurityEvent.DeleteAccountData(password))
                         },
-                        enabled = confirmText == "DELETE"
+                        enabled = password.isNotBlank() && uiState !is SecurityUiState.Loading
                     ) {
-                        Text("Delete Permanently", color = if (confirmText == "DELETE") Color.Red else Color.Gray)
+                        Text(
+                            text = if (uiState is SecurityUiState.Loading) "Deleting..." else "Delete Permanently", 
+                            color = if (password.isNotBlank()) Color.Red else Color.Gray
+                        )
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showConfirmDialog = false }) {
+                    TextButton(
+                        onClick = { showConfirmDialog = false },
+                        enabled = uiState !is SecurityUiState.Loading
+                    ) {
                         Text("Cancel")
                     }
                 }
             )
         }
+        
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)
+        )
+      }
     }
 }

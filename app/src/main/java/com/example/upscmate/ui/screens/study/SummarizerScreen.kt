@@ -25,142 +25,48 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.upscmate.data.model.Result.Error
-import com.example.upscmate.data.model.Result.Success
-import com.example.upscmate.domain.repository.AIRepository
 import com.example.upscmate.ui.components.common.buttons.TextIconButton
 import com.example.upscmate.ui.components.common.cards.FeatureCard
 import com.example.upscmate.ui.components.common.cards.IconTitleCard
 import com.example.upscmate.ui.components.common.cards.ThemedColumnCard
-import com.example.upscmate.ui.screens.study.mindmap.AIRepositoryEntryPoint
 import com.example.upscmate.ui.screens.study.summarizer.SummarizerLoadingIndicator
 import com.example.upscmate.ui.screens.study.summarizer.SummaryLengthOption
 import com.example.upscmate.ui.screens.study.summarizer.SummaryResultCard
 import com.example.upscmate.ui.theme.ThemeConfig
-import dagger.hilt.android.EntryPointAccessors
-import kotlinx.coroutines.launch
+import com.example.upscmate.ui.viewmodel.study.SummarizerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SummarizerScreen(
-    navController: NavController
+    navController: NavController,
+    viewModel: SummarizerViewModel = hiltViewModel()
 ) {
-    var inputText by remember { mutableStateOf("") }
-    var summaryText by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
-    var summaryLength by remember { mutableStateOf("Medium") }
-    var relatedTopics by remember { mutableStateOf<List<String>>(emptyList()) }
-    val coroutineScope = rememberCoroutineScope()
+    val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
-    val context = LocalContext.current
-    val aiRepository: AIRepository = remember {
-        EntryPointAccessors.fromApplication(
-            context,
-            AIRepositoryEntryPoint::class.java
-        ).getAIRepository()
+    // Show error as snackbar
+    LaunchedEffect(uiState.error) {
+        uiState.error?.let { error ->
+            snackbarHostState.showSnackbar(error)
+            viewModel.clearError()
+        }
     }
 
     val shortColor = ThemeConfig.AppColors.important
     val mediumColor = ThemeConfig.AppColors.study
     val detailedColor = ThemeConfig.AppColors.focus
-
-    fun summarizeText() {
-        if (inputText.isBlank()) {
-            coroutineScope.launch {
-                snackbarHostState.showSnackbar("Please enter some text to summarize")
-            }
-            return
-        }
-
-        isLoading = true
-        summaryText = ""
-        relatedTopics = emptyList()
-
-        coroutineScope.launch {
-            try {
-                val detailLevel = when (summaryLength) {
-                    "Short" -> "Create a brief summary focusing only on the most essential key points. Keep it very concise."
-                    "Detailed" -> "Create a comprehensive summary that covers all major points and important details, while still being more concise than the original."
-                    else -> "Create a balanced summary that covers the key points and important details with moderate depth."
-                }
-
-                val prompt = """
-                    As a UPSC exam coach, create a ${summaryLength.lowercase()} summary of the following text.
-                    $detailLevel
-                    
-                    The summary should:
-                    - Highlight the key points and main ideas
-                    - Organize information in a logical structure
-                    - Include relevant facts, dates, and concepts important for UPSC exams
-                    - Be clear and easy to understand
-                    - Include exam-oriented insights for Prelims, Mains, and Optional papers where relevant
-                    
-                    Additionally, suggest 3-5 related topics that would be valuable for deeper study.
-                    
-                    Format your response as follows:
-                    
-                    SUMMARY:
-                    [Your summary here]
-                    
-                    EXAM INSIGHTS:
-                    [Brief insights about how this content applies to different UPSC exams]
-                    
-                    RELATED TOPICS:
-                    [List of 3-5 related topics for further study]
-                    
-                    Text to summarize:
-                    $inputText
-                """.trimIndent()
-
-                val result = aiRepository.askUPSCQuestion(prompt)
-                when (result) {
-                    is Success -> {
-                        // Process the result to extract summary and related topics
-                        val fullResponse = result.data
-
-                        // Extract the summary (everything between SUMMARY: and EXAM INSIGHTS:)
-                        val summaryPattern =
-                            "SUMMARY:(.*?)EXAM INSIGHTS:".toRegex(RegexOption.DOT_MATCHES_ALL)
-                        val summaryMatch = summaryPattern.find(fullResponse)
-                        summaryText = summaryMatch?.groupValues?.get(1)?.trim() ?: fullResponse
-
-                        // Extract related topics (everything after RELATED TOPICS:)
-                        val topicsPattern =
-                            "RELATED TOPICS:(.*?)$".toRegex(RegexOption.DOT_MATCHES_ALL)
-                        val topicsMatch = topicsPattern.find(fullResponse)
-                        val topicsText = topicsMatch?.groupValues?.get(1)?.trim() ?: ""
-
-                        // Convert the text to a list of topics
-                        relatedTopics = topicsText.split("\n")
-                            .map { it.trim().replace("- ", "") }
-                            .filter { it.isNotEmpty() }
-                    }
-                    is Error -> {
-                        summaryText = "Error: ${result.exception.message}"
-                    }
-                    else -> {
-                        summaryText = "An unexpected error occurred"
-                    }
-                }
-            } catch (e: Exception) {
-                summaryText = "Error: ${e.message ?: "Unknown error occurred"}"
-            } finally {
-                isLoading = false
-            }
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -234,8 +140,8 @@ fun SummarizerScreen(
                     )
 
                     OutlinedTextField(
-                        value = inputText,
-                        onValueChange = { inputText = it },
+                        value = uiState.inputText,
+                        onValueChange = { viewModel.updateInputText(it) },
                         modifier = Modifier.fillMaxWidth(),
                         label = {
                             Text(
@@ -269,8 +175,8 @@ fun SummarizerScreen(
                         SummaryLengthOption(
                             title = "Short",
                             description = "Brief key points",
-                            selected = summaryLength == "Short",
-                            onClick = { summaryLength = "Short" },
+                            selected = uiState.summaryLength == "Short",
+                            onClick = { viewModel.updateSummaryLength("Short") },
                             color = shortColor,
                             modifier = Modifier.weight(1f)
                         )
@@ -278,8 +184,8 @@ fun SummarizerScreen(
                         SummaryLengthOption(
                             title = "Medium",
                             description = "Balanced summary",
-                            selected = summaryLength == "Medium",
-                            onClick = { summaryLength = "Medium" },
+                            selected = uiState.summaryLength == "Medium",
+                            onClick = { viewModel.updateSummaryLength("Medium") },
                             color = mediumColor,
                             modifier = Modifier.weight(1f)
                         )
@@ -287,8 +193,8 @@ fun SummarizerScreen(
                         SummaryLengthOption(
                             title = "Detailed",
                             description = "Comprehensive",
-                            selected = summaryLength == "Detailed",
-                            onClick = { summaryLength = "Detailed" },
+                            selected = uiState.summaryLength == "Detailed",
+                            onClick = { viewModel.updateSummaryLength("Detailed") },
                             color = detailedColor,
                             modifier = Modifier.weight(1f)
                         )
@@ -298,26 +204,26 @@ fun SummarizerScreen(
 
             item {
                 TextIconButton(
-                    text = if (isLoading) "Summarizing..." else "Summarize with AI",
+                    text = if (uiState.isLoading) "Summarizing..." else "Summarize with AI",
                     icon = Icons.Filled.Summarize,
-                    onClick = { summarizeText() },
+                    onClick = { viewModel.summarizeText() },
                     modifier = Modifier.fillMaxWidth(),
                     color = ThemeConfig.AppColors.creativity,
-                    enabled = !isLoading && inputText.isNotBlank()
+                    enabled = !uiState.isLoading && uiState.inputText.isNotBlank()
                 )
             }
 
-            if (isLoading) {
+            if (uiState.isLoading) {
                 item {
                     SummarizerLoadingIndicator(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-            } else if (summaryText.isNotBlank()) {
+            } else if (uiState.summaryText.isNotBlank()) {
                 item {
                     SummaryResultCard(
-                        summaryText = summaryText,
-                        relatedTopics = relatedTopics,
+                        summaryText = uiState.summaryText,
+                        relatedTopics = uiState.relatedTopics,
                         navController = navController,
                         coroutineScope = coroutineScope,
                         snackbarHostState = snackbarHostState,

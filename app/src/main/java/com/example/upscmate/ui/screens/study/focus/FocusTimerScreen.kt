@@ -64,14 +64,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.FocusTimerViewModel
 
 @Composable
 fun FocusTimerScreen(
     onDismiss: () -> Unit,
-    viewModel: FocusTimerViewModel = viewModel()
+    viewModel: FocusTimerViewModel = hiltViewModel()
 ) {
     val timerState by viewModel.timerState.collectAsStateWithLifecycle()
     val context = LocalContext.current
