@@ -220,6 +220,8 @@ class SyllabusDataManager @Inject constructor(
             
             logDebug("⚡ $message")
             return Triple(totalUpdated, elapsedTime, message)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             val elapsedTime = System.currentTimeMillis() - startTime
             logError("❌ Error managing syllabus data: ${e.message}", e)
@@ -257,6 +259,8 @@ class SyllabusDataManager @Inject constructor(
                 }
                 
                 logDebug("Refreshed subject cache with ${allSubjectsCache?.size ?: 0} subjects")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logError("Error refreshing subject cache: ${e.message}", e)
             }
@@ -435,6 +439,8 @@ class SyllabusDataManager @Inject constructor(
             logDebug("Loaded total of ${result.size} topics for subject $subjectId page $page")
             return result
 
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             logError("Error loading topics for subject $subjectId: ${e.message}", e)
             return emptyList()
@@ -482,6 +488,8 @@ class SyllabusDataManager @Inject constructor(
             }
             logError("Subject with ID $subjectId not found")
             return null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             logError("Error loading subject: ${e.message}", e)
             return null

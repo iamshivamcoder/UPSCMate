@@ -93,6 +93,8 @@ class SyllabusViewModel @Inject constructor(
             updateTopicProgressUseCase(UpdateTopicProgressParams(topicId, preparationType, progress))
             topicManager.removeFromCache(topicId)
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             logError("Failed to execute progress update for topic $topicId", e)
             false
@@ -139,7 +141,9 @@ class SyllabusViewModel @Inject constructor(
                         } else {
                             stateManager.setError("Failed to update progress. Please try again.")
                         }
-                    } catch (e: Exception) {
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                         logError("Error handling UpdateProgress event: ${e.message}", e)
                         stateManager.setError("Failed to update progress: ${e.message}")
                     }
@@ -206,7 +210,9 @@ class SyllabusViewModel @Inject constructor(
                 }
                 stateManager.setTopics(filteredResults)
                 stateManager.setMessage("Search Results for: $query")
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 logError("Error during search: ${e.message}", e)
                 stateManager.setError("Search failed: ${e.message}")
             } finally {
@@ -226,7 +232,9 @@ class SyllabusViewModel @Inject constructor(
                     isInitialLoad = true 
                 )
                 refreshTopicsInternal()
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 logError("Error initializing syllabus: ${e.message}", e)
                 stateManager.setError("Syllabus initialization failed: ${e.message}")
             }
@@ -261,6 +269,8 @@ class SyllabusViewModel @Inject constructor(
                 dataManager.loadTopicsForPreparationType(uiState.value.selectedType)
             }
             stateManager.setTopics(topics)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             logError("Error refreshing topics: ${e.message}", e)
             stateManager.setError("Failed to load topics: ${e.message}")
@@ -280,7 +290,9 @@ class SyllabusViewModel @Inject constructor(
                 }
                 val topics = dataManager.loadTopicsForSubject(subjectId)
                 stateManager.setTopics(topics)
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 logError("Error loading topics for subject $subjectId: ${e.message}", e)
                 stateManager.setError("Failed to load topics for subject: ${e.message}")
             } finally {
@@ -315,7 +327,9 @@ class SyllabusViewModel @Inject constructor(
                 } else {
                     stateManager.setError("Failed to update progress. Please try again.")
                 }
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 logError("Error updating topic progress: ${e.message}", e)
                 stateManager.setError("Failed to update progress: ${e.message}")
             }
@@ -334,7 +348,9 @@ class SyllabusViewModel @Inject constructor(
                     Timber.tag(TAG).w("⚠️ Topic not found by name for progress update: $topicName")
                     stateManager.setError("Topic '$topicName' not found.")
                 }
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "❌ Error in updateTopicProgressByName for '$topicName': ${e.message}")
                 stateManager.setError("Error updating progress for '$topicName'.")
             }
@@ -355,7 +371,9 @@ class SyllabusViewModel @Inject constructor(
                      updateTopicProgress(topicId, 1f)
                 } 
                 refreshTopics() 
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 logError("Error marking topic as studied: ${e.message}", e)
                 stateManager.setError("Failed to update studied status: ${e.message}")
             }
@@ -370,7 +388,9 @@ class SyllabusViewModel @Inject constructor(
                      updateTopicProgress(topicId, 1.0f)
                  }
                 refreshTopics() 
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 logError("Error marking topic as completed: ${e.message}", e)
                 stateManager.setError("Failed to update completion status: ${e.message}")
             }
@@ -389,7 +409,9 @@ class SyllabusViewModel @Inject constructor(
                 topicManager.clearCache()
                 refreshTopicsInternal()
                 stateManager.setMessage("Syllabus updated from JSON successfully.")
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 logError("Error updating syllabus from JSON: ${e.message}", e)
                 stateManager.setError("Syllabus update from JSON failed: ${e.message}")
             }
@@ -465,7 +487,9 @@ class SyllabusProgressViewModel @Inject constructor(
             try {
                 loadAllProgressData()
                 _uiState.update { it.copy(refreshing = false) }
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 errorLogger.logError(e)
                 _uiState.update { it.copy(
                     refreshing = false,
@@ -518,6 +542,8 @@ class SyllabusProgressViewModel @Inject constructor(
                     error = null
                 )
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             errorLogger.logError(e)
             _uiState.update {

@@ -126,6 +126,8 @@ fun RegisterScreen(
             focusManager.clearFocus()
             try {
                 viewModel.onEvent(AuthUiEvent.SignUp(name, email, password))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 errorMessage = e.message ?: "Registration failed"
                 Timber.e(e, "Registration failed")
@@ -198,7 +200,7 @@ fun RegisterScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = errorMessage!!,
+                        text = errorMessage ?: "",
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(16.dp),
                         textAlign = TextAlign.Center
