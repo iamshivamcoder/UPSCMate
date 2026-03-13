@@ -84,10 +84,15 @@ class AuthContext @Inject constructor(
         return try {
             _authState.value = _authState.value.copy(isLoading = true, error = null)
             val result = firebaseAuth.signInWithEmailAndPassword(email, password).await()
-            Result.success(result.user!!)
-        } catch (e: Exception) {
-            Timber.e(e, "Error signing in with email and password")
+            val user = result.user ?: throw com.google.firebase.auth.FirebaseAuthException("auth/null-user", "User is null")
+            Result.success(user)
+        } catch (e: com.google.firebase.auth.FirebaseAuthException) {
+            Timber.e(e, "Firebase auth error signing in with email and password")
             _authState.value = _authState.value.copy(isLoading = false, error = e.message)
+            Result.failure(e)
+        } catch (e: Exception) {
+            Timber.e(e, "Unknown error signing in with email and password")
+            _authState.value = _authState.value.copy(isLoading = false, error = "An unexpected error occurred.")
             Result.failure(e)
         }
     }
@@ -97,10 +102,15 @@ class AuthContext @Inject constructor(
         return try {
             _authState.value = _authState.value.copy(isLoading = true, error = null, isNewUser = true)
             val result = firebaseAuth.createUserWithEmailAndPassword(email, password).await()
-            Result.success(result.user!!)
-        } catch (e: Exception) {
-            Timber.e(e, "Error registering with email and password")
+            val user = result.user ?: throw com.google.firebase.auth.FirebaseAuthException("auth/null-user", "User is null")
+            Result.success(user)
+        } catch (e: com.google.firebase.auth.FirebaseAuthException) {
+            Timber.e(e, "Firebase auth error registering with email and password")
             _authState.value = _authState.value.copy(isLoading = false, error = e.message, isNewUser = false)
+            Result.failure(e)
+        } catch (e: Exception) {
+            Timber.e(e, "Unknown error registering with email and password")
+            _authState.value = _authState.value.copy(isLoading = false, error = "An unexpected error occurred.", isNewUser = false)
             Result.failure(e)
         }
     }
@@ -110,10 +120,15 @@ class AuthContext @Inject constructor(
         return try {
             _authState.value = _authState.value.copy(isLoading = true, error = null)
             val result = firebaseAuth.signInAnonymously().await()
-            Result.success(result.user!!)
-        } catch (e: Exception) {
-            Timber.e(e, "Error signing in anonymously")
+            val user = result.user ?: throw com.google.firebase.auth.FirebaseAuthException("auth/null-user", "User is null")
+            Result.success(user)
+        } catch (e: com.google.firebase.auth.FirebaseAuthException) {
+            Timber.e(e, "Firebase auth error signing in anonymously")
             _authState.value = _authState.value.copy(isLoading = false, error = e.message)
+            Result.failure(e)
+        } catch (e: Exception) {
+            Timber.e(e, "Unknown error signing in anonymously")
+            _authState.value = _authState.value.copy(isLoading = false, error = "An unexpected error occurred.")
             Result.failure(e)
         }
     }
@@ -138,18 +153,22 @@ class AuthContext @Inject constructor(
 
     // Convert anonymous account to permanent account
     suspend fun convertAnonymousAccount(email: String, password: String): Result<FirebaseUser> {
-        val user = firebaseAuth.currentUser ?: return Result.failure(Exception("No user logged in"))
+        val currentUser = firebaseAuth.currentUser ?: return Result.failure(Exception("No user logged in"))
         
-        if (!user.isAnonymous) {
+        if (!currentUser.isAnonymous) {
             return Result.failure(Exception("User is not anonymous"))
         }
         
         return try {
             val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(email, password)
-            val result = user.linkWithCredential(credential).await()
-            Result.success(result.user!!)
+            val result = currentUser.linkWithCredential(credential).await()
+            val convertedUser = result.user ?: throw com.google.firebase.auth.FirebaseAuthException("auth/null-user", "User is null")
+            Result.success(convertedUser)
+        } catch (e: com.google.firebase.auth.FirebaseAuthException) {
+            Timber.e(e, "Firebase auth error converting anonymous account")
+            Result.failure(e)
         } catch (e: Exception) {
-            Timber.e(e, "Error converting anonymous account")
+            Timber.e(e, "Unknown error converting anonymous account")
             Result.failure(e)
         }
     }
