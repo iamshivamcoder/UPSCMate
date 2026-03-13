@@ -375,13 +375,13 @@ fun FirebaseDebugScreen(
                         report.appendLine("Token status: $tokenStatus")
                         
                         // Add error details if available
-                        if (lastError != null) {
+                        lastError?.let { error ->
                             report.appendLine("\nLast Error:")
-                            report.appendLine("Type: ${lastError!!.javaClass.simpleName}")
-                            report.appendLine("Message: ${lastError!!.message}")
+                            report.appendLine("Type: ${error.javaClass.simpleName}")
+                            report.appendLine("Message: ${error.message}")
                             
                             // Add cause if available
-                            lastError!!.cause?.let {
+                            error.cause?.let {
                                 report.appendLine("Caused by: ${it.javaClass.simpleName} - ${it.message}")
                             }
                         }

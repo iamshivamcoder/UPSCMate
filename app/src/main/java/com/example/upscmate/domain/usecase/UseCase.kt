@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.CancellationException
 
 sealed interface Result<out T> {
     data class Success<T>(val data: T) : Result<T>
@@ -40,6 +41,8 @@ abstract class FlowUseCase<in P, R> {
         emit(Result.Loading)
         try {
             emit(Result.Success(execute(parameters)))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             emit(Result.Error(e))
         }

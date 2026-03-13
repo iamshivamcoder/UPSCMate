@@ -41,9 +41,9 @@ object TopicUtils {
             domainTopicState = withContext(Dispatchers.IO) {
                 viewModel.getTopicByName(topicName) // Returns DomainTopic?
             }
-            if (domainTopicState != null) {
-                Timber.tag(TAG).d("Found topic: $topicName with ID: ${domainTopicState!!.id}")
-            } else {
+            domainTopicState?.let {
+                Timber.tag(TAG).d("Found topic: $topicName with ID: ${it.id}")
+            } ?: run {
                 Timber.tag(TAG).d("Topic not found: $topicName")
             }
         }

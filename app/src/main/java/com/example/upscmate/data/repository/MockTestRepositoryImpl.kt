@@ -1,5 +1,5 @@
 package com.example.upscmate.data.repository
-
+import timber.log.Timber
 import com.example.upscmate.data.database.dao.practice.MockTestDao
 import com.example.upscmate.data.database.entity.practice.MockTestAttemptEntity
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -42,11 +41,11 @@ class MockTestRepositoryImpl @Inject constructor(
             val attempts = mockTestDao.getMockTestAttempts(mockTestId).first()
             
             // Log successful data retrieval
-            android.util.Log.d("MockTestRepository", "Retrieved mock test with ID: $mockTestId, with ${questions.size} questions and ${attempts.size} attempts")
+            Timber.tag("MockTestRepository").d("Retrieved mock test with ID: $mockTestId, with ${questions.size} questions and ${attempts.size} attempts")
             
             mapper.toDomain(mockTest, questions, attempts)
         } catch (e: Exception) {
-            android.util.Log.e("MockTestRepository", "Error retrieving mock test with ID: $mockTestId", e)
+            Timber.tag("MockTestRepository").e(e, "Error retrieving mock test with ID: $mockTestId")
             null
         }
     }
@@ -54,14 +53,14 @@ class MockTestRepositoryImpl @Inject constructor(
     override fun getAllMockTests(): Flow<List<MockTest>> {
         return mockTestDao.getAllMockTests()
             .map { mockTests ->
-                android.util.Log.d("MockTestRepository", "Fetched ${mockTests.size} mock tests")
+                Timber.tag("MockTestRepository").d("Fetched ${mockTests.size} mock tests")
                 mockTests.mapNotNull { mockTest ->
                     try {
                         val questions = mockTestDao.getMockTestQuestions(mockTest.id).first()
                         val attempts = mockTestDao.getMockTestAttempts(mockTest.id).first()
                         mapper.toDomain(mockTest, questions, attempts)
                     } catch (e: Exception) {
-                        android.util.Log.e("MockTestRepository", "Error mapping mock test ${mockTest.id}", e)
+                        Timber.tag("MockTestRepository").e(e, "Error mapping mock test ${mockTest.id}")
                         null
                     }
                 }
@@ -119,7 +118,7 @@ class MockTestRepositoryImpl @Inject constructor(
                 mockTestDao.getMockTestQuestions(mockTestId).first()
                     .find { it.id == questionId }
             }.getOrNull() ?: run {
-                android.util.Log.e("MockTestRepository", "Question not found for mockTestId: $mockTestId, questionId: $questionId")
+                Timber.tag("MockTestRepository").e("Question not found for mockTestId: $mockTestId, questionId: $questionId")
                 throw IllegalStateException("Question not found for mockTestId: $mockTestId, questionId: $questionId")
             }
 
@@ -138,7 +137,7 @@ class MockTestRepositoryImpl @Inject constructor(
             )
 
             val attemptId = mockTestDao.insertMockTestAttempt(attempt)
-            android.util.Log.d("MockTestRepository", "Recorded attempt (id: $attemptId) for question $questionId in test $mockTestId")
+            Timber.tag("MockTestRepository").d("Recorded attempt (id: $attemptId) for question $questionId in test $mockTestId")
             
             // If the question was answered, update the test progress
             if (selectedOptionIndex != null) {
@@ -146,7 +145,7 @@ class MockTestRepositoryImpl @Inject constructor(
             }
             
         } catch (e: Exception) {
-            android.util.Log.e("MockTestRepository", "Failed to record attempt", e)
+            Timber.tag("MockTestRepository").e(e, "Failed to record attempt")
             throw e
         }
     }

@@ -54,7 +54,8 @@ fun AddQuestionScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
-                    if (questionText.isBlank() || options.any { it.isBlank() } || selectedTopicId == null) {
+                    val topicId = selectedTopicId
+                    if (questionText.isBlank() || options.any { it.isBlank() } || topicId == null) {
                         // Show error
                         return@FloatingActionButton
                     }
@@ -64,7 +65,7 @@ fun AddQuestionScreen(
                         options = options,
                         correctOptionIndex = correctOptionIndex,
                         explanation = explanation.takeIf { it.isNotBlank() },
-                        topicId = selectedTopicId!!,
+                        topicId = topicId,
                         difficulty = difficulty,
                         index = 0 // Not relevant for adding
                     )

@@ -58,7 +58,7 @@ fun CommonSubjectScreen(
         when {
             uiState.isLoading -> LoadingIndicator(Modifier.padding(padding))
             uiState.error != null -> FullScreenError(
-                message = uiState.error!!,
+                message = uiState.error ?: "Unknown Error",
                 onRetry = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
                 modifier = Modifier.padding(padding)
             )
