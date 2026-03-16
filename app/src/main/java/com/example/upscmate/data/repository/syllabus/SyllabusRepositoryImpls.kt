@@ -1,5 +1,7 @@
 package com.example.upscmate.data.repository.syllabus
 
+import timber.log.Timber
+
 import android.content.Context
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao

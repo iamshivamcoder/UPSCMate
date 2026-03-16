@@ -167,9 +167,9 @@ fun ChangePasswordScreen(
                     singleLine = true,
                     isError = currentPasswordError != null,
                     supportingText = {
-                        if (currentPasswordError != null) {
+                        currentPasswordError?.let {
                             Text(
-                                text = currentPasswordError!!,
+                                text = it,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -223,9 +223,9 @@ fun ChangePasswordScreen(
                     singleLine = true,
                     isError = newPasswordError != null,
                     supportingText = {
-                        if (newPasswordError != null) {
+                        newPasswordError?.let {
                             Text(
-                                text = newPasswordError!!,
+                                text = it,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -274,9 +274,9 @@ fun ChangePasswordScreen(
                     singleLine = true,
                     isError = confirmPasswordError != null,
                     supportingText = {
-                        if (confirmPasswordError != null) {
+                        confirmPasswordError?.let {
                             Text(
-                                text = confirmPasswordError!!,
+                                text = it,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
