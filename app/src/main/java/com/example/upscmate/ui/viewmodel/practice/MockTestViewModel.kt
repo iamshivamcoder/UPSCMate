@@ -17,6 +17,7 @@ import java.util.Date
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import com.example.upscmate.domain.model.practice.Question as DomainQuestion
+import timber.log.Timber
 
 sealed interface MockTestUiState {
     data object Initial : MockTestUiState
@@ -148,7 +149,7 @@ class MockTestViewModel @Inject constructor(
             } catch (e: Exception) {
                 // Print the error for debugging
                 println("DEBUG: Error in startTest: ${e.message}")
-                e.printStackTrace()
+                Timber.e(e, "An error occurred")
                 
                 _uiState.value = MockTestUiState.Error("Error: ${e.message}")
             }

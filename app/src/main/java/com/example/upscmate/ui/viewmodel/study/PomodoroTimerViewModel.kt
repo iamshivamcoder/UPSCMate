@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.parcelize.Parcelize
+import timber.log.Timber
 
 @Parcelize
 data class TimerState(
@@ -195,7 +196,7 @@ class PomodoroTimerViewModel(
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e, "An error occurred")
         }
     }
 
@@ -207,7 +208,7 @@ class PomodoroTimerViewModel(
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e, "An error occurred")
         }
     }
 

@@ -134,7 +134,7 @@ class TopicDaoTest {
     }
 
     @Test
-    fun getTopicsByPreparationType_returnsCorrectTopics() = runTest {
+    fun getStudiedTopicsByPreparationType_returnsCorrectTopics() = runTest {
         // Given
         val topic2 = testTopic.copy(id = 2)
         runBlocking { topicDao.insertTopic(topic2) }
@@ -142,11 +142,11 @@ class TopicDaoTest {
         topicDao.updateMainsProgress(topic2.id, 0.7f)
 
         // When
-        val prelimsTopics = topicDao.getTopicsByPreparationType(
+        val prelimsTopics = topicDao.getStudiedTopicsByPreparationType(
             testSubject.subjectId,
             PreparationType.PRELIMS
         ).first()
-        val mainsTopics = topicDao.getTopicsByPreparationType(
+        val mainsTopics = topicDao.getStudiedTopicsByPreparationType(
             testSubject.subjectId,
             PreparationType.MAINS
         ).first()
