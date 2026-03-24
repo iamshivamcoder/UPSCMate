@@ -50,10 +50,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +78,8 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.practice.ErrorSource
 import com.example.upscmate.ui.viewmodel.practice.PracticeEvent
 import com.example.upscmate.ui.viewmodel.practice.PracticeViewModel
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 data class PracticeOverviewStats(
     val dailyStreak: Int = 3,

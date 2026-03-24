@@ -16,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +28,7 @@ import com.example.upscmate.ui.components.common.errors.FullScreenError
 import com.example.upscmate.ui.model.SectionData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
+import androidx.compose.runtime.getValue
 
 /**
  * Common component for UPSC subject detail screens (Prelims/Mains/Optional)
@@ -58,7 +58,7 @@ fun CommonSubjectScreen(
         when {
             uiState.isLoading -> LoadingIndicator(Modifier.padding(padding))
             uiState.error != null -> FullScreenError(
-                message = uiState.error!!,
+                message = uiState.error ?: "",
                 onRetry = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
                 modifier = Modifier.padding(padding)
             )

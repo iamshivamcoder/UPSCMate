@@ -26,10 +26,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,6 +49,8 @@ import com.example.upscmate.ui.viewmodel.auth.AuthUiEvent
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import timber.log.Timber
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 @Composable
 fun RegisterScreen(

@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -22,6 +21,7 @@ import com.example.upscmate.ui.components.syllabus.SyllabusOverviewInitEffect
 import com.example.upscmate.ui.components.syllabus.SyllabusSection
 import com.example.upscmate.ui.components.syllabus.SyllabusSubjectInitEffect
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
+import androidx.compose.runtime.getValue
 
 @Composable
 fun PreliminaryScreen(

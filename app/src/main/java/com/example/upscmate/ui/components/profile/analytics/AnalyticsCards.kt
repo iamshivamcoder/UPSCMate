@@ -35,11 +35,9 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,12 +51,13 @@ import com.example.upscmate.ui.components.common.icon.PremiumIconButton
 import com.example.upscmate.ui.components.common.icon.SubtleIconButton
 import com.example.upscmate.ui.components.practice.PracticeCard
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 import com.example.upscmate.ui.viewmodel.profile.ExtendedStudyStats
 import com.example.upscmate.ui.viewmodel.profile.SubjectProgress
 import com.example.upscmate.ui.viewmodel.profile.StudyGoal
 import com.example.upscmate.ui.viewmodel.profile.StudyMethodStats
 import java.util.Locale
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
 * Quick Stats Analytics Card

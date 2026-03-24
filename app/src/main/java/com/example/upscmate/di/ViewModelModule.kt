@@ -4,7 +4,6 @@ import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.TopicRepository
 import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.usecase.syllabus.GetTopicsBySubjectUseCase
-import com.example.upscmate.domain.usecase.syllabus.UpdateTopicProgressUseCase
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusDataManager
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusUiStateManager
 import dagger.Module

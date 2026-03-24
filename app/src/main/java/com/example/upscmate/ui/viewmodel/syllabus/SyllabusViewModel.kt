@@ -44,6 +44,7 @@ import timber.log.Timber
 import java.util.Calendar
 import javax.inject.Inject
 import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
+import androidx.compose.runtime.getValue
 
 @HiltViewModel
 class SyllabusViewModel @Inject constructor(

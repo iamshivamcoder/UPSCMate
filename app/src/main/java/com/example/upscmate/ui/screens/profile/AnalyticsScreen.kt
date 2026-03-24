@@ -11,7 +11,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,6 +29,7 @@ import com.example.upscmate.ui.components.profile.analytics.TopicCompletionCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsUiState
+import androidx.compose.runtime.getValue
 
 @Composable
 fun AnalyticsScreen(

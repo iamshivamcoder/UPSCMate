@@ -2,7 +2,6 @@ package com.example.upscmate.ui.screens.syllabus.optional
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
@@ -10,6 +9,7 @@ import com.example.upscmate.ui.components.syllabus.CommonSubjectScreen
 import com.example.upscmate.ui.components.syllabus.SubjectNameResolver
 import com.example.upscmate.ui.components.syllabus.SyllabusSubjectInitEffect
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
+import androidx.compose.runtime.getValue
 
 @Composable
 fun OptionalSubjectScreen(

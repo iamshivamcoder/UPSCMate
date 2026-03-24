@@ -26,7 +26,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.data.model.study.mindmap.MindMap
-import com.example.upscmate.data.model.study.mindmap.MindMapItem
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.ui.theme.AppSpacing
 import com.example.upscmate.ui.theme.ThemeConfig

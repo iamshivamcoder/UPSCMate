@@ -1,6 +1,5 @@
 package com.example.upscmate.util
 
-import android.content.Context
 import android.content.SharedPreferences
 import com.example.upscmate.BuildConfig
 import com.google.firebase.FirebaseException

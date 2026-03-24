@@ -32,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,6 +52,7 @@ import com.example.upscmate.ui.theme.AppSpacing
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.util.core.TimeUtils
 import com.example.upscmate.util.io.FileUtils
+import androidx.compose.runtime.getValue
 
 @Composable
 fun ResourceDetailScreen(
@@ -71,17 +71,17 @@ fun ResourceDetailScreen(
                     // Favorite action
                     IconButton(onClick = { viewModel.toggleFavorite() }) {
                         Icon(
-                            imageVector = if (state.resource!!.isFavorite) {
+                            imageVector = if (state.resource?.isFavorite == true) {
                                 Icons.Default.Favorite
                             } else {
                                 Icons.Default.FavoriteBorder
                             },
-                            contentDescription = if (state.resource!!.isFavorite) {
+                            contentDescription = if (state.resource?.isFavorite == true) {
                                 "Remove from Favorites"
                             } else {
                                 "Add to Favorites"
                             },
-                            tint = if (state.resource!!.isFavorite) {
+                            tint = if (state.resource?.isFavorite == true) {
                                 ThemeConfig.AppColors.special
                             } else {
                                 MaterialTheme.colorScheme.onSurface
@@ -112,7 +112,7 @@ fun ResourceDetailScreen(
             }
             state.resource != null -> {
                 ResourceDetailContent(
-                    resource = state.resource!!,
+                    resource = state.resource ?: return,
                     onDownloadClick = { viewModel.toggleDownload() }
                 )
             }

@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.UPSCMateTextStyles
+import androidx.compose.runtime.getValue
 
 /**
  * A collection of typographically styled text components for UPSC content

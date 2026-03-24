@@ -2,15 +2,10 @@ package com.example.upscmate.di
 
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
-import com.example.upscmate.BuildConfig
 import com.example.upscmate.util.FirebaseAppCheckDebugHelper
 import com.example.upscmate.util.FirebaseAppCheckInterceptor
 import com.example.upscmate.util.FirebaseAppCheckManager
 import com.example.upscmate.util.FirestoreErrorHandler
-import com.google.firebase.appcheck.AppCheckProviderFactory
-import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.appcheck.ktx.appCheck
-import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -25,7 +20,6 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import timber.log.Timber
 import javax.inject.Singleton
 
 @Module

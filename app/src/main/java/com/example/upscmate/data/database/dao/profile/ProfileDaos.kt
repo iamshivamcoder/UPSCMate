@@ -8,7 +8,6 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.example.upscmate.data.database.entity.profile.UserProfileEntity
 import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
-import com.example.upscmate.data.database.entity.profile.UserWithPreferences
 import kotlinx.coroutines.flow.Flow
 
 @Dao

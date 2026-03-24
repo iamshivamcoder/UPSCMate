@@ -5,7 +5,6 @@ import com.example.upscmate.data.repository.profile.ProgressRepository
 import com.example.upscmate.domain.model.progress.ProgressSummary
 import com.example.upscmate.util.Resource
 import dagger.hilt.android.lifecycle.HiltViewModel
-import timber.log.Timber
 import javax.inject.Inject
 
 /**

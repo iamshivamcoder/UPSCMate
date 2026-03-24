@@ -37,10 +37,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -55,6 +53,8 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 @AndroidEntryPoint
 class SyllabusEditorActivity : ComponentActivity() {
@@ -422,7 +422,7 @@ private fun EditTopicDialog(viewModel: SyllabusEditorViewModel) {
                            viewModel.updateTopic(
                                name = topicName,
                                description = topicDescription,
-                               importance = importance.toIntOrNull() ?: selectedTopic!!.importance
+                               importance = importance.toIntOrNull() ?: selectedTopic?.importance ?: 0
                            )
                            viewModel.hideEditDialog()
                        }
@@ -454,7 +454,7 @@ private fun DeleteTopicDialog(viewModel: SyllabusEditorViewModel) {
                ActionButton(
                    text = "Delete",
                    onClick = {
-                       viewModel.deleteTopic(selectedTopic!!)
+                       selectedTopic?.let { viewModel.deleteTopic(it) }
                        viewModel.hideDeleteDialog()
                    },
                    color = ThemeConfig.AppColors.focus

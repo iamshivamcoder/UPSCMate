@@ -47,10 +47,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -69,6 +67,8 @@ import com.example.upscmate.domain.model.study.BadgeType
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.FlashCardViewModel
 import com.example.upscmate.util.core.toTitleCase
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * Dialog for creating new flashcard decks

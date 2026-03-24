@@ -1,8 +1,5 @@
 package com.example.upscmate.data.util
 
-import android.content.Context
-import com.example.upscmate.data.database.entity.practice.QuestionEntity
-import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 // Corrected imports for MockTestEntity and MockTestQuestionEntity
 import com.example.upscmate.data.database.entity.practice.MockTestEntity
@@ -10,7 +7,6 @@ import com.example.upscmate.data.database.entity.practice.MockTestQuestionEntity
 import com.example.upscmate.data.database.dao.practice.MockTestDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.Date
 import javax.inject.Inject
 import javax.inject.Singleton
 

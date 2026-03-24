@@ -46,6 +46,7 @@ import com.example.upscmate.data.model.study.mindmap.MindMap
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.data.model.study.mindmap.MindMapState
 import com.example.upscmate.ui.theme.ThemeConfig
+import androidx.compose.runtime.getValue
 
 private fun countNodes(node: MindMapNode): Int {
     return 1 + node.children.sumOf { countNodes(it) }

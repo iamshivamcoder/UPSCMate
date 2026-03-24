@@ -5,7 +5,6 @@ import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.domain.model.mocktest.MockTest
 import com.example.upscmate.domain.model.mocktest.MockTestQuestion // From CreateMockTestUseCase.kt
 import com.example.upscmate.domain.mapper.practice.MockTestMapper
-import java.util.Date // From EvaluateMockTestUseCase.kt
 import javax.inject.Inject
 import javax.inject.Singleton
 

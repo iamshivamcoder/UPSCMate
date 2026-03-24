@@ -7,6 +7,7 @@ import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
 import timber.log.Timber
+import androidx.compose.runtime.getValue
 
 /**
  * Centralized constants and utilities for Syllabus subjects

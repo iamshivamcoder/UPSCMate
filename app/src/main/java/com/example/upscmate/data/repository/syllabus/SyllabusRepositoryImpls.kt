@@ -11,6 +11,7 @@ import com.example.upscmate.data.database.relations.SubjectWithTopics
 import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
+import timber.log.Timber
 
 class SubjectRepositoryImpl @Inject constructor(
     private val subjectDao: SubjectDao,

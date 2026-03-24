@@ -119,15 +119,13 @@ class UpdateTopicProgressUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(params: UpdateTopicProgressParams): Boolean {
         // Log the progress update
-        android.util.Log.d("UpdateTopicProgress",
-            "Updating topic ${params.topicId} progress: ${params.progress} for prep type: ${params.preparationType}")
+        Timber.tag("UpdateTopicProgress").d("Updating topic ${params.topicId} progress: ${params.progress} for prep type: ${params.preparationType}")
 
         return try {
             // FIXED: Ensure proper handling of all preparation types
             // First, validate the parameters
             if (params.progress < 0f || params.progress > 1f) {
-                android.util.Log.e("UpdateTopicProgress",
-                    "Invalid progress value: ${params.progress}. Must be between 0 and 1.")
+                Timber.tag("UpdateTopicProgress").e("Invalid progress value: ${params.progress}. Must be between 0 and 1.")
                 return false
             }
 
@@ -155,7 +153,7 @@ class UpdateTopicProgressUseCase @Inject constructor(
             }
 
             if (!result) {
-                android.util.Log.e("UpdateTopicProgress", "Failed to update topic progress")
+                Timber.tag("UpdateTopicProgress").e("Failed to update topic progress")
             }
 
             result

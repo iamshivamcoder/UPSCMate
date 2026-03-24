@@ -44,7 +44,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +63,7 @@ import com.example.upscmate.ui.screens.study.pomodoro.PomodoroTimerViewModel
 import com.example.upscmate.ui.screens.study.pomodoro.TimerState
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.StudyViewModel
+import androidx.compose.runtime.getValue
 
 @Composable
 fun QuickActionsGrid(

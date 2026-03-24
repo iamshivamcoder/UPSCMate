@@ -30,7 +30,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -46,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.upscmate.data.model.study.mindmap.MindMapNode
 import com.example.upscmate.ui.theme.ThemeConfig
+import androidx.compose.runtime.getValue
 
 /**
  * Advanced component for displaying a mind map in hierarchical layout with enhanced visuals

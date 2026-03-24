@@ -10,11 +10,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +32,8 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import kotlin.math.pow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * Debug screen to diagnose Firebase configuration issues
@@ -377,11 +377,11 @@ fun FirebaseDebugScreen(
                         // Add error details if available
                         if (lastError != null) {
                             report.appendLine("\nLast Error:")
-                            report.appendLine("Type: ${lastError!!.javaClass.simpleName}")
-                            report.appendLine("Message: ${lastError!!.message}")
+                            report.appendLine("Type: ${lastError?.javaClass?.simpleName ?: "Unknown"}")
+                            report.appendLine("Message: ${lastError?.message ?: ""}")
                             
                             // Add cause if available
-                            lastError!!.cause?.let {
+                            lastError?.cause?.let {
                                 report.appendLine("Caused by: ${it.javaClass.simpleName} - ${it.message}")
                             }
                         }

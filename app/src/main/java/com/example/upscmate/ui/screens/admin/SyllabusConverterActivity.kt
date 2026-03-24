@@ -21,10 +21,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,6 +34,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import timber.log.Timber
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * Activity for converting syllabus data between formats.
@@ -156,7 +157,7 @@ class SyllabusConverterActivity : ComponentActivity() {
                     ).show()
                     
                     // Log more detailed information for debugging
-                    android.util.Log.d("SyllabusConverter", fileInfo)
+                    Timber.tag("SyllabusConverter").d(fileInfo)
                 } else {
                     Toast.makeText(
                         this@SyllabusConverterActivity,
@@ -165,7 +166,7 @@ class SyllabusConverterActivity : ComponentActivity() {
                     ).show()
                 }
             } catch (e: Exception) {
-                android.util.Log.e("SyllabusConverter", "Error during conversion", e)
+                Timber.tag("SyllabusConverter").e(e, "Error during conversion")
                 Toast.makeText(
                     this@SyllabusConverterActivity,
                     "Error: ${e.message}",

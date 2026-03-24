@@ -3,15 +3,15 @@ package com.example.upscmate.ui.components.syllabus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.example.upscmate.domain.model.syllabus.Topic // Domain Model
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * Helper object for syllabus topic operations
@@ -42,7 +42,7 @@ object TopicUtils {
                 viewModel.getTopicByName(topicName) // Returns DomainTopic?
             }
             if (domainTopicState != null) {
-                Timber.tag(TAG).d("Found topic: $topicName with ID: ${domainTopicState!!.id}")
+                Timber.tag(TAG).d("Found topic: $topicName with ID: ${domainTopicState?.id ?: ""}")
             } else {
                 Timber.tag(TAG).d("Topic not found: $topicName")
             }
