@@ -1,5 +1,6 @@
 package com.example.upscmate.data.repository.practice
 
+import timber.log.Timber
 import androidx.room.Transaction
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.entity.practice.AttemptEntity
@@ -194,7 +195,7 @@ class PracticeRepository @Inject constructor(
                 )
             )
         } catch (e: Exception) {
-            android.util.Log.e("PracticeRepository", "Error getting practice stats", e)
+            Timber.tag("PracticeRepository").e("Error getting practice stats", e)
             Resource.Error(e.message ?: "Failed to retrieve practice statistics")
         }
     }
@@ -217,7 +218,7 @@ class PracticeRepository @Inject constructor(
             
             Resource.Success(subjectPerformances)
         } catch (e: Exception) {
-            android.util.Log.e("PracticeRepository", "Error getting subject performances", e)
+            Timber.tag("PracticeRepository").e("Error getting subject performances", e)
             Resource.Error(e.message ?: "Failed to retrieve subject performance data")
         }
     }
