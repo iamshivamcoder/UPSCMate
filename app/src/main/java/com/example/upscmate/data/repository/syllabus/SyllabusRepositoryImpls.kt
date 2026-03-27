@@ -11,6 +11,7 @@ import com.example.upscmate.data.database.relations.SubjectWithTopics
 import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
+import timber.log.Timber
 
 class SubjectRepositoryImpl @Inject constructor(
     private val subjectDao: SubjectDao,
@@ -70,7 +71,7 @@ class SubjectRepositoryImpl @Inject constructor(
                 totalItems += loadSyllabusFromJson(fileName)
             }
         } catch (e: Exception) {
-            timber.log.Timber.e(e, "Error populating UPSC syllabus")
+            Timber.e(e, "Error populating UPSC syllabus")
         }
         return totalItems
     }
@@ -123,7 +124,7 @@ class SubjectRepositoryImpl @Inject constructor(
 
             subjects.size + topics.size
         } catch (e: Exception) {
-            timber.log.Timber.e(e, "Error loading syllabus from $fileName")
+            Timber.e(e, "Error loading syllabus from $fileName")
             0
         }
     }

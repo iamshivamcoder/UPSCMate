@@ -1,5 +1,13 @@
 package com.example.upscmate.ui.screens.study.summarizer
 
+import com.example.upscmate.data.model.Result
+import com.example.upscmate.data.model.Result.Success
+import com.example.upscmate.data.model.Result.Error
+
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.example.upscmate.data.model.study.mindmap.MindMap
@@ -8,8 +16,6 @@ import com.example.upscmate.domain.repository.AIRepository
 import com.example.upscmate.ui.screens.study.mindmap.AIRepositoryEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import org.json.JSONObject
-import com.example.upscmate.data.model.Result // Added import
-import com.example.upscmate.data.model.Result.* // Added wildcard import
 
 /**
  * Utility function to generate a mind map from text using AI
@@ -59,7 +65,7 @@ suspend fun generateMindMapFromText(
                 }
             }
             is Error -> { // Now uses imported Error
-                onError("Error: ${(result).exception.message ?: "Unknown error"}") // Access exception.message
+                onError("Error: ${result.exception.message ?: "Unknown error"}") // Access exception.message
             }
             else -> {
                 onError("Unexpected error occurred")

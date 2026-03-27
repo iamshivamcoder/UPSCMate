@@ -74,6 +74,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import timber.log.Timber
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -393,7 +394,7 @@ fun MindMapScreen(
             val jsonObject = JSONObject(jsonString)
             parseNodeFromJson(jsonObject)
         } catch (e: org.json.JSONException) {
-            timber.log.Timber.e(e, "JSON parsing error: ${e.message}")
+            Timber.e(e, "JSON parsing error: ${e.message}")
             // Return a meaningful fallback node
             MindMapNode(
                 id = System.currentTimeMillis(),
@@ -406,7 +407,7 @@ fun MindMapScreen(
                 )
             )
         } catch (e: Exception) {
-            timber.log.Timber.e(e, "Unexpected error parsing mind map: ${e.message}")
+            Timber.e(e, "Unexpected error parsing mind map: ${e.message}")
             MindMapNode(
                 id = System.currentTimeMillis(),
                 content = "Main Topic",

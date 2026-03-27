@@ -377,11 +377,11 @@ fun FirebaseDebugScreen(
                         // Add error details if available
                         if (lastError != null) {
                             report.appendLine("\nLast Error:")
-                            report.appendLine("Type: ${lastError!!.javaClass.simpleName}")
-                            report.appendLine("Message: ${lastError!!.message}")
+                            report.appendLine("Type: ${lastError?.javaClass?.simpleName}")
+                            report.appendLine("Message: ${(lastError?.message)}")
                             
                             // Add cause if available
-                            lastError!!.cause?.let {
+                            lastError?.cause?.let {
                                 report.appendLine("Caused by: ${it.javaClass.simpleName} - ${it.message}")
                             }
                         }
