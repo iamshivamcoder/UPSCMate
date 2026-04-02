@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.viewmodel.practice
 
+import timber.log.Timber
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.domain.model.mocktest.MockTest
@@ -148,7 +149,7 @@ class MockTestViewModel @Inject constructor(
             } catch (e: Exception) {
                 // Print the error for debugging
                 println("DEBUG: Error in startTest: ${e.message}")
-                e.printStackTrace()
+                Timber.e(e, "Exception occurred")
                 
                 _uiState.value = MockTestUiState.Error("Error: ${e.message}")
             }

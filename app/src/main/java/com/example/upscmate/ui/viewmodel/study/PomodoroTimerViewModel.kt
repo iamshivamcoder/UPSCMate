@@ -1,13 +1,24 @@
 package com.example.upscmate.ui.screens.study.pomodoro
 
+import timber.log.Timber
 import android.content.Context
 import android.os.Parcelable
 import android.os.PowerManager
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
@@ -195,7 +206,7 @@ class PomodoroTimerViewModel(
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e, "Exception occurred")
         }
     }
 
@@ -207,7 +218,7 @@ class PomodoroTimerViewModel(
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e, "Exception occurred")
         }
     }
 

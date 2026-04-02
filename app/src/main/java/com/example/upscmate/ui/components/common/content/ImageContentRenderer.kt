@@ -1,6 +1,6 @@
 package com.example.upscmate.ui.components.common.content
 
-import android.util.Log
+import timber.log.Timber
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -68,12 +68,12 @@ class ImageContentRenderer : ContentRenderer {
                 // For other types, just log and ignore
                 else -> {
                     if (metadata != null) {
-                        Log.d("ImageContentRenderer", "Unhandled metadata type: ${metadata::class.java.simpleName}")
+                        Timber.d("ImageContentRenderer", "Unhandled metadata type: ${metadata::class.java.simpleName}")
                     }
                 }
             }
         } catch (e: Exception) {
-            Log.e("ImageContentRenderer", "Error parsing metadata: ${e.message}")
+            Timber.e("ImageContentRenderer", "Error parsing metadata: ${e.message}")
         }
         
         Column(
