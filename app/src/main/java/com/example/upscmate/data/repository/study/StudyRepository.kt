@@ -50,7 +50,7 @@ class StudyRepository @Inject constructor(
             }
             .catch { error ->
                 Timber.e(error, "Error fetching sessions")
-                error.printStackTrace()
+                Timber.e(error)
             }
             .asResult()
     }

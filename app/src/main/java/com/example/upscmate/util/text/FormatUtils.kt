@@ -1,7 +1,11 @@
 package com.example.upscmate.util.text
 
 import java.text.NumberFormat
-import java.util.*
+import java.util.UUID
+import java.util.Date
+import java.util.Locale
+import java.util.Calendar
+import java.util.Currency
 
 /**
  * Common utilities for formatting text values
