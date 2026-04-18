@@ -1,5 +1,7 @@
 package com.example.upscmate.ui.screens.study.resources
 
+import timber.log.Timber
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -71,17 +73,17 @@ fun ResourceDetailScreen(
                     // Favorite action
                     IconButton(onClick = { viewModel.toggleFavorite() }) {
                         Icon(
-                            imageVector = if (state.resource!!.isFavorite) {
+                            imageVector = if (state.resource?.isFavorite == true) {
                                 Icons.Default.Favorite
                             } else {
                                 Icons.Default.FavoriteBorder
                             },
-                            contentDescription = if (state.resource!!.isFavorite) {
+                            contentDescription = if (state.resource?.isFavorite == true) {
                                 "Remove from Favorites"
                             } else {
                                 "Add to Favorites"
                             },
-                            tint = if (state.resource!!.isFavorite) {
+                            tint = if (state.resource?.isFavorite == true) {
                                 ThemeConfig.AppColors.special
                             } else {
                                 MaterialTheme.colorScheme.onSurface
@@ -112,7 +114,7 @@ fun ResourceDetailScreen(
             }
             state.resource != null -> {
                 ResourceDetailContent(
-                    resource = state.resource!!,
+                    resource = state.resource ?: return,
                     onDownloadClick = { viewModel.toggleDownload() }
                 )
             }

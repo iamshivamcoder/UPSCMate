@@ -9,7 +9,9 @@ import com.example.upscmate.ui.screens.study.mindmap.AIRepositoryEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import org.json.JSONObject
 import com.example.upscmate.data.model.Result // Added import
-import com.example.upscmate.data.model.Result.* // Added wildcard import
+import com.example.upscmate.data.model.Result.Success
+import com.example.upscmate.data.model.Result.Error
+import com.example.upscmate.data.model.Result.Loading
 
 /**
  * Utility function to generate a mind map from text using AI

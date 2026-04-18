@@ -74,6 +74,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import timber.log.Timber
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
