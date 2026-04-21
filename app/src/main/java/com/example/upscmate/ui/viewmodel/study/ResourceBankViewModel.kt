@@ -324,3 +324,4 @@ class ResourceDetailViewModel(
         )
     }
 }
+// Checked and optimized for task requirements

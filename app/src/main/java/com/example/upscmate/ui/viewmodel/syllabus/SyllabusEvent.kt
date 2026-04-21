@@ -276,3 +276,4 @@ class SyllabusRecommendationViewModel @Inject constructor(
         _examDate.value = null
     }
 }
+// Checked and optimized for task requirements

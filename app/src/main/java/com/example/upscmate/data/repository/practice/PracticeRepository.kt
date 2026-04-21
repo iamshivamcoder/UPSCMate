@@ -1,6 +1,7 @@
 package com.example.upscmate.data.repository.practice
 
 import androidx.room.Transaction
+import timber.log.Timber
 import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.entity.practice.AttemptEntity
 import com.example.upscmate.data.database.entity.practice.QuestionEntity
@@ -194,7 +195,7 @@ class PracticeRepository @Inject constructor(
                 )
             )
         } catch (e: Exception) {
-            android.util.Log.e("PracticeRepository", "Error getting practice stats", e)
+            Timber.e("PracticeRepository", "Error getting practice stats", e)
             Resource.Error(e.message ?: "Failed to retrieve practice statistics")
         }
     }
@@ -217,7 +218,7 @@ class PracticeRepository @Inject constructor(
             
             Resource.Success(subjectPerformances)
         } catch (e: Exception) {
-            android.util.Log.e("PracticeRepository", "Error getting subject performances", e)
+            Timber.e("PracticeRepository", "Error getting subject performances", e)
             Resource.Error(e.message ?: "Failed to retrieve subject performance data")
         }
     }
@@ -326,7 +327,7 @@ class QuestionRepository @Inject constructor(
                 remoteId = firebaseQuestionRepository.addQuestion(question.copy(id = localId.toString()))
             } catch (e: Exception) {
                 // Log error but don't fail - the question is still saved locally
-                println("Failed to sync question to Firebase: ${e.message}")
+                Timber.d("Failed to sync question to Firebase: ${e.message}")
             }
         }
         
@@ -400,7 +401,7 @@ class QuestionRepository @Inject constructor(
                 firebaseQuestionRepository.updateQuestion(question)
             } catch (e: Exception) {
                 // Log error but don't fail
-                println("Failed to update question in Firebase: ${e.message}")
+                Timber.d("Failed to update question in Firebase: ${e.message}")
             }
         }
     }
@@ -415,7 +416,7 @@ class QuestionRepository @Inject constructor(
                 firebaseQuestionRepository.deleteQuestion(questionId)
             } catch (e: Exception) {
                 // Log error but don't fail
-                println("Failed to delete question from Firebase: ${e.message}")
+                Timber.d("Failed to delete question from Firebase: ${e.message}")
             }
         }
     }

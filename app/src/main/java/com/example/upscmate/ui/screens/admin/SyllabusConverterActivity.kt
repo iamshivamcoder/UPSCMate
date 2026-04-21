@@ -1,6 +1,7 @@
 package com.example.upscmate.ui.screens.admin
 
 import android.os.Bundle
+import timber.log.Timber
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -156,7 +157,7 @@ class SyllabusConverterActivity : ComponentActivity() {
                     ).show()
                     
                     // Log more detailed information for debugging
-                    android.util.Log.d("SyllabusConverter", fileInfo)
+                    Timber.d("SyllabusConverter", fileInfo)
                 } else {
                     Toast.makeText(
                         this@SyllabusConverterActivity,
@@ -165,7 +166,7 @@ class SyllabusConverterActivity : ComponentActivity() {
                     ).show()
                 }
             } catch (e: Exception) {
-                android.util.Log.e("SyllabusConverter", "Error during conversion", e)
+                Timber.e("SyllabusConverter", "Error during conversion", e)
                 Toast.makeText(
                     this@SyllabusConverterActivity,
                     "Error: ${e.message}",

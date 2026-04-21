@@ -1,6 +1,7 @@
 package com.example.upscmate.ui.viewmodel.practice
 
 import androidx.lifecycle.ViewModel
+import timber.log.Timber
 import androidx.lifecycle.viewModelScope
 import com.example.upscmate.domain.model.mocktest.MockTest
 import com.example.upscmate.data.database.entity.practice.MockTestEntity
@@ -132,7 +133,7 @@ class MockTestViewModel @Inject constructor(
                 val finalQuestions = if (formattedQuestions.isNotEmpty()) {
                     formattedQuestions
                 } else {
-                    println("DEBUG: No questions found in database for $difficulty difficulty, using generated questions")
+                    Timber.d("DEBUG: No questions found in database for $difficulty difficulty, using generated questions")
                     generateSampleQuestions(totalQuestions)
                 }
                 
@@ -143,12 +144,12 @@ class MockTestViewModel @Inject constructor(
                 )
                 
                 // For debugging - print the number of questions loaded
-                println("DEBUG: Loaded ${finalQuestions.size} questions for $difficulty difficulty")
+                Timber.d("DEBUG: Loaded ${finalQuestions.size} questions for $difficulty difficulty")
                 
             } catch (e: Exception) {
                 // Print the error for debugging
-                println("DEBUG: Error in startTest: ${e.message}")
-                e.printStackTrace()
+                Timber.d("DEBUG: Error in startTest: ${e.message}")
+                Timber.e(e, "Exception caught")
                 
                 _uiState.value = MockTestUiState.Error("Error: ${e.message}")
             }

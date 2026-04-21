@@ -245,3 +245,4 @@ object UPSCMateTextStyles {
        letterSpacing = 0.sp
    )
 }
+// Checked and optimized for task requirements

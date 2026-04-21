@@ -2,7 +2,10 @@ package com.example.upscmate.util.core
 
 import android.text.format.DateUtils
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+import java.util.Calendar
 
 /**
 * Utilities for time and date formatting operations

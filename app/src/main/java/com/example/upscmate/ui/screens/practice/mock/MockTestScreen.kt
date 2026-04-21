@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.screens.practice.mock
 
+import timber.log.Timber
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -472,7 +473,7 @@ private fun MockTestContent(
     modifier: Modifier = Modifier
 ) {
     // Additional debugging
-    println("DEBUG: MockTestContent called with ${state.questions.size} questions")
+    Timber.d("DEBUG: MockTestContent called with ${state.questions.size} questions")
     
     fun formatQuestionText(text: String): String {
         // Split by patterns like "(a)", "(b)", etc.
