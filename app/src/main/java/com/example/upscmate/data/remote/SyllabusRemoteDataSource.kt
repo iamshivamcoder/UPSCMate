@@ -6,9 +6,10 @@ import io.ktor.client.call.*
 import io.ktor.client.request.*
 import javax.inject.Inject
 
-class SyllabusRemoteDataSource @Inject constructor(private val client: HttpClient) {
-
-    suspend fun getRemoteSyllabus(): SyllabusData {
-        return client.get("https://example.com/syllabus.json").body()
+class SyllabusRemoteDataSource
+    @Inject
+    constructor(private val client: HttpClient) {
+        suspend fun getRemoteSyllabus(): SyllabusData {
+            return client.get("https://example.com/syllabus.json").body()
+        }
     }
-}

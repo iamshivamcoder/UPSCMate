@@ -18,30 +18,32 @@ import com.example.upscmate.util.Resource
 @Composable
 fun StudyStatsDialog(
     viewModel: StudySessionViewModel,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val stats by viewModel.sessionStats.collectAsState()
     val todaysSessions by viewModel.todaysSessions.collectAsState()
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface
-        ) {
-            LazyColumn(
-                modifier = Modifier
+            modifier =
+                Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            LazyColumn(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item {
                     Text(
                         text = "Study Statistics",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                 }
@@ -52,7 +54,7 @@ fun StudyStatsDialog(
                         is Resource.Loading -> {
                             Box(
                                 modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
+                                contentAlignment = Alignment.Center,
                             ) {
                                 CircularProgressIndicator()
                             }
@@ -64,7 +66,7 @@ fun StudyStatsDialog(
                         is Resource.Error -> {
                             Text(
                                 text = "Failed to load stats: ${(stats as Resource.Error<*>).message}",
-                                color = MaterialTheme.colorScheme.error
+                                color = MaterialTheme.colorScheme.error,
                             )
                         }
                         null -> {
@@ -78,7 +80,7 @@ fun StudyStatsDialog(
                     Text(
                         text = "Today's Sessions",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -88,7 +90,7 @@ fun StudyStatsDialog(
                         is Resource.Loading -> {
                             Box(
                                 modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
+                                contentAlignment = Alignment.Center,
                             ) {
                                 CircularProgressIndicator()
                             }
@@ -104,7 +106,7 @@ fun StudyStatsDialog(
                         is Resource.Error -> {
                             Text(
                                 text = "Failed to load sessions: ${(todaysSessions as Resource.Error<*>).message}",
-                                color = MaterialTheme.colorScheme.error
+                                color = MaterialTheme.colorScheme.error,
                             )
                         }
                         null -> {
@@ -117,7 +119,7 @@ fun StudyStatsDialog(
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
                         onClick = onDismiss,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text("Close")
                     }
@@ -131,26 +133,26 @@ fun StudyStatsDialog(
 private fun OverallStatsSection(stats: SessionStats) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = "Overall Stats",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
         )
-        
+
         StatRow("Total Sessions", stats.totalSessions.toString())
         StatRow("Completed Sessions", stats.completedSessions.toString())
         StatRow("Total Study Time", "${stats.totalDurationMinutes} minutes")
         StatRow("Average Session Duration", "${stats.averageDurationMinutes} minutes")
         StatRow("Targets Achieved", stats.targetAchievedCount.toString())
-        
+
         if (stats.typeDistribution.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Session Types",
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
             stats.typeDistribution.forEach { (type, count) ->
                 StatRow(type.name.lowercase().replaceFirstChar { it.uppercase() }, count.toString())
@@ -163,48 +165,51 @@ private fun OverallStatsSection(stats: SessionStats) {
 private fun TodaysSessionsList(sessions: List<FirestoreStudySession>) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         sessions.forEach { session ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         text = "${session.subject} - ${session.topic}",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                     Text(
                         text = "${session.durationMinutes} minutes",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     if (session.notes.isNotEmpty()) {
                         Text(
                             text = session.notes,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
                             text = session.studyType.lowercase().replaceFirstChar { it.uppercase() },
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                         Text(
                             text = if (session.targetAchieved) "Target Achieved" else "In Progress",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (session.targetAchieved) 
-                                MaterialTheme.colorScheme.primary 
-                            else 
-                                MaterialTheme.colorScheme.secondary
+                            color =
+                                if (session.targetAchieved) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.secondary
+                                },
                         )
                     }
                 }
@@ -214,10 +219,13 @@ private fun TodaysSessionsList(sessions: List<FirestoreStudySession>) {
 }
 
 @Composable
-private fun StatRow(label: String, value: String) {
+private fun StatRow(
+    label: String,
+    value: String,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(text = label)
         Text(text = value, fontWeight = FontWeight.Medium)

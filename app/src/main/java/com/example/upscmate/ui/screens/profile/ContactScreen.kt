@@ -21,13 +21,14 @@ fun ContactScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
                         "Contact",
                         color = ThemeConfig.AppColors.focus,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
+                        style =
+                            MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
                     )
                 },
                 navigationIcon = {
@@ -35,95 +36,99 @@ fun ContactScreen(navController: NavController) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = ThemeConfig.AppColors.focus
+                            tint = ThemeConfig.AppColors.focus,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = ThemeConfig.AppColors.getSurfaceColor(0),
+                    ),
             )
-        }
+        },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 2.dp
-                )
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = ThemeConfig.AppColors.getSurfaceColor(1),
+                    ),
+                elevation =
+                    CardDefaults.cardElevation(
+                        defaultElevation = 2.dp,
+                    ),
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     ContactSection(
                         title = "Email",
                         icon = Icons.Default.Email,
                         content = "developer@upscmate.com",
-                        color = ThemeConfig.AppColors.focus
+                        color = ThemeConfig.AppColors.focus,
                     )
-                    
+
                     ContactSection(
                         title = "Support",
                         icon = Icons.AutoMirrored.Filled.Help,
                         content = "support@upscmate.com",
-                        color = ThemeConfig.AppColors.special
+                        color = ThemeConfig.AppColors.special,
                     )
-                    
+
                     ContactSection(
                         title = "Business Inquiries",
                         icon = Icons.Default.Business,
                         content = "business@upscmate.com",
-                        color = ThemeConfig.AppColors.premium
+                        color = ThemeConfig.AppColors.premium,
                     )
-                    
+
                     HorizontalDivider(
                         color = ThemeConfig.AppColors.border,
-                        modifier = Modifier.padding(vertical = 8.dp)
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
-                    
+
                     Text(
                         text = "Social Media",
                         style = MaterialTheme.typography.titleMedium,
                         color = ThemeConfig.AppColors.focus,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(vertical = 8.dp)
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
-                    
+
                     ContactSection(
                         title = "LinkedIn",
                         icon = Icons.Default.Person,
                         content = "linkedin.com/in/shivam-kumar",
-                        color = ThemeConfig.AppColors.focus
+                        color = ThemeConfig.AppColors.focus,
                     )
-                    
+
                     ContactSection(
                         title = "GitHub",
                         icon = Icons.Default.Code,
                         content = "github.com/shivamkumar",
-                        color = ThemeConfig.AppColors.study
+                        color = ThemeConfig.AppColors.study,
                     )
-                    
+
                     HorizontalDivider(
                         color = ThemeConfig.AppColors.border,
-                        modifier = Modifier.padding(vertical = 16.dp)
+                        modifier = Modifier.padding(vertical = 16.dp),
                     )
-                    
+
                     Text(
                         text = "Response Time: Within 24-48 hours",
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                         color = ThemeConfig.AppColors.textSecondary,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -136,17 +141,17 @@ private fun ContactSection(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     content: String,
-    color: androidx.compose.ui.graphics.Color
+    color: androidx.compose.ui.graphics.Color,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(24.dp),
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column {
@@ -154,12 +159,12 @@ private fun ContactSection(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 color = color,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
             )
             Text(
                 text = content,
                 style = MaterialTheme.typography.bodyMedium,
-                color = ThemeConfig.AppColors.textSecondary
+                color = ThemeConfig.AppColors.textSecondary,
             )
         }
     }

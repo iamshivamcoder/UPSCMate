@@ -30,53 +30,58 @@ fun FloatingTimerControl(
     sessionType: String,
     remainingTime: String,
     onToggle: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(16.dp),
-                spotColor = ThemeConfig.AppColors.focus.copy(alpha = 0.1f)
-            ),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(16.dp))
+                .shadow(
+                    elevation = 8.dp,
+                    shape = RoundedCornerShape(16.dp),
+                    spotColor = ThemeConfig.AppColors.focus.copy(alpha = 0.1f),
+                ),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 4.dp
+        tonalElevation = 4.dp,
     ) {
         Row(
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier =
+                Modifier
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             IconButton(
                 onClick = onToggle,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    if (isPaused) 
-                        Icons.Default.PlayArrow 
-                    else 
-                        Icons.Default.Pause,
+                    if (isPaused) {
+                        Icons.Default.PlayArrow
+                    } else {
+                        Icons.Default.Pause
+                    },
                     contentDescription = if (isPaused) "Resume" else "Pause",
-                    tint = ThemeConfig.AppColors.textSecondary
+                    tint = ThemeConfig.AppColors.textSecondary,
                 )
             }
 
             Text(
                 text = remainingTime,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (sessionType == "Break") 
-                    ThemeConfig.AppColors.success 
-                else 
-                    ThemeConfig.AppColors.focus,
-                fontWeight = FontWeight.Bold
+                color =
+                    if (sessionType == "Break") {
+                        ThemeConfig.AppColors.success
+                    } else {
+                        ThemeConfig.AppColors.focus
+                    },
+                fontWeight = FontWeight.Bold,
             )
             Text(
                 text = sessionType,
                 style = MaterialTheme.typography.bodySmall,
-                color = ThemeConfig.AppColors.textSecondary
+                color = ThemeConfig.AppColors.textSecondary,
             )
         }
     }

@@ -64,7 +64,7 @@ fun AddQuestionScreen(
                         options = options,
                         correctOptionIndex = correctOptionIndex,
                         explanation = explanation.takeIf { it.isNotBlank() },
-                        topicId = selectedTopicId!!,
+                        topicId = selectedTopicId ?: 0,
                         difficulty = difficulty,
                         index = 0 // Not relevant for adding
                     )

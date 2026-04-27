@@ -22,10 +22,10 @@ import com.example.upscmate.ui.theme.ThemeConfig
 fun ActiveRecallScreen(navController: NavController) {
     BaseScreen(
         title = "Active Recall",
-        navController = navController
+        navController = navController,
     ) { paddingValues ->
         ActiveRecallContent(
-            modifier = Modifier.padding(paddingValues)
+            modifier = Modifier.padding(paddingValues),
         )
     }
 }
@@ -33,41 +33,42 @@ fun ActiveRecallScreen(navController: NavController) {
 @Composable
 private fun ActiveRecallContent(modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(16.dp),
     ) {
         // Welcome Message
         Text(
             text = "Test your understanding",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            color = ThemeConfig.AppColors.focus
+            color = ThemeConfig.AppColors.focus,
         )
-        
+
         Text(
             text = "Create and practice questions to reinforce your learning",
             style = MaterialTheme.typography.bodyLarge,
             color = ThemeConfig.AppColors.focus.copy(alpha = 0.7f),
-            modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
+            modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
         )
 
         // Quick Actions
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             QuickActionButton(
                 text = "Create Questions",
                 icon = Icons.Default.Edit,
                 onClick = { /* Feature under development */ },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             QuickActionButton(
                 text = "Practice Now",
                 icon = Icons.Default.Psychology,
                 onClick = { /* Feature under development */ },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
         }
 
@@ -79,35 +80,37 @@ private fun ActiveRecallContent(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = ThemeConfig.AppColors.focus,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(bottom = 16.dp),
         )
 
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(getSampleQuestions()) { question ->
                 QuestionCard(question)
             }
-            
+
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = ThemeConfig.AppColors.focus.copy(alpha = 0.05f)
-                    )
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = ThemeConfig.AppColors.focus.copy(alpha = 0.05f),
+                        ),
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
                             text = "✨ Full Active Recall with custom question creation is coming soon!",
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
-                            color = ThemeConfig.AppColors.focus.copy(alpha = 0.7f)
+                            color = ThemeConfig.AppColors.focus.copy(alpha = 0.7f),
                         )
                     }
                 }
@@ -122,33 +125,35 @@ private fun QuickActionButton(
     text: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Card(
         onClick = onClick,
         modifier = modifier.height(100.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.focus.copy(alpha = 0.1f)
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor = ThemeConfig.AppColors.focus.copy(alpha = 0.1f),
+            ),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = ThemeConfig.AppColors.focus
+                tint = ThemeConfig.AppColors.focus,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = ThemeConfig.AppColors.focus,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -157,69 +162,73 @@ private fun QuickActionButton(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuestionCard(question: RecallQuestion) {
-    val subjectColor = when {
-        question.topic.contains("Polity") -> ThemeConfig.AppColors.polity
-        question.topic.contains("Economy") -> ThemeConfig.AppColors.economy
-        question.topic.contains("History") -> ThemeConfig.AppColors.history
-        question.topic.contains("Geography") -> ThemeConfig.AppColors.geography
-        question.topic.contains("Science") -> ThemeConfig.AppColors.science
-        question.topic.contains("Environment") -> ThemeConfig.AppColors.environment
-        else -> ThemeConfig.AppColors.focus
-    }
+    val subjectColor =
+        when {
+            question.topic.contains("Polity") -> ThemeConfig.AppColors.polity
+            question.topic.contains("Economy") -> ThemeConfig.AppColors.economy
+            question.topic.contains("History") -> ThemeConfig.AppColors.history
+            question.topic.contains("Geography") -> ThemeConfig.AppColors.geography
+            question.topic.contains("Science") -> ThemeConfig.AppColors.science
+            question.topic.contains("Environment") -> ThemeConfig.AppColors.environment
+            else -> ThemeConfig.AppColors.focus
+        }
 
     Card(
         onClick = { /* View question details - under development */ },
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = subjectColor.copy(alpha = 0.05f)
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor = subjectColor.copy(alpha = 0.05f),
+            ),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
         ) {
             Text(
                 text = question.question,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
-                color = ThemeConfig.AppColors.getTextColor(true)
+                color = ThemeConfig.AppColors.getTextColor(true),
             )
-            
+
             Row(
                 modifier = Modifier.padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
                     color = subjectColor.copy(alpha = 0.1f),
                     shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.padding(end = 8.dp)
+                    modifier = Modifier.padding(end = 8.dp),
                 ) {
                     Text(
                         text = question.topic,
                         style = MaterialTheme.typography.bodySmall,
                         color = subjectColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
-                
+
                 if (question.difficulty.isNotEmpty()) {
-                    val difficultyColor = when (question.difficulty) {
-                        "Easy" -> ThemeConfig.AppColors.easy
-                        "Medium" -> ThemeConfig.AppColors.medium
-                        "Hard" -> ThemeConfig.AppColors.hard
-                        else -> ThemeConfig.AppColors.expert_level
-                    }
-                    
+                    val difficultyColor =
+                        when (question.difficulty) {
+                            "Easy" -> ThemeConfig.AppColors.easy
+                            "Medium" -> ThemeConfig.AppColors.medium
+                            "Hard" -> ThemeConfig.AppColors.hard
+                            else -> ThemeConfig.AppColors.expert_level
+                        }
+
                     Surface(
                         color = difficultyColor.copy(alpha = 0.1f),
-                        shape = MaterialTheme.shapes.small
+                        shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
                             text = question.difficulty,
                             style = MaterialTheme.typography.bodySmall,
                             color = difficultyColor,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
                 }
@@ -232,28 +241,29 @@ private data class RecallQuestion(
     val question: String,
     val topic: String,
     val answer: String = "",
-    val difficulty: String = ""  
+    val difficulty: String = "",
 )
 
-private fun getSampleQuestions() = listOf(
-    RecallQuestion(
-        "What are the key features of the Indian Constitution?",
-        "Indian Polity - Constitutional Framework",
-        difficulty = "Medium"
-    ),
-    RecallQuestion(
-        "Explain the difference between Fundamental Rights and Directive Principles.",
-        "Indian Polity - Rights and Duties",
-        difficulty = "Hard"
-    ),
-    RecallQuestion(
-        "What is the role of the Finance Commission in India?",
-        "Indian Economy - Fiscal Policy",
-        difficulty = "Medium"
-    ),
-    RecallQuestion(
-        "Discuss the major causes of the First War of Independence 1857.",
-        "Modern Indian History",
-        difficulty = "Easy"
+private fun getSampleQuestions() =
+    listOf(
+        RecallQuestion(
+            "What are the key features of the Indian Constitution?",
+            "Indian Polity - Constitutional Framework",
+            difficulty = "Medium",
+        ),
+        RecallQuestion(
+            "Explain the difference between Fundamental Rights and Directive Principles.",
+            "Indian Polity - Rights and Duties",
+            difficulty = "Hard",
+        ),
+        RecallQuestion(
+            "What is the role of the Finance Commission in India?",
+            "Indian Economy - Fiscal Policy",
+            difficulty = "Medium",
+        ),
+        RecallQuestion(
+            "Discuss the major causes of the First War of Independence 1857.",
+            "Modern Indian History",
+            difficulty = "Easy",
+        ),
     )
-)

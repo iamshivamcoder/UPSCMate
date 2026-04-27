@@ -21,18 +21,19 @@ import com.example.upscmate.ui.theme.ThemeConfig
 @Composable
 fun RevisionStatsScreen(
     navController: NavController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
                         "Revision Statistics",
                         color = ThemeConfig.AppColors.memory,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
+                        style =
+                            MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
                     )
                 },
                 navigationIcon = {
@@ -40,64 +41,68 @@ fun RevisionStatsScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = ThemeConfig.AppColors.memory
+                            tint = ThemeConfig.AppColors.memory,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = ThemeConfig.AppColors.getSurfaceColor(0),
+                    ),
             )
-        }
+        },
     ) { padding ->
         LazyColumn(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Overview Card
             item {
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = ThemeConfig.AppColors.memory.copy(alpha = 0.1f)
-                    )
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = ThemeConfig.AppColors.memory.copy(alpha = 0.1f),
+                        ),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Text(
                             text = "Monthly Overview",
                             style = MaterialTheme.typography.titleMedium,
                             color = ThemeConfig.AppColors.memory,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
-                        
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             StatColumn(
                                 value = "85%",
                                 label = "Retention Rate",
                                 icon = Icons.AutoMirrored.Filled.ShowChart,
-                                color = ThemeConfig.AppColors.success
+                                color = ThemeConfig.AppColors.success,
                             )
                             StatColumn(
                                 value = "45",
                                 label = "Topics Revised",
                                 icon = Icons.Default.Book,
-                                color = ThemeConfig.AppColors.memory
+                                color = ThemeConfig.AppColors.memory,
                             )
                             StatColumn(
                                 value = "28",
                                 label = "Study Days",
                                 icon = Icons.Default.CalendarMonth,
-                                color = ThemeConfig.AppColors.focus
+                                color = ThemeConfig.AppColors.focus,
                             )
                         }
                     }
@@ -107,24 +112,26 @@ fun RevisionStatsScreen(
             // Subject-wise Progress
             item {
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-                    )
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = ThemeConfig.AppColors.getSurfaceColor(1),
+                        ),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Text(
                             text = "Subject Progress",
                             style = MaterialTheme.typography.titleMedium,
                             color = ThemeConfig.AppColors.textPrimary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
-                        
+
                         SubjectProgressBar("History", 0.85f, ThemeConfig.AppColors.history)
                         SubjectProgressBar("Geography", 0.75f, ThemeConfig.AppColors.geography)
                         SubjectProgressBar("Economy", 0.65f, ThemeConfig.AppColors.economy)
@@ -136,41 +143,43 @@ fun RevisionStatsScreen(
             // Retention Stats
             item {
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-                    )
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = ThemeConfig.AppColors.getSurfaceColor(1),
+                        ),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Text(
                             text = "Retention Analysis",
                             style = MaterialTheme.typography.titleMedium,
                             color = ThemeConfig.AppColors.textPrimary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
-                        
+
                         RetentionMetric(
                             label = "Short-term (24h)",
                             value = 95,
                             icon = Icons.Default.Timer,
-                            color = ThemeConfig.AppColors.success
+                            color = ThemeConfig.AppColors.success,
                         )
                         RetentionMetric(
                             label = "Medium-term (7d)",
                             value = 85,
                             icon = Icons.Default.Update,
-                            color = ThemeConfig.AppColors.special
+                            color = ThemeConfig.AppColors.special,
                         )
                         RetentionMetric(
                             label = "Long-term (30d)",
                             value = 75,
                             icon = Icons.Default.SaveAs,
-                            color = ThemeConfig.AppColors.focus
+                            color = ThemeConfig.AppColors.focus,
                         )
                     }
                 }
@@ -184,28 +193,28 @@ private fun StatColumn(
     value: String,
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: androidx.compose.ui.graphics.Color
+    color: androidx.compose.ui.graphics.Color,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(24.dp),
         )
         Text(
             text = value,
             style = MaterialTheme.typography.titleLarge,
             color = color,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = color.copy(alpha = 0.7f)
+            color = color.copy(alpha = 0.7f),
         )
     }
 }
@@ -214,36 +223,37 @@ private fun StatColumn(
 private fun SubjectProgressBar(
     subject: String,
     progress: Float,
-    color: androidx.compose.ui.graphics.Color
+    color: androidx.compose.ui.graphics.Color,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = subject,
                 style = MaterialTheme.typography.bodyMedium,
-                color = color
+                color = color,
             )
             Text(
                 text = "${(progress * 100).toInt()}%",
                 style = MaterialTheme.typography.bodyMedium,
-                color = color
+                color = color,
             )
         }
         LinearProgressIndicator(
             progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp)),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
             color = color,
-            trackColor = color.copy(alpha = 0.1f)
+            trackColor = color.copy(alpha = 0.1f),
         )
     }
 }
@@ -253,34 +263,34 @@ private fun RetentionMetric(
     label: String,
     value: Int,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: androidx.compose.ui.graphics.Color
+    color: androidx.compose.ui.graphics.Color,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(24.dp),
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = ThemeConfig.AppColors.textPrimary
+                color = ThemeConfig.AppColors.textPrimary,
             )
         }
         Text(
             text = "$value%",
             style = MaterialTheme.typography.titleMedium,
             color = color,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
         )
     }
 }

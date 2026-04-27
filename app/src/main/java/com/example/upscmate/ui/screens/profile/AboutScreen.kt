@@ -22,36 +22,39 @@ fun AboutScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
                         text = "About",
                         color = ThemeConfig.AppColors.focus,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
+                        style =
+                            MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack, 
+                            Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = ThemeConfig.AppColors.focus
+                            tint = ThemeConfig.AppColors.focus,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = ThemeConfig.AppColors.getSurfaceColor(0),
+                    ),
             )
-        }
+        },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // App Info
             item {
@@ -59,7 +62,7 @@ fun AboutScreen(navController: NavController) {
                     title = "UPSCMate",
                     subtitle = "Version 1.0.0",
                     icon = Icons.Default.Info,
-                    color = ThemeConfig.AppColors.focus
+                    color = ThemeConfig.AppColors.focus,
                 )
             }
 
@@ -69,7 +72,7 @@ fun AboutScreen(navController: NavController) {
                     title = "Features",
                     subtitle = "Study Tracking, Performance Analytics, Practice Tests, and more",
                     icon = Icons.Default.Star,
-                    color = ThemeConfig.AppColors.premium
+                    color = ThemeConfig.AppColors.premium,
                 )
             }
 
@@ -79,7 +82,7 @@ fun AboutScreen(navController: NavController) {
                     title = "Help & Support",
                     subtitle = "Get help with using the app",
                     icon = Icons.AutoMirrored.Filled.Help,
-                    color = ThemeConfig.AppColors.special
+                    color = ThemeConfig.AppColors.special,
                 )
             }
 
@@ -89,7 +92,7 @@ fun AboutScreen(navController: NavController) {
                     title = "Rate Us",
                     subtitle = "If you enjoy using the app, please rate us",
                     icon = Icons.Default.ThumbUp,
-                    color = ThemeConfig.AppColors.success
+                    color = ThemeConfig.AppColors.success,
                 )
             }
 
@@ -99,7 +102,7 @@ fun AboutScreen(navController: NavController) {
                     title = "Privacy Policy",
                     subtitle = "Read our privacy policy",
                     icon = Icons.Default.Security,
-                    color = ThemeConfig.AppColors.important
+                    color = ThemeConfig.AppColors.important,
                 )
             }
 
@@ -109,7 +112,7 @@ fun AboutScreen(navController: NavController) {
                     title = "Terms of Service",
                     subtitle = "Read our terms of service",
                     icon = Icons.Default.Description,
-                    color = ThemeConfig.AppColors.study
+                    color = ThemeConfig.AppColors.study,
                 )
             }
         }
@@ -121,29 +124,32 @@ private fun AboutSection(
     title: String,
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: androidx.compose.ui.graphics.Color
+    color: androidx.compose.ui.graphics.Color,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor = ThemeConfig.AppColors.getSurfaceColor(1),
+            ),
+        elevation =
+            CardDefaults.cardElevation(
+                defaultElevation = 2.dp,
+            ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(24.dp),
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column {
@@ -151,12 +157,12 @@ private fun AboutSection(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
-                    color = ThemeConfig.AppColors.textPrimary
+                    color = ThemeConfig.AppColors.textPrimary,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ThemeConfig.AppColors.textSecondary
+                    color = ThemeConfig.AppColors.textSecondary,
                 )
             }
         }

@@ -12,9 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import com.example.upscmate.data.model.practice.MockTestResult
 import com.example.upscmate.ui.theme.ThemeConfig
 
@@ -23,7 +21,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 fun MockTestResultScreen(
     result: MockTestResult,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Scaffold(
         topBar = {
@@ -33,101 +31,113 @@ fun MockTestResultScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Back",
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = ThemeConfig.AppColors.practice
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = ThemeConfig.AppColors.practice,
+                    ),
             )
-        }
+        },
     ) { padding ->
         Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState()),
         ) {
             // Score Overview Card
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            ) {
-                Column(
-                    modifier = Modifier
+                modifier =
+                    Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = "Your Score",
                         style = MaterialTheme.typography.titleMedium,
-                        color = ThemeConfig.AppColors.practice
+                        color = ThemeConfig.AppColors.practice,
                     )
                     Text(
                         text = "${result.score}/${result.totalMarks}",
                         style = MaterialTheme.typography.displayMedium,
                         color = ThemeConfig.AppColors.practice,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
-                    val accuracy = if (result.correctAnswers + result.wrongAnswers > 0) {
-                        result.correctAnswers.toFloat() / (result.correctAnswers + result.wrongAnswers) * 100
-                    } else 0f
+                    val accuracy =
+                        if (result.correctAnswers + result.wrongAnswers > 0) {
+                            result.correctAnswers.toFloat() / (result.correctAnswers + result.wrongAnswers) * 100
+                        } else {
+                            0f
+                        }
                     Text(
                         text = "Accuracy: ${accuracy.toInt()}%",
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     )
                 }
             }
 
             // Time and Questions Stats
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Default.Timer,
                     title = "Time Taken",
-                    value = "${result.timeTaken} min"
+                    value = "${result.timeTaken} min",
                 )
                 val totalQuestions = result.correctAnswers + result.wrongAnswers + result.unattempted
                 StatCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Default.QuestionAnswer,
                     title = "Questions",
-                    value = "$totalQuestions"
+                    value = "$totalQuestions",
                 )
             }
 
             // Performance Breakdown Card
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
                 ) {
                     Text(
                         text = "Performance Breakdown",
                         style = MaterialTheme.typography.titleMedium,
                         color = ThemeConfig.AppColors.practice,
-                        modifier = Modifier.padding(bottom = 16.dp)
+                        modifier = Modifier.padding(bottom = 16.dp),
                     )
                     val totalQuestions = result.correctAnswers + result.wrongAnswers + result.unattempted
                     PerformanceItem(
@@ -135,21 +145,21 @@ fun MockTestResultScreen(
                         title = "Correct Answers",
                         count = result.correctAnswers,
                         total = totalQuestions,
-                        color = ThemeConfig.AppColors.easy
+                        color = ThemeConfig.AppColors.easy,
                     )
                     PerformanceItem(
                         icon = Icons.Default.Close,
                         title = "Incorrect Answers",
                         count = result.wrongAnswers,
                         total = totalQuestions,
-                        color = ThemeConfig.AppColors.hard
+                        color = ThemeConfig.AppColors.hard,
                     )
                     PerformanceItem(
                         icon = Icons.Default.RemoveCircleOutline,
                         title = "Unattempted",
                         count = result.unattempted,
                         total = totalQuestions,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                     )
                 }
             }
@@ -157,17 +167,19 @@ fun MockTestResultScreen(
             // Review Button
             Button(
                 onClick = { /* TODO: Navigate to review screen */ },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = ThemeConfig.AppColors.practice
-                )
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = ThemeConfig.AppColors.practice,
+                    ),
             ) {
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp)
+                    modifier = Modifier.padding(end = 8.dp),
                 )
                 Text("Review Answers")
             }
@@ -180,36 +192,38 @@ private fun StatCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     value: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = ThemeConfig.AppColors.practice
+                tint = ThemeConfig.AppColors.practice,
             )
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                modifier = Modifier.padding(vertical = 4.dp)
+                modifier = Modifier.padding(vertical = 4.dp),
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = ThemeConfig.AppColors.practice
+                color = ThemeConfig.AppColors.practice,
             )
         }
     }
@@ -222,41 +236,43 @@ private fun PerformanceItem(
     count: Int,
     total: Int,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(24.dp),
         )
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 16.dp)
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp),
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = "$count out of $total questions",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             )
         }
         Text(
             text = "${(count.toFloat() / total * 100).toInt()}%",
             style = MaterialTheme.typography.titleMedium,
             color = color,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
         )
     }
 }

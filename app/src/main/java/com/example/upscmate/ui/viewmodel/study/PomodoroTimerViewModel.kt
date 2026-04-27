@@ -24,17 +24,18 @@ data class TimerState(
     val currentSession: Int = 0,
     val pomoGoal: Int = 4,
     val totalSessions: Int = 4,
-    val streak: Int = 0
+    val streak: Int = 0,
 ) : Parcelable
 
 class PomodoroTimerViewModel(
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val _timerState = MutableStateFlow(
-        savedStateHandle.get<TimerState>("timer_state") ?: TimerState()
-    )
+    private val _timerState =
+        MutableStateFlow(
+            savedStateHandle.get<TimerState>("timer_state") ?: TimerState(),
+        )
     val timerState: StateFlow<TimerState> = _timerState.asStateFlow()
-    
+
     private var timerJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastTimerMs: Long = 0
@@ -50,13 +51,14 @@ class PomodoroTimerViewModel(
     }
 
     fun setupWakeLock(context: Context) {
-        wakeLock = (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UPSCMate::PomodoroTimer")
+        wakeLock =
+            (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UPSCMate::PomodoroTimer")
     }
 
     fun startTimer(durationMinutes: Int) {
         timerJob?.cancel()
-        
+
         val totalSeconds = durationMinutes * 60
         lastTimerMs = System.currentTimeMillis()
         pausedTimeMs = 0
@@ -68,37 +70,38 @@ class PomodoroTimerViewModel(
                 isMinimized = false,
                 remainingSeconds = totalSeconds,
                 progress = 1f,
-                selectedDuration = durationMinutes
+                selectedDuration = durationMinutes,
             )
         }
 
-        timerJob = viewModelScope.launch {
-            try {
-                acquireWakeLock()
-                while (isActive && _timerState.value.remainingSeconds > 0) {
-                    if (!_timerState.value.isPaused) {
-                        val now = System.currentTimeMillis()
-                        val elapsed = now - lastTimerMs - pausedTimeMs
-                        val remaining = maxOf(0, totalSeconds - (elapsed / 1000).toInt())
-                        
-                        _timerState.update { state ->
-                            state.copy(
-                                remainingSeconds = remaining,
-                                progress = remaining.toFloat() / totalSeconds
-                            )
-                        }
+        timerJob =
+            viewModelScope.launch {
+                try {
+                    acquireWakeLock()
+                    while (isActive && _timerState.value.remainingSeconds > 0) {
+                        if (!_timerState.value.isPaused) {
+                            val now = System.currentTimeMillis()
+                            val elapsed = now - lastTimerMs - pausedTimeMs
+                            val remaining = maxOf(0, totalSeconds - (elapsed / 1000).toInt())
 
-                        if (remaining <= 0) {
-                            handleTimerCompletion()
-                            break
+                            _timerState.update { state ->
+                                state.copy(
+                                    remainingSeconds = remaining,
+                                    progress = remaining.toFloat() / totalSeconds,
+                                )
+                            }
+
+                            if (remaining <= 0) {
+                                handleTimerCompletion()
+                                break
+                            }
                         }
+                        delay(100)
                     }
-                    delay(100)
+                } finally {
+                    releaseWakeLock()
                 }
-            } finally {
-                releaseWakeLock()
             }
-        }
     }
 
     fun togglePause() {
@@ -131,12 +134,12 @@ class PomodoroTimerViewModel(
 
     private fun handleTimerCompletion() {
         val currentState = _timerState.value
-        
+
         if (currentState.isBreakTime) {
             _timerState.update { state ->
                 state.copy(
                     currentSession = (state.currentSession + 1) % state.totalSessions,
-                    streak = if (!state.isBreakTime) state.streak + 1 else state.streak
+                    streak = if (!state.isBreakTime) state.streak + 1 else state.streak,
                 )
             }
             startFocusSession()
@@ -149,12 +152,13 @@ class PomodoroTimerViewModel(
     private fun startFocusSession() {
         val currentState = _timerState.value
         val duration = currentState.selectedDuration
-        _timerState.value = currentState.copy(
-            isRunning = false,
-            isPaused = false,
-            isBreakTime = false,
-            remainingSeconds = duration * 60
-        )
+        _timerState.value =
+            currentState.copy(
+                isRunning = false,
+                isPaused = false,
+                isBreakTime = false,
+                remainingSeconds = duration * 60,
+            )
         startTimer(duration)
     }
 
@@ -162,28 +166,31 @@ class PomodoroTimerViewModel(
         val isLongBreak = completedPomodoros % 4 == 0
         val breakDuration = if (isLongBreak) 15 else 5
 
-        _timerState.value = _timerState.value.copy(
-            isRunning = false,
-            isPaused = false,
-            isBreakTime = true,
-            remainingSeconds = breakDuration * 60,
-            pomodorosCompleted = completedPomodoros
-        )
+        _timerState.value =
+            _timerState.value.copy(
+                isRunning = false,
+                isPaused = false,
+                isBreakTime = true,
+                remainingSeconds = breakDuration * 60,
+                pomodorosCompleted = completedPomodoros,
+            )
         startTimer(breakDuration)
     }
 
     fun resetProgress() {
-        _timerState.value = _timerState.value.copy(
-            pomodorosCompleted = 0,
-            currentSession = 0,
-            streak = 0
-        )
+        _timerState.value =
+            _timerState.value.copy(
+                pomodorosCompleted = 0,
+                currentSession = 0,
+                streak = 0,
+            )
     }
 
     fun toggleSound() {
-        _timerState.value = _timerState.value.copy(
-            soundEnabled = !_timerState.value.soundEnabled
-        )
+        _timerState.value =
+            _timerState.value.copy(
+                soundEnabled = !_timerState.value.soundEnabled,
+            )
     }
 
     private fun acquireWakeLock() {

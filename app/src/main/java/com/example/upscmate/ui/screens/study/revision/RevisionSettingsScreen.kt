@@ -21,27 +21,28 @@ data class RevisionSettings(
     val enableReminders: Boolean = true,
     val reminderTime: String = "20:00",
     val useSpacedRepetition: Boolean = true,
-    val adaptToPerformance: Boolean = true
+    val adaptToPerformance: Boolean = true,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RevisionSettingsScreen(
     navController: NavController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var settings by remember { mutableStateOf(RevisionSettings()) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
                         "Revision Settings",
                         color = ThemeConfig.AppColors.memory,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
+                        style =
+                            MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
                     )
                 },
                 navigationIcon = {
@@ -49,60 +50,62 @@ fun RevisionSettingsScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = ThemeConfig.AppColors.memory
+                            tint = ThemeConfig.AppColors.memory,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = ThemeConfig.AppColors.getSurfaceColor(0),
+                    ),
             )
-        }
+        },
     ) { padding ->
         LazyColumn(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Spaced Repetition Section
             item {
                 SettingsSection(
                     title = "Spaced Repetition",
-                    icon = Icons.Default.Timer
+                    icon = Icons.Default.Timer,
                 ) {
                     SettingsSwitchItem(
                         title = "Enable Spaced Repetition",
                         description = "Use scientifically proven spacing for better retention",
                         checked = settings.useSpacedRepetition,
-                        onCheckedChange = { 
+                        onCheckedChange = {
                             settings = settings.copy(useSpacedRepetition = it)
-                        }
+                        },
                     )
-                    
+
                     if (settings.useSpacedRepetition) {
                         SettingsSliderItem(
                             title = "Interval Multiplier",
                             description = "How quickly intervals increase (2.0 recommended)",
                             value = settings.intervalMultiplier,
-                            onValueChange = { 
+                            onValueChange = {
                                 settings = settings.copy(intervalMultiplier = it)
                             },
                             valueRange = 1.5f..3.0f,
                             steps = 6,
-                            valueText = String.format("%.1fx", settings.intervalMultiplier)
+                            valueText = String.format("%.1fx", settings.intervalMultiplier),
                         )
-                        
+
                         SettingsSliderItem(
                             title = "Minimum Confidence",
                             description = "Required confidence to increase interval",
                             value = settings.minimumConfidence,
-                            onValueChange = { 
+                            onValueChange = {
                                 settings = settings.copy(minimumConfidence = it)
                             },
                             valueRange = 0.5f..0.9f,
                             steps = 4,
-                            valueText = "${(settings.minimumConfidence * 100).toInt()}%"
+                            valueText = "${(settings.minimumConfidence * 100).toInt()}%",
                         )
                     }
                 }
@@ -112,25 +115,25 @@ fun RevisionSettingsScreen(
             item {
                 SettingsSection(
                     title = "Reminders",
-                    icon = Icons.Default.Notifications
+                    icon = Icons.Default.Notifications,
                 ) {
                     SettingsSwitchItem(
                         title = "Enable Reminders",
                         description = "Get notified when it's time to revise",
                         checked = settings.enableReminders,
-                        onCheckedChange = { 
+                        onCheckedChange = {
                             settings = settings.copy(enableReminders = it)
-                        }
+                        },
                     )
-                    
+
                     if (settings.enableReminders) {
                         SettingsTimeItem(
                             title = "Reminder Time",
                             description = "When to send daily reminders",
                             time = settings.reminderTime,
-                            onTimeChange = { 
+                            onTimeChange = {
                                 settings = settings.copy(reminderTime = it)
-                            }
+                            },
                         )
                     }
                 }
@@ -140,15 +143,15 @@ fun RevisionSettingsScreen(
             item {
                 SettingsSection(
                     title = "Advanced",
-                    icon = Icons.Default.Tune
+                    icon = Icons.Default.Tune,
                 ) {
                     SettingsSwitchItem(
                         title = "Adapt to Performance",
                         description = "Automatically adjust intervals based on performance",
                         checked = settings.adaptToPerformance,
-                        onCheckedChange = { 
+                        onCheckedChange = {
                             settings = settings.copy(adaptToPerformance = it)
-                        }
+                        },
                     )
                 }
             }
@@ -156,40 +159,42 @@ fun RevisionSettingsScreen(
             // Recommendations
             item {
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-                    )
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = ThemeConfig.AppColors.getSurfaceColor(1),
+                        ),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
                             text = "Recommendations",
                             style = MaterialTheme.typography.titleMedium,
                             color = ThemeConfig.AppColors.textPrimary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
-                        
+
                         RecommendationItem(
                             text = "Use a multiplier between 2.0-2.5 for optimal spacing",
                             icon = Icons.Default.TipsAndUpdates,
-                            color = ThemeConfig.AppColors.special
+                            color = ThemeConfig.AppColors.special,
                         )
-                        
+
                         RecommendationItem(
                             text = "Set minimum confidence above 70% for better retention",
                             icon = Icons.Default.Psychology,
-                            color = ThemeConfig.AppColors.energy
+                            color = ThemeConfig.AppColors.energy,
                         )
-                        
+
                         RecommendationItem(
                             text = "Enable adaptive intervals for personalized learning",
                             icon = Icons.Default.AutoAwesome,
-                            color = ThemeConfig.AppColors.creativity
+                            color = ThemeConfig.AppColors.creativity,
                         )
                     }
                 }
@@ -202,34 +207,36 @@ fun RevisionSettingsScreen(
 private fun SettingsSection(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-        )
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = ThemeConfig.AppColors.getSurfaceColor(1),
+            ),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = ThemeConfig.AppColors.memory
+                    tint = ThemeConfig.AppColors.memory,
                 )
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = ThemeConfig.AppColors.textPrimary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
             }
             content()
@@ -242,34 +249,35 @@ private fun SettingsSwitchItem(
     title: String,
     description: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = ThemeConfig.AppColors.textPrimary
+                color = ThemeConfig.AppColors.textPrimary,
             )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = ThemeConfig.AppColors.textSecondary
+                color = ThemeConfig.AppColors.textSecondary,
             )
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = ThemeConfig.AppColors.memory,
-                checkedTrackColor = ThemeConfig.AppColors.memory.copy(alpha = 0.5f),
-                uncheckedThumbColor = ThemeConfig.AppColors.inactive,
-                uncheckedTrackColor = ThemeConfig.AppColors.inactive.copy(alpha = 0.5f)
-            )
+            colors =
+                SwitchDefaults.colors(
+                    checkedThumbColor = ThemeConfig.AppColors.memory,
+                    checkedTrackColor = ThemeConfig.AppColors.memory.copy(alpha = 0.5f),
+                    uncheckedThumbColor = ThemeConfig.AppColors.inactive,
+                    uncheckedTrackColor = ThemeConfig.AppColors.inactive.copy(alpha = 0.5f),
+                ),
         )
     }
 }
@@ -282,34 +290,34 @@ private fun SettingsSliderItem(
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int,
-    valueText: String
+    valueText: String,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.Bottom,
         ) {
             Column {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = ThemeConfig.AppColors.textPrimary
+                    color = ThemeConfig.AppColors.textPrimary,
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = ThemeConfig.AppColors.textSecondary
+                    color = ThemeConfig.AppColors.textSecondary,
                 )
             }
             Text(
                 text = valueText,
                 style = MaterialTheme.typography.titleMedium,
                 color = ThemeConfig.AppColors.memory,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
         }
         Slider(
@@ -317,11 +325,12 @@ private fun SettingsSliderItem(
             onValueChange = onValueChange,
             valueRange = valueRange,
             steps = steps,
-            colors = SliderDefaults.colors(
-                thumbColor = ThemeConfig.AppColors.memory,
-                activeTrackColor = ThemeConfig.AppColors.memory,
-                inactiveTrackColor = ThemeConfig.AppColors.memory.copy(alpha = 0.2f)
-            )
+            colors =
+                SliderDefaults.colors(
+                    thumbColor = ThemeConfig.AppColors.memory,
+                    activeTrackColor = ThemeConfig.AppColors.memory,
+                    inactiveTrackColor = ThemeConfig.AppColors.memory.copy(alpha = 0.2f),
+                ),
         )
     }
 }
@@ -332,37 +341,38 @@ private fun SettingsTimeItem(
     title: String,
     description: String,
     time: String,
-    onTimeChange: (String) -> Unit
+    onTimeChange: (String) -> Unit,
 ) {
     var showTimePicker by remember { mutableStateOf(false) }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = ThemeConfig.AppColors.textPrimary
+                color = ThemeConfig.AppColors.textPrimary,
             )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = ThemeConfig.AppColors.textSecondary
+                color = ThemeConfig.AppColors.textSecondary,
             )
         }
         TextButton(
             onClick = { showTimePicker = true },
-            colors = ButtonDefaults.textButtonColors(
-                contentColor = ThemeConfig.AppColors.memory
-            )
+            colors =
+                ButtonDefaults.textButtonColors(
+                    contentColor = ThemeConfig.AppColors.memory,
+                ),
         ) {
             Text(
                 text = time,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
             )
         }
     }
@@ -371,22 +381,25 @@ private fun SettingsTimeItem(
         val timeComponents = time.split(":").map { it.toInt() }
         val initialHour = timeComponents[0]
         val initialMinute = timeComponents[1]
-        
-        val timePickerState = rememberTimePickerState(
-            initialHour = initialHour,
-            initialMinute = initialMinute
-        )
+
+        val timePickerState =
+            rememberTimePickerState(
+                initialHour = initialHour,
+                initialMinute = initialMinute,
+            )
 
         TimePickerDialog(
             onDismiss = { showTimePicker = false },
             onConfirm = {
-                val newTime = String.format("%02d:%02d", 
-                    timePickerState.hour, 
-                    timePickerState.minute
-                )
+                val newTime =
+                    String.format(
+                        "%02d:%02d",
+                        timePickerState.hour,
+                        timePickerState.minute,
+                    )
                 onTimeChange(newTime)
                 showTimePicker = false
-            }
+            },
         ) {
             TimePicker(state = timePickerState)
         }
@@ -397,7 +410,7 @@ private fun SettingsTimeItem(
 private fun TimePickerDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -411,7 +424,7 @@ private fun TimePickerDialog(
                 Text("Cancel")
             }
         },
-        text = { content() }
+        text = { content() },
     )
 }
 
@@ -419,23 +432,23 @@ private fun TimePickerDialog(
 private fun RecommendationItem(
     text: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: androidx.compose.ui.graphics.Color
+    color: androidx.compose.ui.graphics.Color,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(24.dp),
         )
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = ThemeConfig.AppColors.textSecondary
+            color = ThemeConfig.AppColors.textSecondary,
         )
     }
 }
