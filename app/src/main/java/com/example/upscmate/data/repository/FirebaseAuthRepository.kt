@@ -55,7 +55,7 @@ class FirebaseAuthRepository @Inject constructor(
                     try {
                         val firestoreBasicUserResource = firestoreRepository.getBasicUserFlow(firebaseUser.uid).firstOrNull()
 
-                        if (firestoreBasicUserResource is Resource.Success) {
+                      if (firestoreBasicUserResource is Resource.Success) {
                             val firestoreBasicUser = firestoreBasicUserResource.data
                             val detailedEntity = UserProfileEntity(
                                 userId = firebaseUser.uid,
@@ -70,7 +70,7 @@ class FirebaseAuthRepository @Inject constructor(
                                 lastLogin = firestoreBasicUser.lastActive.time
                             )
                             val existing = userProfileDao.getProfileSuspend(detailedEntity.userId)
-                            if (existing != null) {
+                          if (existing != null) {
                                 userProfileDao.updateProfile(detailedEntity)
                             } else {
                                 userProfileDao.insertProfile(detailedEntity)
@@ -294,8 +294,8 @@ class FirebaseAuthRepository @Inject constructor(
                     "lastLogin" to startTime,
                     "uid" to user.uid
                 )
-                  if (userProfile.bio != null) updateData["bio"] = userProfile.bio
-                  if (userProfile.phoneNumber != null) updateData["phoneNumber"] = userProfile.phoneNumber
+                if (userProfile.bio != null) updateData["bio"] = userProfile.bio
+                if (userProfile.phoneNumber != null) updateData["phoneNumber"] = userProfile.phoneNumber
 
                 documentRef.update(updateData).await()
                 Timber.Forest.d("Updated Firestore user document for ${user.uid}")

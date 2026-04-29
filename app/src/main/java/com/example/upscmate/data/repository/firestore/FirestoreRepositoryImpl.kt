@@ -193,7 +193,7 @@ class FirestoreRepositoryImpl @Inject constructor(
             }.await()
         } catch (e: Exception) {
             // Log error but don\'t fail
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 
@@ -207,7 +207,7 @@ class FirestoreRepositoryImpl @Inject constructor(
             }.await()
         } catch (e: Exception) {
             // Log error but don\'t fail
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 
