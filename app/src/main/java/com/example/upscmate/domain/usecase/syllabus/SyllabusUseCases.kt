@@ -1,5 +1,8 @@
 package com.example.upscmate.domain.usecase.syllabus
 
+import timber.log.Timber
+
+
 // Consolidated Imports:
 import com.example.upscmate.analytics.ErrorLogger
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
@@ -9,7 +12,6 @@ import com.example.upscmate.domain.mapper.syllabus.TopicMapper
 import com.example.upscmate.domain.model.syllabus.Topic
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import timber.log.Timber
 import javax.inject.Inject
 
 // Content from GetTopicUseCases.kt
@@ -155,7 +157,7 @@ class UpdateTopicProgressUseCase @Inject constructor(
             }
 
             if (!result) {
-                android.util.Log.e("UpdateTopicProgress", "Failed to update topic progress")
+                Timber.e("Failed to update topic progress")
             }
 
             result
