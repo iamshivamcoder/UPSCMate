@@ -155,7 +155,7 @@ class UpdateTopicProgressUseCase @Inject constructor(
             }
 
             if (!result) {
-                android.util.Log.e("UpdateTopicProgress", "Failed to update topic progress")
+                Timber.tag("UpdateTopicProgress").e("Failed to update topic progress")
             }
 
             result

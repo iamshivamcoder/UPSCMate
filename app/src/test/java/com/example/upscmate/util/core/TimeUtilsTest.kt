@@ -1,0 +1,19 @@
+package com.example.upscmate.util.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class TimeUtilsTest {
+
+    @Test
+    fun formatTime_formatsSecondsCorrectly() {
+        assertEquals("00:00", TimeUtils.formatTime(0))
+        assertEquals("00:05", TimeUtils.formatTime(5))
+        assertEquals("00:59", TimeUtils.formatTime(59))
+        assertEquals("01:00", TimeUtils.formatTime(60))
+        assertEquals("01:05", TimeUtils.formatTime(65))
+        assertEquals("59:59", TimeUtils.formatTime(3599))
+        assertEquals("60:00", TimeUtils.formatTime(3600))
+        assertEquals("61:05", TimeUtils.formatTime(3665))
+    }
+}

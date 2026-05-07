@@ -294,8 +294,8 @@ class FirebaseAuthRepository @Inject constructor(
                     "lastLogin" to startTime,
                     "uid" to user.uid
                 )
-                  if (userProfile.bio != null) updateData["bio"] = userProfile.bio
-                  if (userProfile.phoneNumber != null) updateData["phoneNumber"] = userProfile.phoneNumber
+                if (userProfile.bio != null) updateData["bio"] = userProfile.bio
+                if (userProfile.phoneNumber != null) updateData["phoneNumber"] = userProfile.phoneNumber
 
                 documentRef.update(updateData).await()
                 Timber.Forest.d("Updated Firestore user document for ${user.uid}")
