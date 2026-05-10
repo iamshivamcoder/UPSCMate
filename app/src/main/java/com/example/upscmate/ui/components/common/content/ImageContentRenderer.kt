@@ -1,6 +1,5 @@
 package com.example.upscmate.ui.components.common.content
 
-import android.util.Log
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,7 @@ import com.example.upscmate.data.model.syllabus.ContentBlock
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlin.collections.get
+import timber.log.Timber
 
 /**
  * Renderer for image content
@@ -68,12 +68,12 @@ class ImageContentRenderer : ContentRenderer {
                 // For other types, just log and ignore
                 else -> {
                     if (metadata != null) {
-                        Log.d("ImageContentRenderer", "Unhandled metadata type: ${metadata::class.java.simpleName}")
+                        Timber.tag("ImageContentRenderer").d("Unhandled metadata type: ${metadata::class.java.simpleName}")
                     }
                 }
             }
         } catch (e: Exception) {
-            Log.e("ImageContentRenderer", "Error parsing metadata: ${e.message}")
+            Timber.tag("ImageContentRenderer").e("Error parsing metadata: ${e.message}")
         }
         
         Column(

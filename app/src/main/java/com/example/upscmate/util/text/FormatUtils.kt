@@ -1,7 +1,8 @@
 package com.example.upscmate.util.text
 
 import java.text.NumberFormat
-import java.util.*
+import java.util.Locale
+import java.util.Currency
 
 /**
  * Common utilities for formatting text values

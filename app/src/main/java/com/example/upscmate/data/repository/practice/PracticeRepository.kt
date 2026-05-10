@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import timber.log.Timber
 
 interface IPracticeRepository {
    suspend fun getPracticeStats(): Resource<PracticeStats>
@@ -194,7 +195,7 @@ class PracticeRepository @Inject constructor(
                 )
             )
         } catch (e: Exception) {
-            android.util.Log.e("PracticeRepository", "Error getting practice stats", e)
+            Timber.tag("PracticeRepository").e("Error getting practice stats", e)
             Resource.Error(e.message ?: "Failed to retrieve practice statistics")
         }
     }
@@ -217,7 +218,7 @@ class PracticeRepository @Inject constructor(
             
             Resource.Success(subjectPerformances)
         } catch (e: Exception) {
-            android.util.Log.e("PracticeRepository", "Error getting subject performances", e)
+            Timber.tag("PracticeRepository").e("Error getting subject performances", e)
             Resource.Error(e.message ?: "Failed to retrieve subject performance data")
         }
     }
