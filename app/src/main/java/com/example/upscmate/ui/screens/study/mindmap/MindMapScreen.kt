@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.screens.study.mindmap
 
+import timber.log.Timber
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

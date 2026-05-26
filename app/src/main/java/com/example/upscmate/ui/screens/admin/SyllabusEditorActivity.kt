@@ -422,7 +422,7 @@ private fun EditTopicDialog(viewModel: SyllabusEditorViewModel) {
                            viewModel.updateTopic(
                                name = topicName,
                                description = topicDescription,
-                               importance = importance.toIntOrNull() ?: selectedTopic!!.importance
+                               importance = importance.toIntOrNull() ?: requireNotNull(selectedTopic).importance
                            )
                            viewModel.hideEditDialog()
                        }
@@ -454,7 +454,7 @@ private fun DeleteTopicDialog(viewModel: SyllabusEditorViewModel) {
                ActionButton(
                    text = "Delete",
                    onClick = {
-                       viewModel.deleteTopic(selectedTopic!!)
+                       viewModel.deleteTopic(requireNotNull(selectedTopic))
                        viewModel.hideDeleteDialog()
                    },
                    color = ThemeConfig.AppColors.focus

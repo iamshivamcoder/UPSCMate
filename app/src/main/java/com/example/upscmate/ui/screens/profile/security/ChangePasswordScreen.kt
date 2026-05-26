@@ -169,7 +169,7 @@ fun ChangePasswordScreen(
                     supportingText = {
                         if (currentPasswordError != null) {
                             Text(
-                                text = currentPasswordError!!,
+                                text = requireNotNull(currentPasswordError),
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -225,7 +225,7 @@ fun ChangePasswordScreen(
                     supportingText = {
                         if (newPasswordError != null) {
                             Text(
-                                text = newPasswordError!!,
+                                text = requireNotNull(newPasswordError),
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -276,7 +276,7 @@ fun ChangePasswordScreen(
                     supportingText = {
                         if (confirmPasswordError != null) {
                             Text(
-                                text = confirmPasswordError!!,
+                                text = requireNotNull(confirmPasswordError),
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
