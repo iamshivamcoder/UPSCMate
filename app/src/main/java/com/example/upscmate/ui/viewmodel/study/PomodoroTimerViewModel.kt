@@ -1,6 +1,7 @@
 package com.example.upscmate.ui.screens.study.pomodoro
 import timber.log.Timber
 
+import timber.log.Timber
 import android.content.Context
 import android.os.Parcelable
 import android.os.PowerManager
@@ -196,7 +197,7 @@ class PomodoroTimerViewModel(
                 }
             }
         } catch (e: Exception) {
-            Timber.e(e, "An error occurred")
+            Timber.e(e, "Exception caught")
         }
     }
 
@@ -208,7 +209,7 @@ class PomodoroTimerViewModel(
                 }
             }
         } catch (e: Exception) {
-            Timber.e(e, "An error occurred")
+            Timber.e(e, "Exception caught")
         }
     }
 

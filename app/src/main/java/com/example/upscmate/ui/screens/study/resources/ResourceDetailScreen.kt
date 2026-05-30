@@ -71,17 +71,17 @@ fun ResourceDetailScreen(
                     // Favorite action
                     IconButton(onClick = { viewModel.toggleFavorite() }) {
                         Icon(
-                            imageVector = if (state.resource?.isFavorite == true) {
+                            imageVector = if (requireNotNull(state.resource).isFavorite) {
                                 Icons.Default.Favorite
                             } else {
                                 Icons.Default.FavoriteBorder
                             },
-                            contentDescription = if (state.resource?.isFavorite == true) {
+                            contentDescription = if (requireNotNull(state.resource).isFavorite) {
                                 "Remove from Favorites"
                             } else {
                                 "Add to Favorites"
                             },
-                            tint = if (state.resource?.isFavorite == true) {
+                            tint = if (requireNotNull(state.resource).isFavorite) {
                                 ThemeConfig.AppColors.special
                             } else {
                                 MaterialTheme.colorScheme.onSurface
@@ -111,13 +111,10 @@ fun ResourceDetailScreen(
                 )
             }
             state.resource != null -> {
-                val safeResource = state.resource
-                if (safeResource != null) {
-                    ResourceDetailContent(
-                        resource = safeResource,
-                        onDownloadClick = { viewModel.toggleDownload() }
-                    )
-                }
+                ResourceDetailContent(
+                    resource = requireNotNull(state.resource),
+                    onDownloadClick = { viewModel.toggleDownload() }
+                )
             }
         }
     }

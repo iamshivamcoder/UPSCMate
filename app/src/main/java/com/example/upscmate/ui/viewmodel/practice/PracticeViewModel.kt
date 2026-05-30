@@ -2,6 +2,7 @@ package com.example.upscmate.ui.viewmodel.practice
 import timber.log.Timber
 
 
+import timber.log.Timber
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -129,7 +130,7 @@ class PracticeViewModel @Inject constructor(
                     is Resource.Success -> TODO()
                 }
             } catch (e: Exception) {
-                Timber.e("PracticeViewModel", "Error loading initial data", e)
+                Timber.tag("PracticeViewModel").e(e, "Error loading initial data")
                 _state.value = _state.value.copy(
                     isLoading = false,
                     error = "Failed to load practice data: ${e.message}",

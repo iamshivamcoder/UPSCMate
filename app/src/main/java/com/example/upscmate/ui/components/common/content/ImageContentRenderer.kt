@@ -2,6 +2,7 @@ package com.example.upscmate.ui.components.common.content
 import timber.log.Timber
 
 
+import timber.log.Timber
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -70,11 +71,13 @@ class ImageContentRenderer : ContentRenderer {
                 else -> {
                     if (metadata != null) {
                         Timber.d("ImageContentRenderer", "Unhandled metadata type: ${metadata::class.java.simpleName}")
+                        Timber.tag("ImageContentRenderer").d("Unhandled metadata type: ${metadata::class.java.simpleName}")
                     }
                 }
             }
         } catch (e: Exception) {
             Timber.e("ImageContentRenderer", "Error parsing metadata: ${e.message}")
+            Timber.tag("ImageContentRenderer").e("Error parsing metadata: ${e.message}")
         }
         
         Column(

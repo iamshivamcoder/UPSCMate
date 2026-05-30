@@ -194,6 +194,7 @@ class FirestoreRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             // Log error but don\'t fail
             Timber.e(e, "An error occurred")
+            Timber.e(e, "Exception caught")
         }
     }
 
@@ -208,6 +209,7 @@ class FirestoreRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             // Log error but don\'t fail
             Timber.e(e, "An error occurred")
+            Timber.e(e, "Exception caught")
         }
     }
 

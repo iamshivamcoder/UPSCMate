@@ -6,9 +6,12 @@ import org.junit.Test
 class FormatUtilsTest {
 
     @Test
-    fun formatScore_formatsScoreCorrectly() {
-        assertEquals("0/10", FormatUtils.formatScore(0, 10))
-        assertEquals("5/10", FormatUtils.formatScore(5, 10))
-        assertEquals("10/10", FormatUtils.formatScore(10, 10))
+    fun testFormatDuration() {
+        assertEquals("00:00", FormatUtils.formatDuration(0))
+        assertEquals("00:05", FormatUtils.formatDuration(5000))
+        assertEquals("01:00", FormatUtils.formatDuration(60000))
+        assertEquals("01:05", FormatUtils.formatDuration(65000))
+        assertEquals("01:00:00", FormatUtils.formatDuration(3600000))
+        assertEquals("01:01:05", FormatUtils.formatDuration(3665000))
     }
 }
