@@ -1,5 +1,6 @@
 package com.example.upscmate.util.text
 
+import java.util.Currency
 import java.text.NumberFormat
 import java.util.Locale
 import java.util.Currency

@@ -43,6 +43,7 @@ object TopicUtils {
             }
             if (domainTopicState != null) {
                 Timber.tag(TAG).d("Found topic: $topicName with ID: ${domainTopicState?.id ?: ""}")
+                Timber.tag(TAG).d("Found topic: $topicName with ID: ${requireNotNull(domainTopicState).id}")
             } else {
                 Timber.tag(TAG).d("Topic not found: $topicName")
             }

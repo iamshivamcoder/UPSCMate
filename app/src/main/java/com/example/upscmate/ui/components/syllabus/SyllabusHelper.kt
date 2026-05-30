@@ -128,7 +128,7 @@ object SyllabusHelper {
                     }
                 }
             } catch (e: Exception) {
-                Timber.e("❌ Error updating topic: $topicName", e)
+                Timber.tag("❌ Error updating topic: $topicName").e(e)
             }
         }
     }

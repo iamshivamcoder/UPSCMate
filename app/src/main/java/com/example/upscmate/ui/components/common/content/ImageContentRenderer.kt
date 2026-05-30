@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.components.common.content
 
+import timber.log.Timber
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box

@@ -382,6 +382,11 @@ fun FirebaseDebugScreen(
                             
                             // Add cause if available
                             lastError?.cause?.let {
+                            report.appendLine("Type: ${requireNotNull(lastError).javaClass.simpleName}")
+                            report.appendLine("Message: ${requireNotNull(lastError).message}")
+                            
+                            // Add cause if available
+                            requireNotNull(lastError).cause?.let {
                                 report.appendLine("Caused by: ${it.javaClass.simpleName} - ${it.message}")
                             }
                         }
