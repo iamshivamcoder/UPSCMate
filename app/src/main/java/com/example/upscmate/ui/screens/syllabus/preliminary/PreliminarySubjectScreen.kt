@@ -22,13 +22,14 @@ import com.example.upscmate.ui.components.syllabus.SyllabusOverviewInitEffect
 import com.example.upscmate.ui.components.syllabus.SyllabusSection
 import com.example.upscmate.ui.components.syllabus.SyllabusSubjectInitEffect
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun PreliminaryScreen(
     navController: NavController,
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Use centralized initialization effect
     SyllabusOverviewInitEffect(
@@ -76,7 +77,7 @@ fun PreliminarySubjectScreen(
     navController: NavController,
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Use centralized initialization effect - eliminates duplicate code
     SyllabusSubjectInitEffect(

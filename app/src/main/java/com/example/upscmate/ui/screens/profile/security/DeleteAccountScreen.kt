@@ -49,6 +49,7 @@ import com.example.upscmate.ui.viewmodel.common.SecurityEvent
 import com.example.upscmate.ui.viewmodel.common.SecurityUiState
 import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +59,7 @@ fun DeleteAccountScreen(
 ) {
     var showConfirmDialog by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 

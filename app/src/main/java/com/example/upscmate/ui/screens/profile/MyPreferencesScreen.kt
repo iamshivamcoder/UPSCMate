@@ -47,6 +47,7 @@ import com.example.upscmate.ui.components.practice.PracticeTopBar
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.config.ThemeType
 import com.example.upscmate.ui.viewmodel.profile.PreferencesViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,7 +63,7 @@ fun MyPreferencesScreen(
     var errorMessage by remember { mutableStateOf("") }
 
     // Get current preferences from ViewModel
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Display error if present
     uiState.error?.let { error ->

@@ -12,6 +12,7 @@ import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Helper object for syllabus topic operations
@@ -33,7 +34,7 @@ object TopicUtils {
     ): Float {
         if (viewModel == null) return defaultValue
 
-        val uiState by viewModel.uiState.collectAsState()
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         var domainTopicState by remember { mutableStateOf<Topic?>(null) } // This is DomainTopic?
 
         LaunchedEffect(topicName, viewModel) {
@@ -42,7 +43,7 @@ object TopicUtils {
                 viewModel.getTopicByName(topicName) // Returns DomainTopic?
             }
             if (domainTopicState != null) {
-                Timber.tag(TAG).d("Found topic: $topicName with ID: ${requireNotNull(domainTopicState).id}")
+                domainTopicState?.let { Timber.tag(TAG).d("Found topic: $topicName with ID: ${it.id}") }
             } else {
                 Timber.tag(TAG).d("Topic not found: $topicName")
             }

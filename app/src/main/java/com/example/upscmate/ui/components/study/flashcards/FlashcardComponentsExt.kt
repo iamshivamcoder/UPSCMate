@@ -69,6 +69,7 @@ import com.example.upscmate.domain.model.study.BadgeType
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.FlashCardViewModel
 import com.example.upscmate.util.core.toTitleCase
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Dialog for creating new flashcard decks
@@ -628,7 +629,7 @@ fun FlashCardReviewScreen(
                 )
                 
                 // Show a streak summary
-                val streak = viewModel.uiState.collectAsState().value.studyStreak
+                val streak = viewModel.uiState.collectAsStateWithLifecycle().value.studyStreak
                 
                 Card(
                     colors = CardDefaults.cardColors(

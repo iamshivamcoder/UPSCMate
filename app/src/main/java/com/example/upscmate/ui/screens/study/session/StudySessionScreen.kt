@@ -79,6 +79,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.upscmate.ui.components.common.stats.StatCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.StudySessionViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun StudySessionScreen(
@@ -89,7 +90,7 @@ fun StudySessionScreen(
     topicNames: List<String> = emptyList(),
     onDismiss: () -> Unit
 ) {
-    val sessionState by viewModel.sessionState.collectAsState()
+    val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     
     val isMinimized = sessionState.isMinimized

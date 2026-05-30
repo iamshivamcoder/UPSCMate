@@ -100,6 +100,7 @@ import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // Content from Screen.kt
 sealed class Screen(
@@ -238,7 +239,7 @@ fun AppNavigation(
     modifier: Modifier = Modifier,
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
-    val authState = authViewModel.uiState.collectAsState().value
+    val authState = authViewModel.uiState.collectAsStateWithLifecycle().value
     val isAuthenticated = authState is AuthUiState.Success
 
     LaunchedEffect(authState) {
@@ -295,7 +296,7 @@ fun AppNavigation(
             if (isAuthenticated) {
                 Timber.d("Navigating to Profile Screen")
                 val profileViewModel: ProfileViewModel = hiltViewModel()
-                val onboardingState = profileViewModel.onboardingState.collectAsState().value
+                val onboardingState = profileViewModel.onboardingState.collectAsStateWithLifecycle().value
 
                 LaunchedEffect(onboardingState) {
                     if (onboardingState == OnboardingState.Required) {

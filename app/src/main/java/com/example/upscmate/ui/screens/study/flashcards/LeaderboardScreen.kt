@@ -29,6 +29,7 @@ import com.example.upscmate.ui.components.study.flashcards.FlashcardLeaderboard
 import com.example.upscmate.ui.components.study.flashcards.LeaderboardEntry
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.FlashCardViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,7 +37,7 @@ fun LeaderboardScreen(
     navController: NavController,
     viewModel: FlashCardViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val streak = uiState.studyStreak
 
     // Sample leaderboard entries - in a real app, this would come from a repository

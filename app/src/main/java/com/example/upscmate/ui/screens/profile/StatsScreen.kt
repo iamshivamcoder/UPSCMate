@@ -63,6 +63,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
 import com.example.upscmate.ui.viewmodel.profile.StudyStats
 import com.example.upscmate.util.Resource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,9 +79,9 @@ fun StatsScreen(
         profileViewModel.refreshData() // Refresh profile data to get the latest stats
     }
     
-    val stats by sessionViewModel.sessionStats.collectAsState()
-    val todaysSessions by sessionViewModel.todaysSessions.collectAsState()
-    val profileStats by profileViewModel.studyStats.collectAsState()
+    val stats by sessionViewModel.sessionStats.collectAsStateWithLifecycle()
+    val todaysSessions by sessionViewModel.todaysSessions.collectAsStateWithLifecycle()
+    val profileStats by profileViewModel.studyStats.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {

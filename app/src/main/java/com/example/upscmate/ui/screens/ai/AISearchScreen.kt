@@ -56,6 +56,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.ai.AISearchViewModel
 import com.halilibo.richtext.markdown.Markdown
 import com.halilibo.richtext.ui.material3.Material3RichText
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,8 +64,8 @@ fun AISearchScreen(
     viewModel: AISearchViewModel = hiltViewModel(),
     navigateBack: () -> Unit
 ) {
-    val searchState by viewModel.searchState.collectAsState()
-    val query by viewModel.searchQuery.collectAsState()
+    val searchState by viewModel.searchState.collectAsStateWithLifecycle()
+    val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
     
     val searchColor = ThemeConfig.AppColors.memory

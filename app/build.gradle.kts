@@ -108,7 +108,7 @@ android {
 
 dependencies {
 
-    implementation(libs.androidx.lifecycle.runtime.compose.android)
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
     implementation(libs.androidx.preference.ktx)
     val roomVersion = "2.6.1"
     val hiltVersion = "2.50"

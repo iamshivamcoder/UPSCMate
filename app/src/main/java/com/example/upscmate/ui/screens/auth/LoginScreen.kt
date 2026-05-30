@@ -55,6 +55,7 @@ import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun LoginScreen(
@@ -62,7 +63,7 @@ fun LoginScreen(
     viewModel: AuthViewModel = hiltViewModel(),
     authContext: AuthContext
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     rememberAuthState(authContext)
 
     var email by remember { mutableStateOf("") }

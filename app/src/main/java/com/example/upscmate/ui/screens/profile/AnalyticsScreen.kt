@@ -30,19 +30,20 @@ import com.example.upscmate.ui.components.profile.analytics.TopicCompletionCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsUiState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun AnalyticsScreen(
     navController: NavController,
     viewModel: AnalyticsViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val timePeriod by viewModel.selectedTimePeriod.collectAsState()
-    val studyTimeStats by viewModel.studyTimeStats.collectAsState()
-    val subjectProgress by viewModel.subjectProgress.collectAsState()
-    val studyGoals by viewModel.studyGoals.collectAsState()
-    val studyMethodStats by viewModel.studyMethodStats.collectAsState()
-    val practiceAccuracy by viewModel.practiceAccuracy.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val timePeriod by viewModel.selectedTimePeriod.collectAsStateWithLifecycle()
+    val studyTimeStats by viewModel.studyTimeStats.collectAsStateWithLifecycle()
+    val subjectProgress by viewModel.subjectProgress.collectAsStateWithLifecycle()
+    val studyGoals by viewModel.studyGoals.collectAsStateWithLifecycle()
+    val studyMethodStats by viewModel.studyMethodStats.collectAsStateWithLifecycle()
+    val practiceAccuracy by viewModel.practiceAccuracy.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         // Initial data loading happens in ViewModel init

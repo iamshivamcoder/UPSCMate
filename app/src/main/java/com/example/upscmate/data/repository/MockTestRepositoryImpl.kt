@@ -7,10 +7,11 @@ import com.example.upscmate.domain.model.mocktest.MockTest
 import com.example.upscmate.domain.model.mocktest.MockTestQuestion
 import com.example.upscmate.domain.repository.MockTestRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import timber.log.Timber
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 

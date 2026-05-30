@@ -44,6 +44,7 @@ import com.example.upscmate.ui.screens.study.pomodoro.PomodoroScreen
 import com.example.upscmate.ui.screens.study.pomodoro.PomodoroTimerViewModel
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.StudyViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +53,7 @@ fun StudyScreen(
     pomodoroViewModel: PomodoroTimerViewModel = viewModel(),
     studyViewModel: StudyViewModel = hiltViewModel()
 ) {
-    val timerState by pomodoroViewModel.timerState.collectAsState()
+    val timerState by pomodoroViewModel.timerState.collectAsStateWithLifecycle()
     var showTimerDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(timerState.isRunning) {
@@ -158,7 +159,7 @@ fun StudyScreen(
                 }
 
                 item {
-                    val studyStatsResult by studyViewModel.studyStats.collectAsState()
+                    val studyStatsResult by studyViewModel.studyStats.collectAsStateWithLifecycle()
                     StudyGoalsCard(
                         containerColor = containerColor,
                         studyStatsResult = studyStatsResult

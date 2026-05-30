@@ -49,6 +49,7 @@ import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
 import com.google.firebase.auth.FirebaseAuth
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,9 +58,9 @@ fun ProfileOnboardingScreen(
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val auth = FirebaseAuth.getInstance()
-    val uiState by viewModel.uiState.collectAsState()
-    val userProfile by viewModel.userProfile.collectAsState()
-    val onboardingState by viewModel.onboardingState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val userProfile by viewModel.userProfile.collectAsStateWithLifecycle()
+    val onboardingState by viewModel.onboardingState.collectAsStateWithLifecycle()
 
     // Navigate back when onboarding is completed
     LaunchedEffect(onboardingState) {
