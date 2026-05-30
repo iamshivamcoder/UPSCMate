@@ -1,5 +1,6 @@
 package com.example.upscmate.util
 
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import timber.log.Timber
 
 /**
@@ -17,6 +18,11 @@ object ErrorLogger {
             if (details != null) append(": $details")
         }
         Timber.e(e, message)
+        try {
+            FirebaseCrashlytics.getInstance().recordException(e)
+        } catch (ex: Exception) {
+            // Ignore if Crashlytics is not initialized
+        }
     }
 
     /**
@@ -50,6 +56,11 @@ object ErrorLogger {
             "[Database] $operation failed"
         }
         Timber.e(e, message)
+        try {
+            FirebaseCrashlytics.getInstance().recordException(e)
+        } catch (ex: Exception) {
+            // Ignore if Crashlytics is not initialized
+        }
     }
 
     /**

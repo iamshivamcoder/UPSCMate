@@ -8,9 +8,14 @@ import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.analytics.ktx.logEvent
 import com.google.firebase.ktx.Firebase
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+import java.util.Locale
 
 /**
  * Manager class for handling Firebase Analytics operations
@@ -21,6 +26,19 @@ class AnalyticsManager @Inject constructor(
     private val consentManager: ConsentManager
 ) {
     private val firebaseAnalytics: FirebaseAnalytics = Firebase.analytics
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    init {
+        scope.launch {
+            consentManager.hasUserConsented.collect { hasConsented ->
+                if (!hasConsented) {
+                    firebaseAnalytics.setAnalyticsCollectionEnabled(false)
+                } else {
+                    firebaseAnalytics.setAnalyticsCollectionEnabled(true)
+                }
+            }
+        }
+    }
     
     /**
      * Sets the user ID for the current user
@@ -129,6 +147,26 @@ class AnalyticsManager @Inject constructor(
         }
     }
     
+    private fun sanitizeEventName(name: String): String {
+        // Standardize event names: snake_case, max 40 chars
+        var sanitized = name.lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9_]"), "_")
+            .replace(Regex("_+"), "_")
+            .trim('_')
+
+        if (sanitized.length > 40) {
+            sanitized = sanitized.substring(0, 40)
+        }
+        // Firebase event names must start with a letter
+        if (sanitized.isNotEmpty() && !sanitized[0].isLetter()) {
+            sanitized = "e_$sanitized"
+            if (sanitized.length > 40) {
+                sanitized = sanitized.substring(0, 40)
+            }
+        }
+        return sanitized
+    }
+
     /**
      * Log a custom event with parameters
      * 
@@ -138,6 +176,7 @@ class AnalyticsManager @Inject constructor(
     fun logEvent(eventName: String, params: Map<String, Any?>?) {
         if (consentManager.hasUserConsented.value) {
             try {
+                val sanitizedName = sanitizeEventName(eventName)
                 if (params != null) {
                     val bundle = Bundle()
                     for ((key, value) in params) {
@@ -151,11 +190,11 @@ class AnalyticsManager @Inject constructor(
                             else -> bundle.putString(key, value.toString())
                         }
                     }
-                    firebaseAnalytics.logEvent(eventName, bundle)
+                    firebaseAnalytics.logEvent(sanitizedName, bundle)
                 } else {
-                    firebaseAnalytics.logEvent(eventName, null)
+                    firebaseAnalytics.logEvent(sanitizedName, null)
                 }
-                Timber.d("Event logged: $eventName, params: $params")
+                Timber.d("Event logged: $sanitizedName, params: $params")
             } catch (e: Exception) {
                 Timber.e(e, "Failed to log event: $eventName")
             }

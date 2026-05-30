@@ -25,9 +25,9 @@ class HeartbeatService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var isRunning = false
     
-    // Heartbeat interval - once every 3 minutes to maintain presence
-    // Changed from 5 minutes to 3 minutes for more frequent updates
-    private val heartbeatIntervalMs = 3 * 60 * 1000L
+    // Heartbeat interval - once every 5 minutes to maintain presence
+    // Changed to 5 minutes to reduce backend spam
+    private val heartbeatIntervalMs = 5 * 60 * 1000L
     
     // Runnable that sends heartbeat
     private val heartbeatRunnable = object : Runnable {
