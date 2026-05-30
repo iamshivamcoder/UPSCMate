@@ -14,7 +14,15 @@ import java.util.Date
 /**
  * Utility class to recover data from the database
  */
-class DatabaseRecoveryUtil(private val context: Context) {
+import com.example.upscmate.util.AnalyticsManager
+
+/**
+ * Utility class to recover data from the database
+ */
+class DatabaseRecoveryUtil(
+    private val context: Context,
+    private val analyticsManager: AnalyticsManager? = null
+) {
     
     private val TAG = "DatabaseRecoveryUtil"
     private val gson: Gson = GsonBuilder().setPrettyPrinting().create()
@@ -214,6 +222,10 @@ class DatabaseRecoveryUtil(private val context: Context) {
             return@withContext result
         } catch (e: Exception) {
             Timber.e(e, "Error recovering data")
+            analyticsManager?.logEvent("db_recovery_error", mapOf(
+                "error_message" to (e.message ?: "Unknown error"),
+                "database_name" to "upsc_mate.db"
+            ))
             return@withContext RecoveryResult.Error("Error recovering data: ${e.message}")
         }
     }

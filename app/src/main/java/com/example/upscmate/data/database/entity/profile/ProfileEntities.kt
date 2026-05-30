@@ -3,10 +3,16 @@ package com.example.upscmate.data.database.entity.profile
 import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
-@Entity(tableName = "user_profiles")
+@Entity(
+    tableName = "user_profiles",
+    indices = [
+        Index("email", unique = true)
+    ]
+)
 data class UserProfileEntity(
     @PrimaryKey @ColumnInfo(name = "user_id") val userId: String,
     @ColumnInfo(name = "email") val email: String?,

@@ -97,13 +97,18 @@ class SubjectRepositoryImpl @Inject constructor(
     }
 
     override suspend fun loadSyllabusFromJson(fileName: String): Int {
+        val trace = com.google.firebase.perf.FirebasePerformance.getInstance().newTrace("database_sync_load_$fileName")
+        trace.start()
         return try {
             // Delegate to SyllabusJsonLoader which correctly handles:
             // - subSubjects hierarchy (for History, Mains papers, etc.)
             // - Proper subject ID mapping via SyllabusConstants
             // - Moshi-based JSON parsing
             val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName)
-                ?: return 0
+            if (syllabusData == null) {
+                trace.stop()
+                return 0
+            }
 
             val (subjects, topics) = syllabusJsonLoader.convertToEntities(syllabusData)
 
@@ -164,7 +169,13 @@ class TopicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun insertTopics(topics: List<TopicEntity>) {
-        topicDao.insertTopics(topics)
+        val trace = com.google.firebase.perf.FirebasePerformance.getInstance().newTrace("database_sync_insert_topics")
+        trace.start()
+        try {
+            topicDao.insertTopics(topics)
+        } finally {
+            trace.stop()
+        }
     }
 
     override suspend fun insertTopicsSafely(topics: List<TopicEntity>) {

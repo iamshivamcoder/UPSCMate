@@ -3,7 +3,9 @@ package com.example.upscmate
 import android.app.Application
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.upscmate.config.FirebaseAppCheckInitializer
@@ -79,6 +81,8 @@ class UPSCMateApplication : Application() {
     private fun setupLogging() {
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
+        } else {
+            Timber.plant(com.example.upscmate.util.logging.CrashlyticsTree())
         }
     }
 
@@ -322,10 +326,17 @@ class UPSCMateApplication : Application() {
      */
     private fun scheduleNotifications() {
         try {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiresBatteryNotLow(true)
+                .build()
+
             val revisionWorkRequest = PeriodicWorkRequestBuilder<RevisionNotificationWorker>(
                 1, TimeUnit.DAYS, // Run daily
                 15, TimeUnit.MINUTES // With 15 minutes of flex time
-            ).build()
+            )
+            .setConstraints(constraints)
+            .build()
             
             // Enqueue the work request
             WorkManager.getInstance(this).enqueueUniquePeriodicWork(

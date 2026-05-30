@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 28,
-    "identityHash": "b48f7101acf9edc5b8102dbeab01a585",
+    "identityHash": "018150b654f716049041d02a5397157c",
     "entities": [
       {
         "tableName": "study_sessions",
@@ -237,7 +237,26 @@
             "goalId"
           ]
         },
-        "indices": [],
+        "indices": [
+          {
+            "name": "index_study_goals_userId",
+            "unique": false,
+            "columnNames": [
+              "userId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_study_goals_userId` ON `${TABLE_NAME}` (`userId`)"
+          },
+          {
+            "name": "index_study_goals_isActive",
+            "unique": false,
+            "columnNames": [
+              "isActive"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_study_goals_isActive` ON `${TABLE_NAME}` (`isActive`)"
+          }
+        ],
         "foreignKeys": []
       },
       {
@@ -2666,7 +2685,17 @@
             "user_id"
           ]
         },
-        "indices": [],
+        "indices": [
+          {
+            "name": "index_user_profiles_email",
+            "unique": true,
+            "columnNames": [
+              "email"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_user_profiles_email` ON `${TABLE_NAME}` (`email`)"
+          }
+        ],
         "foreignKeys": []
       },
       {
@@ -2771,7 +2800,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b48f7101acf9edc5b8102dbeab01a585')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '018150b654f716049041d02a5397157c')"
     ]
   }
 }

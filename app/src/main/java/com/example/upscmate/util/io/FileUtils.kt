@@ -1,47 +1,42 @@
 package com.example.upscmate.util.io
 
-/**
- * Utilities for working with files
- */
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
+
 object FileUtils {
-    /**
-     * Formats file size in human-readable format
-     */
+
     fun formatFileSize(bytes: Long?): String {
-        if (bytes == null) return ""
+        if (bytes == null || bytes == 0L) return "Unknown size"
         val kb = bytes / 1024.0
         val mb = kb / 1024.0
+        val gb = mb / 1024.0
+
         return when {
-            mb >= 1.0 -> String.format("%.1f MB", mb)
-            kb >= 1.0 -> String.format("%.1f KB", kb)
-            else -> String.format("%d bytes", bytes)
+            gb >= 1.0 -> String.format("%.2f GB", gb)
+            mb >= 1.0 -> String.format("%.2f MB", mb)
+            kb >= 1.0 -> String.format("%.2f KB", kb)
+            else -> "$bytes B"
         }
     }
     
-    /**
-     * Gets the file extension from a file name
-     */
-    fun getFileExtension(fileName: String): String? {
-        return if (fileName.contains(".")) {
-            fileName.substring(fileName.lastIndexOf(".") + 1)
-        } else {
-            null
-        }
-    }
-    
-    /**
-     * Checks if a file is an image based on its extension
-     */
-    fun isImageFile(fileName: String): Boolean {
-        val extension = getFileExtension(fileName)?.lowercase() ?: return false
-        return extension in listOf("jpg", "jpeg", "png", "gif", "bmp", "webp")
-    }
-    
-    /**
-     * Checks if a file is a document based on its extension
-     */
-    fun isDocumentFile(fileName: String): Boolean {
-        val extension = getFileExtension(fileName)?.lowercase() ?: return false
-        return extension in listOf("pdf", "doc", "docx", "txt", "rtf", "odt")
+    fun scheduleCleanupWork(context: Context) {
+        val constraints = Constraints.Builder()
+            .setRequiresBatteryNotLow(true)
+            .build()
+
+        val workRequest = PeriodicWorkRequestBuilder<CleanupWorker>(1, TimeUnit.DAYS)
+            .setConstraints(constraints)
+            .build()
+
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "CleanupCacheWork",
+            ExistingPeriodicWorkPolicy.KEEP,
+            workRequest
+        )
     }
 }

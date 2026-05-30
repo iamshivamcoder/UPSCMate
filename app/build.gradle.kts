@@ -6,6 +6,7 @@ plugins {
     id("com.google.dagger.hilt.android")
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
+    id("com.google.firebase.firebase-perf")
 }
 
 android {
@@ -19,7 +20,7 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.example.upscmate.HiltTestRunner"
 
         // Skip tests during development builds
         testOptions {
@@ -190,6 +191,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.7.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0")
 
+    // TODO: Migrate from Gson to Moshi for faster serialization performance
     implementation("com.google.code.gson:gson:2.10.1")
 
     androidTestImplementation("androidx.navigation:navigation-testing:2.7.6")
@@ -207,6 +209,7 @@ dependencies {
     implementation("com.google.firebase:firebase-config-ktx")
     implementation("com.google.firebase:firebase-storage-ktx")
     implementation("com.google.firebase:firebase-crashlytics-ktx")
+    implementation("com.google.firebase:firebase-perf-ktx")
     implementation("com.google.firebase:firebase-appcheck-ktx:17.1.1")
     implementation("com.google.firebase:firebase-appcheck-debug:17.1.1")
     implementation("com.google.firebase:firebase-appcheck-playintegrity:17.1.1")
@@ -227,6 +230,7 @@ dependencies {
 
     // Network dependencies
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    // TODO: Migrate from Gson to Moshi for faster serialization performance
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0") // For JSON handling

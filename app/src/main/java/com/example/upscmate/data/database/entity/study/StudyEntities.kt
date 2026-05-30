@@ -295,7 +295,13 @@ data class FlashcardEntity(
     val updatedAt: Long = System.currentTimeMillis()
 )
 
-@Entity(tableName = "study_goals")
+@Entity(
+    tableName = "study_goals",
+    indices = [
+        Index("userId"),
+        Index("isActive")
+    ]
+)
 data class StudyGoalEntity(
     @PrimaryKey(autoGenerate = true)
     val goalId: Long = 0,

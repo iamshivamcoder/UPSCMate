@@ -1,7 +1,6 @@
 package com.example.upscmate.ui.viewmodel.profile
 
-import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
+import com.example.upscmate.data.repository.profile.PreferencesKeys
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.ui.theme.config.ThemeManager
 import com.example.upscmate.ui.theme.config.ThemeType
@@ -44,11 +43,6 @@ class PreferencesViewModel @Inject constructor(
     private val themeManager: ThemeManager
 ) : BaseViewModel<PreferencesUiState>(PreferencesUiState(isLoading = true)) {
 
-    // Define keys for preferences
-    private val EXAM_TARGET_KEY = stringPreferencesKey("exam_target")
-    private val DAILY_GOAL_KEY = intPreferencesKey("daily_study_goal_minutes")
-    private val WEEKLY_GOAL_KEY = intPreferencesKey("weekly_study_goal_hours")
-
     init {
         loadPreferences()
 
@@ -65,7 +59,7 @@ class PreferencesViewModel @Inject constructor(
 
         // Load exam target preference
         val examTargetValue = preferencesRepository.getPreference(
-            key = EXAM_TARGET_KEY.name, 
+            key = PreferencesKeys.EXAM_TARGET.name,
             defaultValue = "UPSC CSE 2025"
         ) as String
 
@@ -97,7 +91,7 @@ class PreferencesViewModel @Inject constructor(
     ) {
         Timber.d("Setting exam target to: $target")
         preferencesRepository.setPreference( 
-            key = EXAM_TARGET_KEY.name, 
+            key = PreferencesKeys.EXAM_TARGET.name,
             value = target
         )
         updateState { it.copy(examTarget = target) }
@@ -109,8 +103,8 @@ class PreferencesViewModel @Inject constructor(
         onError = { setError("Failed to save study goals: $it") }
     ) {
         Timber.d("Setting study goals - daily: $dailyGoalMinutes minutes, weekly: $weeklyGoalHours hours")
-        preferencesRepository.setPreference(key = DAILY_GOAL_KEY.name, value = dailyGoalMinutes) 
-        preferencesRepository.setPreference(key = WEEKLY_GOAL_KEY.name, value = weeklyGoalHours) 
+        preferencesRepository.setPreference(key = PreferencesKeys.DAILY_GOAL_MINUTES.name, value = dailyGoalMinutes)
+        preferencesRepository.setPreference(key = PreferencesKeys.WEEKLY_GOAL_HOURS.name, value = weeklyGoalHours)
         Timber.d("Study goals updated successfully")
     }
 }
