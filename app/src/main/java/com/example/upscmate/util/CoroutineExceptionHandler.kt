@@ -48,7 +48,7 @@ object SafeCoroutineHandler {
                     if (e is CancellationException) {
                         Timber.w("$operationName was cancelled due to timeout after ${timeout}ms")
                     } else {
-                        Timber.e(e, "Error in $operationName")
+                        ErrorLogger.general("CoroutineHandler", "Error in $operationName", e)
                     }
                     fallback
                 }
@@ -62,7 +62,7 @@ object SafeCoroutineHandler {
             Timber.w("$operationName was cancelled")
             fallback
         } catch (e: Exception) {
-            Timber.e(e, "Error in $operationName")
+            ErrorLogger.general("CoroutineHandler", "Error in $operationName", e)
             fallback
         }
     }
@@ -85,7 +85,7 @@ object SafeCoroutineHandler {
                         if (e is CancellationException) {
                             Timber.d("Parallel operation was cancelled")
                         } else {
-                            Timber.e(e, "Error in parallel operation")
+                            ErrorLogger.general("CoroutineHandler", "Error in parallel operation", e)
                         }
                         null
                     }
@@ -150,7 +150,7 @@ object SafeCoroutineHandler {
                     // Exponential backoff with cap
                     currentDelay = (currentDelay * 2).coerceAtMost(maxDelayMs)
                 } else {
-                    Timber.e(e, "$operationName failed after $maxRetries attempts")
+                    ErrorLogger.general("CoroutineHandler", "$operationName failed after $maxRetries attempts", e)
                     return fallback
                 }
             }

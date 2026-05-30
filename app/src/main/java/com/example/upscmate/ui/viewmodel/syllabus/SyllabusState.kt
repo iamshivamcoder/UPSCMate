@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import timber.log.Timber
 import java.util.Date
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,6 +21,7 @@ import com.example.upscmate.domain.model.syllabus.Topic as DomainTopic
 /**
  * UI model for Topic
  */
+@Immutable
 data class Topic(
     val id: Long,
     val subjectId: Long,
@@ -43,6 +46,7 @@ data class Topic(
 /**
  * Represents the UI state for the syllabus screen
  */
+@Stable
 data class SyllabusUiState(
     val subjectId: Long? = null,
     val selectedType: PreparationType = PreparationType.PRELIMS,

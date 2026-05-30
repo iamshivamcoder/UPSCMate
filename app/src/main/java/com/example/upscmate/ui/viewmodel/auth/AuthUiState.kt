@@ -1,10 +1,12 @@
 package com.example.upscmate.ui.viewmodel.auth
 
 import com.example.upscmate.domain.model.profile.UserProfile
+import androidx.compose.runtime.Immutable
 
 /**
  * Represents the state of the authentication screens.
  */
+@Immutable
 sealed class AuthUiState {
     /**
      * Initial state of the screen or when no authentication related operations are happening.

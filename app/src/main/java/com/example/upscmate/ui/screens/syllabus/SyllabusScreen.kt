@@ -534,7 +534,7 @@ fun SyllabusScreen(
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.surface)
                 ) {
-                    items(searchResults) { topicWithProgress ->
+                    items(items = searchResults, key = { it.topic.id }) { topicWithProgress ->
                         Text(
                             text = topicWithProgress.topic.name,
                             modifier = Modifier
