@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -279,7 +280,7 @@ private fun QuestionCard(
 
 @Composable
 private fun QuestionPaletteDialog(
-    totalQuestions: Int,
+    questions: List<com.example.upscmate.domain.model.practice.Question>,
     currentIndex: Int,
     answeredQuestions: Set<Int>,
     bookmarkedQuestions: List<Int>,
@@ -301,7 +302,8 @@ private fun QuestionPaletteDialog(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(totalQuestions) { index ->
+                items(items = questions, key = { it.id }) { question ->
+                    val index = questions.indexOf(question)
                     Box(
                         modifier = Modifier
                             .aspectRatio(1f)
@@ -700,7 +702,7 @@ private fun MockTestContent(
 
         if (showQuestionPalette) {
             QuestionPaletteDialog(
-                totalQuestions = state.questions.size,
+                questions = state.questions,
                 currentIndex = state.currentQuestionIndex,
                 answeredQuestions = state.answers.keys,
                 bookmarkedQuestions = bookmarkedQuestions,

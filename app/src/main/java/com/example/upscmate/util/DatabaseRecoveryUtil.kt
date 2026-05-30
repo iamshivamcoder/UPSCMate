@@ -7,6 +7,7 @@ import com.google.gson.GsonBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import com.google.firebase.analytics.FirebaseAnalytics
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Date
@@ -53,6 +54,11 @@ class DatabaseRecoveryUtil(
      * Attempt to recover mock test data from the database
      */
     suspend fun attemptMockTestDataRecovery(): RecoveryResult = withContext(Dispatchers.IO) {
+        try {
+            FirebaseAnalytics.getInstance(context).logEvent("database_recovery_attempt", null)
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to log database recovery analytic event")
+        }
         try {
             val dbFile = context.getDatabasePath("upsc_mate.db")
             if (!dbFile.exists()) {

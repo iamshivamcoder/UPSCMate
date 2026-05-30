@@ -167,7 +167,8 @@ class StudySessionViewModel @javax.inject.Inject constructor(
     private fun startSessionTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
-            while (isActive && _sessionState.value.isRunning) {
+            try {
+                while (isActive && _sessionState.value.isRunning) {
                 if (!_sessionState.value.isPaused) {
                     val now = System.currentTimeMillis()
                     val startTime = _sessionState.value.startTime
@@ -182,6 +183,9 @@ class StudySessionViewModel @javax.inject.Inject constructor(
                     }
                 }
                 delay(1000) // Update every second
+            }
+            } finally {
+                releaseWakeLock()
             }
         }
     }

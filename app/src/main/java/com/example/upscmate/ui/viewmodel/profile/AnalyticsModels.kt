@@ -1,6 +1,10 @@
 package com.example.upscmate.ui.viewmodel.profile
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+
 // Models for the analytics screen UI state
+@Immutable
 sealed class AnalyticsUiState {
     object Loading : AnalyticsUiState()
     object Success : AnalyticsUiState()
@@ -14,16 +18,19 @@ enum class TimePeriod {
 /**
  * Model for tracking progress in a specific subject
  */
+@Stable
 data class SubjectProgress(
     val subjectName: String,
     val progress: Float // 0.0 to 1.0
 )
 
+@Stable
 data class StudyGoal(
     val description: String,
     val progress: Float // 0.0 to 1.0
 )
 
+@Stable
 data class StudyMethodStats(
     val activeRecallPerformance: String = "",
     val spacedRepetitionStatus: String = "",
