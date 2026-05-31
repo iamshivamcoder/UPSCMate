@@ -305,7 +305,9 @@ fun RevisionTrackerScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(uiState.dueRevisions.sortedBy { it.nextRevisionDate }) { revision ->
+                    items(items = uiState.dueRevisions.sortedBy { it.nextRevisionDate }, key = { it.topicId }) { revision ->
+                        // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
+                        // and improve scrolling performance, especially when items might be reordered or filtered.
                         RevisionItemCard(
                             revision = revision,
                             onStartRevision = { viewModel.markTopicAsRevised(revision.topicId, revision.confidence) }
