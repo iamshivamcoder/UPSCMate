@@ -1,3 +1,13 @@
+import java.util.Properties
+import java.io.FileInputStream
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(FileInputStream(localPropertiesFile))
+}
+val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY", "")
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -40,12 +50,13 @@ android {
         arg("room.expandProjection", "true")
     }
 
-    buildTypes {
-        release {
+    buildTypes {        release {
+            buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
+            buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
             // Disable minification for faster debug builds
             isMinifyEnabled = false
             
