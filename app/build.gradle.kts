@@ -9,6 +9,14 @@ plugins {
     id("com.google.firebase.firebase-perf")
 }
 
+import java.util.Properties
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use { localProperties.load(it) }
+}
+val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY") ?: "dummy_key"
+
 android {
     namespace = "com.example.upscmate"
     compileSdk = 34
@@ -19,6 +27,8 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
 
         testInstrumentationRunner = "com.example.upscmate.HiltTestRunner"
 

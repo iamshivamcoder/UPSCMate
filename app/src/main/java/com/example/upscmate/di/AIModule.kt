@@ -2,6 +2,7 @@ package com.example.upscmate.di
 
 import android.content.Context
 import com.example.upscmate.data.repository.GeminiAIRepositoryImpl
+import com.example.upscmate.BuildConfig
 import com.example.upscmate.domain.repository.AIRepository
 import dagger.Module
 import dagger.Provides
@@ -17,9 +18,7 @@ object AIModule {
     @Provides
     @Singleton
     fun provideApiKey(): String {
-        // In a real app, you'd retrieve this from a secure source
-        // For prototyping, we're using a hardcoded value that you should replace with your key
-        return "AIzaSyD8hbesrH7wP3FdkZtO4RSOCyam3tHFR3g"
+        return BuildConfig.GEMINI_API_KEY
     }
     
     @Provides
