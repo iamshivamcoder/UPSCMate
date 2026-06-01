@@ -9,7 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -168,8 +168,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             // Observe theme state from ThemeManager
-            val themeConfig by themeManager.themeConfig.collectAsState()
-            val isDarkTheme by themeManager.isDarkTheme.collectAsState()
+            val themeConfig by themeManager.themeConfig.collectAsStateWithLifecycle()
+            val isDarkTheme by themeManager.isDarkTheme.collectAsStateWithLifecycle()
 
             UPSCMateTheme(
                 darkTheme = isDarkTheme,
@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val hasConsent by consentManager.hasUserConsented.collectAsState()
+                    val hasConsent by consentManager.hasUserConsented.collectAsStateWithLifecycle()
 
                     if (!hasConsent && !showConsentDialog) {
                         // If no consent and dialog not yet shown, show it

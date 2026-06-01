@@ -46,7 +46,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,9 +78,9 @@ fun StatsScreen(
         profileViewModel.refreshData() // Refresh profile data to get the latest stats
     }
     
-    val stats by sessionViewModel.sessionStats.collectAsState()
-    val todaysSessions by sessionViewModel.todaysSessions.collectAsState()
-    val profileStats by profileViewModel.studyStats.collectAsState()
+    val stats by sessionViewModel.sessionStats.collectAsStateWithLifecycle()
+    val todaysSessions by sessionViewModel.todaysSessions.collectAsStateWithLifecycle()
+    val profileStats by profileViewModel.studyStats.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
