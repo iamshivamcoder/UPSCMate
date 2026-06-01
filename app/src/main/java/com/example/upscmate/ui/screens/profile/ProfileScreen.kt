@@ -41,7 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,25 +96,25 @@ fun ProfileScreen(
     val consentManager = app.consentManager
     val coroutineScope = rememberCoroutineScope()
 
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     Timber.d("ProfileScreen - uiState: $uiState")
 
-    val onboardingState by viewModel.onboardingState.collectAsState()
+    val onboardingState by viewModel.onboardingState.collectAsStateWithLifecycle()
     Timber.d("ProfileScreen - onboardingState: $onboardingState")
     val userProfile = if (uiState is ProfileUiState.Success) {
-        viewModel.userProfile.collectAsState().value
+        viewModel.userProfile.collectAsStateWithLifecycle().value
     } else {
         null
     }
     Timber.d("ProfileScreen - userProfile: ${userProfile?.displayName}") // Changed to displayName
     val studyStats = if (uiState is ProfileUiState.Success) {
-        viewModel.studyStats.collectAsState().value
+        viewModel.studyStats.collectAsStateWithLifecycle().value
     } else {
         null
     }
 
     var showAnalyticsConsentDialog by remember { mutableStateOf(false) }
-    val hasAnalyticsConsent by consentManager.hasUserConsented.collectAsState()
+    val hasAnalyticsConsent by consentManager.hasUserConsented.collectAsStateWithLifecycle()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

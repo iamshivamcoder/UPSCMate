@@ -46,7 +46,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -628,7 +628,7 @@ fun FlashCardReviewScreen(
                 )
                 
                 // Show a streak summary
-                val streak = viewModel.uiState.collectAsState().value.studyStreak
+                val streak = viewModel.uiState.collectAsStateWithLifecycle().value.studyStreak
                 
                 Card(
                     colors = CardDefaults.cardColors(

@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,13 +36,13 @@ fun AnalyticsScreen(
     navController: NavController,
     viewModel: AnalyticsViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val timePeriod by viewModel.selectedTimePeriod.collectAsState()
-    val studyTimeStats by viewModel.studyTimeStats.collectAsState()
-    val subjectProgress by viewModel.subjectProgress.collectAsState()
-    val studyGoals by viewModel.studyGoals.collectAsState()
-    val studyMethodStats by viewModel.studyMethodStats.collectAsState()
-    val practiceAccuracy by viewModel.practiceAccuracy.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val timePeriod by viewModel.selectedTimePeriod.collectAsStateWithLifecycle()
+    val studyTimeStats by viewModel.studyTimeStats.collectAsStateWithLifecycle()
+    val subjectProgress by viewModel.subjectProgress.collectAsStateWithLifecycle()
+    val studyGoals by viewModel.studyGoals.collectAsStateWithLifecycle()
+    val studyMethodStats by viewModel.studyMethodStats.collectAsStateWithLifecycle()
+    val practiceAccuracy by viewModel.practiceAccuracy.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         // Initial data loading happens in ViewModel init
