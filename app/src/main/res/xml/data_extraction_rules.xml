@@ -1,19 +1,21 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Data extraction rules for Android devices running API 31+.
+   We exclude sensitive SharedPreferences files to prevent exposing data like Auth Tokens in cloud backups.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="secure_auth_prefs.xml"/>
+        <exclude domain="sharedpref" path="app_preferences.xml"/>
+        <exclude domain="sharedpref" path="consent_prefs.xml"/>
+        <exclude domain="sharedpref" path="data_collection_prefs.xml"/>
+        <exclude domain="sharedpref" path="syllabus_preferences.xml"/>
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="secure_auth_prefs.xml"/>
+        <exclude domain="sharedpref" path="app_preferences.xml"/>
+        <exclude domain="sharedpref" path="consent_prefs.xml"/>
+        <exclude domain="sharedpref" path="data_collection_prefs.xml"/>
+        <exclude domain="sharedpref" path="syllabus_preferences.xml"/>
     </device-transfer>
-    -->
 </data-extraction-rules>
