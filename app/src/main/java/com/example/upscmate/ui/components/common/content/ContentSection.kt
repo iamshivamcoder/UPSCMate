@@ -48,7 +48,7 @@ fun ContentSection(
         LazyColumn(
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
-            items(contentBlocks) { contentBlock ->
+            items(items = contentBlocks, key = { it.content }) { contentBlock ->
                 rendererFactory.RenderContent(
                     contentBlock = contentBlock,
                     modifier = Modifier

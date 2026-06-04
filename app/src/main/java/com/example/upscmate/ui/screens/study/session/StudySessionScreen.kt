@@ -336,7 +336,7 @@ fun SessionInfoCard(
                         .height((topicNames.size * 24).coerceAtMost(100).dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(topicNames.size) { index ->
+                    items(count = topicNames.size, key = { index -> topicNames[index] }) { index ->
                         Text(
                             text = "• ${topicNames[index]}",
                             style = MaterialTheme.typography.bodyMedium,

@@ -133,7 +133,7 @@ fun OptionalScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                items(count = subjects.size, key = { index -> subjects[index].first }) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
