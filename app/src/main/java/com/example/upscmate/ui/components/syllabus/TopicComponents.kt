@@ -366,7 +366,7 @@ fun TopicHierarchyListWithSearch(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
-            items(filteredTopics) { topic ->
+            items(filteredTopics, key = { it.topic.id }) { topic ->
                 // Simplified display for search results
                 Text(
                     text = topic.topic.name,
