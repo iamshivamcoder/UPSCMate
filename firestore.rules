@@ -6,10 +6,6 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
     
-    // Allow users to read public profiles
-    match /users/{userId} {
-      allow read: if request.auth != null;
-    }
     
     // Allow users to read their own data in collections
     match /users/{userId}/{document=**} {
