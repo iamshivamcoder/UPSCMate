@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -299,13 +300,19 @@ fun RevisionTrackerScreen(
                     }
                 }
                 
+                // PERFORMANCE: Memoize the sorted list to prevent expensive sorting operations O(n log n)
+                // on every recomposition during scrolling.
+                val sortedRevisions = remember(uiState.dueRevisions) {
+                    uiState.dueRevisions.sortedBy { it.nextRevisionDate }
+                }
+
                 // Revision Items List
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(items = uiState.dueRevisions.sortedBy { it.nextRevisionDate }, key = { it.topicId }) { revision ->
+                    items(items = sortedRevisions, key = { it.topicId }) { revision ->
                         // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
                         // and improve scrolling performance, especially when items might be reordered or filtered.
                         RevisionItemCard(
