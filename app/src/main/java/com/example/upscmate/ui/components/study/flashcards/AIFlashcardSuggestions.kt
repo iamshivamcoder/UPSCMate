@@ -122,7 +122,7 @@ fun AIFlashcardSuggestions(
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                 ) {
-                    items(suggestions) { suggestion ->
+                    items(suggestions, key = { it.front }) { suggestion ->
                         SuggestionItem(
                             suggestion = suggestion,
                             onClick = { onSuggestionAccepted(suggestion) }
