@@ -85,7 +85,7 @@ fun MainsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(papers.size) { index ->
+            items(papers.size, key = { papers[it].id }) { index ->
                 val subjectInfo = papers[index]
                
                 SyllabusCard(

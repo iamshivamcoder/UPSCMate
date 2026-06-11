@@ -82,10 +82,14 @@ private fun ActiveRecallContent(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
+        val sampleQuestions = remember {
+            getSampleQuestions()
+        }
+
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(items = getSampleQuestions(), key = { it.question }) { question ->
+            items(items = sampleQuestions, key = { it.question }) { question ->
                 // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
                 // and improve scrolling performance, especially when items might be reordered or filtered.
                 QuestionCard(question)

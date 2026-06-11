@@ -50,7 +50,7 @@ fun PreliminaryScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Use centralized section data
-            items(SubjectConstants.PRELIMS_SECTIONS.entries.toList()) { (sectionTitle, subjects) ->
+            items(SubjectConstants.PRELIMS_SECTIONS.entries.toList(), key = { it.key }) { (sectionTitle, subjects) ->
                 SyllabusSection(title = sectionTitle) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         subjects.forEach { subjectInfo ->
