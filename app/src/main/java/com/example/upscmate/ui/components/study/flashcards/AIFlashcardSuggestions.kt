@@ -122,6 +122,7 @@ fun AIFlashcardSuggestions(
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                 ) {
+                    // PERFORMANCE: Omit key if no guaranteed stable unique identifier is available to prevent crash on duplicate keys.
                     items(suggestions) { suggestion ->
                         SuggestionItem(
                             suggestion = suggestion,

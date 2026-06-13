@@ -48,6 +48,7 @@ fun ContentSection(
         LazyColumn(
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
+            // PERFORMANCE: Omit key if no stable unique identifier is available to use positional index.
             items(contentBlocks) { contentBlock ->
                 rendererFactory.RenderContent(
                     contentBlock = contentBlock,

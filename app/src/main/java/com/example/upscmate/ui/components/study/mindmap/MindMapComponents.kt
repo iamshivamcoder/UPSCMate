@@ -200,7 +200,9 @@ object MindMapComponents {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(mindMaps) { map ->
+            // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
+            // and improve scrolling performance, especially when items might be reordered or filtered.
+            items(items = mindMaps, key = { it.id }) { map ->
                 MindMapCard(
                     mindMap = map,
                     onClick = { onMapSelected(map) }
