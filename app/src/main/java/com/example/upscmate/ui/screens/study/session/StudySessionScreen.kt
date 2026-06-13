@@ -336,6 +336,7 @@ fun SessionInfoCard(
                         .height((topicNames.size * 24).coerceAtMost(100).dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    // PERFORMANCE: Omit key if no guaranteed stable unique identifier is available to prevent crash on duplicate strings.
                     items(topicNames.size) { index ->
                         Text(
                             text = "• ${topicNames[index]}",

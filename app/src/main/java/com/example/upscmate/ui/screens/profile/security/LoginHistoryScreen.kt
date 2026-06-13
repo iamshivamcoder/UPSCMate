@@ -109,7 +109,9 @@ fun LoginHistoryScreen(
                         .fillMaxWidth()
                         .padding(top = 16.dp)
                 ) {
-                    items(loginHistory) { entry ->
+                    // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
+                    // and improve scrolling performance, especially when items might be reordered or filtered.
+                    items(items = loginHistory, key = { it.timestamp }) { entry ->
                         LoginHistoryItem(entry)
                     }
                 }

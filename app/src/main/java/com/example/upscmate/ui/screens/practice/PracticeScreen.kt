@@ -536,7 +536,9 @@ private fun SubjectPerformanceGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.height(220.dp)
     ) {
-        items(performances.entries.toList()) { (subject, performance) ->
+        // PERFORMANCE: Provide a unique key to LazyGrid items to prevent unnecessary re-renders
+        // and improve scrolling performance.
+        items(items = performances.entries.toList(), key = { it.key }) { (subject, performance) ->
             val subjectColor = when (subject) {
                 "History" -> ThemeConfig.AppColors.history
                 "Geography" -> ThemeConfig.AppColors.geography

@@ -138,7 +138,8 @@ fun PreliminaryScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
+                items(count = subjects.size, key = { index -> subjects[index].first }) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     InfoCard(

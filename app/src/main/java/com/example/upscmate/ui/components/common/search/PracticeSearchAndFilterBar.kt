@@ -225,7 +225,8 @@ fun PracticeSearchAndFilterBar(
                horizontalArrangement = Arrangement.spacedBy(8.dp),
                contentPadding = PaddingValues(vertical = 8.dp)
            ) {
-               items(selectedFilters.toList()) { filter ->
+               // PERFORMANCE: Omit key if string might not be strictly unique.
+            items(selectedFilters.toList()) { filter ->
                    InputChip(
                        selected = true,
                        onClick = { onFilterChange(filter) },
@@ -281,7 +282,8 @@ private fun PracticeFilterChips(
           horizontalArrangement = Arrangement.spacedBy(12.dp),
           contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp)
       ) {
-          items(filters) { filter ->
+          // PERFORMANCE: Omit key if string might not be strictly unique.
+                items(filters) { filter ->
               EnhancedPracticeFilterChip(
                   text = filter,
                   selected = filter in selectedFilters,
