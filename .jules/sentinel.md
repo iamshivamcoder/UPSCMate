@@ -2,3 +2,13 @@
 **Vulnerability:** A hardcoded Gemini API key (`AIzaSyD8hbesrH7wP3FdkZtO4RSOCyam3tHFR3g`) was found in `app/src/main/java/com/example/upscmate/di/AIModule.kt`. This is a critical vulnerability as it exposes the project's AI API key to the public repository, allowing malicious users to exceed quota or incur unauthorized costs.
 **Learning:** Hardcoded secrets in code run a high risk of being pushed to version control, exposing them publicly.
 **Prevention:** Store secrets securely. Here, `local.properties` is used to store `GEMINI_API_KEY` locally, which is then exposed to the app using `buildConfigField` in `app/build.gradle.kts` and accessed via `BuildConfig.GEMINI_API_KEY` in `AIModule.kt`. Make sure `local.properties` is in `.gitignore` to prevent it from being committed.
+
+## 2025-02-21 - Firestore Logical OR IDOR
+**Vulnerability:** An Insecure Direct Object Reference (IDOR) vulnerability was found in `firestore.rules`. A broad rule (`match /users/{userId} { allow read: if request.auth != null; }`) was overlapping with a specific rule (`match /users/{userId} { allow read, write: if request.auth != null && request.auth.uid == userId; }`). Since Firestore evaluates rules using a logical OR condition, the broader rule silently overrode the specific one, allowing any authenticated user to read any other user's profile data.
+**Learning:** Overlapping Firestore security rules can cause unintentional privilege escalation, particularly when broad rules evaluate to `true` while specific rules evaluate to `false`, because `true || false` results in `true`.
+**Prevention:** Avoid defining overlapping broad read/write rules when more granular permissions exist on the same resource. Always review Firestore rules to ensure specific data is protected correctly without being undermined by broader rules.
+
+## 2025-02-21 - Android Auto Backup Insecure Defaults
+**Vulnerability:** The application was not explicitly excluding sensitive `EncryptedSharedPreferences` files (`secure_auth_prefs.xml`) from Android's Auto Backup and device transfer configurations. This could potentially expose sensitive authentication tokens if the device backup was compromised or improperly transferred.
+**Learning:** Android's Auto Backup feature will automatically back up `SharedPreferences` by default unless explicitly excluded via `backup_rules.xml` and `data_extraction_rules.xml` and configured in the `AndroidManifest.xml`.
+**Prevention:** Always explicitly define `android:fullBackupContent` and `android:dataExtractionRules` in the manifest, and use `<exclude>` tags for any preference files or directories containing sensitive user data (e.g., auth tokens, cryptographic keys) to prevent unintentional cloud exposure or unmanaged device-to-device transfers.
