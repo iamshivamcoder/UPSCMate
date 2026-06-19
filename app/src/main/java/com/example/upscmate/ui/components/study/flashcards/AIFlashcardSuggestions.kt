@@ -122,7 +122,8 @@ fun AIFlashcardSuggestions(
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                 ) {
-                    items(suggestions) { suggestion ->
+                    // Performance: Added stable keys to items to prevent unnecessary recompositions
+                    items(items = suggestions, key = { it.front + it.back }) { suggestion ->
                         SuggestionItem(
                             suggestion = suggestion,
                             onClick = { onSuggestionAccepted(suggestion) }
