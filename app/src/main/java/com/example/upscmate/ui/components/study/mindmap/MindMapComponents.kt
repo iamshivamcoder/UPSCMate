@@ -200,7 +200,8 @@ object MindMapComponents {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(mindMaps) { map ->
+            // Performance: Added stable keys to items to prevent unnecessary recompositions
+            items(items = mindMaps, key = { it.id }) { map ->
                 MindMapCard(
                     mindMap = map,
                     onClick = { onMapSelected(map) }

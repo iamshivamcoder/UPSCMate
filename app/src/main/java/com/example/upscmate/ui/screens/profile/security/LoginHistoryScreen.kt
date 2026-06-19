@@ -109,7 +109,8 @@ fun LoginHistoryScreen(
                         .fillMaxWidth()
                         .padding(top = 16.dp)
                 ) {
-                    items(loginHistory) { entry ->
+                    // Performance: Added stable keys to items to prevent unnecessary recompositions
+                    items(items = loginHistory, key = { "${it.deviceType}_${it.location}_${it.timestamp}" }) { entry ->
                         LoginHistoryItem(entry)
                     }
                 }

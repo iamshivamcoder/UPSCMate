@@ -437,7 +437,8 @@ fun DeckSelectionScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(decks) { deck ->
+            // Performance: Added stable keys to items to prevent unnecessary recompositions
+            items(items = decks, key = { it.id }) { deck ->
                 DeckCard(
                     deck = deck,
                     onClick = { onDeckSelected(deck) }

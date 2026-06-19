@@ -225,7 +225,8 @@ fun SearchAndFilterBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(vertical = 8.dp)
             ) {
-                items(selectedFilters.toList()) { filter ->
+                // Performance: Added stable keys to items to prevent unnecessary recompositions
+                items(items = selectedFilters.toList(), key = { it }) { filter ->
                     InputChip(
                         selected = true,
                         onClick = { onFilterChange(filter) },
@@ -280,7 +281,8 @@ private fun FilterChips(
            horizontalArrangement = Arrangement.spacedBy(12.dp),
            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp)
        ) {
-           items(filters) { filter ->
+           // Performance: Added stable keys to items to prevent unnecessary recompositions
+           items(items = filters, key = { it }) { filter ->
                // Create an enhanced filter chip with animation and improved visual design
                EnhancedFilterChip(
                    text = filter,

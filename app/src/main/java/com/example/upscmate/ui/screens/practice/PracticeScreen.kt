@@ -536,7 +536,8 @@ private fun SubjectPerformanceGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.height(220.dp)
     ) {
-        items(performances.entries.toList()) { (subject, performance) ->
+        // Performance: Added stable keys to items to prevent unnecessary recompositions
+        items(items = performances.entries.toList(), key = { it.key }) { (subject, performance) ->
             val subjectColor = when (subject) {
                 "History" -> ThemeConfig.AppColors.history
                 "Geography" -> ThemeConfig.AppColors.geography
