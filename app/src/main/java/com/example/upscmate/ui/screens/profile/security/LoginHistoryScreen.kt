@@ -109,7 +109,7 @@ fun LoginHistoryScreen(
                         .fillMaxWidth()
                         .padding(top = 16.dp)
                 ) {
-                    items(loginHistory) { entry ->
+                    items(loginHistory, key = { it.timestamp }) { entry ->
                         LoginHistoryItem(entry)
                     }
                 }
