@@ -437,7 +437,7 @@ fun DeckSelectionScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(decks) { deck ->
+            items(decks, key = { it.id }) { deck ->
                 DeckCard(
                     deck = deck,
                     onClick = { onDeckSelected(deck) }
