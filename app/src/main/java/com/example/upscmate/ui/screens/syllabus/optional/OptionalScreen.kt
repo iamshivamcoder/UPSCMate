@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -133,8 +134,7 @@ fun OptionalScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
-                    val (subjectId, title, subtitle) = subjects[index]
+                items(subjects, key = { it.first }) { (subjectId, title, subtitle) ->
                     
                     val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
                         (it.prelimsProgress + it.mainsProgress) / 2
