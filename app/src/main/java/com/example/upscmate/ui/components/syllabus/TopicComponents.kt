@@ -366,7 +366,11 @@ fun TopicHierarchyListWithSearch(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
-            items(filteredTopics) { topic ->
+            items(
+                items = filteredTopics,
+                // ⚡ Bolt: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
+                key = { it.topic.id }
+            ) { topic ->
                 // Simplified display for search results
                 Text(
                     text = topic.topic.name,
