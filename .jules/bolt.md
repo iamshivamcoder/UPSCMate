@@ -1,3 +1,7 @@
 ## 2024-05-18 - Replacing collectAsState with collectAsStateWithLifecycle
 **Learning:** Using `collectAsState` in Jetpack Compose UI can cause memory leaks or unnecessary background updates when the UI is not visible (e.g. Activity is stopped or app goes to background). Using `collectAsStateWithLifecycle` is the recommended way to collect Flow in Compose to make sure resources are freed when UI goes to background.
 **Action:** Replaced `collectAsState` with `collectAsStateWithLifecycle` across the entire app. Handled imports correctly and used `initialValue` instead of `initial` when passing the initial state.
+
+## 2024-05-18 - Providing stable keys to LazyColumn items
+**Learning:** By default, Compose uses item position to manage state in lazy lists (`LazyColumn`, `LazyRow`, `LazyGrid`). When items change position, are inserted, or removed, this can lead to unnecessary recompositions of items whose data hasn't actually changed, causing scrolling jank and degraded performance. Providing duplicate keys will cause an `IllegalStateException` crash at runtime.
+**Action:** When working with lazy lists in Jetpack Compose, always explicitly provide a unique, stable identifier using the `key` parameter in `items` or `itemsIndexed` blocks (e.g., `items(items = list, key = { it.id })`) to ensure optimal rendering performance and prevent unnecessary re-renders. Avoid using `.hashCode()` for keys.

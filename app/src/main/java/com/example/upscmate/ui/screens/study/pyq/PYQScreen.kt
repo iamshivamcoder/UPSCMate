@@ -196,7 +196,9 @@ fun PYQScreen(
                 OverallStatsCard(papers)
             }
 
-            items(papers) { paper ->
+            items(items = papers, key = { it.year }) { paper ->
+                // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
+                // and improve scrolling performance.
                 YearCard(
                     paper = paper,
                     isExpanded = selectedYear == paper.year,
