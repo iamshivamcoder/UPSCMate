@@ -131,6 +131,12 @@ fun PreliminaryScreenContent(
                 }
             )
         } else {
+            // PERFORMANCE: Pre-compute a map of subjectId to progress outside the LazyColumn
+            // to avoid O(N) .find{} lookups on every item composition during scrolling.
+            val progressMap = remember(preliminarySubjects) {
+                preliminarySubjects.associate { it.topic.id to it.prelimsProgress }
+            }
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -138,14 +144,17 @@ fun PreliminaryScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders.
+                items(
+                    count = subjects.size,
+                    key = { index -> subjects[index].first }
+                ) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = preliminarySubjects.find { it.topic.id == subjectId }?.prelimsProgress
-                            ?: 0f,
+                        progress = progressMap[subjectId] ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from PreliminaryScreen")
