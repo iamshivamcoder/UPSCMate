@@ -99,6 +99,12 @@ fun PreliminaryScreenContent(
         fallbackSubjects
     }
     
+    // PERFORMANCE: Use associate to create a map for O(1) progress lookups
+    // instead of O(N) find inside the LazyColumn loop
+    val subjectProgressMap = remember(preliminarySubjects) {
+        preliminarySubjects.associate { it.topic.id to it.prelimsProgress }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -138,14 +144,17 @@ fun PreliminaryScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                items(
+                    count = subjects.size,
+                    // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
+                    key = { index -> subjects[index].first }
+                ) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = preliminarySubjects.find { it.topic.id == subjectId }?.prelimsProgress
-                            ?: 0f,
+                        progress = subjectProgressMap[subjectId] ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from PreliminaryScreen")
