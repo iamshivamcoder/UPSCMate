@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -39,6 +40,10 @@ fun PreliminaryScreen(
         screenName = "PreliminaryScreen"
     )
 
+    val topicsBySubjectId = remember(uiState.topics) {
+        uiState.topics.associateBy { it.topic.subjectId }
+    }
+
     CommonSubjectScreen(
         navController = navController,
         title = "Preliminary Exam",
@@ -50,11 +55,11 @@ fun PreliminaryScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Use centralized section data
-            items(SubjectConstants.PRELIMS_SECTIONS.entries.toList()) { (sectionTitle, subjects) ->
+            items(items = SubjectConstants.PRELIMS_SECTIONS.entries.toList(), key = { it.key }) { (sectionTitle, subjects) ->
                 SyllabusSection(title = sectionTitle) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         subjects.forEach { subjectInfo ->
-                            val subject = uiState.topics.find { it.topic.subjectId == subjectInfo.id }
+                            val subject = topicsBySubjectId[subjectInfo.id]
 
                             InfoCard(
                                 title = subjectInfo.name,
