@@ -124,6 +124,11 @@ fun MainsScreenContent(
                 }
             )
         } else {
+            // PERFORMANCE: Pre-compute lookup map outside LazyColumn to prevent O(N) lookup inside each item
+            val progressMap = remember(mainsSubjects) {
+                mainsSubjects.associateBy { it.topic.id }
+            }
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -131,14 +136,14 @@ fun MainsScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                // PERFORMANCE: Use stable keys to prevent unnecessary re-renders
+                items(count = subjects.size, key = { index -> subjects[index].first }) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = mainsSubjects.find { it.topic.id == subjectId }?.mainsProgress
-                            ?: 0f,
+                        progress = progressMap[subjectId]?.mainsProgress ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from MainsScreen")

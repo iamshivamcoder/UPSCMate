@@ -126,6 +126,11 @@ fun OptionalScreenContent(
                 }
             )
         } else {
+            // PERFORMANCE: Pre-compute lookup map outside LazyColumn to prevent O(N) lookup inside each item
+            val progressMap = remember(optionalSubjects) {
+                optionalSubjects.associateBy { it.topic.id }
+            }
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -133,10 +138,11 @@ fun OptionalScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                // PERFORMANCE: Use stable keys to prevent unnecessary re-renders
+                items(count = subjects.size, key = { index -> subjects[index].first }) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
-                    val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
+                    val progress = progressMap[subjectId]?.let {
                         (it.prelimsProgress + it.mainsProgress) / 2
                     } ?: 0f
                     
