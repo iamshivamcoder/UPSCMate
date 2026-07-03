@@ -79,19 +79,25 @@ fun MainsScreen(
         preparationType = PreparationType.MAINS,
         viewModel = viewModel
     ) {
+        // PERFORMANCE: Pre-compute lookup map outside LazyColumn to prevent O(N) lookup inside each item
+        val progressMap = remember(mainsPapers) {
+            mainsPapers.associateBy { it.topic.subjectId }
+        }
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(papers.size) { index ->
+            // PERFORMANCE: Use stable keys to prevent unnecessary re-renders
+            items(count = papers.size, key = { index -> papers[index].id }) { index ->
                 val subjectInfo = papers[index]
                
                 SyllabusCard(
                     title = subjectInfo.name,
                     subtitle = subjectInfo.description,
-                    progress = mainsPapers.find { it.topic.subjectId == subjectInfo.id }?.mainsProgress ?: 0f,
+                    progress = progressMap[subjectInfo.id]?.mainsProgress ?: 0f,
                     onClick = {
                         navController.navigate("subject_detail/${subjectInfo.id}")
                         Timber.d("Navigating to subject_detail/${subjectInfo.id} for ${subjectInfo.name}")
