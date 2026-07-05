@@ -91,6 +91,12 @@ fun MainsScreenContent(
         Timber.d("Using fallback mains subjects")
         fallbackSubjects
     }
+
+    // PERFORMANCE: Pre-compute progress lookup map outside LazyColumn
+    // to avoid O(N) .find {} operations during rendering of each item
+    val progressMap = remember(mainsSubjects) {
+        mainsSubjects.associate { it.topic.id to it.mainsProgress }
+    }
     
     Scaffold(
         topBar = {
@@ -131,14 +137,16 @@ fun MainsScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                items(
+                    count = subjects.size,
+                    key = { index -> subjects[index].first } // PERFORMANCE: Use subject ID as stable key
+                ) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = mainsSubjects.find { it.topic.id == subjectId }?.mainsProgress
-                            ?: 0f,
+                        progress = progressMap[subjectId] ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from MainsScreen")

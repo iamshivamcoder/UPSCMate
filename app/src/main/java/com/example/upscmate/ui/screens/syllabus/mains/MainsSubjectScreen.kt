@@ -73,6 +73,12 @@ fun MainsScreen(
         Timber.d("Displaying ${papers.size} mains papers")
     }
 
+    // PERFORMANCE: Pre-compute progress lookup map outside LazyColumn
+    // to avoid O(N) .find {} operations during rendering of each item
+    val progressMap = remember(mainsPapers) {
+        mainsPapers.associate { it.topic.subjectId to it.mainsProgress }
+    }
+
     CommonSubjectOverviewScreen(
         navController = navController,
         title = "UPSC Mains",
@@ -85,13 +91,16 @@ fun MainsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(papers.size) { index ->
+            items(
+                count = papers.size,
+                key = { index -> papers[index].id } // PERFORMANCE: Use subject ID as stable key
+            ) { index ->
                 val subjectInfo = papers[index]
                
                 SyllabusCard(
                     title = subjectInfo.name,
                     subtitle = subjectInfo.description,
-                    progress = mainsPapers.find { it.topic.subjectId == subjectInfo.id }?.mainsProgress ?: 0f,
+                    progress = progressMap[subjectInfo.id] ?: 0f,
                     onClick = {
                         navController.navigate("subject_detail/${subjectInfo.id}")
                         Timber.d("Navigating to subject_detail/${subjectInfo.id} for ${subjectInfo.name}")
