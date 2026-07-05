@@ -93,6 +93,12 @@ fun OptionalScreenContent(
         Timber.d("Using fallback optional subjects")
         fallbackSubjects
     }
+
+    // PERFORMANCE: Pre-compute progress lookup map outside LazyColumn
+    // to avoid O(N) .find {} operations during rendering of each item
+    val progressMap = remember(optionalSubjects) {
+        optionalSubjects.associate { it.topic.id to (it.prelimsProgress + it.mainsProgress) / 2 }
+    }
     
     Scaffold(
         topBar = {
@@ -133,12 +139,13 @@ fun OptionalScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                items(
+                    count = subjects.size,
+                    key = { index -> subjects[index].first } // PERFORMANCE: Use subject ID as stable key
+                ) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
-                    val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
-                        (it.prelimsProgress + it.mainsProgress) / 2
-                    } ?: 0f
+                    val progress = progressMap[subjectId] ?: 0f
                     
                     InfoCard(
                         title = title,

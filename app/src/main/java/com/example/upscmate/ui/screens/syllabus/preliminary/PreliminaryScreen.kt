@@ -98,6 +98,12 @@ fun PreliminaryScreenContent(
         Timber.d("Using fallback preliminary subjects")
         fallbackSubjects
     }
+
+    // PERFORMANCE: Pre-compute progress lookup map outside LazyColumn
+    // to avoid O(N) .find {} operations during rendering of each item
+    val progressMap = remember(preliminarySubjects) {
+        preliminarySubjects.associate { it.topic.id to it.prelimsProgress }
+    }
     
     Scaffold(
         topBar = {
@@ -138,14 +144,16 @@ fun PreliminaryScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                items(
+                    count = subjects.size,
+                    key = { index -> subjects[index].first } // PERFORMANCE: Use subject ID as stable key
+                ) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = preliminarySubjects.find { it.topic.id == subjectId }?.prelimsProgress
-                            ?: 0f,
+                        progress = progressMap[subjectId] ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from PreliminaryScreen")
