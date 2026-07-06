@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -45,21 +46,30 @@ fun PreliminaryScreen(
         preparationType = PreparationType.PRELIMS,
         viewModel = viewModel
     ) {
+        // PERFORMANCE: Pre-compute lookup map for O(1) access instead of O(N) inside nested loops
+        val topicsMap = remember(uiState.topics) {
+            uiState.topics.associateBy { it.topic.subjectId }
+        }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Use centralized section data
-            items(SubjectConstants.PRELIMS_SECTIONS.entries.toList()) { (sectionTitle, subjects) ->
+            // PERFORMANCE: Provide unique key to LazyColumn items to prevent unnecessary re-renders
+            items(
+                items = SubjectConstants.PRELIMS_SECTIONS.entries.toList(),
+                key = { it.key }
+            ) { (sectionTitle, subjects) ->
                 SyllabusSection(title = sectionTitle) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         subjects.forEach { subjectInfo ->
-                            val subject = uiState.topics.find { it.topic.subjectId == subjectInfo.id }
+                            val progress = topicsMap[subjectInfo.id]?.prelimsProgress ?: 0f
 
                             InfoCard(
                                 title = subjectInfo.name,
                                 subtitle = subjectInfo.description,
-                                progress = subject?.prelimsProgress ?: 0f,
+                                progress = progress,
                                 onClick = { navController.navigate("subject_detail/${subjectInfo.id}") }
                             )
                         }

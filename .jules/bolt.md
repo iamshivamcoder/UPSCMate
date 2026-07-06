@@ -1,3 +1,6 @@
 ## 2024-05-18 - Replacing collectAsState with collectAsStateWithLifecycle
 **Learning:** Using `collectAsState` in Jetpack Compose UI can cause memory leaks or unnecessary background updates when the UI is not visible (e.g. Activity is stopped or app goes to background). Using `collectAsStateWithLifecycle` is the recommended way to collect Flow in Compose to make sure resources are freed when UI goes to background.
 **Action:** Replaced `collectAsState` with `collectAsStateWithLifecycle` across the entire app. Handled imports correctly and used `initialValue` instead of `initial` when passing the initial state.
+## 2024-05-18 - Optimize LazyColumn Rendering with Pre-computed Maps
+**Learning:** Re-computing values like O(N) list `.find {}` lookups inside the `items` block of `LazyColumn` forces the Compose compiler to perform unnecessary recalculations during re-renders. Additionally, not providing unique `key` parameters for list items can cause severe scrolling jank and degraded rendering performance.
+**Action:** Always pre-compute derived lookup maps using `remember` outside `LazyColumn` for O(1) access inside the `items` loop, and always provide a stable, unique `key` parameter to list items to optimize Compose recomposition.
