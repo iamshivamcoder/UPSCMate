@@ -72,6 +72,14 @@ fun OptionalScreenContent(
         Timber.d("Found ${filtered.size} optional subjects after filtering: ${filtered.map { it.topic.name }}")
         filtered
     }
+
+    // PERFORMANCE: Pre-compute lookup map outside LazyColumn to avoid O(N) lookup per item during scroll
+    val progressMap = remember(optionalSubjects) {
+        optionalSubjects.associateBy(
+            keySelector = { it.topic.id },
+            valueTransform = { (it.prelimsProgress + it.mainsProgress) / 2 }
+        )
+    }
     
     val fallbackSubjects = listOf(
         Triple(21L, "Psychology Paper I", "Foundations of Psychology"),
@@ -133,12 +141,13 @@ fun OptionalScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                items(
+                    count = subjects.size,
+                    key = { index -> subjects[index].first } // PERFORMANCE: Use subjectId as stable key
+                ) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
-                    val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
-                        (it.prelimsProgress + it.mainsProgress) / 2
-                    } ?: 0f
+                    val progress = progressMap[subjectId] ?: 0f
                     
                     InfoCard(
                         title = title,
