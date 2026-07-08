@@ -69,6 +69,11 @@ fun MainsScreenContent(
         Timber.d("Found ${filtered.size} mains subjects after filtering: ${filtered.map { it.topic.name }}")
         filtered
     }
+
+    // PERFORMANCE: Pre-compute lookup map outside LazyColumn to avoid O(N) lookup per item during scroll
+    val progressMap = remember(mainsSubjects) {
+        mainsSubjects.associateBy({ it.topic.id }, { it.mainsProgress })
+    }
     
     val fallbackSubjects = listOf(
         Triple(11L, "General Studies Paper I", "Indian Heritage, Culture, History & Geography"),
@@ -131,14 +136,16 @@ fun MainsScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                items(
+                    count = subjects.size,
+                    key = { index -> subjects[index].first } // PERFORMANCE: Use subjectId as stable key
+                ) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = mainsSubjects.find { it.topic.id == subjectId }?.mainsProgress
-                            ?: 0f,
+                        progress = progressMap[subjectId] ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from MainsScreen")
