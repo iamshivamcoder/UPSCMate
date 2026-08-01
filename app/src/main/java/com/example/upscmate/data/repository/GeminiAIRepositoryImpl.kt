@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.upscmate.util.AnalyticsManager
 
 /**
  * Implementation of AIRepository using Google's Gemini 2.0 Flash API
@@ -22,7 +23,8 @@ import javax.inject.Singleton
 @Singleton
 class GeminiAIRepositoryImpl @Inject constructor(
     private val context: Context,
-    private val apiKey: String
+    private val apiKey: String,
+    private val analyticsManager: AnalyticsManager? = null
 ) : AIRepository {
 
     // Create the model with Gemini 2.0 Flash
@@ -45,6 +47,7 @@ class GeminiAIRepositoryImpl @Inject constructor(
      * Checks if an exception indicates API quota has been exceeded
      */
     private fun isQuotaExceededError(e: Exception): Boolean {
+        analyticsManager?.logEvent("gemini_quota_exceeded", null)
         val message = e.message?.lowercase() ?: return false
         return message.contains("quota") ||
                 message.contains("rate limit") ||
@@ -68,6 +71,15 @@ class GeminiAIRepositoryImpl @Inject constructor(
      */
     private fun handleAIException(e: Exception, operation: String): Result<String> {
         Timber.Forest.e(e, "AI operation failed: $operation")
+        if (e.message?.contains("timeout", ignoreCase = true) == true) {
+            analyticsManager?.logEvent("gemini_timeout", mapOf("operation" to operation))
+        } else if (!isQuotaExceededError(e)) {
+            analyticsManager?.logEvent("gemini_api_error", mapOf(
+                "operation" to operation,
+                "error_message" to (e.message ?: "Unknown")
+            ))
+        }
+
         return if (isQuotaExceededError(e)) {
             createQuotaExceededError()
         } else {

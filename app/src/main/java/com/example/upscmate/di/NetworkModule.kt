@@ -39,9 +39,9 @@ object NetworkModule {
         appCheckInterceptor: FirebaseAppCheckInterceptor
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
-            .connectTimeout(30L, TimeUnit.SECONDS)
-            .readTimeout(30L, TimeUnit.SECONDS)
-            .writeTimeout(30L, TimeUnit.SECONDS)
+            .connectTimeout(15L, TimeUnit.SECONDS)
+            .readTimeout(20L, TimeUnit.SECONDS)
+            .writeTimeout(20L, TimeUnit.SECONDS)
             // Add app check token to Firebase requests
             .addInterceptor(appCheckInterceptor)
             .addInterceptor(createLoggingInterceptor())
@@ -98,7 +98,9 @@ object NetworkModule {
             val startTime = System.currentTimeMillis()
 
             // Log request
-            Timber.d("Sending request: ${request.method} ${request.url}")
+            if (com.example.upscmate.BuildConfig.DEBUG) {
+                Timber.d("Sending request: ${request.method} ${request.url}")
+            }
 
             // Execute request and catch any network errors
             try {
@@ -107,7 +109,9 @@ object NetworkModule {
                 val duration = endTime - startTime
 
                 // Log response
-                Timber.d("Received response for ${request.url} in ${duration}ms: ${response.code}")
+                if (com.example.upscmate.BuildConfig.DEBUG) {
+                    Timber.d("Received response for ${request.url} in ${duration}ms: ${response.code}")
+                }
 
                 response
             } catch (e: Exception) {

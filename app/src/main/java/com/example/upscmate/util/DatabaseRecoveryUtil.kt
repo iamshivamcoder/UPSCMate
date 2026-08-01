@@ -7,6 +7,7 @@ import com.google.gson.GsonBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import com.google.firebase.analytics.FirebaseAnalytics
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Date
@@ -14,7 +15,15 @@ import java.util.Date
 /**
  * Utility class to recover data from the database
  */
-class DatabaseRecoveryUtil(private val context: Context) {
+import com.example.upscmate.util.AnalyticsManager
+
+/**
+ * Utility class to recover data from the database
+ */
+class DatabaseRecoveryUtil(
+    private val context: Context,
+    private val analyticsManager: AnalyticsManager? = null
+) {
     
     private val TAG = "DatabaseRecoveryUtil"
     private val gson: Gson = GsonBuilder().setPrettyPrinting().create()
@@ -45,6 +54,11 @@ class DatabaseRecoveryUtil(private val context: Context) {
      * Attempt to recover mock test data from the database
      */
     suspend fun attemptMockTestDataRecovery(): RecoveryResult = withContext(Dispatchers.IO) {
+        try {
+            FirebaseAnalytics.getInstance(context).logEvent("database_recovery_attempt", null)
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to log database recovery analytic event")
+        }
         try {
             val dbFile = context.getDatabasePath("upsc_mate.db")
             if (!dbFile.exists()) {
@@ -214,6 +228,10 @@ class DatabaseRecoveryUtil(private val context: Context) {
             return@withContext result
         } catch (e: Exception) {
             Timber.e(e, "Error recovering data")
+            analyticsManager?.logEvent("db_recovery_error", mapOf(
+                "error_message" to (e.message ?: "Unknown error"),
+                "database_name" to "upsc_mate.db"
+            ))
             return@withContext RecoveryResult.Error("Error recovering data: ${e.message}")
         }
     }

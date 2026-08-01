@@ -9,6 +9,8 @@ import javax.inject.Inject
 class SyllabusRemoteDataSource @Inject constructor(private val client: HttpClient) {
 
     suspend fun getRemoteSyllabus(): SyllabusData {
-        return client.get("https://example.com/syllabus.json").body()
+        return client.get("https://example.com/syllabus.json") {
+            header("Cache-Control", "public, max-age=3600")
+        }.body()
     }
 }

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -35,6 +36,15 @@ abstract class BaseViewModel<T : UiState>(
 
     protected val _uiState = MutableStateFlow(initialState)
     val uiState: StateFlow<T> = _uiState.asStateFlow()
+
+    init {
+        // Set the current ViewModel as a custom key in Crashlytics
+        try {
+            FirebaseCrashlytics.getInstance().setCustomKey("current_viewmodel", this::class.simpleName ?: "UnknownViewModel")
+        } catch (e: Exception) {
+            // Ignore if Crashlytics is not initialized in tests
+        }
+    }
 
     /**
      * Launch a coroutine with automatic loading state management and error handling

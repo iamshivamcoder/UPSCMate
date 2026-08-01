@@ -85,7 +85,9 @@ private fun ActiveRecallContent(modifier: Modifier = Modifier) {
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(getSampleQuestions()) { question ->
+            items(items = getSampleQuestions(), key = { it.question }) { question ->
+                // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
+                // and improve scrolling performance, especially when items might be reordered or filtered.
                 QuestionCard(question)
             }
             
