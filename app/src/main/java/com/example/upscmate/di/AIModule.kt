@@ -1,6 +1,7 @@
 package com.example.upscmate.di
 
 import android.content.Context
+import com.example.upscmate.BuildConfig
 import com.example.upscmate.data.repository.GeminiAIRepositoryImpl
 import com.example.upscmate.BuildConfig
 import com.example.upscmate.domain.repository.AIRepository
