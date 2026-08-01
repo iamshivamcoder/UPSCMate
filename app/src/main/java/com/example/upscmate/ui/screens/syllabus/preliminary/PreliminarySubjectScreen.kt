@@ -22,6 +22,7 @@ import com.example.upscmate.ui.components.syllabus.SyllabusOverviewInitEffect
 import com.example.upscmate.ui.components.syllabus.SyllabusSection
 import com.example.upscmate.ui.components.syllabus.SyllabusSubjectInitEffect
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun PreliminaryScreen(

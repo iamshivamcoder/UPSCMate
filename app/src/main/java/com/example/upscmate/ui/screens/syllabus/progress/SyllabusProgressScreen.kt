@@ -36,6 +36,7 @@ import com.example.upscmate.ui.components.syllabus.RecommendationsCard
 import com.example.upscmate.ui.components.syllabus.SubjectProgressCard
 import com.example.upscmate.ui.components.syllabus.WeeklyStudyCard
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusProgressViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

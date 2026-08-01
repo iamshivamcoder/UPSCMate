@@ -71,6 +71,7 @@ import com.example.upscmate.ui.components.common.stats.StatCard
 import com.example.upscmate.ui.components.study.pomodoro.FloatingTimerControl
 import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.delay
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun PomodoroScreen(

@@ -156,7 +156,7 @@ abstract class AppDatabase : RoomDatabase() {
                 DATABASE_NAME
             )
             .addMigrations(MIGRATION_13_14, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_26_27)
-            .fallbackToDestructiveMigration() // Enabled destructive migration
+
             .build()
         }
 

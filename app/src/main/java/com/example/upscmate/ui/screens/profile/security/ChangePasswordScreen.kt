@@ -56,6 +56,7 @@ import com.example.upscmate.ui.viewmodel.common.SecurityUiState
 import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -167,9 +168,9 @@ fun ChangePasswordScreen(
                     singleLine = true,
                     isError = currentPasswordError != null,
                     supportingText = {
-                        if (currentPasswordError != null) {
+                        currentPasswordError?.let { error ->
                             Text(
-                                text = requireNotNull(currentPasswordError),
+                                text = error,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -223,9 +224,9 @@ fun ChangePasswordScreen(
                     singleLine = true,
                     isError = newPasswordError != null,
                     supportingText = {
-                        if (newPasswordError != null) {
+                        newPasswordError?.let { error ->
                             Text(
-                                text = requireNotNull(newPasswordError),
+                                text = error,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -274,9 +275,9 @@ fun ChangePasswordScreen(
                     singleLine = true,
                     isError = confirmPasswordError != null,
                     supportingText = {
-                        if (confirmPasswordError != null) {
+                        confirmPasswordError?.let { error ->
                             Text(
-                                text = requireNotNull(confirmPasswordError),
+                                text = error,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }

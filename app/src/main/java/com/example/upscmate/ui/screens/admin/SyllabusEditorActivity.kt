@@ -55,6 +55,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @AndroidEntryPoint
 class SyllabusEditorActivity : ComponentActivity() {
@@ -422,7 +423,7 @@ private fun EditTopicDialog(viewModel: SyllabusEditorViewModel) {
                            viewModel.updateTopic(
                                name = topicName,
                                description = topicDescription,
-                               importance = importance.toIntOrNull() ?: requireNotNull(selectedTopic).importance
+                               importance = importance.toIntOrNull() ?: selectedTopic?.importance ?: 1
                            )
                            viewModel.hideEditDialog()
                        }
@@ -454,7 +455,7 @@ private fun DeleteTopicDialog(viewModel: SyllabusEditorViewModel) {
                ActionButton(
                    text = "Delete",
                    onClick = {
-                       viewModel.deleteTopic(requireNotNull(selectedTopic))
+                       selectedTopic?.let { viewModel.deleteTopic(it) }
                        viewModel.hideDeleteDialog()
                    },
                    color = ThemeConfig.AppColors.focus

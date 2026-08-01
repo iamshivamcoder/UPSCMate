@@ -32,6 +32,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Display all optional subjects with their progress

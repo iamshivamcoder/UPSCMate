@@ -42,7 +42,7 @@ object DatabaseModule {
         AppDatabase::class.java,
         AppDatabase.DATABASE_NAME
     )
-    .fallbackToDestructiveMigration() // Always rebuild database on schema changes
+    .addMigrations() // Placeholder for future Room migrations
     .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)  // Enable WAL mode for better performance
     .enableMultiInstanceInvalidation()  // Add multi-instance support
     .setQueryExecutor(Dispatchers.IO.asExecutor())

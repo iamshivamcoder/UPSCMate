@@ -30,6 +30,7 @@ import com.example.upscmate.ui.components.profile.analytics.TopicCompletionCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsUiState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun AnalyticsScreen(

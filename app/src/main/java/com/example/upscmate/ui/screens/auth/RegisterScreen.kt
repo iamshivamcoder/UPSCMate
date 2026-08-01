@@ -51,6 +51,7 @@ import com.example.upscmate.ui.viewmodel.auth.AuthUiEvent
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun RegisterScreen(

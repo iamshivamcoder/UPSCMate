@@ -38,6 +38,7 @@ import com.example.upscmate.domain.model.progress.ProgressSummary
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.common.ProgressViewModel
 import com.example.upscmate.util.Resource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Reusable progress widget that can be embedded in different screens

@@ -65,6 +65,7 @@ import com.example.upscmate.ui.viewmodel.profile.ProfileUiState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

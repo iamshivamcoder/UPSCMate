@@ -100,6 +100,7 @@ import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // Content from Screen.kt
 sealed class Screen(

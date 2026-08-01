@@ -29,6 +29,7 @@ import com.example.upscmate.ui.components.common.errors.FullScreenError
 import com.example.upscmate.ui.model.SectionData
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusEvent
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Common component for UPSC subject detail screens (Prelims/Mains/Optional)
@@ -58,7 +59,7 @@ fun CommonSubjectScreen(
         when {
             uiState.isLoading -> LoadingIndicator(Modifier.padding(padding))
             uiState.error != null -> FullScreenError(
-                message = requireNotNull(uiState.error),
+                message = uiState.error ?: "Unknown error",
                 onRetry = { viewModel.onEvent(SyllabusEvent.RefreshTopics) },
                 modifier = Modifier.padding(padding)
             )

@@ -45,6 +45,7 @@ import com.example.upscmate.ui.screens.study.summarizer.SummaryLengthOption
 import com.example.upscmate.ui.screens.study.summarizer.SummaryResultCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.SummarizerViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

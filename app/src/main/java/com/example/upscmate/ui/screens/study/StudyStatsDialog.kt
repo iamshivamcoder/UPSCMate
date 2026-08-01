@@ -14,6 +14,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.upscmate.data.model.firestore.FirestoreStudySession
 import com.example.upscmate.data.repository.firestore.SessionStats
 import com.example.upscmate.util.Resource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun StudyStatsDialog(

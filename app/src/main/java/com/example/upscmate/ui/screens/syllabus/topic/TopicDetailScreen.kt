@@ -49,6 +49,7 @@ import com.example.upscmate.ui.components.syllabus.EnhancedSubtopicContent
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusTopicViewModel
 import org.json.JSONObject
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

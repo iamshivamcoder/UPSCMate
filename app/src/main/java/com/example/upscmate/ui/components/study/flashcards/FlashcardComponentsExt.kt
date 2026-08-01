@@ -69,6 +69,7 @@ import com.example.upscmate.domain.model.study.BadgeType
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.FlashCardViewModel
 import com.example.upscmate.util.core.toTitleCase
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Dialog for creating new flashcard decks
