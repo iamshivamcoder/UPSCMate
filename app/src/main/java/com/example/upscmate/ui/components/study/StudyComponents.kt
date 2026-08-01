@@ -43,7 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -64,6 +64,7 @@ import com.example.upscmate.ui.screens.study.pomodoro.PomodoroTimerViewModel
 import com.example.upscmate.ui.screens.study.pomodoro.TimerState
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.StudyViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun QuickActionsGrid(
@@ -527,7 +528,7 @@ fun PomodoroTimerContent(
     onDurationSelect: (Int) -> Unit,
     viewModel: PomodoroTimerViewModel = viewModel()
 ) {
-    val timerState by viewModel.timerState.collectAsState()
+    val timerState by viewModel.timerState.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier

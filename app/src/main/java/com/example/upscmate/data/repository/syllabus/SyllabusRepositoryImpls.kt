@@ -11,6 +11,7 @@ import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.database.relations.SubjectWithTopics
 import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import javax.inject.Inject
 
 class SubjectRepositoryImpl @Inject constructor(
@@ -19,7 +20,7 @@ class SubjectRepositoryImpl @Inject constructor(
     private val context: Context,
     private val syllabusJsonLoader: SyllabusJsonLoader
 ) : SubjectRepository {
-    override fun getAllSubjects(): Flow<List<SubjectEntity>> = subjectDao.getAllSubjects()
+    override fun getAllSubjects(): Flow<List<SubjectEntity>> = subjectDao.getAllSubjects().catch { e -> Timber.e(e, "Database error in flow"); emit(emptyList()) }
 
     override suspend fun getSubjectById(subjectId: Long): SubjectEntity? =
         subjectDao.getSubjectById(subjectId)

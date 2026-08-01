@@ -5,6 +5,8 @@ import com.example.upscmate.data.database.entity.study.FlashcardDifficulty
 import com.example.upscmate.domain.mapper.study.FlashcardMapper
 import com.example.upscmate.domain.model.study.Flashcard
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import timber.log.Timber
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton

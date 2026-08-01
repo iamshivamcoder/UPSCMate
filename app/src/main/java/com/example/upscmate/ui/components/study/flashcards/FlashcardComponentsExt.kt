@@ -46,7 +46,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +69,7 @@ import com.example.upscmate.domain.model.study.BadgeType
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.FlashCardViewModel
 import com.example.upscmate.util.core.toTitleCase
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Dialog for creating new flashcard decks
@@ -628,7 +629,7 @@ fun FlashCardReviewScreen(
                 )
                 
                 // Show a streak summary
-                val streak = viewModel.uiState.collectAsState().value.studyStreak
+                val streak = viewModel.uiState.collectAsStateWithLifecycle().value.studyStreak
                 
                 Card(
                     colors = CardDefaults.cardColors(

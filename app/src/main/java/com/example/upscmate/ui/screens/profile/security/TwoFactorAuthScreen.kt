@@ -28,7 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +47,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.common.SecurityEvent
 import com.example.upscmate.ui.viewmodel.common.SecurityUiState
 import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,7 +55,7 @@ fun TwoFactorAuthScreen(
     navController: NavController,
     viewModel: SecurityViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var twoFactorEnabled by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     

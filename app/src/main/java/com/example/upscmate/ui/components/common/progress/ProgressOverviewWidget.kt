@@ -23,7 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,6 +38,7 @@ import com.example.upscmate.domain.model.progress.ProgressSummary
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.common.ProgressViewModel
 import com.example.upscmate.util.Resource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Reusable progress widget that can be embedded in different screens
@@ -49,7 +50,7 @@ fun ProgressOverviewWidget(
     onViewDetailsClick: () -> Unit,
     viewModel: ProgressViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val progressState = uiState.progressSummary
     
     // Use derivedStateOf to minimize recompositions

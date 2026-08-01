@@ -33,7 +33,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +56,7 @@ import com.example.upscmate.ui.viewmodel.common.SecurityUiState
 import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,7 +82,7 @@ fun ChangePasswordScreen(
     var confirmPasswordError by remember { mutableStateOf<String?>(null) }
     
     // Handle UI state changes
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     
     LaunchedEffect(uiState) {
         when (uiState) {
@@ -167,9 +168,9 @@ fun ChangePasswordScreen(
                     singleLine = true,
                     isError = currentPasswordError != null,
                     supportingText = {
-                        if (currentPasswordError != null) {
+                        currentPasswordError?.let { error ->
                             Text(
-                                text = requireNotNull(currentPasswordError),
+                                text = error,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -223,9 +224,9 @@ fun ChangePasswordScreen(
                     singleLine = true,
                     isError = newPasswordError != null,
                     supportingText = {
-                        if (newPasswordError != null) {
+                        newPasswordError?.let { error ->
                             Text(
-                                text = requireNotNull(newPasswordError),
+                                text = error,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -274,9 +275,9 @@ fun ChangePasswordScreen(
                     singleLine = true,
                     isError = confirmPasswordError != null,
                     supportingText = {
-                        if (confirmPasswordError != null) {
+                        confirmPasswordError?.let { error ->
                             Text(
-                                text = requireNotNull(confirmPasswordError),
+                                text = error,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }

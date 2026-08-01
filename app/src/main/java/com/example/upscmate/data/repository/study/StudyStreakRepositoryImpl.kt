@@ -6,6 +6,8 @@ import com.example.upscmate.domain.repository.StudyStreakRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import timber.log.Timber
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -47,6 +49,8 @@ class StudyStreakRepositoryImpl @Inject constructor(
                     streakResult.getOrNull() ?: getDefaultStudyStreak()
                 )
             }
+        }.catch { e ->
+            emit(getDefaultStudyStreak())
         }
     }
 

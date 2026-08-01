@@ -36,7 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +55,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.UPSCMateTheme
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @AndroidEntryPoint
 class SyllabusEditorActivity : ComponentActivity() {
@@ -178,8 +179,8 @@ class SyllabusEditorActivity : ComponentActivity() {
 @Composable
 private fun SyllabusSubjectSelector(viewModel: SyllabusEditorViewModel) {
    var expanded by remember { mutableStateOf(false) }
-   val subjects by viewModel.subjects.collectAsState(initial = emptyList())
-   val selectedSubject by viewModel.selectedSubject.collectAsState(initial = null)
+   val subjects by viewModel.subjects.collectAsStateWithLifecycle(initialValue = emptyList())
+   val selectedSubject by viewModel.selectedSubject.collectAsStateWithLifecycle(initialValue = null)
    val context = LocalContext.current
    
    LaunchedEffect(Unit) {
@@ -224,8 +225,8 @@ private fun SyllabusSubjectSelector(viewModel: SyllabusEditorViewModel) {
 
 @Composable
 private fun SyllabusContentDisplay(viewModel: SyllabusEditorViewModel) {
-   val topics by viewModel.topics.collectAsState(initial = emptyList())
-   val selectedSubject by viewModel.selectedSubject.collectAsState(initial = null)
+   val topics by viewModel.topics.collectAsStateWithLifecycle(initialValue = emptyList())
+   val selectedSubject by viewModel.selectedSubject.collectAsStateWithLifecycle(initialValue = null)
    
    ThemedColumnCard(
        modifier = Modifier.fillMaxWidth(),
@@ -372,7 +373,7 @@ private fun AddTopicDialog(viewModel: SyllabusEditorViewModel) {
 
 @Composable
 private fun EditTopicDialog(viewModel: SyllabusEditorViewModel) {
-   val selectedTopic by viewModel.selectedTopic.collectAsState(initial = null)
+   val selectedTopic by viewModel.selectedTopic.collectAsStateWithLifecycle(initialValue = null)
    
    if (selectedTopic != null) {
        var topicName by remember(selectedTopic) { mutableStateOf(selectedTopic?.name ?: "") }
@@ -422,7 +423,7 @@ private fun EditTopicDialog(viewModel: SyllabusEditorViewModel) {
                            viewModel.updateTopic(
                                name = topicName,
                                description = topicDescription,
-                               importance = importance.toIntOrNull() ?: requireNotNull(selectedTopic).importance
+                               importance = importance.toIntOrNull() ?: selectedTopic?.importance ?: 1
                            )
                            viewModel.hideEditDialog()
                        }
@@ -443,7 +444,7 @@ private fun EditTopicDialog(viewModel: SyllabusEditorViewModel) {
 
 @Composable
 private fun DeleteTopicDialog(viewModel: SyllabusEditorViewModel) {
-   val selectedTopic by viewModel.selectedTopic.collectAsState(initial = null)
+   val selectedTopic by viewModel.selectedTopic.collectAsStateWithLifecycle(initialValue = null)
    
    if (selectedTopic != null) {
        AlertDialog(
@@ -454,7 +455,7 @@ private fun DeleteTopicDialog(viewModel: SyllabusEditorViewModel) {
                ActionButton(
                    text = "Delete",
                    onClick = {
-                       viewModel.deleteTopic(requireNotNull(selectedTopic))
+                       selectedTopic?.let { viewModel.deleteTopic(it) }
                        viewModel.hideDeleteDialog()
                    },
                    color = ThemeConfig.AppColors.focus

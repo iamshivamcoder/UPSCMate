@@ -47,7 +47,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +63,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.RevisionViewModel
 import java.util.Date
 import kotlin.math.abs
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,7 +72,7 @@ fun RevisionTrackerScreen(
     viewModel: RevisionViewModel = hiltViewModel(),
     @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(key1 = Unit) {
         viewModel.loadDueRevisions()
@@ -305,7 +306,9 @@ fun RevisionTrackerScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(uiState.dueRevisions.sortedBy { it.nextRevisionDate }) { revision ->
+                    items(items = uiState.dueRevisions.sortedBy { it.nextRevisionDate }, key = { it.topicId }) { revision ->
+                        // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
+                        // and improve scrolling performance, especially when items might be reordered or filtered.
                         RevisionItemCard(
                             revision = revision,
                             onStartRevision = { viewModel.markTopicAsRevised(revision.topicId, revision.confidence) }

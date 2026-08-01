@@ -56,7 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,6 +79,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.upscmate.ui.components.common.stats.StatCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.StudySessionViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun StudySessionScreen(
@@ -89,7 +90,7 @@ fun StudySessionScreen(
     topicNames: List<String> = emptyList(),
     onDismiss: () -> Unit
 ) {
-    val sessionState by viewModel.sessionState.collectAsState()
+    val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     
     val isMinimized = sessionState.isMinimized

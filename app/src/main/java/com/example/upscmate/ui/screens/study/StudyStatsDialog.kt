@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -14,14 +14,15 @@ import androidx.compose.ui.window.Dialog
 import com.example.upscmate.data.model.firestore.FirestoreStudySession
 import com.example.upscmate.data.repository.firestore.SessionStats
 import com.example.upscmate.util.Resource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun StudyStatsDialog(
     viewModel: StudySessionViewModel,
     onDismiss: () -> Unit
 ) {
-    val stats by viewModel.sessionStats.collectAsState()
-    val todaysSessions by viewModel.todaysSessions.collectAsState()
+    val stats by viewModel.sessionStats.collectAsStateWithLifecycle()
+    val todaysSessions by viewModel.todaysSessions.collectAsStateWithLifecycle()
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(

@@ -31,7 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +53,7 @@ import com.example.upscmate.ui.theme.AppSpacing
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.util.core.TimeUtils
 import com.example.upscmate.util.io.FileUtils
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun ResourceDetailScreen(
@@ -60,28 +61,28 @@ fun ResourceDetailScreen(
     viewModel: ResourceDetailViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTopBar(
             title = state.resource?.title ?: "Resource Details",
             navController = navController,
             actions = {
-                if (state.resource != null) {
+                state.resource?.let { resource ->
                     // Favorite action
                     IconButton(onClick = { viewModel.toggleFavorite() }) {
                         Icon(
-                            imageVector = if (requireNotNull(state.resource).isFavorite) {
+                            imageVector = if (resource.isFavorite) {
                                 Icons.Default.Favorite
                             } else {
                                 Icons.Default.FavoriteBorder
                             },
-                            contentDescription = if (requireNotNull(state.resource).isFavorite) {
+                            contentDescription = if (resource.isFavorite) {
                                 "Remove from Favorites"
                             } else {
                                 "Add to Favorites"
                             },
-                            tint = if (requireNotNull(state.resource).isFavorite) {
+                            tint = if (resource.isFavorite) {
                                 ThemeConfig.AppColors.special
                             } else {
                                 MaterialTheme.colorScheme.onSurface
@@ -111,8 +112,9 @@ fun ResourceDetailScreen(
                 )
             }
             state.resource != null -> {
+                val resource = state.resource ?: return
                 ResourceDetailContent(
-                    resource = requireNotNull(state.resource),
+                    resource = resource,
                     onDownloadClick = { viewModel.toggleDownload() }
                 )
             }
