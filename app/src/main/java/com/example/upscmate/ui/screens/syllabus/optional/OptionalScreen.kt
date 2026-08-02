@@ -127,6 +127,11 @@ fun OptionalScreenContent(
                 }
             )
         } else {
+            // PERFORMANCE: Pre-compute map to avoid O(N) lookup inside items lambda
+            val subjectMap = remember(optionalSubjects) {
+                optionalSubjects.associateBy { it.topic.id }
+            }
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -137,7 +142,7 @@ fun OptionalScreenContent(
                 items(subjects.size) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
-                    val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
+                    val progress = subjectMap[subjectId]?.let {
                         (it.prelimsProgress + it.mainsProgress) / 2
                     } ?: 0f
                     
