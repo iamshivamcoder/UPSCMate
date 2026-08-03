@@ -71,6 +71,10 @@ fun MainsScreenContent(
         filtered
     }
     
+    val mainsProgressMap = remember(mainsSubjects) {
+        mainsSubjects.associateBy { it.topic.id }
+    }
+
     val fallbackSubjects = listOf(
         Triple(11L, "General Studies Paper I", "Indian Heritage, Culture, History & Geography"),
         Triple(12L, "General Studies Paper II", "Governance, Constitution & International Relations"),
@@ -138,7 +142,7 @@ fun MainsScreenContent(
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = mainsSubjects.find { it.topic.id == subjectId }?.mainsProgress
+                        progress = mainsProgressMap[subjectId]?.mainsProgress
                             ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")

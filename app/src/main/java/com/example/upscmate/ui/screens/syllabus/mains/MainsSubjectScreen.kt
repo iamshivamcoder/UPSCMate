@@ -70,6 +70,10 @@ fun MainsScreen(
         }
     }
    
+    val mainsPapersProgressMap = remember(mainsPapers) {
+        mainsPapers.associateBy { it.topic.subjectId }
+    }
+
     if (hasInitialized.value) {
         Timber.d("Displaying ${papers.size} mains papers")
     }
@@ -92,7 +96,7 @@ fun MainsScreen(
                 SyllabusCard(
                     title = subjectInfo.name,
                     subtitle = subjectInfo.description,
-                    progress = mainsPapers.find { it.topic.subjectId == subjectInfo.id }?.mainsProgress ?: 0f,
+                    progress = mainsPapersProgressMap[subjectInfo.id]?.mainsProgress ?: 0f,
                     onClick = {
                         navController.navigate("subject_detail/${subjectInfo.id}")
                         Timber.d("Navigating to subject_detail/${subjectInfo.id} for ${subjectInfo.name}")
