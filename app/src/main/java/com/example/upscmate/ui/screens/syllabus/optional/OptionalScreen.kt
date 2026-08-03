@@ -74,6 +74,10 @@ fun OptionalScreenContent(
         filtered
     }
     
+    val optionalProgressMap = remember(optionalSubjects) {
+        optionalSubjects.associateBy { it.topic.id }
+    }
+
     val fallbackSubjects = listOf(
         Triple(21L, "Psychology Paper I", "Foundations of Psychology"),
         Triple(22L, "Psychology Paper II", "Applied Psychology"),
@@ -137,7 +141,7 @@ fun OptionalScreenContent(
                 items(subjects.size) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
-                    val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
+                    val progress = optionalProgressMap[subjectId]?.let {
                         (it.prelimsProgress + it.mainsProgress) / 2
                     } ?: 0f
                     

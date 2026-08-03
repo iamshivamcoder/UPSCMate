@@ -75,6 +75,10 @@ fun PreliminaryScreenContent(
         filtered
     }
     
+    val preliminaryProgressMap = remember(preliminarySubjects) {
+        preliminarySubjects.associateBy { it.topic.id }
+    }
+
     val fallbackSubjects = listOf(
         Triple(1L, "History", "Ancient, Medieval & Modern Indian History"),
         Triple(2L, "Geography", "Indian & World Geography"),
@@ -145,7 +149,7 @@ fun PreliminaryScreenContent(
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = preliminarySubjects.find { it.topic.id == subjectId }?.prelimsProgress
+                        progress = preliminaryProgressMap[subjectId]?.prelimsProgress
                             ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")

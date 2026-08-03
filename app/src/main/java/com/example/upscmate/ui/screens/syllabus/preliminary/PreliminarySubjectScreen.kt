@@ -40,6 +40,10 @@ fun PreliminaryScreen(
         screenName = "PreliminaryScreen"
     )
 
+    val progressMap = androidx.compose.runtime.remember(uiState.topics) {
+        uiState.topics.associateBy { it.topic.subjectId }
+    }
+
     CommonSubjectScreen(
         navController = navController,
         title = "Preliminary Exam",
@@ -55,7 +59,7 @@ fun PreliminaryScreen(
                 SyllabusSection(title = sectionTitle) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         subjects.forEach { subjectInfo ->
-                            val subject = uiState.topics.find { it.topic.subjectId == subjectInfo.id }
+                            val subject = progressMap[subjectInfo.id]
 
                             InfoCard(
                                 title = subjectInfo.name,
