@@ -132,6 +132,10 @@ fun PreliminaryScreenContent(
                 }
             )
         } else {
+            // Bolt: Pre-compute lookup map outside Lazy component for O(1) access
+            val preliminarySubjectsMap = remember(preliminarySubjects) {
+                preliminarySubjects.associateBy { it.topic.id }
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -145,8 +149,7 @@ fun PreliminaryScreenContent(
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = preliminarySubjects.find { it.topic.id == subjectId }?.prelimsProgress
-                            ?: 0f,
+                        progress = preliminarySubjectsMap[subjectId]?.prelimsProgress ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from PreliminaryScreen")

@@ -127,6 +127,10 @@ fun OptionalScreenContent(
                 }
             )
         } else {
+            // Bolt: Pre-compute lookup map outside Lazy component for O(1) access
+            val optionalSubjectsMap = remember(optionalSubjects) {
+                optionalSubjects.associateBy { it.topic.id }
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -137,7 +141,7 @@ fun OptionalScreenContent(
                 items(subjects.size) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
-                    val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
+                    val progress = optionalSubjectsMap[subjectId]?.let {
                         (it.prelimsProgress + it.mainsProgress) / 2
                     } ?: 0f
                     
