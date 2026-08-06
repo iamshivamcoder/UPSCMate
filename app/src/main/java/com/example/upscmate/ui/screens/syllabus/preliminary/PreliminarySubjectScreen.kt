@@ -46,16 +46,22 @@ fun PreliminaryScreen(
         preparationType = PreparationType.PRELIMS,
         viewModel = viewModel
     ) {
+        val subjectProgressMap = androidx.compose.runtime.remember(uiState.topics) {
+            uiState.topics.associateBy { it.topic.subjectId }
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Use centralized section data
-            items(SubjectConstants.PRELIMS_SECTIONS.entries.toList()) { (sectionTitle, subjects) ->
+            items(
+                items = SubjectConstants.PRELIMS_SECTIONS.entries.toList(),
+                key = { it.component1() }
+            ) { (sectionTitle, subjects) ->
                 SyllabusSection(title = sectionTitle) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         subjects.forEach { subjectInfo ->
-                            val subject = uiState.topics.find { it.topic.subjectId == subjectInfo.id }
+                            val subject = subjectProgressMap[subjectInfo.id]
 
                             InfoCard(
                                 title = subjectInfo.name,
