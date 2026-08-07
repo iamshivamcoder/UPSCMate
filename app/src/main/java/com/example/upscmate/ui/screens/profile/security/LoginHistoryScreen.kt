@@ -110,7 +110,10 @@ fun LoginHistoryScreen(
                         .fillMaxWidth()
                         .padding(top = 16.dp)
                 ) {
-                    items(loginHistory) { entry ->
+                    items(
+                        items = loginHistory,
+                        key = { it.timestamp }
+                    ) { entry ->
                         LoginHistoryItem(entry)
                     }
                 }
@@ -200,10 +203,11 @@ private fun LoginHistoryItem(entry: LoginEntry) {
     }
 }
 
+private val timestampFormatter = SimpleDateFormat("MMM dd, yyyy 'at' hh:mm a", Locale.getDefault())
+
 private fun formatTimestamp(timestamp: Long): String {
     val date = Date(timestamp)
-    val formatter = SimpleDateFormat("MMM dd, yyyy 'at' hh:mm a", Locale.getDefault())
-    return formatter.format(date)
+    return timestampFormatter.format(date)
 }
 
 data class LoginEntry(
