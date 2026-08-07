@@ -196,7 +196,10 @@ fun PYQScreen(
                 OverallStatsCard(papers)
             }
 
-            items(papers) { paper ->
+            items(
+                items = papers,
+                key = { it.year }
+            ) { paper ->
                 YearCard(
                     paper = paper,
                     isExpanded = selectedYear == paper.year,
