@@ -93,6 +93,10 @@ fun MainsScreenContent(
         fallbackSubjects
     }
     
+    val mainsSubjectsMap = remember(mainsSubjects) {
+        mainsSubjects.associateBy { it.topic.id }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -138,8 +142,7 @@ fun MainsScreenContent(
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = mainsSubjects.find { it.topic.id == subjectId }?.mainsProgress
-                            ?: 0f,
+                        progress = mainsSubjectsMap[subjectId]?.mainsProgress ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from MainsScreen")

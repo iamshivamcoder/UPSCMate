@@ -100,6 +100,10 @@ fun PreliminaryScreenContent(
         fallbackSubjects
     }
     
+    val preliminarySubjectsMap = remember(preliminarySubjects) {
+        preliminarySubjects.associateBy { it.topic.id }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -145,8 +149,7 @@ fun PreliminaryScreenContent(
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = preliminarySubjects.find { it.topic.id == subjectId }?.prelimsProgress
-                            ?: 0f,
+                        progress = preliminarySubjectsMap[subjectId]?.prelimsProgress ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from PreliminaryScreen")
