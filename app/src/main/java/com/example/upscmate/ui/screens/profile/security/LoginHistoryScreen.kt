@@ -26,6 +26,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +42,6 @@ import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +51,9 @@ fun LoginHistoryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     
+    // Cache the formatter to prevent expensive re-allocations during recomposition and scrolling
+    val dateFormatter = remember { SimpleDateFormat("MMM dd, yyyy 'at' hh:mm a", Locale.getDefault()) }
+
     // Sample login history data
     val loginHistory = listOf(
         LoginEntry("Android", "New Delhi, India", System.currentTimeMillis()),
@@ -111,7 +114,7 @@ fun LoginHistoryScreen(
                         .padding(top = 16.dp)
                 ) {
                     items(loginHistory) { entry ->
-                        LoginHistoryItem(entry)
+                        LoginHistoryItem(entry = entry, formatter = dateFormatter)
                     }
                 }
             }
@@ -130,7 +133,7 @@ fun LoginHistoryScreen(
 }
 
 @Composable
-private fun LoginHistoryItem(entry: LoginEntry) {
+private fun LoginHistoryItem(entry: LoginEntry, formatter: SimpleDateFormat) {
     ThemedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -191,19 +194,13 @@ private fun LoginHistoryItem(entry: LoginEntry) {
                     modifier = Modifier.padding(end = 8.dp)
                 )
                 Text(
-                    text = formatTimestamp(entry.timestamp),
+                    text = formatter.format(Date(entry.timestamp)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = ThemeConfig.AppColors.textSecondary
                 )
             }
         }
     }
-}
-
-private fun formatTimestamp(timestamp: Long): String {
-    val date = Date(timestamp)
-    val formatter = SimpleDateFormat("MMM dd, yyyy 'at' hh:mm a", Locale.getDefault())
-    return formatter.format(date)
 }
 
 data class LoginEntry(
