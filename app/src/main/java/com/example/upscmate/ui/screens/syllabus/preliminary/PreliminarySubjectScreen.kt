@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -46,6 +47,10 @@ fun PreliminaryScreen(
         preparationType = PreparationType.PRELIMS,
         viewModel = viewModel
     ) {
+        val topicMap = remember(uiState.topics) {
+            uiState.topics.associateBy { it.topic.subjectId }
+        }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -55,7 +60,7 @@ fun PreliminaryScreen(
                 SyllabusSection(title = sectionTitle) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         subjects.forEach { subjectInfo ->
-                            val subject = uiState.topics.find { it.topic.subjectId == subjectInfo.id }
+                            val subject = topicMap[subjectInfo.id]
 
                             InfoCard(
                                 title = subjectInfo.name,

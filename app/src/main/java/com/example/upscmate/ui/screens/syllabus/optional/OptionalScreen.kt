@@ -127,6 +127,10 @@ fun OptionalScreenContent(
                 }
             )
         } else {
+            val progressMap = remember(optionalSubjects) {
+                optionalSubjects.associate { it.topic.id to ((it.prelimsProgress + it.mainsProgress) / 2) }
+            }
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -137,9 +141,7 @@ fun OptionalScreenContent(
                 items(subjects.size) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
-                    val progress = optionalSubjects.find { it.topic.id == subjectId }?.let {
-                        (it.prelimsProgress + it.mainsProgress) / 2
-                    } ?: 0f
+                    val progress = progressMap[subjectId] ?: 0f
                     
                     InfoCard(
                         title = title,
