@@ -74,6 +74,10 @@ fun MainsScreen(
         Timber.d("Displaying ${papers.size} mains papers")
     }
 
+    val mainsPapersMap = remember(mainsPapers) {
+        mainsPapers.associateBy { it.topic.subjectId }
+    }
+
     CommonSubjectOverviewScreen(
         navController = navController,
         title = "UPSC Mains",
@@ -86,13 +90,16 @@ fun MainsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(papers.size) { index ->
+            items(
+                count = papers.size,
+                key = { index -> papers[index].id }
+            ) { index ->
                 val subjectInfo = papers[index]
                
                 SyllabusCard(
                     title = subjectInfo.name,
                     subtitle = subjectInfo.description,
-                    progress = mainsPapers.find { it.topic.subjectId == subjectInfo.id }?.mainsProgress ?: 0f,
+                    progress = mainsPapersMap[subjectInfo.id]?.mainsProgress ?: 0f,
                     onClick = {
                         navController.navigate("subject_detail/${subjectInfo.id}")
                         Timber.d("Navigating to subject_detail/${subjectInfo.id} for ${subjectInfo.name}")

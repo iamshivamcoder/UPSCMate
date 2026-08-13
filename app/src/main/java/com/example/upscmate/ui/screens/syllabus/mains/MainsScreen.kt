@@ -92,6 +92,10 @@ fun MainsScreenContent(
         Timber.d("Using fallback mains subjects")
         fallbackSubjects
     }
+
+    val mainsSubjectsMap = remember(mainsSubjects) {
+        mainsSubjects.associateBy { it.topic.id }
+    }
     
     Scaffold(
         topBar = {
@@ -132,14 +136,16 @@ fun MainsScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(subjects.size) { index ->
+                items(
+                    count = subjects.size,
+                    key = { index -> subjects[index].component1() }
+                ) { index ->
                     val (subjectId, title, subtitle) = subjects[index]
                     
                     InfoCard(
                         title = title,
                         subtitle = subtitle,
-                        progress = mainsSubjects.find { it.topic.id == subjectId }?.mainsProgress
-                            ?: 0f,
+                        progress = mainsSubjectsMap[subjectId]?.mainsProgress ?: 0f,
                         onClick = {
                             navController.navigate("subject_detail/$subjectId")
                             Timber.d("Navigating to subject_detail/$subjectId from MainsScreen")
