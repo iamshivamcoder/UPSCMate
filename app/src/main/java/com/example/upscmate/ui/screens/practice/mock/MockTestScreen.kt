@@ -68,7 +68,7 @@ import com.example.upscmate.domain.model.practice.Question
 import com.example.upscmate.ui.components.common.errors.ErrorMessage
 import com.example.upscmate.ui.components.common.progress.FlashCardProgress
 import com.example.upscmate.ui.components.common.progress.LoadingSpinner
-import com.example.upscmate.ui.theme.BackwardCompatColors
+import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.practice.MockTestUiState
 import com.example.upscmate.ui.viewmodel.practice.MockTestViewModel
 import kotlinx.coroutines.delay
@@ -740,7 +740,7 @@ private fun MockTestResult(
                 Text(
                     text = "Test Complete!",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = BackwardCompatColors.practice
+                    color = ThemeConfig.AppColors.practice
                 )
                 Text(
                     text = "Score: ${result.score}/${result.totalMarks}",
@@ -791,7 +791,7 @@ private fun MockTestResult(
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(
-                containerColor = BackwardCompatColors.practice
+                containerColor = ThemeConfig.AppColors.practice
             )
         ) {
             Text("Close")

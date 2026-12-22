@@ -24,7 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.syllabus.StandardTopBar
-import com.example.upscmate.ui.theme.BackwardCompatColors
+import com.example.upscmate.ui.theme.ThemeConfig
 
 @Composable
 fun NotesScreen(
@@ -51,7 +51,7 @@ fun NotesScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = BackwardCompatColors.notes.copy(alpha = 0.08f)
+                        containerColor = ThemeConfig.AppColors.revision.copy(alpha = 0.08f)
                     )
                 ) {
                     Column(
@@ -62,7 +62,7 @@ fun NotesScreen(
                             imageVector = Icons.Default.Description,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
-                            tint = BackwardCompatColors.notes
+                            tint = ThemeConfig.AppColors.revision
                         )
                         
                         Spacer(modifier = Modifier.height(16.dp))
@@ -72,7 +72,7 @@ fun NotesScreen(
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = BackwardCompatColors.notes
+                            color = ThemeConfig.AppColors.revision
                         )
                         
                         Spacer(modifier = Modifier.height(8.dp))
@@ -91,7 +91,7 @@ fun NotesScreen(
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = BackwardCompatColors.notes
+                            color = ThemeConfig.AppColors.revision
                         )
                     }
                 }

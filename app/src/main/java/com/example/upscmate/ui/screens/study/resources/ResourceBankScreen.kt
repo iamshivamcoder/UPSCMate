@@ -58,7 +58,6 @@ import com.example.upscmate.ui.screens.syllabus.ErrorMessageCard
 import com.example.upscmate.ui.theme.AppAlpha
 import com.example.upscmate.ui.theme.AppShape
 import com.example.upscmate.ui.theme.AppSpacing
-import com.example.upscmate.ui.theme.BackwardCompatColors
 import com.example.upscmate.ui.theme.ThemeConfig
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -298,31 +297,31 @@ fun getResourceTypeInfo(type: ResourceType): ResourceTypeInfo {
         when (type) {
             ResourceType.BOOK -> ResourceTypeInfo(
                 icon = Icons.AutoMirrored.Filled.MenuBook,
-                color = BackwardCompatColors.reading
+                color = ThemeConfig.AppColors.reading
             )
             ResourceType.PDF -> ResourceTypeInfo(
                 icon = Icons.Default.PictureAsPdf,
-                color = BackwardCompatColors.special
+                color = ThemeConfig.AppColors.special
             )
             ResourceType.VIDEO -> ResourceTypeInfo(
                 icon = Icons.Default.VideoFile,
-                color = BackwardCompatColors.video_learning
+                color = ThemeConfig.AppColors.practice
             )
             ResourceType.WEBSITE -> ResourceTypeInfo(
                 icon = Icons.Default.Language,
-                color = BackwardCompatColors.research
+                color = ThemeConfig.AppColors.research
             )
             ResourceType.NOTES -> ResourceTypeInfo(
                 icon = Icons.AutoMirrored.Filled.Note,
-                color = BackwardCompatColors.notes
+                color = ThemeConfig.AppColors.revision
             )
             ResourceType.PRACTICE_SET -> ResourceTypeInfo(
                 icon = Icons.AutoMirrored.Filled.Assignment,
-                color = BackwardCompatColors.quiz
+                color = ThemeConfig.AppColors.special
             )
             ResourceType.ARTICLE -> ResourceTypeInfo(
                 icon = Icons.AutoMirrored.Filled.Article,
-                color = BackwardCompatColors.writing
+                color = ThemeConfig.AppColors.writing
             )
         }
     }

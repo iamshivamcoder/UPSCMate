@@ -51,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.upscmate.R
-import com.example.upscmate.ui.theme.BackwardCompatColors
+import com.example.upscmate.ui.theme.ThemeConfig
 import kotlinx.coroutines.delay
 
 @Composable
@@ -235,10 +235,10 @@ fun RotatingBorder(
 
         // Gradient stroke effect
         val progressColors = listOf(
-            BackwardCompatColors.study,
-            BackwardCompatColors.practice,
-            BackwardCompatColors.revision,
-            BackwardCompatColors.study
+            ThemeConfig.AppColors.study,
+            ThemeConfig.AppColors.practice,
+            ThemeConfig.AppColors.revision,
+            ThemeConfig.AppColors.study
         )
 
         drawArc(
