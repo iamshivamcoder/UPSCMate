@@ -1,11 +1,5 @@
 <resources>
     <string name="app_name">UPSC Mate</string>
-    <string name="button_upsc">Start Learning</string>
-    <string name="button_death">Exit</string>
-    <string name="icecream">Ice Cream</string>
-    <string name="death_button">Click to Exit</string>
-    <string name="hello_brother">Hello, Brother!</string>
-    <string name="app_logo">UPSC Logo</string>
     <string name="analytics_consent_title">Data Collection Consent</string>
     <string name="analytics_consent_message">We collect anonymous usage data to improve your experience and the app\'s features. Do you consent to this data collection?</string>
     <string name="accept">Accept</string>
@@ -18,6 +12,4 @@
     <string name="resume">Resume</string>
     <string name="pause">Pause</string>
     <string name="stop">Stop</string>
-    <string name="session_completed">Session saved</string>
-    <string name="session_discarded">Session discarded (too short)</string>
 </resources>

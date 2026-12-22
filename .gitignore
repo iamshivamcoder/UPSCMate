@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+.kotlin/
+.idea/ChatHistory_*.xml
+.idea/copilot*.xml
