@@ -15,7 +15,9 @@ val localPropertiesFile = rootProject.file("local.properties")
 if (localPropertiesFile.exists()) {
     localPropertiesFile.inputStream().use { localProperties.load(it) }
 }
-val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY") ?: "dummy_key"
+val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY")
+    ?: System.getenv("GEMINI_API_KEY")
+    ?: ""
 
 android {
     namespace = "com.example.upscmate"
@@ -221,7 +223,7 @@ dependencies {
     implementation("com.google.firebase:firebase-crashlytics-ktx")
     implementation("com.google.firebase:firebase-perf-ktx")
     implementation("com.google.firebase:firebase-appcheck-ktx:17.1.1")
-    implementation("com.google.firebase:firebase-appcheck-debug:17.1.1")
+    debugImplementation("com.google.firebase:firebase-appcheck-debug:17.1.1")
     implementation("com.google.firebase:firebase-appcheck-playintegrity:17.1.1")
 
     // OpenAI Client (uses Ktor with OkHttp engine to share connections with Retrofit)

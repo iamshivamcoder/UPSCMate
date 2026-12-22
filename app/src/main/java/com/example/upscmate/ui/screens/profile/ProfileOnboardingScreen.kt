@@ -95,14 +95,6 @@ fun ProfileOnboardingScreen(
     )
     val preparationStages = listOf("Beginner", "Intermediate", "Advanced", "Revision", "Test Series")
 
-    // Handle navigation when profile setup is successful
-    LaunchedEffect(onboardingState) {
-        if (onboardingState == OnboardingState.Completed) {
-            Timber.d("Onboarding completed successfully, navigating back")
-            navController.popBackStack()
-        }
-    }
-
     // Pre-populate fields if profile data exists
     LaunchedEffect(userProfile) {
         userProfile?.let { profile ->

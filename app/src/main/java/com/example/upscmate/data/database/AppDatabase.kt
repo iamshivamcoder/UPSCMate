@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.asExecutor
 import com.example.upscmate.data.database.converter.BasicConverters
 import com.example.upscmate.data.database.converter.PracticeConverters
 import com.example.upscmate.data.database.converter.StudyConverters
@@ -156,7 +157,9 @@ abstract class AppDatabase : RoomDatabase() {
                 DATABASE_NAME
             )
             .addMigrations(MIGRATION_13_14, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_26_27)
-
+            .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+            .enableMultiInstanceInvalidation()
+            .setQueryExecutor(Dispatchers.IO.asExecutor())
             .build()
         }
 

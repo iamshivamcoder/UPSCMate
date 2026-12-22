@@ -29,6 +29,9 @@ class GeminiAIRepositoryImpl @Inject constructor(
 
     // Create the model with Gemini 2.0 Flash
     private val geminiModel by lazy {
+        check(apiKey.isNotBlank()) {
+            "AI service is not configured. Set GEMINI_API_KEY or route requests through a backend proxy."
+        }
         GenerativeModel(
             modelName = "gemini-2.0-flash",
             apiKey = apiKey
@@ -37,6 +40,9 @@ class GeminiAIRepositoryImpl @Inject constructor(
 
     // Create a chat model for conversation history
     private val chatModel by lazy {
+        check(apiKey.isNotBlank()) {
+            "AI service is not configured. Set GEMINI_API_KEY or route requests through a backend proxy."
+        }
         GenerativeModel(
             modelName = "gemini-2.0-flash",
             apiKey = apiKey

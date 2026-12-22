@@ -37,16 +37,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(
         @ApplicationContext context: Context
-    ): AppDatabase = Room.databaseBuilder(
-        context,
-        AppDatabase::class.java,
-        AppDatabase.DATABASE_NAME
-    )
-    .addMigrations() // Placeholder for future Room migrations
-    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)  // Enable WAL mode for better performance
-    .enableMultiInstanceInvalidation()  // Add multi-instance support
-    .setQueryExecutor(Dispatchers.IO.asExecutor())
-    .build()
+    ): AppDatabase = AppDatabase.getInstance(context)
 
     // Grouped DAOs for better organization and performance
     data class SyllabusDAOs(

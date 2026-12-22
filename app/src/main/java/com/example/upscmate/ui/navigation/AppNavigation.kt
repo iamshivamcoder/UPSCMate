@@ -296,21 +296,6 @@ fun AppNavigation(
             if (isAuthenticated) {
                 Timber.d("Navigating to Profile Screen")
                 val profileViewModel: ProfileViewModel = hiltViewModel()
-                val onboardingState = profileViewModel.onboardingState.collectAsStateWithLifecycle().value
-
-                LaunchedEffect(onboardingState) {
-                    if (onboardingState == OnboardingState.Required) {
-                        val currentRoute = navController.currentBackStackEntry?.destination?.route
-                        if (currentRoute != "profile/onboarding") {
-                            Timber.d("Onboarding required, redirecting to onboarding screen")
-                            if (profileViewModel.onboardingState.value == OnboardingState.Required) {
-                                navController.navigate("profile/onboarding") {
-                                    launchSingleTop = true
-                                }
-                            }
-                        }
-                    }
-                }
 
                 ProfileScreen(
                     navController = navController,

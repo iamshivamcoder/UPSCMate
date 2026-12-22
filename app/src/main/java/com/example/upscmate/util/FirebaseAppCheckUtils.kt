@@ -710,10 +710,7 @@ class FirebaseAppCheckInterceptor @Inject constructor(
                 if (appCheckManager.isRateLimited()) {
                     appCheckDebugHelper.markRateLimited(5 * 60 * 1000)
                 }
-                
-                // Mark AppCheck as potentially unavailable
-                appCheckUnavailable.set(true)
-                
+
                 return addDebugTokenAndProceed(chain, request, "no cached token available")
             }
             
