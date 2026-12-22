@@ -95,12 +95,13 @@ import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminarySubjectScreen
 import com.example.upscmate.ui.screens.syllabus.progress.SyllabusProgressScreen
 import com.example.upscmate.ui.screens.syllabus.topic.TopicDetailScreen
+import com.example.upscmate.BuildConfig
+import com.example.upscmate.ui.screens.practice.recall.SpacedRepetitionScreen
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import com.example.upscmate.ui.viewmodel.profile.OnboardingState
 import com.example.upscmate.ui.viewmodel.profile.ProfileViewModel
 import timber.log.Timber
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // Content from Screen.kt
 sealed class Screen(
@@ -311,11 +312,11 @@ fun AppNavigation(
             }
         }
 
-        if (isAuthenticated) {
-            practiceScreens(navController)
-            studyScreens(navController)
-            profileScreens(navController)
-            syllabusScreens(navController)
+        practiceScreens(navController)
+        studyScreens(navController)
+        profileScreens(navController)
+        syllabusScreens(navController)
+        if (BuildConfig.DEBUG) {
             composable("debug/firebase") {
                 FirebaseDebugScreenFactory()
             }
@@ -445,21 +446,20 @@ private fun NavGraphBuilder.studyScreens(
     composable(Screen.FocusTimer.route) {
         FocusTimerScreen(onDismiss = { navController.navigateUp() })
     }
-    composable(Screen.OptionalPaperII.route) {
-        OptionalSubjectScreen(navController = navController, subjectId = 22L) 
-    }
-    composable(Screen.CSAT.route) {
-        PreliminarySubjectScreen(subjectId = 8L, navController = navController)
-    }
     composable(Screen.AISearch.route) {
         AISearchScreen(
             navigateBack = { navController.navigateUp() }
         )
     }
     composable(
-        route = "mindmap/generate?sourceText={sourceText}",
+        route = "mindmap/generate?sourceText={sourceText}&type={type}",
         arguments = listOf(
             navArgument("sourceText") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
+            navArgument("type") {
                 type = NavType.StringType
                 nullable = true
                 defaultValue = null
@@ -499,6 +499,9 @@ private fun NavGraphBuilder.practiceScreens(
     }
     composable(Screen.AddQuestion.route) {
         AddQuestionScreen(navController = navController)
+    }
+    composable(Screen.SpacedRepetition.route) {
+        SpacedRepetitionScreen(navController = navController)
     }
     
 }
@@ -577,7 +580,11 @@ private fun NavGraphBuilder.syllabusScreens(
             }
         )
     ) { entry ->
-        val topicId = entry.arguments?.getLong("topicId") ?: return@composable
+        val topicId = entry.arguments?.getLong("topicId")
+        if (topicId == null) {
+            LaunchedEffect(Unit) { navController.navigateUp() }
+            return@composable
+        }
         TopicDetailScreen(
             topicId = topicId,
             onBackClick = { navController.navigateUp() }

@@ -94,8 +94,8 @@ fun ProfileScreen(
     Timber.d("ProfileScreen composable called")
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)
     val context = LocalContext.current
-    val app = context.applicationContext as UPSCMateApplication
-    val consentManager = app.consentManager
+    val app = context.applicationContext as? UPSCMateApplication
+    val consentManager = app?.consentManager
     val coroutineScope = rememberCoroutineScope()
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -103,20 +103,14 @@ fun ProfileScreen(
 
     val onboardingState by viewModel.onboardingState.collectAsStateWithLifecycle()
     Timber.d("ProfileScreen - onboardingState: $onboardingState")
-    val userProfile = if (uiState is ProfileUiState.Success) {
-        viewModel.userProfile.collectAsStateWithLifecycle().value
-    } else {
-        null
-    }
-    Timber.d("ProfileScreen - userProfile: ${userProfile?.displayName}") // Changed to displayName
-    val studyStats = if (uiState is ProfileUiState.Success) {
-        viewModel.studyStats.collectAsStateWithLifecycle().value
-    } else {
-        null
-    }
+    val collectedProfile by viewModel.userProfile.collectAsStateWithLifecycle()
+    val userProfile = if (uiState is ProfileUiState.Success) collectedProfile else null
+    Timber.d("ProfileScreen - userProfile: ${userProfile?.displayName}")
+    val collectedStats by viewModel.studyStats.collectAsStateWithLifecycle()
+    val studyStats = if (uiState is ProfileUiState.Success) collectedStats else null
 
     var showAnalyticsConsentDialog by remember { mutableStateOf(false) }
-    val hasAnalyticsConsent by consentManager.hasUserConsented.collectAsStateWithLifecycle()
+    val hasAnalyticsConsent = consentManager?.hasUserConsented?.collectAsStateWithLifecycle()?.value ?: false
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -429,13 +423,13 @@ fun ProfileScreen(
     if (showAnalyticsConsentDialog) {
         ConsentDialog(onConsentResult = { consented ->
             coroutineScope.launch {
-                consentManager.setUserConsent(consented)
+                consentManager?.setUserConsent(consented)
             }
             showAnalyticsConsentDialog = false
             if (consented) {
-                app.initializeAnalyticsWithConsent()
+                app?.initializeAnalyticsWithConsent()
             } else {
-                app.disableAnalytics()
+                app?.disableAnalytics()
             }
         })
     }

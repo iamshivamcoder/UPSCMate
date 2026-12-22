@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,29 +33,37 @@ fun UPSCMateTheme(
     eyeComfortEnabled: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val themeState = remember {
-        mutableStateOf(
-            ThemeState(
-                isDark = darkTheme,
-                isEyeComfortMode = eyeComfortEnabled,
-                themeType = themeType
-            )
+    val resolvedDark = when (themeType) {
+        ThemeType.LIGHT -> false
+        ThemeType.DARK -> true
+        ThemeType.SYSTEM -> darkTheme
+    }
+
+    val themeState = remember(resolvedDark, themeType, eyeComfortEnabled) {
+        ThemeState(
+            isDark = resolvedDark,
+            isEyeComfortMode = eyeComfortEnabled,
+            themeType = themeType
         )
     }
 
-    val colorScheme = when (themeType) {
-        ThemeType.LIGHT -> LightColors
-        ThemeType.DARK -> DarkColors
-        ThemeType.SYSTEM -> if (darkTheme) DarkColors else LightColors
+    val colorScheme = if (resolvedDark) DarkColors else LightColors
+
+    // Update the ThemeConfig static properties outside composition for backward compatibility
+    SideEffect {
+        if (ThemeConfig.isDarkMode != resolvedDark) {
+            ThemeConfig.isDarkMode = resolvedDark
+        }
+        if (ThemeConfig.currentTheme != themeType) {
+            ThemeConfig.currentTheme = themeType
+        }
+        if (ThemeConfig.isEyeComfortMode != eyeComfortEnabled) {
+            ThemeConfig.isEyeComfortMode = eyeComfortEnabled
+        }
     }
 
-    // Update the ThemeConfig static properties for backward compatibility
-    ThemeConfig.isDarkMode = darkTheme
-    ThemeConfig.currentTheme = themeType
-    ThemeConfig.isEyeComfortMode = eyeComfortEnabled
-
     CompositionLocalProvider(
-        LocalThemeState provides themeState.value
+        LocalThemeState provides themeState
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -109,10 +118,6 @@ private val DarkColors = darkColorScheme(
 )
 
 // Other classes and functions...
-
-enum class ThemeType {
-    LIGHT, DARK, SYSTEM
-}
 
 object ThemeConfig {
     // Base Color Palette

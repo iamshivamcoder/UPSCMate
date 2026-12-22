@@ -368,9 +368,9 @@ private fun SettingsTimeItem(
     }
 
     if (showTimePicker) {
-        val timeComponents = time.split(":").map { it.toInt() }
-        val initialHour = timeComponents[0]
-        val initialMinute = timeComponents[1]
+        val timeComponents = time.split(":")
+        val initialHour = (timeComponents.getOrNull(0)?.toIntOrNull() ?: 9).coerceIn(0, 23)
+        val initialMinute = (timeComponents.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)
         
         val timePickerState = rememberTimePickerState(
             initialHour = initialHour,

@@ -1,5 +1,6 @@
 package com.example.upscmate.ui.screens.practice.custom
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.practice.PracticeCard
 import com.example.upscmate.ui.components.practice.PracticeTopBar
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,7 +70,9 @@ fun CustomPracticeScreen(navController: NavController) {
                     )
                     // Topic chips
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf("History", "Geography", "Polity", "Economy").forEach { topic ->
@@ -154,8 +159,8 @@ fun CustomPracticeScreen(navController: NavController) {
             // Start Button
             Button(
                 onClick = {
-                    // Navigate to practice session with selected options
-                    navController.navigate("practice/session/${selectedTopic ?: "all"}/$selectedDifficulty/$questionsCount")
+                    // Navigate to the registered mock test route with selected difficulty
+                    navController.navigate("${Screen.MockTest.route}/$selectedDifficulty")
                 },
                 modifier = Modifier
                     .fillMaxWidth()

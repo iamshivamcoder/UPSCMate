@@ -253,7 +253,7 @@ private fun PerformanceItem(
             )
         }
         Text(
-            text = "${(count.toFloat() / total * 100).toInt()}%",
+            text = "${if (total > 0) (count.toFloat() / total * 100).toInt() else 0}%",
             style = MaterialTheme.typography.titleMedium,
             color = color,
             fontWeight = FontWeight.Bold

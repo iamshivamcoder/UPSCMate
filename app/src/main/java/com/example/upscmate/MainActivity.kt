@@ -1,25 +1,24 @@
 package com.example.upscmate
 
-import android.app.ActivityManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.upscmate.analytics.ErrorLogger
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.data.repository.study.StudyRepository
-import com.example.upscmate.service.FocusTimerService
 import com.example.upscmate.service.HeartbeatService
 import com.example.upscmate.ui.MainScreen
 import com.example.upscmate.ui.components.common.dialogs.ConsentDialog
@@ -35,7 +34,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Suppress("DEPRECATION")
 @AndroidEntryPoint
@@ -76,104 +74,33 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Initialize logging for debugging
-        if (BuildConfig.DEBUG) {
+        // Initialize logging for debugging (avoid planting duplicate trees on recreation)
+        if (BuildConfig.DEBUG && Timber.treeCount == 0) {
             Timber.plant(Timber.DebugTree())
             Timber.d("MainActivity onCreate - Debug logging enabled")
         }
 
-        // Start heartbeat service to maintain online presence
-        startService(Intent(this, HeartbeatService::class.java))
+        // Start heartbeat service safely (can throw IllegalStateException on Android 8+ if backgrounded)
+        runCatching {
+            startService(Intent(this, HeartbeatService::class.java))
+        }.onFailure { e ->
+            Timber.w(e, "Unable to start HeartbeatService")
+        }
 
         com.example.upscmate.util.syllabus.ProgressUtil.initialize(errorLogger)
 
         // Start initialization immediately but don't block UI thread
         initializeApp()
 
-        // Automatically start a study session when the app launches, but only after user is authenticated
-        lifecycleScope.launch {
-            // Wait for a valid userId (non-default, non-null)
-            var userId = userManager.userIdForDatabase ?: 1L // Provide default non-nullable value
-            var attempts = 0
-            while ((userId == 0L || userId == 1L) && attempts < 20) { // 0L/1L are likely defaults
-                Timber.d("[SessionCreation] Waiting for valid userId, current=$userId (attempt $attempts)")
-                kotlinx.coroutines.delay(200)
-                userId = userManager.userIdForDatabase ?: 1L // Provide default non-nullable value
-                attempts++
-            }
-            Timber.d("[SessionCreation] Using userId=$userId for session creation after $attempts attempts")
-            val session = com.example.upscmate.data.database.entity.study.StudySessionEntity(
-                userId = userId,
-                startTime = System.currentTimeMillis(),
-                duration = 0, // Duration will be updated in real time
-                sessionType = com.example.upscmate.data.database.entity.study.SessionType.FOCUS
-            )
-            val startSessionResult = studyRepository.startSession(session, topicIds = emptyList())
-            val sessionIdResult: com.example.upscmate.data.model.Result<Long> = when (startSessionResult) {
-                is com.example.upscmate.data.model.Result.Success -> {
-                    // Handle nullable data by providing a default value or handling null case
-                    val sessionId = startSessionResult.data
-                    com.example.upscmate.data.model.Result.Success(sessionId)
-                }
-                is com.example.upscmate.data.model.Result.Error -> {
-                    com.example.upscmate.data.model.Result.Error(startSessionResult.exception)
-                }
-                is com.example.upscmate.data.model.Result.Loading -> {
-                    com.example.upscmate.data.model.Result.Loading
-                }
-            }
-
-
-            Timber.d("[SessionCreation] Session creation result: $sessionIdResult for userId=$userId")
-
-            // Real-time session duration update
-            if (sessionIdResult is com.example.upscmate.data.model.Result.Success<*>) {
-                val sessionId = (sessionIdResult as com.example.upscmate.data.model.Result.Success<Long>).data
-                var duration = 0
-                launch {
-                    while (true) {
-                        kotlinx.coroutines.delay(1000)
-                        duration++
-                        val updatedSession = session.copy(sessionId = sessionId, duration = duration)
-                        studyRepository.updateSession(updatedSession)
-                        Timber.d("[SessionCreation] Session duration updated: $duration seconds for sessionId=$sessionId")
-                    }
-                }
-            }
-        }
-
-        // Handle back button press
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (isFocusTimerServiceRunning()) {
-                    // Show dialog warning about exiting with active timer
-                    val dialog = android.app.AlertDialog.Builder(this@MainActivity)
-                        .setTitle("Focus Timer Running")
-                        .setMessage("Leaving the app will be recorded as a focus break. Are you sure you want to exit?")
-                        .setPositiveButton("Stay Focused") { dialog, _ ->
-                            dialog.dismiss()
-                        }
-                        .setNegativeButton("Exit Anyway") { dialog, _ ->
-                            dialog.dismiss()
-                            finish() // Close the activity
-                        }
-                        .setCancelable(false)
-                        .create()
-
-                    dialog.show()
-                } else {
-                    finish() // Close the activity
-                }
-            }
-        })
+        // Let Compose NavHost handle back navigation across screens; root timer exit warning lives in MainScreen.
 
         setContent {
             // Observe theme state from ThemeManager
             val themeConfig by themeManager.themeConfig.collectAsStateWithLifecycle()
-            val isDarkTheme by themeManager.isDarkTheme.collectAsStateWithLifecycle()
+            val systemDarkTheme = isSystemInDarkTheme()
 
             UPSCMateTheme(
-                darkTheme = isDarkTheme,
+                darkTheme = systemDarkTheme,
                 themeType = themeConfig.themeType
             ) {
                 Surface(
@@ -182,9 +109,10 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val hasConsent by consentManager.hasUserConsented.collectAsStateWithLifecycle()
 
-                    if (!hasConsent && !showConsentDialog) {
-                        // If no consent and dialog not yet shown, show it
-                        showConsentDialog = true
+                    LaunchedEffect(hasConsent) {
+                        if (!hasConsent && !showConsentDialog) {
+                            showConsentDialog = true
+                        }
                     }
 
                     if (showConsentDialog) {
@@ -256,12 +184,6 @@ class MainActivity : ComponentActivity() {
                 analyticsManager.logEvent("session_end", null)
             }
         }
-    }
-
-    private fun isFocusTimerServiceRunning(): Boolean {
-        val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
-        return manager.getRunningServices(Integer.MAX_VALUE)
-            .any { it.service.className == FocusTimerService::class.java.name }
     }
 
     private fun initializeApp() {

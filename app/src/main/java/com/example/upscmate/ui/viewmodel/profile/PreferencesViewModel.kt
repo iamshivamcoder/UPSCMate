@@ -61,7 +61,7 @@ class PreferencesViewModel @Inject constructor(
         val examTargetValue = preferencesRepository.getPreference(
             key = PreferencesKeys.EXAM_TARGET.name,
             defaultValue = "UPSC CSE 2025"
-        ) as String
+        ) as? String ?: "UPSC CSE 2025"
 
         // Get theme directly from ThemeManager to avoid duplication
         val theme = themeManager.themeConfig.value.themeType

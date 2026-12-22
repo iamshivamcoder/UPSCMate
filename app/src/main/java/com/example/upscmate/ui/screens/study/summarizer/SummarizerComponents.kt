@@ -294,9 +294,17 @@ private fun SummaryActionButtons(
                                     aiRepository = aiRepository,
                                     options = options,
                                     onSuccess = { _ ->
-                                        // Navigate to mind map screen
-                                        val encodedSummary = URLEncoder.encode(summaryText, "UTF-8")
-                                        navController.navigate("mindmap/generate?sourceText=$encodedSummary")
+                                        // Navigate to mind map screen if still attached
+                                        runCatching {
+                                            if (navController.currentBackStackEntry != null) {
+                                                val encodedSummary = URLEncoder.encode(summaryText, "UTF-8")
+                                                navController.navigate("mindmap/generate?sourceText=$encodedSummary")
+                                            }
+                                        }.onFailure { e ->
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar("Error opening mind map: ${e.message}")
+                                            }
+                                        }
                                         isGeneratingMindMap = false
                                     },
                                     onError = { error ->

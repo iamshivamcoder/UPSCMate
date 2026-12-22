@@ -74,15 +74,7 @@ fun RegisterScreen(
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
 
-    // Check if user is already logged in
-    LaunchedEffect(uiState) {
-        if (uiState is AuthUiState.Success) {
-            // Navigate to main screen
-            navController.navigate(Screen.Study.route) {
-                popUpTo("register") { inclusive = true }
-            }
-        }
-    }
+    // Post-registration navigation is handled by AuthScreen on the root NavController.
 
     // Validate registration inputs
     fun validateInputs(): Boolean {

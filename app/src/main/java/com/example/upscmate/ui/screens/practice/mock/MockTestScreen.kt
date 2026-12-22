@@ -14,12 +14,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -115,10 +116,16 @@ private fun QuestionCard(
                     color = Color(0xFF303F9F)
                 )
                 Row {
-                    IconButton(onClick = { onTextSizeChanged(textScale - 0.1f) }) {
+                    IconButton(
+                        onClick = { onTextSizeChanged((textScale - 0.1f).coerceIn(0.75f, 1.8f)) },
+                        enabled = textScale > 0.75f
+                    ) {
                         Icon(Icons.Default.TextDecrease, "Decrease text size", tint = Color(0xFF303F9F))
                     }
-                    IconButton(onClick = { onTextSizeChanged(textScale + 0.1f) }) {
+                    IconButton(
+                        onClick = { onTextSizeChanged((textScale + 0.1f).coerceIn(0.75f, 1.8f)) },
+                        enabled = textScale < 1.8f
+                    ) {
                         Icon(Icons.Default.TextIncrease, "Increase text size", tint = Color(0xFF303F9F))
                     }
                     IconButton(onClick = onBookmarkToggle) {
@@ -171,6 +178,7 @@ private fun QuestionCard(
 
             // Options
             question.options.forEachIndexed { index, option ->
+                val isHighlighted = isSelected == index || (showAnswer && index == question.correctOptionIndex)
                 OutlinedButton(
                     onClick = { onAnswerSelected(index) },
                     modifier = Modifier
@@ -238,6 +246,7 @@ private fun QuestionCard(
                                 fontSize = MaterialTheme.typography.bodyLarge.fontSize * textScale,
                                 lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.2
                             ),
+                            color = if (isHighlighted) Color(0xFF1A237E) else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -302,8 +311,7 @@ private fun QuestionPaletteDialog(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(items = questions, key = { it.id }) { question ->
-                    val index = questions.indexOf(question)
+                itemsIndexed(items = questions, key = { _, q -> q.id }) { index, _ ->
                     Box(
                         modifier = Modifier
                             .aspectRatio(1f)
@@ -389,31 +397,30 @@ fun MockTestScreen(
                 }
             }
             is MockTestUiState.InProgress -> {
-                // Calculate time per question (in seconds)
-                val totalTimeInSeconds =
-                    (state.mockTest?.entity?.duration ?: 120L) * 60 // Default 120 minutes
-                val timePerQuestion = totalTimeInSeconds / state.questions.size
-                
-                // Calculate time remaining for current question
-                // Use a timer that updates every second
-                var questionTimeElapsed by remember { mutableStateOf(0L) }
-                LaunchedEffect(state.currentQuestionIndex, state.currentQuestionStartTime) {
-                    // Reset timer when question changes
-                    questionTimeElapsed = 0L
-                    while (true) {
-                        delay(1000)
-                        questionTimeElapsed = (System.currentTimeMillis() - state.currentQuestionStartTime) / 1000
+                if (state.questions.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(padding),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ErrorMessage(
+                            message = "No questions available for this mock test.",
+                            onRetry = { viewModel.startTest(difficulty) }
+                        )
                     }
+                    return@Scaffold
                 }
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(padding)
                         .padding(8.dp)
                 ) {
                     // Add progress indicator at the top
                     FlashCardProgress(
-                        progress = (state.currentQuestionIndex + 1).toFloat() / state.questions.size,
+                        progress = ((state.currentQuestionIndex + 1).toFloat() / state.questions.size).coerceIn(0f, 1f),
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     
@@ -422,9 +429,10 @@ fun MockTestScreen(
                         onAnswerSelected = viewModel::answerQuestion,
                         onMoveToNext = viewModel::moveToNextQuestion,
                         onMoveToPrevious = viewModel::moveToPreviousQuestion,
+                        onQuestionIndexChanged = viewModel::updateQuestionIndex,
                         onSubmitTest = viewModel::submitTest,
                         onToggleShowAnswers = viewModel::toggleShowAnswers,
-                        modifier = Modifier.padding(padding)
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -469,13 +477,11 @@ private fun MockTestContent(
     onAnswerSelected: (Int, Int) -> Unit,
     onMoveToNext: () -> Unit,
     onMoveToPrevious: () -> Unit,
+    onQuestionIndexChanged: (Int) -> Unit,
     onSubmitTest: () -> Unit,
     onToggleShowAnswers: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Additional debugging
-    println("DEBUG: MockTestContent called with ${state.questions.size} questions")
-    
     fun formatQuestionText(text: String): String {
         // Split by patterns like "(a)", "(b)", etc.
         val optionPatterns = listOf(
@@ -506,7 +512,7 @@ private fun MockTestContent(
 
     // Calculate time per question (in seconds)
     val totalTimeInSeconds = (state.mockTest?.entity?.duration ?: 120L) * 60 // Default 120 minutes
-    val timePerQuestion = totalTimeInSeconds / state.questions.size
+    val timePerQuestion = if (state.questions.isNotEmpty()) totalTimeInSeconds / state.questions.size else 0L
     
     // Calculate time remaining for current question
     // Use a timer that updates every second
@@ -529,13 +535,12 @@ private fun MockTestContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(80.dp),
+                .heightIn(min = 64.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Card(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
                     .padding(vertical = 8.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = when {
@@ -547,24 +552,28 @@ private fun MockTestContent(
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp, horizontal = 8.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val timerTint = when {
+                        state.timeRemaining > 600 -> Color(0xFF2E7D32)
+                        state.timeRemaining > 300 -> Color(0xFFE65100)
+                        else -> Color(0xFFC62828)
+                    }
                     Icon(
                         Icons.Default.Timer,
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
-                        tint = when {
-                            state.timeRemaining > 600 -> Color(0xFF4CAF50)
-                            state.timeRemaining > 300 -> Color(0xFFFF9800)
-                            else -> Color(0xFFF44336)
-                        }
+                        tint = timerTint
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = formatSeconds(state.timeRemaining.toLong()),
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        color = timerTint
                     )
                 }
             }
@@ -572,13 +581,14 @@ private fun MockTestContent(
             Card(
                 modifier = Modifier
                     .weight(0.7f)
-                    .fillMaxHeight()
                     .padding(vertical = 8.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp, horizontal = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -593,19 +603,21 @@ private fun MockTestContent(
             Card(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
                     .padding(vertical = 8.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFF3E5F5)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp, horizontal = 8.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "${state.currentQuestionIndex + 1}/${state.questions.size}",
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color(0xFF4A148C)
                     )
                 }
             }
@@ -613,15 +625,25 @@ private fun MockTestContent(
 
         // Question Pager
         val pagerState = rememberPagerState(
-            initialPage = state.currentQuestionIndex,
+            initialPage = state.currentQuestionIndex.coerceIn(0, (state.questions.size - 1).coerceAtLeast(0)),
             initialPageOffsetFraction = 0f,
             pageCount = { state.questions.size }
         )
 
-        // Sync pager with question index
-        LaunchedEffect(state.currentQuestionIndex) {
-            if (pagerState.currentPage != state.currentQuestionIndex) {
+        // Sync VM index -> pager
+        LaunchedEffect(state.currentQuestionIndex, state.questions.size) {
+            if (state.currentQuestionIndex in state.questions.indices && pagerState.currentPage != state.currentQuestionIndex) {
                 pagerState.animateScrollToPage(state.currentQuestionIndex)
+            }
+        }
+
+        // Sync pager swipes -> VM index (use settledPage to avoid mid-animation feedback loops)
+        LaunchedEffect(pagerState.settledPage, pagerState.isScrollInProgress) {
+            if (!pagerState.isScrollInProgress &&
+                pagerState.settledPage != state.currentQuestionIndex &&
+                pagerState.settledPage in state.questions.indices
+            ) {
+                onQuestionIndexChanged(pagerState.settledPage)
             }
         }
 
@@ -636,8 +658,9 @@ private fun MockTestContent(
                 modifier = Modifier.fillMaxSize(),
                 pageSpacing = 8.dp
             ) { page ->
+                val question = state.questions.getOrNull(page) ?: return@HorizontalPager
                 QuestionCard(
-                    question = state.questions[page],
+                    question = question,
                     isSelected = state.answers[page],
                     showAnswer = state.showAnswers,
                     onAnswerSelected = { onAnswerSelected(page, it) },
@@ -650,7 +673,7 @@ private fun MockTestContent(
                             bookmarkedQuestions.add(page)
                         }
                     },
-                    onTextSizeChanged = { textScale = it }
+                    onTextSizeChanged = { textScale = it.coerceIn(0.75f, 1.8f) }
                 )
             }
         }
@@ -707,6 +730,7 @@ private fun MockTestContent(
                 answeredQuestions = state.answers.keys,
                 bookmarkedQuestions = bookmarkedQuestions,
                 onQuestionSelected = { index ->
+                    onQuestionIndexChanged(index)
                     coroutineScope.launch {
                         pagerState.animateScrollToPage(index)
                     }

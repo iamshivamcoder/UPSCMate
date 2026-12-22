@@ -245,13 +245,13 @@ fun OverallStatsCard(papers: List<PrelimsPaper>) {
                 )
                 StatItem(
                     icon = Icons.Default.QuestionAnswer,
-                    value = papers.first().totalQuestions.toString(),
+                    value = (papers.firstOrNull()?.totalQuestions ?: 0).toString(),
                     label = "Questions/Paper",
                     color = ThemeConfig.AppColors.important
                 )
                 StatItem(
                     icon = Icons.Default.Score,
-                    value = "%.1f".format(papers.map { it.averageScore }.average()),
+                    value = if (papers.isNotEmpty()) "%.1f".format(papers.map { it.averageScore }.average()) else "0.0",
                     label = "Avg Score",
                     color = ThemeConfig.AppColors.success
                 )
@@ -469,7 +469,7 @@ fun SubjectProgressBar(
         }
         Spacer(modifier = Modifier.height(4.dp))
         LinearProgressIndicator(
-            progress = { questionCount.toFloat() / totalQuestions },
+            progress = { if (totalQuestions > 0) (questionCount.toFloat() / totalQuestions).coerceIn(0f, 1f) else 0f },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)

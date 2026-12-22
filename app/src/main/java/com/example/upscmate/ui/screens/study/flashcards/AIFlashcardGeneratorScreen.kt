@@ -149,11 +149,12 @@ fun AIFlashcardGeneratorScreen(
                             onSaveFlashcards = { flashcards ->
                                 scope.launch {
                                     if (selectedDeckId == 0L) {
-                                        // No deck selected, navigate to create a new deck
-                                        navController.navigate("flashcards") {
-                                            popUpTo("flashcards/ai-generator") { inclusive = true }
-                                        }
+                                        // Show message before leaving so the snackbar host is still active
                                         snackbarHostState.showSnackbar("Please create or select a deck to save flashcards")
+                                        navController.navigate("flashcards") {
+                                            popUpTo(navController.graph.startDestinationId) { inclusive = false }
+                                            launchSingleTop = true
+                                        }
                                     } else {
                                         val deckId = selectedDeckId ?: 0L
                                         val message = if (deckId > 0) {
@@ -254,7 +255,7 @@ fun AIFlashcardGeneratorScreen(
                                     ) {
                                         Button(
                                             onClick = { viewModel.generateFlashcards() },
-                                            enabled = topic.isNotBlank(),
+                                            enabled = topic.isNotBlank() && generationState !is AIFlashcardViewModel.FlashcardGenerationState.Loading,
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = ThemeConfig.AppColors.study
                                             ),
@@ -320,7 +321,7 @@ fun AIFlashcardGeneratorScreen(
                                                 Spacer(modifier = Modifier.width(12.dp))
                                                 Column {
                                                     Text(
-                                                        text = "No Desk Selected",
+                                                        text = "No Deck Selected",
                                                         style = MaterialTheme.typography.labelLarge,
                                                         color = MaterialTheme.colorScheme.error
                                                     )

@@ -205,7 +205,7 @@ fun PerformanceReviewScreen(navController: NavController) {
                        Metric("Metric 2", 75, 100),
                        Metric("Metric 3", 90, 100)
                    )
-                   metrics.map { metric ->
+                   metrics.forEach { metric ->
                        Column(
                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                        ) {
@@ -216,7 +216,7 @@ fun PerformanceReviewScreen(navController: NavController) {
                            )
                            Spacer(modifier = Modifier.height(4.dp))
                            LinearProgressIndicator(
-                               progress = { metric.value / metric.maxValue.toFloat() },
+                               progress = { if (metric.maxValue > 0) (metric.value / metric.maxValue.toFloat()).coerceIn(0f, 1f) else 0f },
                                modifier = Modifier
                                    .fillMaxWidth()
                                    .height(8.dp)

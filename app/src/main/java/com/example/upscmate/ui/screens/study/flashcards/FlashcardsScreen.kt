@@ -139,7 +139,7 @@ fun FlashcardsScreen(
                     Column(horizontalAlignment = Alignment.End) {
                         // Add the AI button first
                         SmallFloatingActionButton(
-                            onClick = { navController.navigate("flashcards/ai-generator?deckId=${state.currentDeck?.id ?: 0}") },
+                            onClick = { navController.navigate("flashcards/ai-generator/${state.currentDeck?.id ?: 0L}") },
                             containerColor = ThemeConfig.AppColors.study,
                             modifier = Modifier.padding(bottom = 12.dp)
                         ) {

@@ -75,15 +75,7 @@ fun LoginScreen(
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
 
-    // Check if user is already logged in
-    LaunchedEffect(uiState) {
-        if (uiState is AuthUiState.Success) {
-            // Navigate to main screen
-            navController.navigate(Screen.Study.route) {
-                popUpTo("login") { inclusive = true }
-            }
-        }
-    }
+    // Post-login navigation is handled by AuthScreen on the root NavController.
 
     // Validate login inputs
     fun validateInputs(): Boolean {

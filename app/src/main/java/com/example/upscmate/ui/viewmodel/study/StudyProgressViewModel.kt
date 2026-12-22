@@ -54,8 +54,11 @@ data class StudyProgressState(
         get() = todayProgress?.goalAchieved ?: false
 
     val weeklyStats: List<Float>
-        get() = weeklyProgress.map { progress ->
-            progress.totalStudyTime.toFloat() / (currentGoal?.dailyTimeTarget ?: 1)
+        get() {
+            val target = currentGoal?.dailyTimeTarget ?: 0
+            return weeklyProgress.map { progress ->
+                if (target > 0) progress.totalStudyTime.toFloat() / target else 0f
+            }
         }
 }
 

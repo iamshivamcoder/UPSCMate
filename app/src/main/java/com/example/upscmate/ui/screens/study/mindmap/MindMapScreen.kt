@@ -176,11 +176,14 @@ fun EmptyMindMapStateContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Button(
                 onClick = onGenerateFromTextClick,
+                modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ThemeConfig.AppColors.study
                 )
@@ -196,6 +199,7 @@ fun EmptyMindMapStateContent(
 
             OutlinedButton(
                 onClick = onCreateMapClick,
+                modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = ThemeConfig.AppColors.study
                 ),
