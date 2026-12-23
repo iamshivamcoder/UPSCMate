@@ -52,19 +52,19 @@ class SyllabusDataManager @Inject constructor(
         Timber.tag(tag).w(message)
     }
 
-    // Cache for subject data to avoid repeated collections
-    private val subjectCache = mutableMapOf<Long, SubjectEntity>()
-    private var allSubjectsCache: List<SubjectEntity>? = null
-    private var lastCacheRefreshTime = 0L
+    // Thread-safe caches for subject data to avoid repeated collections
+    private val subjectCache = java.util.concurrent.ConcurrentHashMap<Long, SubjectEntity>()
+    @Volatile private var allSubjectsCache: List<SubjectEntity>? = null
+    @Volatile private var lastCacheRefreshTime = 0L
 
     // Check if cache needs refresh
     private fun shouldRefreshCache(): Boolean {
         val now = System.currentTimeMillis()
-        return allSubjectsCache == null || (now - lastCacheRefreshTime > 300000L) // Increased cache time to 5 minutes
+        return allSubjectsCache == null || (now - lastCacheRefreshTime > 300000L)
     }
 
     // Clear cache when data might be outdated
-    private fun invalidateCache() {
+    fun invalidateCache() {
         subjectCache.clear()
         allSubjectsCache = null
         lastCacheRefreshTime = 0L
@@ -343,6 +343,22 @@ class SyllabusDataManager @Inject constructor(
             topics.map { topicEntity ->
                 createTopicWithProgress(topicMapper.mapToDomain(topicEntity))
             }
+        }
+    }
+
+    /**
+     * Load ALL topics across Prelims, Mains, and Optional subjects simultaneously
+     */
+    suspend fun loadAllTopics(): List<TopicWithProgress> {
+        return withContext(Dispatchers.IO) {
+            val prelims = topicRepository.getPrelimsTopics().first()
+            val mains = topicRepository.getMainsTopics().first()
+            val optionals = topicRepository.getOptionalTopics().first()
+            (prelims + mains + optionals)
+                .distinctBy { it.id }
+                .map { topicEntity ->
+                    createTopicWithProgress(topicMapper.mapToDomain(topicEntity))
+                }
         }
     }
 

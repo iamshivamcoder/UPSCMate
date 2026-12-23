@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-19T16:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "mains",
@@ -505,8 +505,8 @@
                   "description": "Legal frameworks governing conduct"
                 },
                 {
-                  "id": "ethics_codes",
-                  "name": "Codes of Ethics",
+                  "id": "professional_ethics_codes",
+                  "name": "Professional Codes of Ethics",
                   "description": "Formal standards for professional behavior"
                 },
                 {
@@ -590,8 +590,8 @@
               "importance": 5,
               "subtopics": [
                 {
-                  "id": "civil_service_values",
-                  "name": "Civil Service Values",
+                  "id": "probity_civil_service_values",
+                  "name": "Probity - Civil Service Values",
                   "description": "Guiding principles for public servants"
                 },
                 {
@@ -626,8 +626,8 @@
               "importance": 4,
               "subtopics": [
                 {
-                  "id": "ethics_codes",
-                  "name": "Codes of Ethics",
+                  "id": "institutional_ethics_codes",
+                  "name": "Institutional Codes of Ethics",
                   "description": "Guidelines for ethical decision-making"
                 },
                 {

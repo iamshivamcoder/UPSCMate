@@ -27,13 +27,12 @@ class SyllabusInitializer @Inject constructor(
     suspend fun updateSyllabusFromRemote() {
         try {
             val remoteSyllabus = syllabusRemoteDataSource.getRemoteSyllabus()
-            val localVersion = syllabusPrefs.getString(KEY_SYLLABUS_VERSION, "0.0.0")
-            if (remoteSyllabus.version > (localVersion ?: "0.0.0")) {
+            val localVersion = syllabusPrefs.getString(KEY_SYLLABUS_VERSION, "0.0.0") ?: "0.0.0"
+            if (isNewerVersion(remoteSyllabus.version, localVersion)) {
                 val (subjects, topics) = syllabusJsonLoader.convertToEntities(remoteSyllabus)
-                subjectRepository.deleteAllSubjects()
-                topicRepository.deleteAllTopics()
-                subjectRepository.insertSubjects(subjects)
-                topicRepository.insertTopics(topics)
+                // Non-destructive merge to preserve user progress
+                subjects.forEach { subjectRepository.insertSubject(it) }
+                topicRepository.insertTopicsSafely(topics)
                 syllabusPrefs.edit().putString(KEY_SYLLABUS_VERSION, remoteSyllabus.version).apply()
             }
         } catch (e: Exception) {
@@ -41,25 +40,37 @@ class SyllabusInitializer @Inject constructor(
         }
     }
 
+    private fun isNewerVersion(remote: String, local: String): Boolean {
+        val r = remote.split(".").map { it.toIntOrNull() ?: 0 }
+        val l = local.split(".").map { it.toIntOrNull() ?: 0 }
+        val maxLen = maxOf(r.size, l.size)
+        for (i in 0 until maxLen) {
+            val rv = r.getOrElse(i) { 0 }
+            val lv = l.getOrElse(i) { 0 }
+            if (rv != lv) return rv > lv
+        }
+        return false
+    }
+
     companion object {
         private const val TAG = "SyllabusInitializer"
         private const val KEY_SYLLABUS_VERSION = "syllabus_version"
         private const val KEY_SYLLABUS_INITIALIZED = "syllabus_initialized"
         private const val KEY_SYLLABUS_VALIDATED = "syllabus_validated"
-        private const val CURRENT_VERSION = "1.0.0"
+        private const val CURRENT_VERSION = "2.0.0"
 
         // Centralized list of syllabus files to avoid duplication
         val SYLLABUS_FILES = SyllabusConstants.ALL_SYLLABUS_FILES
     }
 
     /**
-     * Initialize or update the syllabus data from JSON files
-     * @param forceReload If true, forces reinitialization regardless of current state
+     * Initialize or update the syllabus data from JSON files (non-destructive)
+     * @param forceReload If true, forces reinitialization regardless of current version state
      * @param isUpdate If true, updates existing data instead of reloading
      * @return true if initialization/update was performed, false if it was skipped
      */
     suspend fun initializeSyllabusIfNeeded(
-        forceReload: Boolean = true,
+        forceReload: Boolean = false,
         isUpdate: Boolean = false
     ): Boolean = withContext(Dispatchers.IO) {
         if (!forceReload) {
@@ -72,15 +83,8 @@ class SyllabusInitializer @Inject constructor(
         }
 
         try {
-            // Clear previous initialization flag if needed
             if (!isUpdate) {
-                syllabusPrefs.edit()
-                    .putBoolean(KEY_SYLLABUS_INITIALIZED, false)
-                    .apply()
-
                 Timber.d("Initializing syllabus data from JSON...")
-
-                // Ensure all subject references exist before loading topics
                 topicRepository.ensureSubjectsInMainTable()
             } else {
                 Timber.d("Updating syllabus data from JSON...")
@@ -92,7 +96,6 @@ class SyllabusInitializer @Inject constructor(
 
             if (!allValid) {
                 Timber.w("Some syllabus files have validation errors. Please check the logs.")
-                // We'll continue anyway but log the errors
                 validationResults.filter { !it.second.isValid }.forEach { (fileName, result) ->
                     Timber.w("File $fileName has ${result.errors.size} validation errors")
                     result.logErrors()
@@ -109,22 +112,25 @@ class SyllabusInitializer @Inject constructor(
                     } else {
                         subjectRepository.loadSyllabusFromJson(fileName)
                     }
-                    Timber.d("${if (isUpdate) "Updated" else "Loaded"} $count subjects from $fileName")
+                    Timber.d("${if (isUpdate) "Updated" else "Loaded"} $count items from $fileName")
                     totalLoaded += count
                 } catch (e: Exception) {
                     Timber.e(e, "Error processing $fileName: ${e.message}")
                 }
             }
 
-            // Mark as initialized with current version
-            syllabusPrefs.edit()
-                .putBoolean(KEY_SYLLABUS_INITIALIZED, true)
-                .putString(KEY_SYLLABUS_VERSION, CURRENT_VERSION)
-                .putBoolean(KEY_SYLLABUS_VALIDATED, allValid)
-                .apply()
-
-            Timber.d("Total subjects ${if (isUpdate) "updated" else "loaded"}: $totalLoaded")
-            return@withContext true
+            if (totalLoaded > 0) {
+                syllabusPrefs.edit()
+                    .putBoolean(KEY_SYLLABUS_INITIALIZED, true)
+                    .putString(KEY_SYLLABUS_VERSION, CURRENT_VERSION)
+                    .putBoolean(KEY_SYLLABUS_VALIDATED, allValid)
+                    .apply()
+                Timber.d("Total items ${if (isUpdate) "updated" else "loaded"}: $totalLoaded")
+                return@withContext true
+            } else {
+                Timber.e("No syllabus items were loaded; leaving initialized flag unset")
+                return@withContext false
+            }
         } catch (e: Exception) {
             Timber.e(e, "Error ${if (isUpdate) "updating" else "initializing"} syllabus data")
             throw e

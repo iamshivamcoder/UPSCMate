@@ -112,15 +112,18 @@ class SyllabusCoordinator @Inject constructor(
 
             // Update progress in database
             // Directly call the use case
-            updateTopicProgressUseCase(
+            val updated = updateTopicProgressUseCase(
                 UpdateTopicProgressParams(
                     topicId,
                     preparationType,
                     progress
                 )
             )
-            // Assuming the use case throws an exception on failure or returns a ResultWrapper.
-            // For now, let's assume it succeeds if it doesn't throw.
+            if (!updated) {
+                logWarning("Use case returned false for progress update on topic $topicId")
+                uiStateManager.setError("Failed to update progress")
+                return false
+            }
 
             // Update UI state
             uiStateManager.updateTopicProgress(topicId, progress, preparationType)

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-19T16:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "mains",
@@ -233,11 +233,52 @@
                   "description": "Comparing federal arrangements in different countries"
                 }
               ]
+            },
+            {
+              "id": "fr_dpsp_fd_citizenship",
+              "name": "Citizenship, Fundamental Rights, DPSP & Duties",
+              "description": "Parts II, III, IV, and IV-A of the Constitution and their judicial interpretation",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "gs2_citizenship",
+                  "name": "Citizenship Provisions",
+                  "description": "Articles 5-11, Citizenship Act 1955, and OCI provisions"
+                },
+                {
+                  "id": "gs2_fundamental_rights",
+                  "name": "Fundamental Rights (Articles 12-35)",
+                  "description": "Equality, freedom, exploitation, religion, cultural rights, and Article 32 remedies"
+                },
+                {
+                  "id": "gs2_dpsp_fd",
+                  "name": "DPSP and Fundamental Duties",
+                  "description": "Directive Principles (Articles 36-51), Fundamental Duties (Article 51A), and FR-DPSP harmony"
+                }
+              ]
+            },
+            {
+              "id": "gs2_constitutional_bodies_core",
+              "name": "Key Constitutional Functionaries & Commissions",
+              "description": "Election Commission, CAG, Finance Commission, Attorney General, Anti-Defection, and Tribunals",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "gs2_cag_fc_ag",
+                  "name": "CAG, Finance Commission, and Attorney General",
+                  "description": "Articles 148, 280, and 76: mandates, independence, and federalism role"
+                },
+                {
+                  "id": "gs2_antidefection_tribunals",
+                  "name": "Anti-Defection Law and Tribunals",
+                  "description": "Tenth Schedule provisions, judicial review, and Articles 323A/323B tribunals"
+                }
+              ]
             }
           ]
         },
         {
-          "id": "governance_polity",
+          "id": "parliament_legislatures",
           "name": "Parliament and State Legislatures",
           "description": "Structure, functioning, and powers of legislative bodies",
           "importance": 4,
@@ -312,7 +353,7 @@
               ]
             },
             {
-              "id": "legislative_powers",
+              "id": "parliament_legislatures_legislative_powers",
               "name": "Powers and Privileges",
               "description": "Special rights and authorities of legislative bodies and members",
               "importance": 3,
@@ -571,7 +612,18 @@
               "name": "Development Processes and Industry",
               "description": "Mechanisms for industrial and economic growth",
               "importance": 4,
-              "subtopics": []
+              "subtopics": [
+                {
+                  "id": "dev_ngos_shgs",
+                  "name": "NGOs, SHGs, and Civil Society",
+                  "description": "Role of NGOs, self-help groups, charitable trusts, and donor agencies in development"
+                },
+                {
+                  "id": "dev_industry_role",
+                  "name": "Development Industry Stakeholders",
+                  "description": "Public-private partnerships, CSR, and multilateral development institutions"
+                }
+              ]
             },
             {
               "id": "ngos_stakeholders",
@@ -637,10 +689,21 @@
               "name": "Citizens Charter and Transparency Measures",
               "description": "Initiatives for citizen-centered governance",
               "importance": 3,
-              "subtopics": []
+              "subtopics": [
+                {
+                  "id": "charter_principles",
+                  "name": "Principles of Citizens Charters",
+                  "description": "Service standards, grievance redressal, Sevottam model, and citizen feedback"
+                },
+                {
+                  "id": "rti_social_audit",
+                  "name": "RTI and Social Audits",
+                  "description": "Right to Information Act, proactive disclosures, and participatory social audits"
+                }
+              ]
             },
             {
-              "id": "civil_services",
+              "id": "governance_civil_services",
               "name": "Civil Services in Democracy",
               "description": "Role of bureaucracy in democratic governance",
               "importance": 4,
@@ -690,7 +753,7 @@
               "importance": 4,
               "subtopics": [
                 {
-                  "id": "implementation_challenges",
+                  "id": "performance_assessment_implementation_challenges",
                   "name": "Implementation Challenges",
                   "description": "Obstacles to effective welfare delivery"
                 },
@@ -708,12 +771,12 @@
               "importance": 4,
               "subtopics": [
                 {
-                  "id": "constitutional_bodies",
+                  "id": "protection_mechanisms_constitutional_bodies",
                   "name": "Constitutional Bodies",
                   "description": "Institutions established by the Constitution"
                 },
                 {
-                  "id": "statutory_bodies",
+                  "id": "protection_mechanisms_statutory_bodies",
                   "name": "Statutory Bodies",
                   "description": "Institutions established by legislation"
                 },
@@ -806,7 +869,18 @@
               "name": "Bilateral Relations",
               "description": "India's relationships with specific countries",
               "importance": 4,
-              "subtopics": []
+              "subtopics": [
+                {
+                  "id": "india_neighborhood_bilateral",
+                  "name": "India and Neighborhood Bilateral Ties",
+                  "description": "Relations with China, Pakistan, Bangladesh, Nepal, Bhutan, Sri Lanka, and Maldives"
+                },
+                {
+                  "id": "india_major_powers",
+                  "name": "India and Major Global Powers",
+                  "description": "Strategic partnerships with US, Russia, EU, Japan, France, and Quad"
+                }
+              ]
             },
             {
               "id": "groupings_agreements",

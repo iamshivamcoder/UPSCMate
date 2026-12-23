@@ -47,16 +47,16 @@ object SubjectConstants {
     val MAINS_PAPERS = listOf(
         SubjectInfo(11L, "General Studies Paper I", "Indian Heritage, Culture, History & Geography"),
         SubjectInfo(12L, "General Studies Paper II", "Governance, Constitution & International Relations"),
-        SubjectInfo(13L, "General Studies Paper III", "Economy, Science & Technology, Environment"),
+        SubjectInfo(13L, "General Studies Paper III", "Economy, Science & Technology, Environment & Security"),
         SubjectInfo(14L, "General Studies Paper IV", "Ethics, Integrity & Aptitude"),
-        SubjectInfo(15L, "Essay Paper", "Current Issues & General Essays")
+        SubjectInfo(15L, "Essay Paper", "Current Issues & General Essays"),
+        SubjectInfo(16L, "Governance", "Governance & Social Justice Deep-Dive (GS Paper II)")
     )
     
     // ================== OPTIONAL SUBJECTS ==================
     val OPTIONAL_SUBJECTS = listOf(
         SubjectInfo(21L, "Psychology Paper I", "Foundations of Psychology"),
         SubjectInfo(22L, "Psychology Paper II", "Applied Psychology"),
-        // Add more optional subjects as needed
     )
     
     /**
@@ -88,26 +88,16 @@ object SubjectConstants {
 object SubjectNameResolver {
     
     /**
-     * Get subject name with fallback to constants
-     * 
-     * @param id Subject ID
-     * @param topics Current topics list to try finding name from
-     * @param preparationType Preparation type for context-specific fallback
-     * @return Subject name
+     * Get canonical subject name by ID (never returns a child topic's name as the subject title).
      */
     fun getSubjectName(
         id: Long,
         topics: List<TopicWithProgress>,
         preparationType: PreparationType = PreparationType.PRELIMS
     ): String {
-        // First try to get from topics
-        topics.firstOrNull { it.topic.subjectId == id }?.topic?.name?.let { return it }
-        topics.firstOrNull { it.topic.id == id }?.topic?.name?.let { return it }
-        
-        // Fallback to centralized constants
         SubjectConstants.getSubjectById(id)?.name?.let { return it }
-        
-        // Ultimate fallback
+        com.example.upscmate.util.syllabus.SyllabusConstants.SUBJECT_ID_TO_NAME[id]?.let { return it }
+        topics.firstOrNull { it.topic.id == id && it.topic.parentId == null }?.topic?.name?.let { return it }
         return "Subject Details"
     }
     

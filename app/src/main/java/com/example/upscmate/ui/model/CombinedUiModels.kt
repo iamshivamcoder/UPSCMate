@@ -138,5 +138,9 @@ data class SectionData(
 data class TopicData(
     val title: String,
     val subtopics: List<String>,
-    val topicId: Long
+    val topicId: Long,
+    val progress: Float = 0f,
+    val isCompleted: Boolean = false,
+    val subtopicIds: List<Long> = emptyList(),
+    val subtopicCompleted: List<Boolean> = emptyList()
 )

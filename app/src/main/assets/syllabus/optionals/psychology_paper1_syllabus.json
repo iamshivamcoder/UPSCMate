@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-15T16:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "mains",
@@ -32,7 +32,13 @@
               "name": "Definition of Psychology",
               "description": "Various definitions and approaches to psychology",
               "importance": 5,
-              "subtopics": []
+              "subtopics": [
+                {
+                  "id": "psy_scope_branches",
+                  "name": "Scope and Major Branches",
+                  "description": "Evolution of psychology as a science and contemporary perspectives"
+                }
+              ]
             },
             {
               "id": "historical_antecedents",
@@ -176,85 +182,77 @@
                 {
                   "id": "survey_method",
                   "name": "Survey Method",
-                  "description": "Collecting data through questionnaires and interviews",
-                  "subtopics": [
-                    {
-                      "id": "survey_types",
-                      "name": "Types of Surveys (Cross-sectional, Longitudinal)",
-                      "description": "Different approaches to survey research"
-                    },
-                    {
-                      "id": "sampling_techniques",
-                      "name": "Sampling Techniques",
-                      "description": "Methods of selecting respondents"
-                    },
-                    {
-                      "id": "survey_bias",
-                      "name": "Bias in Surveys",
-                      "description": "Sources of error and bias in survey research"
-                    }
-                  ]
+                  "description": "Collecting data through questionnaires and interviews"
+                },
+                {
+                  "id": "survey_types",
+                  "name": "Types of Surveys (Cross-sectional, Longitudinal)",
+                  "description": "Different approaches to survey research"
+                },
+                {
+                  "id": "sampling_techniques",
+                  "name": "Survey Method - Sampling Techniques",
+                  "description": "Methods of selecting respondents"
+                },
+                {
+                  "id": "survey_bias",
+                  "name": "Bias in Surveys",
+                  "description": "Sources of error and bias in survey research"
                 },
                 {
                   "id": "observation_method",
                   "name": "Observation Method",
-                  "description": "Collecting data through systematic observation",
-                  "subtopics": [
-                    {
-                      "id": "naturalistic_observation",
-                      "name": "Naturalistic Observation",
-                      "description": "Observation in natural settings"
-                    },
-                    {
-                      "id": "controlled_observation",
-                      "name": "Controlled Observation",
-                      "description": "Observation in structured settings"
-                    },
-                    {
-                      "id": "participant_observation",
-                      "name": "Participant and Non-Participant Observation",
-                      "description": "Different observer roles in research"
-                    }
-                  ]
+                  "description": "Collecting data through systematic observation"
+                },
+                {
+                  "id": "naturalistic_observation",
+                  "name": "Naturalistic Observation",
+                  "description": "Observation in natural settings"
+                },
+                {
+                  "id": "controlled_observation",
+                  "name": "Controlled Observation",
+                  "description": "Observation in structured settings"
+                },
+                {
+                  "id": "participant_observation",
+                  "name": "Participant and Non-Participant Observation",
+                  "description": "Different observer roles in research"
                 },
                 {
                   "id": "case_study_method",
                   "name": "Case Study Method",
-                  "description": "In-depth analysis of individual cases",
-                  "subtopics": [
-                    {
-                      "id": "case_study_characteristics",
-                      "name": "Characteristics of Case Studies",
-                      "description": "Key features of the case study approach"
-                    },
-                    {
-                      "id": "case_study_advantages",
-                      "name": "Advantages and Limitations",
-                      "description": "Strengths and weaknesses of case studies"
-                    }
-                  ]
+                  "description": "In-depth analysis of individual cases"
+                },
+                {
+                  "id": "case_study_characteristics",
+                  "name": "Characteristics of Case Studies",
+                  "description": "Key features of the case study approach"
+                },
+                {
+                  "id": "case_study_advantages",
+                  "name": "Advantages and Limitations",
+                  "description": "Strengths and weaknesses of case studies"
                 },
                 {
                   "id": "experimental_method",
                   "name": "Experimental Method",
-                  "description": "Testing causal hypotheses through controlled experiments",
-                  "subtopics": [
-                    {
-                      "id": "experimental_vs_nonexperimental",
-                      "name": "Experimental vs. Non-Experimental Research",
-                      "description": "Differences between experimental and other approaches"
-                    },
-                    {
-                      "id": "control_experimental_groups",
-                      "name": "Control Groups and Experimental Groups",
-                      "description": "The structure of experimental designs"
-                    },
-                    {
-                      "id": "variables",
-                      "name": "Variables (Independent, Dependent, Confounding)",
-                      "description": "Types of variables in experimental research"
-                    }
-                  ]
+                  "description": "Testing causal hypotheses through controlled experiments"
+                },
+                {
+                  "id": "experimental_vs_nonexperimental",
+                  "name": "Experimental vs. Non-Experimental Research",
+                  "description": "Differences between experimental and other approaches"
+                },
+                {
+                  "id": "control_experimental_groups",
+                  "name": "Control Groups and Experimental Groups",
+                  "description": "The structure of experimental designs"
+                },
+                {
+                  "id": "variables",
+                  "name": "Variables (Independent, Dependent, Confounding)",
+                  "description": "Types of variables in experimental research"
                 },
                 {
                   "id": "quasi_experimental",
@@ -264,24 +262,22 @@
                 {
                   "id": "qualitative_approaches",
                   "name": "Qualitative Research Approaches",
-                  "description": "Non-numerical research methods",
-                  "subtopics": [
-                    {
-                      "id": "focus_groups",
-                      "name": "Focused Group Discussions",
-                      "description": "Group-based qualitative data collection"
-                    },
-                    {
-                      "id": "brainstorming",
-                      "name": "Brainstorming Techniques",
-                      "description": "Creative generation of ideas for research"
-                    },
-                    {
-                      "id": "grounded_theory",
-                      "name": "Grounded Theory Approach",
-                      "description": "Developing theory from data"
-                    }
-                  ]
+                  "description": "Non-numerical research methods"
+                },
+                {
+                  "id": "focus_groups",
+                  "name": "Focused Group Discussions",
+                  "description": "Group-based qualitative data collection"
+                },
+                {
+                  "id": "brainstorming",
+                  "name": "Brainstorming Techniques",
+                  "description": "Creative generation of ideas for research"
+                },
+                {
+                  "id": "grounded_theory",
+                  "name": "Grounded Theory Approach",
+                  "description": "Developing theory from data"
                 }
               ]
             }
@@ -341,7 +337,13 @@
               "name": "Fundamental vs. Applied Research",
               "description": "Differences between basic and practical research",
               "importance": 3,
-              "subtopics": []
+              "subtopics": [
+                {
+                  "id": "psy_basic_vs_applied",
+                  "name": "Basic vs Applied Research Goals",
+                  "description": "Theory-building versus real-world problem solving in psychology"
+                }
+              ]
             },
             {
               "id": "data_collection_methods",
@@ -443,7 +445,13 @@
               "name": "Principles of Human Development",
               "description": "Core principles governing developmental processes",
               "importance": 4,
-              "subtopics": []
+              "subtopics": [
+                {
+                  "id": "psy_dev_continuity",
+                  "name": "Nature-Nurture & Developmental Stages",
+                  "description": "Genetic, environmental, and lifespan principles of growth"
+                }
+              ]
             },
             {
               "id": "genetic_environmental",
@@ -658,7 +666,13 @@
               "name": "Concepts of Learning",
               "description": "Fundamental principles of learning",
               "importance": 5,
-              "subtopics": []
+              "subtopics": [
+                {
+                  "id": "psy_learn_nature",
+                  "name": "Nature and Types of Learning",
+                  "description": "Relatively permanent behavioral/cognitive change and maturation"
+                }
+              ]
             },
             {
               "id": "learning_theories",
@@ -669,53 +683,47 @@
                 {
                   "id": "behaviorist_theories",
                   "name": "Behaviorist Theories",
-                  "description": "Learning theories focused on observable behavior",
-                  "subtopics": [
-                    {
-                      "id": "classical_conditioning",
-                      "name": "Classical Conditioning (Pavlov)",
-                      "description": "Learning through association of stimuli"
-                    },
-                    {
-                      "id": "operant_conditioning",
-                      "name": "Operant Conditioning (Skinner)",
-                      "description": "Learning through consequences of behavior"
-                    }
-                  ]
+                  "description": "Learning theories focused on observable behavior"
+                },
+                {
+                  "id": "classical_conditioning",
+                  "name": "Classical Conditioning (Pavlov)",
+                  "description": "Learning through association of stimuli"
+                },
+                {
+                  "id": "operant_conditioning",
+                  "name": "Operant Conditioning (Skinner)",
+                  "description": "Learning through consequences of behavior"
                 },
                 {
                   "id": "cognitive_theories",
                   "name": "Cognitive Theories",
-                  "description": "Learning theories focused on mental processes",
-                  "subtopics": [
-                    {
-                      "id": "gestalt_learning",
-                      "name": "Gestalt Learning Theory",
-                      "description": "Learning through insight and perception"
-                    },
-                    {
-                      "id": "information_processing",
-                      "name": "Information Processing Models",
-                      "description": "Learning as mental processing of information"
-                    }
-                  ]
+                  "description": "Learning theories focused on mental processes"
+                },
+                {
+                  "id": "gestalt_learning",
+                  "name": "Gestalt Learning Theory",
+                  "description": "Learning through insight and perception"
+                },
+                {
+                  "id": "information_processing",
+                  "name": "Information Processing Models",
+                  "description": "Learning as mental processing of information"
                 },
                 {
                   "id": "social_learning",
                   "name": "Social Learning Theories",
-                  "description": "Learning through social observation and interaction",
-                  "subtopics": [
-                    {
-                      "id": "observational_learning",
-                      "name": "Observational Learning (Bandura)",
-                      "description": "Learning by watching others' behavior"
-                    },
-                    {
-                      "id": "imitation_modeling",
-                      "name": "Imitation and Modeling",
-                      "description": "Copying observed behaviors"
-                    }
-                  ]
+                  "description": "Learning through social observation and interaction"
+                },
+                {
+                  "id": "observational_learning",
+                  "name": "Observational Learning (Bandura)",
+                  "description": "Learning by watching others' behavior"
+                },
+                {
+                  "id": "imitation_modeling",
+                  "name": "Imitation and Modeling",
+                  "description": "Copying observed behaviors"
                 }
               ]
             },
@@ -742,7 +750,13 @@
               "name": "Programmed Learning and Self-Instructional Learning",
               "description": "Structured approaches to individual learning",
               "importance": 3,
-              "subtopics": []
+              "subtopics": [
+                {
+                  "id": "psy_prog_instr",
+                  "name": "Linear, Branching & Self-Instructional Design",
+                  "description": "Skinnerian frames, feedback loops, and adaptive mastery learning"
+                }
+              ]
             },
             {
               "id": "reinforcement_punishment",
@@ -898,6 +912,188 @@
                   "id": "retrograde",
                   "name": "Retrograde Amnesia",
                   "description": "Inability to recall memories formed before brain injury"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "thinking_problem_solving",
+          "name": "Thinking and Problem Solving",
+          "description": "Piaget's theory, concept formation, reasoning, problem solving, and decision-making",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "p1_piaget_reasoning",
+              "name": "Concept Formation, Reasoning & Problem Solving",
+              "description": "Piaget's stages, algorithms/heuristics, creative thinking, and biases",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "p1_piaget_concepts",
+                  "name": "Piaget's Theory & Concept Formation",
+                  "description": "Schemas, assimilation, accommodation, and cognitive stages"
+                },
+                {
+                  "id": "p1_heuristics_creativity",
+                  "name": "Heuristics, Biases & Creative Thinking",
+                  "description": "Divergent/convergent thinking, functional fixedness, and decision heuristics"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "motivation_emotion",
+          "name": "Motivation and Emotion",
+          "description": "Physiological/social motives, theories of motivation and emotion, and measurement",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "p1_motivation_theories",
+              "name": "Theories of Motivation & Emotion",
+              "description": "Maslow, Herzberg, McClelland, James-Lange, Cannon-Bard, Schachter-Singer, Lazarus",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "p1_mot_theories",
+                  "name": "Drives, Needs & Intrinsic Motivation",
+                  "description": "Homeostasis, achievement/power/affiliation motives, and Maslow's hierarchy"
+                },
+                {
+                  "id": "p1_emotion_theories",
+                  "name": "Theories & Measurement of Emotion",
+                  "description": "Physiological arousal, cognitive appraisal, and emotional intelligence links"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intelligence_aptitude",
+          "name": "Intelligence and Aptitude",
+          "description": "Theories of intelligence (Spearman, Thurstone, Guilford, Gardner, Sternberg, Cattell), IQ, and aptitude",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "p1_intel_theories",
+              "name": "Theories & Measurement of Intelligence",
+              "description": "g-factor, multiple intelligences, triarchic theory, fluid/crystallized, EQ, and IQ testing",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "p1_intel_models",
+                  "name": "Major Intelligence Models",
+                  "description": "Spearman, Thurstone, Guilford SOI, Gardner, Sternberg, and PASS model"
+                },
+                {
+                  "id": "p1_intel_testing",
+                  "name": "IQ Testing, Giftedness & Aptitude",
+                  "description": "Binet, Wechsler, Raven's, culture-fair tests, intellectual disability, and DAT"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "personality_p1",
+          "name": "Personality",
+          "description": "Trait, type, psychodynamic, humanistic, behavioral, and social-cognitive theories and assessment",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "p1_pers_theories",
+              "name": "Theories & Assessment of Personality",
+              "description": "Freud, Jung, Adler, Erikson, Allport, Cattell, Eysenck, Big Five, Rogers, and Bandura",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "p1_psychodynamic_trait",
+                  "name": "Psychodynamic, Trait & Humanistic Theories",
+                  "description": "Defense mechanisms, Big Five/OCEAN, self-actualization, and locus of control"
+                },
+                {
+                  "id": "p1_pers_assessment",
+                  "name": "Personality Assessment Tools",
+                  "description": "Inventories (MMPI, 16PF, NEO-PI) and projective tests (Rorschach, TAT)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "attitudes_values_interests",
+          "name": "Attitudes, Values and Interests",
+          "description": "Components, formation, attitude change theories, cognitive dissonance, and measurement",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "p1_attitude_change",
+              "name": "Attitude Formation, Change & Measurement",
+              "description": "Balance theory, cognitive dissonance, ELM, Likert/Thurstone scales, and values",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "p1_dissonance_elm",
+                  "name": "Cognitive Dissonance & Persuasion",
+                  "description": "Festinger, Heider's balance theory, Elaboration Likelihood Model, and prejudice"
+                },
+                {
+                  "id": "p1_att_scales",
+                  "name": "Measurement of Attitudes, Values & Interests",
+                  "description": "Thurstone, Likert, semantic differential, and vocational interest inventories"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "language_communication",
+          "name": "Language and Communication",
+          "description": "Development of language, Chomsky vs Skinner, Sapir-Whorf, and effective communication",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "p1_lang_comm",
+              "name": "Language Acquisition & Communication",
+              "description": "Phonology to pragmatics, LAD, linguistic relativity, and non-verbal cues",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "p1_lang_theories",
+                  "name": "Language Development Theories",
+                  "description": "Skinner, Chomsky's LAD, Vygotsky, and Sapir-Whorf hypothesis"
+                },
+                {
+                  "id": "p1_comm_process",
+                  "name": "Effective Communication & Barriers",
+                  "description": "Verbal/non-verbal channels, feedback, and persuasive communication"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "contemporary_issues_p1",
+          "name": "Issues and Perspectives in Modern Contemporary Psychology",
+          "description": "Computer simulation, AI & psychology, cognitive science, psychoneuroimmunology, and positive psychology",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "p1_modern_perspectives",
+              "name": "AI, Cognitive Science & Contemporary Trends",
+              "description": "Neuroscience, positive psychology, indigenous psychology, and ethics",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "p1_ai_cogsci",
+                  "name": "AI, Computer Simulation & Cognitive Science",
+                  "description": "Computational mind models, neural networks, and human-AI interaction"
+                },
+                {
+                  "id": "p1_positive_indigenous",
+                  "name": "Positive & Indian Indigenous Psychology",
+                  "description": "Well-being science, psychoneuroimmunology, yoga, and Vedantic perspectives"
                 }
               ]
             }

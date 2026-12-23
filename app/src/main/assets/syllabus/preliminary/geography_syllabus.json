@@ -1,456 +1,305 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-08T10:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "prelims",
       "name": "Preliminary Examination",
-      "description": "First stage of UPSC Civil Services Examination",
-      "papers": [
+      "description": "First stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "geography",
+      "name": "Geography",
+      "description": "Indian and World Geography - Physical, Social, and Economic Geography of India and the World",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P1-GEO",
+      "examType": "GS",
+      "totalMarks": 200,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 2,
+      "subSubjects": [
         {
-          "id": "gs_paper_1",
-          "name": "General Studies Paper I",
-          "totalMarks": 200,
-          "duration": 120,
-          "subjects": [
+          "id": "physical_geography",
+          "name": "Physical Geography",
+          "description": "Geomorphology, climatology, oceanography, and biogeography",
+          "importance": 5,
+          "chapters": [
             {
-              "id": "geography",
-              "name": "Geography",
-              "description": "Physical, Human, and Indian Geography",
-              "type": "PRELIMINARY",
-              "paperCode": "GS-P1-GEO",
-              "examType": "GS",
-              "totalMarks": 50,
-              "duration": 120,
-              "iconUrl": null,
-              "orderIndex": 2,
-              "subSubjects": [
+              "id": "geomorphology",
+              "name": "Geomorphology",
+              "description": "Interior of the Earth, plate tectonics, landforms, earthquakes, and volcanism",
+              "importance": 5,
+              "topics": [
                 {
-                  "id": "physical_geography",
-                  "name": "Physical Geography",
-                  "description": "Study of physical features and processes of the Earth",
+                  "id": "earth_interior_tectonics",
+                  "name": "Earth's Interior & Plate Tectonics",
+                  "description": "Crust, mantle, core, continental drift (Wegener's theory), seafloor spreading, and plate boundaries",
                   "importance": 5,
-                  "chapters": [
+                  "subtopics": [
                     {
-                      "id": "geomorphology",
-                      "name": "Geomorphology",
-                      "description": "Landforms and processes shaping the Earth's surface",
-                      "importance": 5,
-                      "topics": [
-                        {
-                          "id": "earth_structure",
-                          "name": "Structure of the Earth",
-                          "description": "Internal structure and composition of the Earth",
-                          "subtopics": [
-                            {
-                              "id": "earth_layers",
-                              "name": "Layers of the Earth",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Crust, Mantle, Outer Core, Inner Core - composition and characteristics.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "continental_drift",
-                              "name": "Continental Drift",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Alfred Wegener’s theory, evidence like fossil distribution.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "plate_tectonics",
-                              "name": "Plate Tectonics",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Plate boundaries: divergent, convergent, transform; associated phenomena.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "earthquakes_volcanoes",
-                              "name": "Earthquakes and Volcanoes",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Causes, distribution, seismic zones, volcanic landforms.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            }
-                          ]
-                        },
-                        {
-                          "id": "landforms",
-                          "name": "Landforms",
-                          "description": "Types and evolution of landforms",
-                          "subtopics": [
-                            {
-                              "id": "mountains",
-                              "name": "Mountains",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Fold, block, volcanic mountains; examples like Himalayas.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "plains",
-                              "name": "Plains",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Alluvial, coastal, glacial plains; formation processes.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "plateaus",
-                              "name": "Plateaus",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Types: dissected, volcanic; Deccan Plateau example.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "erosion_deposition",
-                              "name": "Erosion and Deposition",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Agents: water, wind, ice; features like valleys, dunes.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            }
-                          ]
-                        }
-                      ]
+                      "id": "geo_earth_layers",
+                      "name": "Interior Structure & Seismic Waves",
+                      "description": "P-waves, S-waves, shadow zones, and compositional/mechanical layers"
                     },
                     {
-                      "id": "climatology",
-                      "name": "Climatology",
-                      "description": "Study of climate and atmospheric processes",
-                      "importance": 4,
-                      "topics": [
-                        {
-                          "id": "atmosphere",
-                          "name": "Atmosphere",
-                          "description": "Structure and composition of the atmosphere",
-                          "subtopics": [
-                            {
-                              "id": "layers_atmosphere",
-                              "name": "Layers of Atmosphere",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Troposphere, Stratosphere, Mesosphere, Thermosphere, Exosphere.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "composition",
-                              "name": "Composition",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Nitrogen (78%), Oxygen (21%), Argon, CO2, trace gases.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            }
-                          ]
-                        },
-                        {
-                          "id": "temperature",
-                          "name": "Temperature",
-                          "description": "Distribution and factors affecting temperature",
-                          "subtopics": [
-                            {
-                              "id": "insolation",
-                              "name": "Insolation",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Solar radiation, factors affecting its distribution.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "heat_budget",
-                              "name": "Heat Budget",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Balance of incoming and outgoing radiation.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "temperature_inversion",
-                              "name": "Temperature Inversion",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Conditions, effects on weather and pollution.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            }
-                          ]
-                        },
-                        {
-                          "id": "winds",
-                          "name": "Winds",
-                          "description": "Atmospheric circulation and wind systems",
-                          "subtopics": [
-                            {
-                              "id": "pressure_belts",
-                              "name": "Pressure Belts",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Equatorial low, subtropical high, subpolar low, polar high.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "planetary_winds",
-                              "name": "Planetary Winds",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Trade winds, Westerlies, Polar Easterlies.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "monsoons",
-                              "name": "Monsoons",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Mechanism, Indian monsoon, seasonal shifts.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "local_winds",
-                              "name": "Local Winds",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Land breeze, sea breeze, Chinook, Foehn.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            }
-                          ]
-                        }
-                      ]
+                      "id": "geo_plate_boundaries",
+                      "name": "Plate Boundaries & Tectonic Features",
+                      "description": "Convergent, divergent, and transform boundaries; earthquakes and volcanic belts"
                     }
                   ]
                 },
                 {
-                  "id": "indian_geography",
-                  "name": "Indian Geography",
-                  "description": "Geography specific to India",
-                  "importance": 5,
-                  "chapters": [
+                  "id": "rocks_landforms",
+                  "name": "Rocks, Weathering & Landforms",
+                  "description": "Igneous, sedimentary, metamorphic rocks and fluvial, glacial, aeolian, karst, coastal landforms",
+                  "importance": 4,
+                  "subtopics": [
                     {
-                      "id": "physical_features",
-                      "name": "Physical Features of India",
-                      "description": "Major physiographic divisions of India",
-                      "importance": 5,
-                      "topics": [
-                        {
-                          "id": "himalayas",
-                          "name": "The Himalayas",
-                          "description": "Northern mountain range of India",
-                          "subtopics": [
-                            {
-                              "id": "formation",
-                              "name": "Formation",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Collision of Indian Plate with Eurasian Plate.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "ranges",
-                              "name": "Ranges",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Greater Himalayas, Middle Himalayas, Shiwaliks.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "peaks",
-                              "name": "Peaks",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Kanchenjunga, Nanda Devi, etc.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            }
-                          ]
-                        },
-                        {
-                          "id": "northern_plains",
-                          "name": "Northern Plains",
-                          "description": "Indo-Gangetic plains",
-                          "subtopics": [
-                            {
-                              "id": "formation",
-                              "name": "Formation",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Alluvial deposits by rivers from Himalayas.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "divisions",
-                              "name": "Divisions",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Bhabar, Terai, Bhangar, Khadar.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            }
-                          ]
-                        }
-                      ]
+                      "id": "geo_rock_cycle",
+                      "name": "Rock Cycle & Weathering",
+                      "description": "Types of rocks, mass movements, erosion, and soil formation"
+                    },
+                    {
+                      "id": "geo_geom_landforms",
+                      "name": "Major Geomorphic Landforms",
+                      "description": "Valleys, deltas, moraines, dunes, caves, stacks, and barrier islands"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "climatology",
+              "name": "Climatology",
+              "description": "Atmosphere, insolation, pressure belts, winds, moisture, cyclones, and climatic zones",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "atmosphere_circulation",
+                  "name": "Atmosphere, Heat Budget & Circulation",
+                  "description": "Composition, temperature inversion, pressure belts, trade/westerly winds, and jet streams",
+                  "importance": 5,
+                  "subtopics": [
+                    {
+                      "id": "geo_heat_budget",
+                      "name": "Insolation & Heat Budget",
+                      "description": "Albedo, lapse rate, temperature inversion, and global heat balance"
+                    },
+                    {
+                      "id": "geo_winds_fronts",
+                      "name": "Planetary Winds, Air Masses & Fronts",
+                      "description": "Hadley/Ferrel/Polar cells, Coriolis force, geostrophic winds, and frontogenesis"
+                    }
+                  ]
+                },
+                {
+                  "id": "precipitation_cyclones",
+                  "name": "Humidity, Precipitation & Cyclones",
+                  "description": "Clouds, rainfall types, tropical/temperate cyclones, and Koeppen classification",
+                  "importance": 5,
+                  "subtopics": [
+                    {
+                      "id": "geo_cyclones",
+                      "name": "Tropical & Temperate Cyclones",
+                      "description": "Formation conditions, eye wall, extratropical systems, and polar vortex"
+                    },
+                    {
+                      "id": "geo_climate_zones",
+                      "name": "World Climate Types (Koeppen)",
+                      "description": "Tropical, dry, temperate, continental, and polar climate biomes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "oceanography",
+              "name": "Oceanography",
+              "description": "Ocean relief, temperature, salinity, currents, tides, and coral reefs",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "ocean_dynamics",
+                  "name": "Ocean Currents, Salinity & Tides",
+                  "description": "Warm/cold currents, thermohaline circulation, salinity distribution, and tidal forces",
+                  "importance": 4,
+                  "subtopics": [
+                    {
+                      "id": "geo_ocean_relief_currents",
+                      "name": "Ocean Floor Relief & Major Currents",
+                      "description": "Continental shelf, trenches, gyres, Gulf Stream, Kuroshio, and Humboldt currents"
+                    },
+                    {
+                      "id": "geo_corals_tides",
+                      "name": "Salinity, Tides & Coral Reefs",
+                      "description": "Halocline, spring/neap tides, fringing/barrier reefs, atolls, and bleaching"
                     }
                   ]
                 }
               ]
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "mains",
-      "name": "Main Examination",
-      "description": "Second stage of UPSC Civil Services Examination",
-      "papers": [
+        },
         {
-          "id": "gs_paper_1",
-          "name": "General Studies Paper I",
-          "totalMarks": 250,
-          "duration": 180,
-          "subjects": [
+          "id": "indian_geography",
+          "name": "Indian Geography",
+          "description": "Physiography, drainage, climate, soils, vegetation, and economic geography of India",
+          "importance": 5,
+          "chapters": [
             {
-              "id": "geography",
-              "name": "Geography",
-              "description": "Geography of India and the World",
-              "type": "MAINS",
-              "paperCode": "GS-M1-GEO",
-              "examType": "GS",
-              "totalMarks": 100,
-              "duration": 180,
-              "iconUrl": null,
-              "orderIndex": 2,
-              "subSubjects": [
+              "id": "india_physiography",
+              "name": "Physiographic Divisions of India",
+              "description": "Himalayas, Northern Plains, Peninsular Plateau, Coastal Plains, and Islands",
+              "importance": 5,
+              "topics": [
                 {
-                  "id": "world_geography",
-                  "name": "World Geography",
-                  "description": "Physical, economic, and human geography of the world",
-                  "importance": 4,
-                  "chapters": [
+                  "id": "himalayas",
+                  "name": "The Himalayan Mountains",
+                  "description": "Longitudinal and regional divisions, passes, and geological origin",
+                  "importance": 5,
+                  "subtopics": [
                     {
-                      "id": "physical_world",
-                      "name": "Physical Geography of the World",
-                      "description": "Major physical features globally",
-                      "importance": 4,
-                      "topics": [
-                        {
-                          "id": "continents",
-                          "name": "Continents",
-                          "description": "Geography of major continents",
-                          "subtopics": [
-                            {
-                              "id": "asia",
-                              "name": "Asia",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Himalayas, Siberian plains, Gobi Desert.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            },
-                            {
-                              "id": "africa",
-                              "name": "Africa",
-                              "content": [
-                                {
-                                  "type": "TEXT",
-                                  "content": "Sahara Desert, Nile River, Rift Valley.",
-                                  "metadata": null
-                                }
-                              ],
-                              "resources": []
-                            }
-                          ]
-                        }
-                      ]
+                      "id": "himalayas_formation",
+                      "name": "Himalayas - Formation & Divisions",
+                      "description": "Trans, Greater, Lesser Himalayas, Shiwaliks, and regional stretches"
+                    },
+                    {
+                      "id": "himalayas_passes",
+                      "name": "Major Himalayan Passes & Peaks",
+                      "description": "Zoji La, Rohtang, Nathu La, Bomdi La, and key peaks/glaciers"
+                    }
+                  ]
+                },
+                {
+                  "id": "northern_plains_peninsula",
+                  "name": "Northern Plains, Plateau, Coasts & Islands",
+                  "description": "Indo-Gangetic plains, Deccan plateau, Western/Eastern Ghats, and islands",
+                  "importance": 5,
+                  "subtopics": [
+                    {
+                      "id": "plains_formation",
+                      "name": "Northern Plains - Formation & Zones",
+                      "description": "Bhabar, Terai, Bhangar, Khadar alluvial zones"
+                    },
+                    {
+                      "id": "plateau_coasts_islands",
+                      "name": "Peninsular Plateau, Coasts & Islands",
+                      "description": "Deccan trap, Aravallis, Western/Eastern Ghats, Andaman-Nicobar, and Lakshadweep"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "india_drainage",
+              "name": "Drainage Systems of India",
+              "description": "Himalayan and Peninsular river systems, lakes, and interlinking",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "river_systems",
+                  "name": "Major River Systems",
+                  "description": "Indus, Ganga, Brahmaputra, and east/west-flowing Peninsular rivers",
+                  "importance": 5,
+                  "subtopics": [
+                    {
+                      "id": "geo_himalayan_rivers",
+                      "name": "Himalayan Rivers & Tributaries",
+                      "description": "Indus, Ganga, and Brahmaputra basins, tributaries, and antecedent drainage"
+                    },
+                    {
+                      "id": "geo_peninsular_rivers",
+                      "name": "Peninsular Rivers & Lakes",
+                      "description": "Godavari, Krishna, Kaveri, Mahanadi, Narmada, Tapi, and major lakes/ramsar wetlands"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "india_climate_soils",
+              "name": "Indian Climate, Soils & Natural Vegetation",
+              "description": "Monsoon mechanism, soil types, forest types, and agriculture",
+              "importance": 5,
+              "topics": [
+                {
+                  "id": "geo_monsoon_soils",
+                  "name": "Monsoon, Soils & Forest Types",
+                  "description": "Mechanism of monsoon, El Nino/La Nina/IOD, soil distribution, and vegetation",
+                  "importance": 5,
+                  "subtopics": [
+                    {
+                      "id": "geo_indian_monsoon",
+                      "name": "Indian Monsoon, ENSO & IOD",
+                      "description": "Onset, breaks, retreating monsoon, western disturbances, and El Nino/La Nina impacts"
+                    },
+                    {
+                      "id": "geo_soils_vegetation",
+                      "name": "Soils & Natural Vegetation of India",
+                      "description": "Alluvial, black, red, laterite soils and tropical/montane/mangrove forests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "india_human_economic_geo",
+              "name": "Economic & Human Geography",
+              "description": "Minerals, energy, crops, industries, transport, and demographics",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "geo_minerals_crops",
+                  "name": "Minerals, Energy & Cropping Patterns",
+                  "description": "Distribution of iron, coal, bauxite, mica, oil, and major food/cash crops",
+                  "importance": 4,
+                  "subtopics": [
+                    {
+                      "id": "geo_resources_india",
+                      "name": "Mineral & Energy Belts of India",
+                      "description": "Chota Nagpur plateau, Gondwana coal, offshore oil, and renewable potential"
+                    },
+                    {
+                      "id": "geo_crops_industries",
+                      "name": "Agriculture, Industries & Demographics",
+                      "description": "Major crop zones, cotton/steel/IT hubs, census trends, and migration"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "world_regional_geography",
+          "name": "World Mapping & Places",
+          "description": "Continents, straits, mountains, rivers, deserts, and key world regions",
+          "importance": 4,
+          "chapters": [
+            {
+              "id": "world_mapping",
+              "name": "World Physical & Political Mapping",
+              "description": "Major physical features, straits, canals, seas, deserts, and resource regions",
+              "importance": 4,
+              "topics": [
+                {
+                  "id": "geo_world_features",
+                  "name": "Continents, Straits, Deserts & Waterways",
+                  "description": "Key mapping hotspots across Asia, Africa, Europe, Americas, and Oceania",
+                  "importance": 4,
+                  "subtopics": [
+                    {
+                      "id": "geo_straits_canals",
+                      "name": "Important Straits, Seas & Canals",
+                      "description": "Malacca, Hormuz, Bab-el-Mandeb, Suez, Panama, Bosporus, and Gibraltar"
+                    },
+                    {
+                      "id": "geo_deserts_ranges",
+                      "name": "Major Mountains, Plateaus, Rivers & Deserts",
+                      "description": "Andes, Rockies, Alps, Sahara, Atacama, Amazon, Nile, Danube, and Mekong"
                     }
                   ]
                 }

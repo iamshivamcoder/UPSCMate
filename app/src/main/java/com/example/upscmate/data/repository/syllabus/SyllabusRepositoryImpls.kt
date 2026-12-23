@@ -98,46 +98,69 @@ class SubjectRepositoryImpl @Inject constructor(
     }
 
     override suspend fun loadSyllabusFromJson(fileName: String): Int {
-        val trace = com.google.firebase.perf.FirebasePerformance.getInstance().newTrace("database_sync_load_$fileName")
+        val trace = com.google.firebase.perf.FirebasePerformance.getInstance().newTrace("database_sync_load_${fileName.replace('/', '_').take(60)}")
         trace.start()
         return try {
-            // Delegate to SyllabusJsonLoader which correctly handles:
-            // - subSubjects hierarchy (for History, Mains papers, etc.)
-            // - Proper subject ID mapping via SyllabusConstants
-            // - Moshi-based JSON parsing
-            val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName)
-            if (syllabusData == null) {
-                trace.stop()
-                return 0
-            }
-
+            val syllabusData = syllabusJsonLoader.loadSyllabusData(fileName) ?: return 0
             val (subjects, topics) = syllabusJsonLoader.convertToEntities(syllabusData)
 
-            // Insert subjects
+            // Non-destructive upsert: NEVER use REPLACE on subjects (triggers ON DELETE CASCADE wiping user progress/notes/flashcards!)
             subjects.forEach { subjectEntity ->
-                try {
-                    subjectDao.insertSubject(subjectEntity)
-                } catch (e: Exception) {
-                    // If insert fails due to conflict, update instead
-                    subjectDao.updateSubject(subjectEntity)
+                val existing = subjectDao.getSubjectById(subjectEntity.subjectId)
+                if (existing != null) {
+                    subjectDao.updateSubject(
+                        existing.copy(
+                            name = subjectEntity.name,
+                            description = subjectEntity.description,
+                            type = subjectEntity.type,
+                            iconUrl = subjectEntity.iconUrl,
+                            totalTopics = subjectEntity.totalTopics,
+                            orderIndex = subjectEntity.orderIndex,
+                            paperCode = subjectEntity.paperCode,
+                            examType = subjectEntity.examType,
+                            totalMarks = subjectEntity.totalMarks,
+                            duration = subjectEntity.duration
+                        )
+                    )
+                } else {
+                    subjectDao.insertSubjectIgnore(subjectEntity)
                 }
             }
 
-            // Insert topics
+            // Non-destructive upsert for topics: preserve status, progress, flags, revisions, and timestamps
             topics.forEach { topicEntity ->
-                topicDao.insertTopicSync(topicEntity)
+                val existingTopic = topicDao.getTopicById(topicEntity.id)
+                if (existingTopic != null) {
+                    topicDao.updateTopicMetadata(
+                        id = topicEntity.id,
+                        name = topicEntity.name,
+                        description = topicEntity.description,
+                        importance = topicEntity.importance,
+                        parentId = topicEntity.parentId,
+                        level = topicEntity.level
+                    )
+                } else {
+                    topicDao.insertTopicSync(topicEntity)
+                }
+            }
+
+            // Recalculate exact total and completed counts from stored topics
+            subjects.forEach { subjectEntity ->
+                subjectDao.updateTotalTopicsCount(subjectEntity.subjectId)
+                subjectDao.updateCompletedTopicsCount(subjectEntity.subjectId)
             }
 
             subjects.size + topics.size
         } catch (e: Exception) {
             timber.log.Timber.e(e, "Error loading syllabus from $fileName")
             0
+        } finally {
+            trace.stop()
         }
     }
 
     override suspend fun updateSyllabusFromJson(fileName: String): Int {
-        // Delegate or stub
-        return 0
+        return loadSyllabusFromJson(fileName)
     }
 }
 
@@ -292,6 +315,14 @@ class TopicRepositoryImpl @Inject constructor(
 
     override suspend fun markTopicAsCompleted(topicId: Long) {
         topicDao.markTopicAsCompleted(topicId)
+    }
+
+    override suspend fun setTopicCompleted(topicId: Long, completed: Boolean) {
+        topicDao.setTopicCompleted(topicId, completed)
+    }
+
+    override suspend fun updateTopicFlag(topicId: Long, isFlagged: Boolean) {
+        topicDao.updateTopicFlag(topicId, isFlagged)
     }
 
     override suspend fun getCompletedTopicsCount(subjectId: Long): Int {

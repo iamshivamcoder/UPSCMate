@@ -1,0 +1,155 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2026-12-23T00:00:00Z",
+  "examTypes": [
+    {
+      "id": "prelims",
+      "name": "Preliminary Examination",
+      "description": "First stage of UPSC Civil Services Examination"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "current_affairs",
+      "name": "Current Affairs",
+      "description": "Current events of national and international importance for UPSC Prelims and Mains integration",
+      "type": "PRELIMINARY",
+      "paperCode": "GS-P1-CA",
+      "examType": "GS",
+      "totalMarks": 200,
+      "duration": 120,
+      "iconUrl": null,
+      "orderIndex": 7,
+      "chapters": [
+        {
+          "id": "ca_national",
+          "name": "National Events & Governance",
+          "description": "Major legislation, Supreme Court judgments, constitutional developments, and flagship policies",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "ca_polity_laws",
+              "name": "Polity, Laws & Judicial Verdicts",
+              "description": "Recent Acts, Bills, Constitutional Amendments, and landmark SC judgments",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ca_sc_judgments",
+                  "name": "Landmark Judgments & Constitutional Issues",
+                  "description": "Tracking Constitution Bench rulings and statutory amendments"
+                },
+                {
+                  "id": "ca_govt_schemes",
+                  "name": "Government Schemes & Missions",
+                  "description": "Objectives, ministries, beneficiaries, and funding of major central schemes"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ca_international",
+          "name": "International Relations & Global Events",
+          "description": "Summits, bilateral agreements, multilateral groupings, and conflicts",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "ca_groupings_summits",
+              "name": "Global Groupings, Summits & Treaties",
+              "description": "UN, G20, BRICS, Quad, SCO, ASEAN, and key bilateral declarations",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ca_multilateral_forums",
+                  "name": "Multilateral Summits & Treaties",
+                  "description": "Outcomes, declarations, and India's positions at global forums"
+                },
+                {
+                  "id": "ca_places_in_news",
+                  "name": "Places & Conflicts in News",
+                  "description": "Map-based tracking of geopolitical hotspots, straits, and corridors"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ca_economy",
+          "name": "Economy & Fiscal Developments",
+          "description": "Union Budget, Economic Survey, RBI policy, trade agreements, and macro indicators",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "ca_budget_survey",
+              "name": "Budget, Economic Survey & RBI Updates",
+              "description": "Annual fiscal trends, monetary policy shifts, and major sectoral reforms",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ca_macro_trends",
+                  "name": "Macroeconomic Trends & Indices",
+                  "description": "Inflation, fiscal deficit, BoP, GDP trends, and external trade agreements"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ca_env_sci",
+          "name": "Environment & Science Developments",
+          "description": "Climate summits, species in news, space missions, AI, health, and defence tests",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "ca_env_updates",
+              "name": "Environment, Wildlife & COP Updates",
+              "description": "Species conservation, newly added Ramsar sites/reserves, and UNFCCC outcomes",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ca_species_sites",
+                  "name": "Species & Protected Areas in News",
+                  "description": "IUCN status, habitats, and newly designated sites"
+                }
+              ]
+            },
+            {
+              "id": "ca_scitech_updates",
+              "name": "Science, Space & Emerging Tech News",
+              "description": "ISRO missions, Nobel prizes, vaccines, AI regulation, and defence platforms",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "ca_space_bio_news",
+                  "name": "Space Missions & Biotech Milestones",
+                  "description": "Recent launch vehicles, satellites, gene editing, and disease outbreaks"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ca_reports_misc",
+          "name": "Reports, Indices, Awards & Culture",
+          "description": "Major national and international indices, GI tags, heritage sites, and awards",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "ca_reports_indices",
+              "name": "Reports & Indices",
+              "description": "Publishing agencies, parameters, and India's ranking in major indices",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "ca_global_indices",
+                  "name": "Major Global & Domestic Indices",
+                  "description": "HDI, GII, GPI, CPI, EPI, NITI Aayog indices, and methodologies"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

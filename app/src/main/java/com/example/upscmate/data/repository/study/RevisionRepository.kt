@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -104,6 +105,7 @@ class RevisionRepository @Inject constructor(
     ): Boolean {
         return withContext(Dispatchers.IO) {
             try {
+                val userId = authRepository.getCurrentUserId() ?: return@withContext false
                 val existingRevision = topicRevisionDao.getRevisionByTopicId(topicId)
                     ?: return@withContext false
 
@@ -121,7 +123,6 @@ class RevisionRepository @Inject constructor(
 
                 topicRevisionDao.updateRevision(updatedRevision)
 
-                val userId = authRepository.getCurrentUserId() ?: return@withContext false
                 val firestoreRevision = FirestoreTopicRevision(
                     id = updatedRevision.id.toString(),
                     userId = userId,
@@ -171,7 +172,7 @@ class RevisionRepository @Inject constructor(
                     emptyList()
                 }
             }
-        }
+        }.flowOn(Dispatchers.IO)
     }
 
     fun getDueRevisions(limit: Int): Flow<List<RevisionSchedule>> {

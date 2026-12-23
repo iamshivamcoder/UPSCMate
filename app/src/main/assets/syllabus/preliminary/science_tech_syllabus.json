@@ -1,16 +1,11 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-08T10:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "prelims",
       "name": "Preliminary Examination",
       "description": "First stage of UPSC Civil Services Examination"
-    },
-    {
-      "id": "mains",
-      "name": "Main Examination",
-      "description": "Second stage of UPSC Civil Services Examination"
     }
   ],
   "subjects": [
@@ -21,7 +16,7 @@
       "type": "PRELIMINARY",
       "paperCode": "GS-P1-SCI",
       "examType": "GS",
-      "totalMarks": 100,
+      "totalMarks": 200,
       "duration": 120,
       "iconUrl": null,
       "orderIndex": 6,
@@ -45,23 +40,8 @@
                   "content": [
                     {
                       "type": "TEXT",
-                      "content": "The Indian Space Research Organisation (ISRO) has undertaken several significant missions that have established India as a major space power:\n\n1. Chandrayaan Missions: India's lunar exploration program. Chandrayaan-1 (2008) discovered water molecules on the moon. Chandrayaan-2 (2019) included an orbiter, lander, and rover. Chandrayaan-3 (2023) successfully landed on the lunar south pole.\n\n2. Mangalyaan (Mars Orbiter Mission): Launched in 2013, it made India the first country to reach Mars orbit in its first attempt and at a fraction of the cost of other missions.\n\n3. Gaganyaan: India's first human spaceflight program, aiming to send Indian astronauts to space by 2025.\n\n4. PSLV (Polar Satellite Launch Vehicle): A reliable workhorse that has launched over 100 satellites, including for foreign customers.\n\n5. GSLV (Geosynchronous Satellite Launch Vehicle): Used for launching heavier satellites into geosynchronous orbits.\n\n6. NavIC (Navigation with Indian Constellation): India's independent regional navigation satellite system.",
+                      "content": "The Indian Space Research Organisation (ISRO) has undertaken several significant missions that have established India as a major space power:\n\n1. Chandrayaan Missions: India's lunar exploration program. Chandrayaan-1 (2008) discovered water molecules on the moon. Chandrayaan-2 (2019) included an orbiter, lander, and rover. Chandrayaan-3 (2023) successfully landed on the lunar south pole.\n\n2. Mangalyaan (Mars Orbiter Mission): Launched in 2013, it made India the first country to reach Mars orbit in its first attempt and at a fraction of the cost of other missions.\n\n3. Gaganyaan: India's first human spaceflight program, aiming to send Indian astronauts to space under ISRO's phased uncrewed and crewed flight-test schedule.\n\n4. PSLV (Polar Satellite Launch Vehicle): A reliable workhorse that has launched over 100 satellites, including for foreign customers.\n\n5. GSLV (Geosynchronous Satellite Launch Vehicle): Used for launching heavier satellites into geosynchronous orbits.\n\n6. NavIC (Navigation with Indian Constellation): India's independent regional navigation satellite system.",
                       "metadata": null
-                    },
-                    {
-                      "type": "FLASHCARD",
-                      "content": "Q: Which ISRO mission made India the first country to successfully land near the lunar south pole?|A: Chandrayaan-3",
-                      "metadata": {
-                        "difficulty": "easy"
-                      }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "ARTICLE",
-                      "title": "Evolution of Indian Space Program",
-                      "url": "https://www.example.com/isro-evolution",
-                      "notes": "Comprehensive timeline of achievements"
                     }
                   ]
                 },
@@ -74,22 +54,6 @@
                       "type": "TEXT",
                       "content": "Satellite technology has diverse applications across various sectors in India:\n\n1. Communication: INSAT series satellites provide telecommunications, broadcasting, meteorology, and search and rescue services.\n\n2. Earth Observation: IRS (Indian Remote Sensing) satellites monitor natural resources, map terrain, track weather patterns, and assist in disaster management.\n\n3. Navigation: NavIC provides regional navigation services for terrestrial, aerial, and maritime transportation.\n\n4. Meteorology: Satellites like INSAT-3D/3DR provide weather forecasting, disaster warning, and climate monitoring data.\n\n5. Military and Defense: Satellites provide surveillance, intelligence gathering, and secure communication channels.\n\n6. Resource Management: Satellites help in mapping natural resources, crop yield estimation, groundwater detection, and forest cover monitoring.\n\n7. Disaster Management: Real-time data for flood monitoring, drought assessment, cyclone tracking, and post-disaster damage assessment.",
                       "metadata": null
-                    },
-                    {
-                      "type": "DIAGRAM",
-                      "content": "assets/images/syllabus/satellite_applications.jpg",
-                      "metadata": {
-                        "caption": "Applications of satellite technology in India",
-                        "attribution": "ISRO"
-                      }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "VIDEO",
-                      "title": "Satellite Applications in Indian Economy",
-                      "url": "https://www.example.com/videos/satellite-applications",
-                      "notes": "Explains economic benefits of space technology"
                     }
                   ]
                 }
@@ -124,16 +88,11 @@
                       "content": "{\"question\":\"Which of the following is NOT an example of narrow AI?\",\"options\":[\"Google's search algorithm\",\"An AI system with human-like consciousness\",\"Face recognition software\",\"Self-driving car technology\"],\"correctAnswer\":1,\"explanation\":\"An AI system with human-like consciousness would be classified as General or Strong AI, which doesn't exist yet. All the other options are examples of narrow AI systems designed for specific tasks.\"}",
                       "metadata": {
                         "difficulty": "medium",
-                        "topics": ["artificial_intelligence", "technology"]
+                        "topics": [
+                          "artificial_intelligence",
+                          "technology"
+                        ]
                       }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "NOTES",
-                      "title": "AI Technologies and Applications",
-                      "url": "https://www.example.com/notes/ai-applications",
-                      "notes": "Focuses on current applications relevant to governance"
                     }
                   ]
                 },
@@ -153,14 +112,6 @@
                       "metadata": {
                         "difficulty": "medium"
                       }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "BOOK",
-                      "title": "AI for Social Good: Applications in Governance",
-                      "url": "https://www.example.com/books/ai-governance",
-                      "notes": "Chapter 3 focuses on Indian initiatives"
                     }
                   ]
                 }
@@ -189,24 +140,78 @@
                       "type": "TEXT",
                       "content": "Gene editing refers to technologies that allow scientists to change an organism's DNA by adding, removing, or altering genetic material at particular locations in the genome.\n\nKey gene editing technologies include:\n\n1. CRISPR-Cas9: The most revolutionary and widely used gene editing tool. It works like molecular scissors, cutting DNA at a specific location to allow genetic material to be added or removed. CRISPR is faster, cheaper, more accurate, and more efficient than previous techniques.\n\n2. TALENs (Transcription Activator-Like Effector Nucleases): Proteins engineered to cut specific DNA sequences, allowing targeted genetic modifications.\n\n3. ZFNs (Zinc Finger Nucleases): Artificial restriction enzymes created by fusing zinc finger DNA-binding domains to DNA-cleavage domains.\n\n4. Homing Endonucleases: Naturally occurring enzymes that recognize and cut specific DNA sequences.\n\nApplications include treating genetic diseases, developing disease-resistant crops, creating animal models for research, and potentially eliminating vector-borne diseases through gene drives.",
                       "metadata": null
-                    },
-                    {
-                      "type": "DIAGRAM",
-                      "content": "assets/images/syllabus/crispr_mechanism.jpg",
-                      "metadata": {
-                        "caption": "CRISPR-Cas9 gene editing mechanism",
-                        "attribution": "Biotechnology Research"
-                      }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "ARTICLE",
-                      "title": "CRISPR Technology: Applications and Ethical Considerations",
-                      "url": "https://www.example.com/crispr-ethics",
-                      "notes": "Balanced view of potential and concerns"
                     }
                   ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sci_defence_nuclear_energy",
+          "name": "Defence, Nuclear & Energy Technologies",
+          "description": "IGMDP missiles, submarines, nuclear power program, hydrogen, and renewables",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "sci_def_nuc",
+              "name": "Defence Platforms & India's Nuclear Program",
+              "description": "Ballistic/cruise missiles, aircraft carriers, stealth, and three-stage nuclear program",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "sci_defence_systems",
+                  "name": "Missiles, Naval & Radar Systems",
+                  "description": "Agni, Prithvi, BrahMos, S-400, Tejas, Arihant, and anti-satellite capabilities"
+                },
+                {
+                  "id": "sci_nuclear_renewables",
+                  "name": "Nuclear Power & Clean Energy",
+                  "description": "PHWR/FBR/Thorium stages, SMRs, fusion, green hydrogen, fuel cells, and batteries"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sci_emerging_health_ipr",
+          "name": "Emerging Tech, Health & General Science Basics",
+          "description": "AI, quantum, blockchain, 5G, nanotech, vaccines, diseases, and IPR",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "sci_it_quantum_nano",
+              "name": "AI, Quantum, 5G, Blockchain & Nanotech",
+              "description": "Core mechanisms, real-world use cases, and Indian missions",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "sci_ai_cyber_quantum",
+                  "name": "AI, Cybersecurity, Quantum & 5G/6G",
+                  "description": "LLMs, National Quantum Mission, cryptography, Web3, and IoT"
+                },
+                {
+                  "id": "sci_nano_robotics_ipr",
+                  "name": "Nanotechnology, Robotics & IPR",
+                  "description": "Graphene, quantum dots, patents, GI tags, and compulsory licensing"
+                }
+              ]
+            },
+            {
+              "id": "sci_health_gen",
+              "name": "Health, Diseases, Vaccines & General Science",
+              "description": "Communicable/non-communicable diseases, AMR, vaccine platforms, and everyday physics/chemistry/biology",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "sci_diseases_vaccines",
+                  "name": "Diseases, AMR & Vaccine Platforms",
+                  "description": "mRNA, viral vector, inactivated vaccines, antimicrobial resistance, and zoonoses"
+                },
+                {
+                  "id": "sci_basics_pcb",
+                  "name": "Everyday Physics, Chemistry & Biology",
+                  "description": "Optics, EM spectrum, polymers, vitamins, cell biology, and genetics basics"
                 }
               ]
             }

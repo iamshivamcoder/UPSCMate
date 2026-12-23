@@ -156,7 +156,7 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
-            .addMigrations(MIGRATION_13_14, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_26_27)
+            .addMigrations(MIGRATION_13_14, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_26_27, MIGRATION_27_28)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .enableMultiInstanceInvalidation()
             .setQueryExecutor(Dispatchers.IO.asExecutor())
@@ -171,7 +171,15 @@ abstract class AppDatabase : RoomDatabase() {
                         `firebaseUserId` TEXT NOT NULL
                     )
                 """.trimIndent())
-                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_user_mapping_firebase_user_id` ON `user_mapping` (`firebaseUserId`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_user_mapping_firebaseUserId` ON `user_mapping` (`firebaseUserId`)")
+            }
+        }
+
+        val MIGRATION_27_28 = object : Migration(27, 28) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_goals_userId` ON `study_goals` (`userId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_goals_isActive` ON `study_goals` (`isActive`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_user_profiles_email` ON `user_profiles` (`email`)")
             }
         }
         
@@ -334,21 +342,16 @@ abstract class AppDatabase : RoomDatabase() {
 
         suspend fun clearAllSyllabusData(context: Context) {
             withContext(Dispatchers.IO) {
-                val db = Room.databaseBuilder(
-                    context,
-                    AppDatabase::class.java,
-                    DATABASE_NAME
-                ).build()
+                val db = getInstance(context)
                 try {
                     db.preliminarySubjectDao().deleteAllPreliminarySubjects()
                     db.mainsSubjectDao().deleteAllMainsSubjects()
                     db.optionalSubjectDao().deleteAllOptionalSubjects()
                     db.topicDao().deleteAllTopics()
+                    db.subjectDao().deleteAllSubjects()
                     Timber.tag("AppDatabase").d("Cleared all syllabus data")
                 } catch (e: Exception) {
                     Timber.tag("AppDatabase").e("Error clearing syllabus data: ${e.message}")
-                } finally {
-                    db.close()
                 }
             }
         }
@@ -357,11 +360,7 @@ abstract class AppDatabase : RoomDatabase() {
             withContext(Dispatchers.IO) {
                 Timber.tag("AppDatabase").d("Starting emergency syllabus data recovery")
                 try {
-                    val db = Room.databaseBuilder(
-                        context,
-                        AppDatabase::class.java,
-                        DATABASE_NAME
-                    ).build()
+                    val db = getInstance(context)
                     val prelimCount = db.preliminarySubjectDao().getPreliminarySubjectCount()
                     val mainsCount = db.mainsSubjectDao().getMainsSubjectCount()
                     val optionalCount = db.optionalSubjectDao().getOptionalSubjectCount()
@@ -376,7 +375,6 @@ abstract class AppDatabase : RoomDatabase() {
                     } else {
                         Timber.tag("AppDatabase").d("Syllabus data appears to be intact, recovery not needed")
                     }
-                    db.close()
                 } catch (e: Exception) {
                     Timber.tag("AppDatabase").e(e, "Error during syllabus recovery: ${e.message}")
                 }
@@ -399,6 +397,9 @@ abstract class AppDatabase : RoomDatabase() {
                 ),
                 MainsSubjectEntity(
                     mainsSubjectId = 15L, name = "Essay Paper", description = "Essay Writing", paperCode = "ESSAY", paperType = "ESSAY", syllabus = null, iconUrl = null, totalSections = 0, completedSections = 0, orderIndex = 5, totalMarks = 250, duration = 180
+                ),
+                MainsSubjectEntity(
+                    mainsSubjectId = 16L, name = "Governance", description = "Dedicated Governance & Social Justice deep-dive aligned with Mains GS Paper II", paperCode = "GS-M2-GOV", paperType = "GS", syllabus = null, iconUrl = null, totalSections = 0, completedSections = 0, orderIndex = 6, totalMarks = 250, duration = 180
                 )
             )
             for (subject in mainsSubjects) {
@@ -407,8 +408,8 @@ abstract class AppDatabase : RoomDatabase() {
                     val mainSubject = SubjectEntity(
                         subjectId = subject.mainsSubjectId, name = subject.name, description = subject.description, type = com.example.upscmate.data.model.syllabus.SubjectType.MAINS, iconUrl = subject.iconUrl, totalTopics = subject.totalSections, completedTopics = subject.completedSections, orderIndex = subject.orderIndex, paperCode = subject.paperCode, examType = subject.paperType
                     )
-                    db.subjectDao().insertSubject(mainSubject)
-                    Timber.tag("AppDatabase").d("Created mains subject: ${subject.name}")
+                    db.subjectDao().insertSubjectIgnore(mainSubject)
+                    Timber.tag("AppDatabase").d("Ensured mains subject: ${subject.name}")
                 } catch (e: Exception) {
                     Timber.tag("AppDatabase").e("Error creating mains subject ${subject.name}: ${e.message}")
                 }
@@ -430,8 +431,8 @@ abstract class AppDatabase : RoomDatabase() {
                     val mainSubject = SubjectEntity(
                         subjectId = subject.optionalSubjectId, name = subject.name, description = subject.description, type = com.example.upscmate.data.model.syllabus.SubjectType.OPTIONAL, iconUrl = subject.iconUrl, totalTopics = subject.totalTopics, completedTopics = subject.completedTopics, orderIndex = subject.orderIndex, paperCode = subject.code, difficulty = subject.difficulty, popularity = subject.popularity
                     )
-                    db.subjectDao().insertSubject(mainSubject)
-                    Timber.tag("AppDatabase").d("Created optional subject: ${subject.name}")
+                    db.subjectDao().insertSubjectIgnore(mainSubject)
+                    Timber.tag("AppDatabase").d("Ensured optional subject: ${subject.name}")
                 } catch (e: Exception) {
                     Timber.tag("AppDatabase").e("Error creating optional subject ${subject.name}: ${e.message}")
                 }

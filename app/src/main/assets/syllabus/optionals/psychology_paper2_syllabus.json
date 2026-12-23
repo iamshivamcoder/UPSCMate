@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-15T16:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "mains",
@@ -80,34 +80,6 @@
                   "id": "ethical_issues",
                   "name": "Ethical Issues in Testing",
                   "description": "Ethical considerations in psychological assessment"
-                }
-              ]
-            },
-            {
-              "id": "intelligence_measurement",
-              "name": "Intelligence and Its Measurement",
-              "description": "Concepts and methods of intelligence assessment",
-              "importance": 5,
-              "subtopics": [
-                {
-                  "id": "intelligence_theories",
-                  "name": "Theories of Intelligence",
-                  "description": "Different conceptualizations of intellectual ability"
-                },
-                {
-                  "id": "iq_tests",
-                  "name": "IQ Tests and Their Applications",
-                  "description": "Standardized intelligence testing methods"
-                },
-                {
-                  "id": "emotional_intelligence",
-                  "name": "Emotional Intelligence",
-                  "description": "Understanding and measuring emotional aspects of intelligence"
-                },
-                {
-                  "id": "multiple_intelligence",
-                  "name": "Multiple Intelligences",
-                  "description": "Gardner's theory of diverse abilities"
                 }
               ]
             }
@@ -583,6 +555,158 @@
                   "id": "decision_making",
                   "name": "Decision Making in Organizations",
                   "description": "Psychological factors in organizational decisions"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "educational_psychology",
+          "name": "Educational Psychology",
+          "description": "Learning principles in classrooms, teacher effectiveness, guidance, and counseling",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "p2_edu_core",
+              "name": "Classroom Learning, Guidance & Counseling",
+              "description": "Student motivation, giftedness/learning disabilities, and school counseling",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "p2_edu_classroom",
+                  "name": "Effective Teaching & Individual Differences",
+                  "description": "Pedagogical psychology, mastery learning, and special education inclusion"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "disadvantaged_groups",
+          "name": "Psychology and Disadvantaged Groups",
+          "description": "Deprivation, poverty, caste/tribal marginalization, and empowerment interventions",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "p2_deprivation",
+              "name": "Social Deprivation & Empowerment",
+              "description": "Psychological consequences of relative/prolonged deprivation and coping",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "p2_marginalization",
+                  "name": "Caste, Poverty & Empowerment Strategies",
+                  "description": "Self-esteem, learned helplessness, resilience, and policy interventions"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "social_integration",
+          "name": "Psychological Problems of Social Integration",
+          "description": "Caste, class, religious prejudice, stereotypes, and conflict resolution",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "p2_prejudice_harmony",
+              "name": "Prejudice, Stereotypes & Intergroup Harmony",
+              "description": "Contact hypothesis, superordinate goals, and communal harmony",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "p2_intergroup",
+                  "name": "Reducing Prejudice & Building Cohesion",
+                  "description": "Attribution errors, social identity theory, and peacebuilding strategies"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "it_mass_media",
+          "name": "Psychology of Information Technology & Mass Media",
+          "description": "Digital media impact, persuasion, cyber-psychology, and social media effects",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "p2_media_effects",
+              "name": "IT, Mass Media & Psychological Well-Being",
+              "description": "Information overload, misinformation, echo chambers, and distance learning",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "p2_digital_behavior",
+                  "name": "Social Media, Advertising & Digital Behavior",
+                  "description": "Attention economy, behavioral nudges, and mental health impacts"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "economic_development_psy",
+          "name": "Psychology and Economic Development",
+          "description": "Achievement motivation, entrepreneurship, consumer behavior, and economic change",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "p2_econ_psy",
+              "name": "Entrepreneurship & Economic Behavior",
+              "description": "McClelland's n-Ach, innovation mindset, and behavioral economics",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "p2_entrepreneur_consumer",
+                  "name": "Entrepreneurial & Consumer Psychology",
+                  "description": "Risk-taking, financial literacy, nudges, and advertising psychology"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "environmental_psychology",
+          "name": "Application of Psychology to Environment",
+          "description": "Crowding, pollution, noise, climate anxiety, and pro-environmental behavior",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "p2_env_behavior",
+              "name": "Environmental Stressors & Sustainability",
+              "description": "Spatial density, natural disasters, PTSD, and sustainable behavior change",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "p2_crowding_green",
+                  "name": "Crowding, Pollution & Pro-Environmental Action",
+                  "description": "Personal space, urban stress, disaster psychology, and conservation nudges"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "other_applied_fields",
+          "name": "Application of Psychology in Other Fields",
+          "description": "Military psychology, sports psychology, forensic/law psychology, and psychology of gender",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "p2_mil_sports_law_gender",
+              "name": "Military, Sports, Law & Gender Psychology",
+              "description": "Combat stress, peak performance, eyewitness memory, and gender stereotypes",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "p2_military_sports",
+                  "name": "Military & Sports Psychology",
+                  "description": "Selection, combat fatigue, cohesion, anxiety control, and mental imagery"
+                },
+                {
+                  "id": "p2_forensic_gender",
+                  "name": "Forensic/Legal & Gender Psychology",
+                  "description": "Eyewitness testimony, jury bias, glass ceiling, and gender role socialization"
                 }
               ]
             }

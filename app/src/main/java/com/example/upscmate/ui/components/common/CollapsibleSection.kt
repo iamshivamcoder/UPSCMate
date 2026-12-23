@@ -124,9 +124,10 @@ fun CollapsibleSection(
                         color = color.copy(alpha = 0.9f),  
                     )
                     if (progress != null) {
+                        val safeProgress = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
                         Spacer(modifier = Modifier.height(8.dp))
                         LinearProgressIndicator(
-                            progress = { progress },
+                            progress = { safeProgress },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(5.dp)

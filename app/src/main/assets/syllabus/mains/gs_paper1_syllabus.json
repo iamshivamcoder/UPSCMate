@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-19T16:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "mains",
@@ -483,6 +483,24 @@
                   "description": "Dissolution of USSR, Yugoslavia, and new nations"
                 }
               ]
+            },
+            {
+              "id": "major_revolutions_18c",
+              "name": "American, French, and Russian Revolutions",
+              "description": "Enlightenment ideas, causes, outcomes, and global impact of major modern revolutions",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "american_french_rev",
+                  "name": "American and French Revolutions",
+                  "description": "Constitutionalism, liberty, equality, fraternity, and spread of nationalism"
+                },
+                {
+                  "id": "russian_rev_1917",
+                  "name": "Russian Revolution of 1917",
+                  "description": "Bolshevik revolution, end of Tsardom, and rise of socialist states"
+                }
+              ]
             }
           ]
         },
@@ -710,8 +728,8 @@
         },
         {
           "id": "world_geography",
-          "name": "World Geography",
-          "description": "Salient features of world's physical geography",
+          "name": "Indian & World Geography",
+          "description": "Salient features of physical geography, Indian geography, natural resources, industrial location, and geophysical phenomena",
           "importance": 4,
           "topics": [
             {
@@ -755,8 +773,98 @@
                 },
                 {
                   "id": "climate_change",
-                  "name": "Retrograde Amnesia",
-                  "description": "Inability to recall memories formed before brain injury"
+                  "name": "Climate Change and Global Warming",
+                  "description": "Causes, impacts, and regional effects of global climate change and extreme weather patterns"
+                }
+              ]
+            },
+            {
+              "id": "geophysical_phenomena",
+              "name": "Important Geophysical Phenomena",
+              "description": "Earthquakes, tsunamis, volcanic activity, cyclones, and their geographical distribution",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "earthquakes_volcanoes",
+                  "name": "Earthquakes and Volcanism",
+                  "description": "Plate tectonics, seismic zones, volcanic landforms, and mitigation"
+                },
+                {
+                  "id": "tsunamis_cyclones",
+                  "name": "Tsunamis and Tropical Cyclones",
+                  "description": "Formation mechanisms, tracks, storm surges, and early warning systems"
+                }
+              ]
+            },
+            {
+              "id": "natural_resources_dist",
+              "name": "Distribution of Key Natural Resources",
+              "description": "Distribution of mineral, energy, and water resources across the world including South Asia and India",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "mineral_energy_resources",
+                  "name": "Mineral and Energy Resources",
+                  "description": "Coal, petroleum, natural gas, solar, wind, uranium, and rare earth reserves"
+                },
+                {
+                  "id": "water_forest_resources",
+                  "name": "Water and Forest Resources",
+                  "description": "Global freshwater distribution, river basins, and forest ecosystems"
+                }
+              ]
+            },
+            {
+              "id": "industrial_location",
+              "name": "Factors Responsible for Location of Industries",
+              "description": "Locational factors for primary, secondary, and tertiary sector industries globally and in India",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "primary_secondary_location",
+                  "name": "Primary and Secondary Industries",
+                  "description": "Role of raw materials, power, transport, market, labor, and policy in industrial siting"
+                },
+                {
+                  "id": "tertiary_it_location",
+                  "name": "Tertiary and IT Clusters",
+                  "description": "Emergence of service hubs, SEZs, industrial corridors, and sunrise sectors"
+                }
+              ]
+            },
+            {
+              "id": "critical_geo_features",
+              "name": "Changes in Critical Geographical Features",
+              "description": "Changes in water bodies, ice caps, flora, fauna, and their impacts",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "glaciers_water_bodies",
+                  "name": "Ice Caps, Glaciers, and Water Bodies",
+                  "description": "Melting glaciers, retreating Himalayan snowlines, wetland loss, and sea-level rise"
+                },
+                {
+                  "id": "flora_fauna_shifts",
+                  "name": "Changes in Flora and Fauna",
+                  "description": "Coral bleaching, desertification, biodiversity loss, and ecosystem shifts"
+                }
+              ]
+            },
+            {
+              "id": "indian_physio_drainage",
+              "name": "Indian Physiography and Drainage",
+              "description": "Major physiographic divisions of India, Himalayan and Peninsular river systems, and monsoon",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "india_physiographic_divisions",
+                  "name": "Physiographic Divisions of India",
+                  "description": "Himalayas, Northern Plains, Peninsular Plateau, Coastal Plains, and Islands"
+                },
+                {
+                  "id": "india_monsoon_mechanism",
+                  "name": "Indian Monsoon Mechanism",
+                  "description": "Southwest and northeast monsoons, ENSO, IOD, jet streams, and western disturbances"
                 }
               ]
             }

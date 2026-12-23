@@ -17,6 +17,7 @@ fun SimpleProgressBar(
     color: Color,
     modifier: Modifier = Modifier
 ) {
+    val safeProgress = progress.takeIf { !it.isNaN() && !it.isInfinite() }?.coerceIn(0f, 1f) ?: 0f
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -24,12 +25,14 @@ fun SimpleProgressBar(
             .clip(RoundedCornerShape(4.dp))
             .background(color.copy(alpha = 0.3f))
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(progress)
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(color)
-        )
+        if (safeProgress > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(safeProgress)
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(color)
+            )
+        }
     }
 }

@@ -41,6 +41,7 @@ fun SyllabusCard(
     progress: Float,
     onClick: (() -> Unit)
 ) {
+    val safeProgress = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -69,14 +70,14 @@ fun SyllabusCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 LinearProgressIndicator(
-                    progress = { progress },
+                    progress = { safeProgress },
                     modifier = Modifier.fillMaxWidth(),
                     color = ThemeConfig.AppColors.study,
                     trackColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f)
                 )
 
                 Text(
-                    text = "${(progress * 100).toInt()}% completed",
+                    text = "${(safeProgress * 100).toInt()}% completed",
                     style = MaterialTheme.typography.bodySmall,
                     color = ThemeConfig.AppColors.study,
                     modifier = Modifier.align(Alignment.End)
@@ -118,7 +119,8 @@ fun ProgressCard(
 
 @Composable
  fun ProgressCardContent(title: String, progress: Float, color: Color) {
-    val progressPercent = remember(progress) { (progress * 100).toInt() }
+    val safeProgress = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
+    val progressPercent = remember(safeProgress) { (safeProgress * 100).toInt() }
 
     Column(
         modifier = Modifier.padding(16.dp),
@@ -144,7 +146,7 @@ fun ProgressCard(
         }
 
         LinearProgressIndicator(
-            progress = { progress },
+            progress = { safeProgress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp),
@@ -198,12 +200,19 @@ fun InfoCard(
                 )
 
                 progress?.let {
+                    val safeProgress = if (it.isFinite()) it.coerceIn(0f, 1f) else 0f
                     Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(
-                        progress = { it },
+                        progress = { safeProgress },
                         modifier = Modifier.fillMaxWidth(),
                         color = ThemeConfig.AppColors.study,
                         trackColor = ThemeConfig.AppColors.study.copy(alpha = 0.1f)
+                    )
+                    Text(
+                        text = "${(safeProgress * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ThemeConfig.AppColors.study,
+                        modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
                     )
                 }
             }

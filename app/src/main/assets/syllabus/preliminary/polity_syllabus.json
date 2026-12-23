@@ -1,16 +1,11 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-08T14:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "prelims",
       "name": "Preliminary Examination",
       "description": "First stage of UPSC Civil Services Examination"
-    },
-    {
-      "id": "mains",
-      "name": "Main Examination",
-      "description": "Second stage of UPSC Civil Services Examination"
     }
   ],
   "subjects": [
@@ -21,7 +16,7 @@
       "type": "PRELIMINARY",
       "paperCode": "GS-P1-POL",
       "examType": "GS",
-      "totalMarks": 100,
+      "totalMarks": 200,
       "duration": 120,
       "iconUrl": null,
       "orderIndex": 3,
@@ -45,23 +40,8 @@
                   "content": [
                     {
                       "type": "TEXT",
-                      "content": "The Constituent Assembly was established in 1946 to draft the Constitution of India. It was formed as per the recommendations of the Cabinet Mission Plan.\n\n**Key Features:**\n- Members were elected indirectly by provincial assemblies\n- Total strength was 389 (initially 292 members, later reduced after partition)\n- First session was held on December 9, 1946\n- Dr. Rajendra Prasad served as the President\n- The Assembly took 2 years, 11 months and 18 days to complete the Constitution\n- Constitution was adopted on November 26, 1949 (now celebrated as Constitution Day)\n- Constitution came into effect on January 26, 1950 (Republic Day)",
+                      "content": "The Constituent Assembly was constituted in November 1946 under the Cabinet Mission Plan with a total strength of 389 (292 from British Indian provinces, 4 from Chief Commissioner's provinces, and 93 from princely states). Following Partition, its strength was reduced to 299. Dr. Rajendra Prasad was its President and Dr. B.R. Ambedkar chaired the Drafting Committee.",
                       "metadata": null
-                    },
-                    {
-                      "type": "FLASHCARD",
-                      "content": "Q: Who was the Chairman of the Drafting Committee of the Indian Constitution?|A: Dr. B.R. Ambedkar",
-                      "metadata": {
-                        "difficulty": "easy"
-                      }
-                    },
-                    {
-                      "type": "QUIZ",
-                      "content": "{\"question\":\"When did the Indian Constitution come into force?\",\"options\":[\"August 15, 1947\",\"January 26, 1950\",\"November 26, 1949\",\"January 30, 1948\"],\"correctAnswer\":1,\"explanation\":\"Though the Constitution was adopted on November 26, 1949, it came into force on January 26, 1950, which is celebrated as Republic Day in India.\"}",
-                      "metadata": {
-                        "difficulty": "easy",
-                        "topics": ["constitution", "important_dates"]
-                      }
                     }
                   ],
                   "resources": [
@@ -89,14 +69,6 @@
                       "metadata": {
                         "difficulty": "medium"
                       }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "BOOK",
-                      "title": "Indian Polity for Civil Services Examination",
-                      "url": "https://www.example.com/books/indian-polity-laxmikanth",
-                      "notes": "M. Laxmikanth's book is highly recommended for this topic"
                     }
                   ]
                 }
@@ -128,7 +100,7 @@
                   ],
                   "resources": [
                     {
-                      "type": "CASE_STUDY",
+                      "type": "ARTICLE",
                       "title": "Kesavananda Bharati v. State of Kerala (1973)",
                       "url": "https://indiankanoon.org/doc/257876/",
                       "notes": "Historic 13-judge bench case that established the Basic Structure Doctrine"
@@ -160,17 +132,174 @@
                       "type": "TEXT",
                       "content": "The President of India is elected indirectly by an electoral college consisting of:\n1. Elected members of both Houses of Parliament (Lok Sabha and Rajya Sabha)\n2. Elected members of the Legislative Assemblies of the States (Vidhan Sabhas)\n3. Elected members of the Legislative Assemblies of Union Territories with legislatures (Delhi and Puducherry)\n\nThe election uses the proportional representation system by means of the single transferable vote. The value of votes of electors is weighted according to the population of their respective states.\n\n**Value of vote of an MP** = Total value of votes of all MLAs ÷ Total number of elected MPs\n\n**Value of vote of an MLA** = Population of the state ÷ (Total number of elected MLAs × 1000)\n\nTo win, a candidate must secure a specified quota of votes, which is determined by dividing the total number of valid votes cast by two and adding one to the quotient.",
                       "metadata": null
-                    },
-                    {
-                      "type": "DIAGRAM",
-                      "content": "assets/images/syllabus/presidential_election.jpg",
-                      "metadata": {
-                        "caption": "Process of Presidential Election in India",
-                        "attribution": "Based on constitutional provisions"
-                      }
                     }
-                  ],
-                  "resources": []
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pol_preamble_rights",
+          "name": "Preamble, Citizenship, Rights & Duties",
+          "description": "Preamble, Union & Territory, Citizenship, Fundamental Rights, DPSP, and Fundamental Duties",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "pol_preamble_union",
+              "name": "Preamble, Union & Territory, Citizenship",
+              "description": "Salient features, Articles 1-11, and Citizenship Act provisions",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "pol_preamble",
+                  "name": "Preamble & Basic Structure",
+                  "description": "Sovereign, Socialist, Secular, Democratic, Republic; Kesavananda Bharati doctrine"
+                },
+                {
+                  "id": "pol_union_citizenship",
+                  "name": "Union, Territory & Citizenship",
+                  "description": "Articles 1-4 reorganization powers and Articles 5-11 citizenship rules"
+                }
+              ]
+            },
+            {
+              "id": "pol_fr_dpsp_fd",
+              "name": "Fundamental Rights, DPSP & Duties",
+              "description": "Parts III, IV, and IV-A, writs, and constitutional amendments",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "pol_fr_writs",
+                  "name": "Fundamental Rights & Writs (Art 12-35)",
+                  "description": "Six FR categories, writ jurisdiction (Art 32 & 226), and exceptions"
+                },
+                {
+                  "id": "pol_dpsp_fd_items",
+                  "name": "DPSP & Fundamental Duties",
+                  "description": "Socialistic, Gandhian, Liberal principles (Art 36-51) and 11 Duties (Art 51A)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pol_legislature_judiciary",
+          "name": "Parliament, State Legislatures & Judiciary",
+          "description": "Union & State legislatures, Supreme Court, High Courts, and judicial review",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "pol_parliament_state",
+              "name": "Parliament & State Legislatures",
+              "description": "Composition, bills, budget, privileges, committees, and anti-defection",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "pol_bills_budget",
+                  "name": "Legislative Procedure & Money Bills",
+                  "description": "Ordinary, Money (Art 110), Financial Bills, joint sitting, and budget stages"
+                },
+                {
+                  "id": "pol_committees_defection",
+                  "name": "Parliamentary Committees & Anti-Defection",
+                  "description": "PAC, Estimates, Public Undertakings, and Tenth Schedule"
+                }
+              ]
+            },
+            {
+              "id": "pol_judiciary",
+              "name": "Supreme Court, High Courts & Tribunals",
+              "description": "Appointment, jurisdiction, judicial review, PIL, and subordinate courts",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "pol_sc_hc",
+                  "name": "SC & HC Jurisdiction and Collegium",
+                  "description": "Original, appellate, advisory jurisdiction, judicial activism, and independence"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pol_federalism_local",
+          "name": "Federalism, Emergency & Local Self-Government",
+          "description": "Centre-State relations, Emergency provisions, Panchayati Raj, and Municipalities",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "pol_federal_emergency",
+              "name": "Centre-State Relations & Emergency",
+              "description": "Legislative, administrative, financial relations, and Articles 352/356/360",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "pol_centre_state",
+                  "name": "Three Lists, GST Council & Inter-State Relations",
+                  "description": "Seventh Schedule, Sarkaria/Punchhi commissions, Art 263, and Art 279A"
+                },
+                {
+                  "id": "pol_emergency",
+                  "name": "Emergency Provisions (Art 352, 356, 360)",
+                  "description": "National, State/President's Rule, and Financial Emergency safeguards"
+                }
+              ]
+            },
+            {
+              "id": "pol_local_govt",
+              "name": "Panchayati Raj & Municipalities",
+              "description": "73rd & 74th Constitutional Amendments, PESA 1996, and Eleventh/Twelfth Schedules",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "pol_73_74_pesa",
+                  "name": "73rd & 74th Amendments and PESA",
+                  "description": "Gram Sabha, three-tier PRIs, reservations, State Finance Commission, and ULBs"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pol_bodies_amendments",
+          "name": "Constitutional & Statutory Bodies, Amendments & Elections",
+          "description": "Key commissions, Article 368 procedure, and electoral reforms",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "pol_bodies",
+              "name": "Constitutional & Non-Constitutional Bodies",
+              "description": "ECI, UPSC, FC, CAG, AG, NCSC/NCST/NCBC, NHRC, CVC, CIC, and Lokpal",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "pol_const_bodies",
+                  "name": "Constitutional Bodies",
+                  "description": "Election Commission, UPSC/SPSC, Finance Commission, CAG, AG, Special Officer for Linguistic Minorities"
+                },
+                {
+                  "id": "pol_stat_bodies",
+                  "name": "Statutory & Regulatory Bodies",
+                  "description": "NHRC, CVC, CIC, Lokpal, NITI Aayog, and tribunals"
+                }
+              ]
+            },
+            {
+              "id": "pol_amendments_elections",
+              "name": "Amendments, Elections & Political System",
+              "description": "Article 368, major amendments, RPA 1950/1951, and electoral reforms",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "pol_art368_amendments",
+                  "name": "Amendment Procedure & Landmark Amendments",
+                  "description": "1st, 42nd, 44th, 52nd, 61st, 73rd/74th, 86th, 101st, 106th Amendments"
+                },
+                {
+                  "id": "pol_rpa_elections",
+                  "name": "Representation of the People Acts & Elections",
+                  "description": "RPA 1950/1951, MCC, EVM/VVPAT, and disqualification grounds"
                 }
               ]
             }

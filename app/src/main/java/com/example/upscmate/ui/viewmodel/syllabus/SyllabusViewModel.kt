@@ -68,6 +68,7 @@ class SyllabusViewModel @Inject constructor(
     private var searchJob: Job? = null
     private var refreshJob: Job? = null
     private val debouncePeriod = 300L
+    @Volatile private var loadAllTopicsMode = false
 
     val studiedTopicsCount: StateFlow<Int> = getStudiedTopicsUseCase(GetStudiedTopicsParams(subjectId = 0L))
         .map { list -> list.size }
@@ -80,8 +81,31 @@ class SyllabusViewModel @Inject constructor(
 
     init {
         logDebug("SyllabusViewModel initialized.")
-        initializeSyllabus()
         observeTopicSearch()
+    }
+
+    fun loadAllSubjectsTopics() {
+        loadAllTopicsMode = true
+        stateManager.setSubjectId(null)
+        stateManager.clearError()
+        viewModelScope.launch(defaultDispatcher) {
+            stateManager.setLoading(true)
+            try {
+                dataManager.manageSyllabusData(forceRefresh = false, subjectId = null, isInitialLoad = true)
+                refreshTopicsInternal()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logError("Error loading all syllabus topics: ${e.message}", e)
+                stateManager.setError("Failed to load syllabus: ${e.message}")
+            } finally {
+                stateManager.setLoading(false)
+            }
+        }
+    }
+
+    fun clearMessage() {
+        stateManager.clearMessage()
     }
 
     private fun logDebug(message: String) = Timber.tag(TAG).d(message)
@@ -90,9 +114,12 @@ class SyllabusViewModel @Inject constructor(
 
     private suspend fun executeProgressUpdate(topicId: Long, preparationType: PreparationType, progress: Float): Boolean {
         return try {
-            updateTopicProgressUseCase(UpdateTopicProgressParams(topicId, preparationType, progress))
-            topicManager.removeFromCache(topicId)
-            true
+            val ok = updateTopicProgressUseCase(UpdateTopicProgressParams(topicId, preparationType, progress))
+            if (ok) {
+                topicManager.removeFromCache(topicId)
+                com.example.upscmate.ui.components.syllabus.SyllabusHelper.clearAllCaches()
+            }
+            ok
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -106,21 +133,19 @@ class SyllabusViewModel @Inject constructor(
         when (event) {
             is SyllabusEvent.SelectPreparationType -> {
                 stateManager.setPreparationType(event.type)
+                stateManager.setSubjectId(null)
                 refreshTopics()
             }
             is SyllabusEvent.SelectSubject -> {
-                 stateManager.setSubjectId(event.subjectId)
-                 refreshTopics()
+                stateManager.setSubjectId(event.subjectId)
+                refreshTopics()
             }
-            // New combined initialization event - sets both values before refreshing
             is SyllabusEvent.Initialize -> {
                 logDebug("Initialize event: preparationType=${event.preparationType}, subjectId=${event.subjectId}")
+                stateManager.clearError()
                 stateManager.setPreparationType(event.preparationType)
                 stateManager.setSubjectId(event.subjectId)
-                // Only trigger refresh if topics are empty or we have a specific subject
-                if (uiState.value.topics.isEmpty() || event.subjectId != null) {
-                    refreshTopics()
-                }
+                refreshTopics()
             }
             is SyllabusEvent.UpdateProgress -> {
                 logDebug("SyllabusEvent.UpdateProgress: ${event.topicId}, ${event.progress}, ${event.preparationType}")
@@ -137,19 +162,24 @@ class SyllabusViewModel @Inject constructor(
                                 progress = event.progress,
                                 preparationType = event.preparationType
                             )
+                            refreshTopicsInternal()
                             logDebug("Progress updated to ${event.progress} for topic ${event.topicId}")
                         } else {
                             stateManager.setError("Failed to update progress. Please try again.")
                         }
                     } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+                        throw e
+                    } catch (e: Exception) {
                         logError("Error handling UpdateProgress event: ${e.message}", e)
                         stateManager.setError("Failed to update progress: ${e.message}")
                     }
                 }
             }
-            is SyllabusEvent.RefreshTopics -> refreshTopics(force = true)
+            is SyllabusEvent.RefreshTopics -> {
+                stateManager.clearError()
+                com.example.upscmate.ui.components.syllabus.SyllabusHelper.clearAllCaches()
+                refreshTopics(force = false)
+            }
             is SyllabusEvent.ClearError -> stateManager.clearError()
             is SyllabusEvent.MarkTopicStudied -> {
                 viewModelScope.launch {
@@ -169,22 +199,20 @@ class SyllabusViewModel @Inject constructor(
                     } ?: stateManager.setError("Topic not found for completion status update.")
                 }
             }
-            is SyllabusEvent.InitializeSyllabus -> initializeSyllabus(forceRefresh = true)
-            is SyllabusEvent.UpdateSyllabusFromJson -> {
-                updateSyllabusFromJson()
-            }
+            is SyllabusEvent.InitializeSyllabus -> initializeSyllabus(forceRefresh = false)
+            is SyllabusEvent.UpdateSyllabusFromJson -> updateSyllabusFromJson()
             is SyllabusEvent.UpdateSyllabusFromJsonForSubject -> {
-                 logDebug("UpdateSyllabusFromJsonForSubject event received for ${event.subjectId}, not fully implemented.")
+                loadTopicsForSubject(event.subjectId, forceRefresh = true)
             }
             is SyllabusEvent.NavigateToChapter -> stateManager.navigateToSubject(event.subjectId)
-            is SyllabusEvent.NavigateToTopic -> stateManager.navigateToSubtopic(event.chapterId)
+            is SyllabusEvent.NavigateToTopic -> stateManager.navigateToTopic(event.chapterId)
             is SyllabusEvent.NavigateToSubtopic -> stateManager.navigateToSubtopic(event.topicId)
             is SyllabusEvent.NavigateBack -> stateManager.navigateBack(event.targetLevel)
             is SyllabusEvent.SetLoading -> stateManager.setLoading(event.isLoading, event.message)
             is SyllabusEvent.SetMessage -> stateManager.setMessage(event.message)
             is SyllabusEvent.SetError -> stateManager.setError(event.error)
             is SyllabusEvent.ScheduleRevision -> {
-                logDebug("ScheduleRevision event received for ${event.topicId}, not implemented.")
+                logDebug("ScheduleRevision event received for ${event.topicId}, handled via TopicDetailScreen.")
             }
         }
     }
@@ -261,13 +289,21 @@ class SyllabusViewModel @Inject constructor(
         stateManager.setLoading(true)
         try {
             val currentSubjectId = uiState.value.subjectId
-            val topics: List<TopicWithProgress> = if (currentSubjectId != null) {
-                logDebug("Refreshing topics for subject ID: $currentSubjectId")
-                dataManager.loadTopicsForSubject(currentSubjectId)
-            } else {
-                logDebug("Refreshing topics for all subjects / selected preparation type: ${uiState.value.selectedType}")
-                dataManager.loadTopicsForPreparationType(uiState.value.selectedType)
+            val topics: List<TopicWithProgress> = when {
+                currentSubjectId != null -> {
+                    logDebug("Refreshing topics for subject ID: $currentSubjectId")
+                    dataManager.loadTopicsForSubject(currentSubjectId)
+                }
+                loadAllTopicsMode -> {
+                    logDebug("Refreshing ALL topics across Prelims, Mains, and Optionals")
+                    dataManager.loadAllTopics()
+                }
+                else -> {
+                    logDebug("Refreshing topics for preparation type: ${uiState.value.selectedType}")
+                    dataManager.loadTopicsForPreparationType(uiState.value.selectedType)
+                }
             }
+            com.example.upscmate.ui.components.syllabus.SyllabusHelper.clearAllCaches()
             stateManager.setTopics(topics)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -284,15 +320,16 @@ class SyllabusViewModel @Inject constructor(
         stateManager.setLoading(true)
         viewModelScope.launch(defaultDispatcher) {
             try {
-                if(forceRefresh) {
+                if (forceRefresh) {
                     dataManager.manageSyllabusData(forceRefresh = true, subjectId = subjectId)
                     topicManager.clearCache()
                 }
                 val topics = dataManager.loadTopicsForSubject(subjectId)
+                com.example.upscmate.ui.components.syllabus.SyllabusHelper.clearAllCaches()
                 stateManager.setTopics(topics)
             } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+                throw e
+            } catch (e: Exception) {
                 logError("Error loading topics for subject $subjectId: ${e.message}", e)
                 stateManager.setError("Failed to load topics for subject: ${e.message}")
             } finally {
@@ -305,31 +342,32 @@ class SyllabusViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val foundTopicWithProgress = uiState.value.topics.find { it.topic.id == topicId }
-                if (foundTopicWithProgress == null) {
-                    logError("Topic not found with ID: $topicId for progress update")
-                    stateManager.setError("Topic not found, cannot update progress.")
-                    return@launch
-                }
-                val preparationType = uiState.value.selectedType
+                val preparationType = foundTopicWithProgress?.let {
+                    when (it.topic.subjectId) {
+                        in 1L..10L -> PreparationType.PRELIMS
+                        in 11L..20L -> PreparationType.MAINS
+                        else -> PreparationType.BOTH
+                    }
+                } ?: uiState.value.selectedType
 
                 val success = executeProgressUpdate(
                     topicId = topicId,
                     preparationType = preparationType,
-                    progress = progress
+                    progress = progress.coerceIn(0f, 1f)
                 )
                 if (success) {
                     stateManager.updateTopicProgress(
                         topicId = topicId,
-                        progress = progress,
+                        progress = progress.coerceIn(0f, 1f),
                         preparationType = preparationType
                     )
-                    logDebug("💾 Progress updated to $progress for topic $topicId with preparation type $preparationType")
+                    refreshTopicsInternal()
                 } else {
                     stateManager.setError("Failed to update progress. Please try again.")
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+                throw e
+            } catch (e: Exception) {
                 logError("Error updating topic progress: ${e.message}", e)
                 stateManager.setError("Failed to update progress: ${e.message}")
             }
@@ -339,19 +377,16 @@ class SyllabusViewModel @Inject constructor(
     fun updateTopicProgressByName(topicName: String, progress: Float) {
         viewModelScope.launch {
             try {
-                Timber.tag(TAG).d("🔄 Progress update request by name: $topicName to $progress")
                 val domainTopic = getTopicByName(topicName)
-
                 if (domainTopic != null) {
                     updateTopicProgress(domainTopic.id, progress)
                 } else {
-                    Timber.tag(TAG).w("⚠️ Topic not found by name for progress update: $topicName")
                     stateManager.setError("Topic '$topicName' not found.")
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-                Timber.tag(TAG).e(e, "❌ Error in updateTopicProgressByName for '$topicName': ${e.message}")
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Error in updateTopicProgressByName for '$topicName': ${e.message}")
                 stateManager.setError("Error updating progress for '$topicName'.")
             }
         }
@@ -360,20 +395,17 @@ class SyllabusViewModel @Inject constructor(
     private fun markTopicStudied(topicId: Long, isStudied: Boolean) {
         viewModelScope.launch {
             try {
-                markTopicAsStudiedUseCase(topicId) 
-                val preparationType = uiState.value.selectedType
-                val topicWithProgress = uiState.value.topics.find { it.topic.id == topicId } 
-                val currentProgress = topicWithProgress?.let {
-                    if (preparationType == PreparationType.PRELIMS) it.prelimsProgress else it.mainsProgress
-                } ?: 0f
-
-                if(isStudied && currentProgress < 1f){
-                     updateTopicProgress(topicId, 1f)
-                } 
-                refreshTopics() 
+                if (isStudied) {
+                    markTopicAsStudiedUseCase(topicId)
+                } else {
+                    markTopicAsCompletedUseCase(topicId, completed = false)
+                }
+                topicManager.removeFromCache(topicId)
+                com.example.upscmate.ui.components.syllabus.SyllabusHelper.clearAllCaches()
+                refreshTopicsInternal()
             } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+                throw e
+            } catch (e: Exception) {
                 logError("Error marking topic as studied: ${e.message}", e)
                 stateManager.setError("Failed to update studied status: ${e.message}")
             }
@@ -383,14 +415,13 @@ class SyllabusViewModel @Inject constructor(
     private fun markTopicCompleted(topicId: Long, isCompleted: Boolean) {
         viewModelScope.launch {
             try {
-                markTopicAsCompletedUseCase(topicId)
-                 if(isCompleted) {
-                     updateTopicProgress(topicId, 1.0f)
-                 }
-                refreshTopics() 
+                markTopicAsCompletedUseCase(topicId, completed = isCompleted)
+                topicManager.removeFromCache(topicId)
+                com.example.upscmate.ui.components.syllabus.SyllabusHelper.clearAllCaches()
+                refreshTopicsInternal()
             } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+                throw e
+            } catch (e: Exception) {
                 logError("Error marking topic as completed: ${e.message}", e)
                 stateManager.setError("Failed to update completion status: ${e.message}")
             }
@@ -407,11 +438,12 @@ class SyllabusViewModel @Inject constructor(
                     subjectId = null
                 )
                 topicManager.clearCache()
+                com.example.upscmate.ui.components.syllabus.SyllabusHelper.clearAllCaches()
                 refreshTopicsInternal()
                 stateManager.setMessage("Syllabus updated from JSON successfully.")
             } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+                throw e
+            } catch (e: Exception) {
                 logError("Error updating syllabus from JSON: ${e.message}", e)
                 stateManager.setError("Syllabus update from JSON failed: ${e.message}")
             }
@@ -557,192 +589,109 @@ class SyllabusProgressViewModel @Inject constructor(
 
     // Get total study hours this week
     private fun getWeeklyStudyTime(): Flow<Int> {
-        // Calculate time range for this week (last 7 days)
         val currentTimeMillis = System.currentTimeMillis()
-        val oneWeekAgo = currentTimeMillis - 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
+        val oneWeekAgo = currentTimeMillis - 7 * 24 * 60 * 60 * 1000L
+        val userId = userManager.userIdForDatabase ?: return kotlinx.coroutines.flow.flowOf(0)
 
-        // Get study sessions between one week ago and now
         return studySessionDao.getSessionsBetweenDates(
             oneWeekAgo,
             currentTimeMillis,
-            userManager.userIdForDatabase ?: 1L
+            userId
         ).map { sessions ->
-            // Total hours = total minutes / 60
-            (sessions.sumOf { it.duration } / 60)
+            // Convert session duration (stored in ms for large values or minutes if small) safely to hours
+            val totalMillis = sessions.sumOf { d ->
+                if (d.duration > 1000L * 10L) d.duration.toLong() else d.duration.toLong() * 60_000L
+            }
+            (totalMillis / 3_600_000L).toInt()
         }
     }
 
     // Get current streak of consecutive days with study sessions
     private fun getCurrentStreak(): Flow<Int> {
+        val userId = userManager.currentUserId ?: return kotlinx.coroutines.flow.flowOf(0)
         val currentTimeMillis = System.currentTimeMillis()
-        val thirtyDaysAgo = currentTimeMillis - 30 * 24 * 60 * 60 * 1000L // 30 days in milliseconds
+        val thirtyDaysAgo = currentTimeMillis - 30 * 24 * 60 * 60 * 1000L
 
         return studyProgressDao.getStreakCount(
-            userManager.currentUserId ?: "demo_user_11",
+            userId,
             thirtyDaysAgo,
             currentTimeMillis
         )
     }
 
-    // Get total and completed topics count
+    // Get live total and completed topics count from canonical topics table
     private fun getTopicsProgress(): Flow<Pair<Int, Int>> {
         return combine(
-            preliminarySubjectDao.getAllPreliminarySubjects(),
-            mainsSubjectDao.getAllMainsSubjects(),
-            optionalSubjectDao.getAllOptionalSubjects()
-        ) { prelimsSubjects, mainsSubjects, optionalSubjects ->
-            var totalTopics = 0
-            var completedTopics = 0
-
-            // Count topics from preliminary subjects
-            prelimsSubjects.forEach { subject ->
-                totalTopics += subject.totalTopics
-                completedTopics += subject.completedTopics
-            }
-
-            // Count topics from mains subjects
-            mainsSubjects.forEach { subject ->
-                totalTopics += subject.totalSections
-                completedTopics += subject.completedSections
-            }
-
-            // Count topics from optional subjects
-            optionalSubjects.forEach { subject ->
-                totalTopics += subject.totalTopics
-                completedTopics += subject.completedTopics
-            }
-
-            Pair(totalTopics, completedTopics)
+            topicDao.getPrelimsTopics(),
+            topicDao.getMainsTopics(),
+            topicDao.getOptionalTopics()
+        ) { prelims, mains, optionals ->
+            val all = (prelims + mains + optionals).distinctBy { it.id }
+            val completed = all.count { it.status == TopicStatus.COMPLETED }
+            Pair(all.size, completed)
         }
     }
 
-    // Get progress percentage by subject category
+    // Get live progress percentage by subject from canonical topics table
     private fun getCategoryWiseProgress(): Flow<Map<String, Float>> {
         return combine(
-            preliminarySubjectDao.getAllPreliminarySubjects(),
-            mainsSubjectDao.getAllMainsSubjects(),
-            optionalSubjectDao.getAllOptionalSubjects()
-        ) { prelimsSubjects, mainsSubjects, optionalSubjects ->
-            val progressMap = mutableMapOf<String, Float>()
-
-            // Add preliminary subjects progress with standardized names
-            prelimsSubjects.forEach { subject ->
-                val progress = if (subject.totalTopics > 0) {
-                    subject.completedTopics.toFloat() / subject.totalTopics
+            topicDao.getPrelimsTopics(),
+            topicDao.getMainsTopics(),
+            topicDao.getOptionalTopics()
+        ) { prelims, mains, optionals ->
+            val progressMap = linkedMapOf<String, Float>()
+            val allBySubject = (prelims + mains + optionals).distinctBy { it.id }.groupBy { it.subjectId }
+            val sortedIds = allBySubject.keys.sorted()
+            for (sid in sortedIds) {
+                val list = allBySubject[sid] ?: continue
+                val name = com.example.upscmate.util.syllabus.SyllabusConstants.SUBJECT_ID_TO_NAME[sid] ?: "Subject $sid"
+                val pct = if (list.isNotEmpty()) {
+                    list.count { it.status == TopicStatus.COMPLETED }.toFloat() / list.size
                 } else 0f
-                val name = when (subject.name) {
-                    "History" -> "Prelims History"
-                    "Geography" -> "Prelims Geography"
-                    "Polity" -> "Prelims Polity"
-                    "Economy" -> "Prelims Economy"
-                    "Environment" -> "Prelims Environment"
-                    "Science & Technology" -> "Prelims S&T"
-                    "Current Affairs" -> "Prelims Current Affairs"
-                    "CSAT" -> "Prelims CSAT"
-                    else -> "Prelims ${subject.name}"
-                }
-                progressMap[name] = progress
+                progressMap[name] = pct.coerceIn(0f, 1f)
             }
-
-            // Add mains subjects progress
-            mainsSubjects.forEach { subject ->
-                val progress = if (subject.totalSections > 0) {
-                    subject.completedSections.toFloat() / subject.totalSections
-                } else 0f
-                progressMap[subject.name] = progress
-            }
-
-            // Add optional subjects progress
-            optionalSubjects.forEach { subject ->
-                val progress = if (subject.totalTopics > 0) {
-                    subject.completedTopics.toFloat() / subject.totalTopics
-                } else 0f
-                // Prefix optional papers to distinguish them
-                val name = if (subject.name.startsWith("Optional")) {
-                    subject.name
-                } else {
-                    "Optional ${subject.name}"
-                }
-                progressMap[name] = progress
-            }
-
             progressMap
         }
     }
 
-    // Get category-wise data for pie chart (preliminary subject breakdown)
+    // Get live category-wise data for pie chart (preliminary subject breakdown)
     private fun getPrelimsCategoryData(): Flow<List<Pair<String, Float>>> {
-        return preliminarySubjectDao.getAllPreliminarySubjects().map { subjects ->
-            val categories = mutableListOf<Pair<String, Float>>()
-
-            subjects.forEach { subject ->
-                if (subject.name == "History" ||
-                    subject.name == "Geography" ||
-                    subject.name == "Polity" ||
-                    subject.name == "Economy" ||
-                    subject.name == "Environment" ||
-                    subject.name == "Science & Technology") {
-
-                    val progress = if (subject.totalTopics > 0) {
-                        subject.completedTopics.toFloat() / subject.totalTopics
-                    } else 0f
-
-                    categories.add(subject.name to progress)
-                }
+        val coreIds = listOf(1L, 2L, 3L, 4L, 5L, 6L)
+        return topicDao.getPrelimsTopics().map { topics ->
+            val bySubject = topics.groupBy { it.subjectId }
+            coreIds.map { sid ->
+                val list = bySubject[sid].orEmpty()
+                val label = com.example.upscmate.util.syllabus.SyllabusConstants.SUBJECT_ID_TO_NAME[sid] ?: "Subject $sid"
+                val pct = if (list.isNotEmpty()) {
+                    list.count { it.status == TopicStatus.COMPLETED }.toFloat() / list.size
+                } else 0f
+                label to pct.coerceIn(0f, 1f)
             }
-
-            // If we don't have enough categories, add some default ones
-            val defaultCategories = listOf(
-                "History" to 0.0f,
-                "Geography" to 0.0f,
-                "Polity" to 0.0f,
-                "Economy" to 0.0f,
-                "Environment" to 0.0f,
-                "Science & Technology" to 0.0f
-            )
-
-            if (categories.size < 6) {
-                val existingNames = categories.map { it.first }
-                defaultCategories.forEach { category ->
-                    if (category.first !in existingNames) {
-                        categories.add(category)
-                    }
-                }
-            }
-
-            categories
         }
     }
 
     // Get study time pattern for each day of the week
     private fun getWeeklyStudyPattern(): Flow<Map<String, Int>> {
         val daysOfWeek = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+        val userId = userManager.currentUserId ?: return kotlinx.coroutines.flow.flowOf(daysOfWeek.associateWith { 0 })
         val currentTimeMillis = System.currentTimeMillis()
-        val oneWeekAgo = currentTimeMillis - 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
+        val oneWeekAgo = currentTimeMillis - 7 * 24 * 60 * 60 * 1000L
 
         return studyProgressDao.getProgressRange(
             oneWeekAgo,
             currentTimeMillis,
-            userManager.currentUserId ?: "demo_user_11"
+            userId
         ).map { dailyProgressList ->
             val pattern = mutableMapOf<String, Int>()
-
-            // Initialize all days with 0
             daysOfWeek.forEach { day -> pattern[day] = 0 }
 
-            // Fill in actual data from daily progress
             dailyProgressList.forEach { progress ->
-                // Use calendar instead of LocalDateTime for API compatibility
                 val calendar = Calendar.getInstance()
                 calendar.timeInMillis = progress.date
-
-                // Get day of week as a string (0 = Sunday, 1 = Monday, etc.)
-                val dayIndex = (calendar.get(Calendar.DAY_OF_WEEK) - 2 + 7) % 7 // Convert to 0-6 (Mon-Sun)
+                val dayIndex = (calendar.get(Calendar.DAY_OF_WEEK) - 2 + 7) % 7
                 val dayName = daysOfWeek[dayIndex]
-
-                pattern[dayName] = progress.totalStudyTime / 60  // Convert minutes to hours
+                pattern[dayName] = (pattern[dayName] ?: 0) + (progress.totalStudyTime / 60)
             }
-
             pattern
         }
     }

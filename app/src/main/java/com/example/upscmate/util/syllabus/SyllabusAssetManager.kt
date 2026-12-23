@@ -50,20 +50,18 @@ class SyllabusAssetManager @Inject constructor(
             for (file in files) {
                 val fullPath = if (path.isEmpty()) file else "$path/$file"
                 
-                try {
-                    // If this doesn't throw an exception, it's a directory
-                    val subFiles = context.assets.list(fullPath)
-                    if (subFiles != null && subFiles.isNotEmpty()) {
-                        // It's a directory, recurse into it
-                        listAssetsInDirectory(fullPath, result)
-                    }
-                } catch (e: IOException) {
-                    // It's a file, check if it's a JSON file
-                    if (file.endsWith(".json")) {
-                        // Remove syllabus/ prefix for normalized path
-                        val relativePath = normalizeFilePath(fullPath)
-                        result.add(relativePath)
-                    }
+                val subFiles = try {
+                    context.assets.list(fullPath)
+                } catch (_: IOException) {
+                    null
+                }
+                if (!subFiles.isNullOrEmpty()) {
+                    // It's a directory, recurse into it
+                    listAssetsInDirectory(fullPath, result)
+                } else if (file.endsWith(".json", ignoreCase = true)) {
+                    // On Android, AssetManager.list() returns an empty array for files (no exception)
+                    val relativePath = normalizeFilePath(fullPath)
+                    result.add(relativePath)
                 }
             }
         } catch (e: IOException) {

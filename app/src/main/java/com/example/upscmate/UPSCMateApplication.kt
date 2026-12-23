@@ -174,9 +174,9 @@ class UPSCMateApplication : Application() {
                     if (retryCount >= MAX_INIT_RETRIES) {
                         handleInitializationFailure(e)
                     } else {
-                        // Add exponential backoff delay between retries
+                        // Add exponential backoff delay between retries without blocking the thread
                         val delayMs = (1000L * (1 shl retryCount))
-                        withContext(Dispatchers.IO) { Thread.sleep(delayMs) }
+                        kotlinx.coroutines.delay(delayMs)
                     }
                 }
             }
@@ -203,13 +203,9 @@ class UPSCMateApplication : Application() {
                 
                 if (topicCount == 0) {
                     Timber.w("No topics found in database! Attempting syllabus data recovery...")
-                    // Call the emergency recovery function to reload missing syllabus data
                     AppDatabase.recoverSyllabusData(this@UPSCMateApplication)
-                    
-                    // Force syllabus initialization
                     syllabusInitializer.initializeSyllabusIfNeeded(forceReload = true)
                     
-                    // Verify recovery was successful
                     val newTopicCount = AppDatabase.getInstance(this@UPSCMateApplication)
                         .topicDao()
                         .getTopicCount()
@@ -229,13 +225,15 @@ class UPSCMateApplication : Application() {
                     Timber.d("Found $topicCount topics in the database")
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Error ensuring mains subjects: ${e.message}")
+                Timber.e(e, "Error verifying database setup: ${e.message}")
             }
         }
     }
 
     private suspend fun initializeSampleData() {
         if (dataInitPrefs.getBoolean(KEY_DATA_INITIALIZED, false)) {
+            // Still ensure version upgrades run non-destructively
+            syllabusInitializer.initializeSyllabusIfNeeded(forceReload = false)
             Timber.d("Sample data already initialized")
             if (consentManager.hasUserConsented.first()) {
                 analyticsManager.setUserProperty("app_data_initialized", "true")
@@ -245,39 +243,28 @@ class UPSCMateApplication : Application() {
 
         withContext(Dispatchers.IO) {
             try {
-                // Ensure all required mains subjects exist
                 try {
                     subjectRepository.ensureMainsSubjectsExist()
-                    Timber.d("Verified mains subjects exist in database")
                 } catch (e: Exception) {
                     Timber.e(e, "Error ensuring mains subjects: ${e.message}")
                 }
                 
                 // Only load sample questions in DEBUG mode to avoid test data in production
                 if (BuildConfig.DEBUG) {
-                    // Load sample UPSC questions with progress tracking
                     sampleDataLoader.loadSampleUPSCQuestions()
-                    Timber.d("Loaded medium difficulty sample questions")
-                    
                     sampleDataLoader.addMoreUPSCQuestions()
-                    Timber.d("Loaded easy difficulty sample questions")
-                } else {
-                    Timber.d("Skipping sample questions in production build")
                 }
 
-                // Initialize syllabus data
+                // Non-destructive initialization (respects version check)
                 val syllabusInitialized = syllabusInitializer.initializeSyllabusIfNeeded(
-                    forceReload = BuildConfig.DEBUG
+                    forceReload = false
                 )
 
-                if (syllabusInitialized) {
-                    Timber.d("Successfully initialized syllabus from JSON")
+                val topicCount = AppDatabase.getInstance(this@UPSCMateApplication)
+                    .topicDao()
+                    .getTopicCount()
+                if (syllabusInitialized || topicCount > 0) {
                     markInitializationComplete()
-                } else {
-                    if (consentManager.hasUserConsented.first()) {
-                        analyticsManager.setUserProperty("syllabus_initialized", "already_done")
-                    }
-                    Timber.d("Syllabus was already initialized")
                 }
                 if (consentManager.hasUserConsented.first()) {
                     analyticsManager.setUserProperty("app_data_initialized", "true")

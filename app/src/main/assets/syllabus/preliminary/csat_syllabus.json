@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-08T16:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "prelims",
@@ -11,16 +11,252 @@
   "subjects": [
     {
       "id": "csat",
-      "name": "Civil Services Aptitude Test",
-      "description": "General Aptitude, Analytical Skills, and Basic Numeracy",
+      "name": "Civil Services Aptitude Test (CSAT)",
+      "description": "Qualifying GS Paper II (33% required): Comprehension, Reasoning, Aptitude, and Class X Numeracy",
       "type": "PRELIMINARY",
       "paperCode": "GS-P2",
-      "examType": "GS",
+      "examType": "CSAT",
       "totalMarks": 200,
       "duration": 120,
       "iconUrl": null,
-      "orderIndex": 2,
-      "chapters": []
+      "orderIndex": 8,
+      "chapters": [
+        {
+          "id": "csat_comprehension",
+          "name": "Comprehension",
+          "description": "Reading comprehension, inference, assumption, and corollary-based passages",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "csat_rc_core",
+              "name": "Passage Analysis & Inference",
+              "description": "Extracting main ideas, logical inferences, assumptions, and tone",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "csat_main_idea",
+                  "name": "Main Idea and Theme",
+                  "description": "Identifying central arguments, thesis statements, and author's purpose",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Focus on eliminating extreme or out-of-scope options.",
+                      "metadata": null
+                    }
+                  ]
+                },
+                {
+                  "id": "csat_inference_assumption",
+                  "name": "Inference, Assumption, and Corollary",
+                  "description": "Distinguishing implicit assumptions from valid logical inferences and conclusions",
+                  "content": [
+                    {
+                      "type": "TEXT",
+                      "content": "Practice official UPSC passages to internalize exact wording patterns.",
+                      "metadata": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "csat_interpersonal",
+          "name": "Interpersonal & Communication Skills",
+          "description": "Effective communication, active listening, and interpersonal interaction",
+          "importance": 3,
+          "topics": [
+            {
+              "id": "csat_comm_basics",
+              "name": "Communication Fundamentals",
+              "description": "Verbal/non-verbal communication and conflict resolution",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "csat_comm_barriers",
+                  "name": "Barriers and Active Listening",
+                  "description": "Overcoming semantic, psychological, and organizational communication barriers"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "csat_logical_reasoning",
+          "name": "Logical Reasoning & Analytical Ability",
+          "description": "Deductive and inductive reasoning, syllogisms, puzzles, and seating arrangements",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "csat_deductive",
+              "name": "Syllogisms, Statements & Conclusions",
+              "description": "Evaluating premises, arguments, and logical validity",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "csat_syllogism",
+                  "name": "Syllogisms and Venn Diagrams",
+                  "description": "Using Venn diagrams to test definite and possible conclusions"
+                },
+                {
+                  "id": "csat_statement_arg",
+                  "name": "Statements, Arguments, and Courses of Action",
+                  "description": "Assessing strong vs weak arguments and logical consistency"
+                }
+              ]
+            },
+            {
+              "id": "csat_puzzles",
+              "name": "Puzzles, Arrangements & Coding",
+              "description": "Blood relations, direction sense, seating, ranking, and coding-decoding",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "csat_seating_blood",
+                  "name": "Seating Arrangements & Blood Relations",
+                  "description": "Linear, circular, and matrix puzzles alongside family tree notation"
+                },
+                {
+                  "id": "csat_coding_direction",
+                  "name": "Coding-Decoding & Direction Sense",
+                  "description": "Letter/number patterns, clocks, calendars, and relative directions"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "csat_decision_making",
+          "name": "Decision-Making & Problem-Solving",
+          "description": "Structured judgment, ethical prioritization, and crisis resolution",
+          "importance": 3,
+          "topics": [
+            {
+              "id": "csat_dm_scenarios",
+              "name": "Situational Judgment",
+              "description": "Evaluating administrative dilemmas and stakeholder trade-offs",
+              "importance": 3,
+              "subtopics": [
+                {
+                  "id": "csat_dm_frameworks",
+                  "name": "Decision-Making Frameworks",
+                  "description": "Prioritizing legality, fairness, public interest, and feasibility"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "csat_general_mental_ability",
+          "name": "General Mental Ability",
+          "description": "Series, analogies, classification, odd-one-out, and spatial reasoning",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "csat_series_patterns",
+              "name": "Number, Letter & Figure Series",
+              "description": "Recognizing arithmetic, geometric, and visual progression rules",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "csat_num_alpha_series",
+                  "name": "Number and Alphabet Series",
+                  "description": "Difference tables, alternating series, and positional alphabet patterns"
+                },
+                {
+                  "id": "csat_spatial_dice",
+                  "name": "Cubes, Dice, and Spatial Reasoning",
+                  "description": "Unfolding nets, painted cube cuts, and mirror/water images"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "csat_basic_numeracy",
+          "name": "Basic Numeracy (Class X Level)",
+          "description": "Numbers, relations, orders of magnitude, arithmetic, and combinatorics",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "csat_number_system",
+              "name": "Number System & Divisibility",
+              "description": "Integers, factors, primes, HCF/LCM, remainders, and unit digits",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "csat_divisibility_rem",
+                  "name": "Divisibility, Remainders & Cyclicity",
+                  "description": "Remainder theorem basics, factorials, trailing zeros, and last-digit cycles"
+                },
+                {
+                  "id": "csat_hcf_lcm_ratios",
+                  "name": "HCF, LCM, Fractions & Averages",
+                  "description": "Core arithmetic properties frequently tested in UPSC CSAT"
+                }
+              ]
+            },
+            {
+              "id": "csat_commercial_math",
+              "name": "Percentages, Ratios, Speed & Work",
+              "description": "Percentage change, profit/loss, interest, time-speed-distance, and time-work",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "csat_pct_profit_si_ci",
+                  "name": "Percentages, Profit-Loss & Interest",
+                  "description": "Successive change, ratios, mixtures, SI, and CI comparisons"
+                },
+                {
+                  "id": "csat_tsd_work",
+                  "name": "Time, Speed, Distance & Work",
+                  "description": "Relative speed, trains, boats, pipes, and work-rate equations"
+                }
+              ]
+            },
+            {
+              "id": "csat_pnc_prob",
+              "name": "Permutation, Combination & Probability",
+              "description": "Counting principles, arrangements, selections, and basic probability",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "csat_counting_prob",
+                  "name": "Counting Principles & Probability",
+                  "description": "Fundamental counting rule, nPr, nCr, and complementary probability"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "csat_data_interpretation",
+          "name": "Data Interpretation (Class X Level)",
+          "description": "Charts, graphs, tables, and data sufficiency",
+          "importance": 4,
+          "topics": [
+            {
+              "id": "csat_di_charts",
+              "name": "Charts, Graphs, Tables & Data Sufficiency",
+              "description": "Extracting ratios, averages, and growth rates from visual datasets",
+              "importance": 4,
+              "subtopics": [
+                {
+                  "id": "csat_tables_graphs",
+                  "name": "Tables, Bar, Line & Pie Charts",
+                  "description": "Approximation techniques and percentage-point comparisons"
+                },
+                {
+                  "id": "csat_data_sufficiency",
+                  "name": "Data Sufficiency",
+                  "description": "Determining minimal statements required to uniquely answer a question"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

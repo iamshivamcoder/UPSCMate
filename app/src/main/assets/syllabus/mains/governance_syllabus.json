@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "lastUpdated": "2025-03-13",
+  "version": "1.0.0",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "mains",
@@ -12,12 +12,12 @@
     {
       "id": "governance",
       "name": "Governance",
-      "description": "Governance & Public Administration",
+      "description": "Dedicated Governance & Social Justice deep-dive aligned with Mains GS Paper II",
       "type": "MAINS",
       "paperCode": "GS-M2-GOV",
       "examType": "GS",
       "iconUrl": null,
-      "orderIndex": 7,
+      "orderIndex": 6,
       "chapters": [
         {
           "id": "gov_policies",
@@ -37,12 +37,14 @@
                   "description": "Stages of policy formulation and role of stakeholders",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Policy Formulation Stages: Problem identification, agenda setting, policy formulation, adoption, implementation, evaluation"
+                      "type": "TEXT",
+                      "content": "Policy Formulation Stages: Problem identification, agenda setting, policy formulation, adoption, implementation, evaluation",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Role of Stakeholders: Government, Civil Society, Think Tanks"
+                      "type": "TEXT",
+                      "content": "Role of Stakeholders: Government, Civil Society, Think Tanks",
+                      "metadata": null
                     }
                   ]
                 },
@@ -52,12 +54,14 @@
                   "description": "Barriers to effective policy implementation",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Bureaucratic Red Tape & Corruption: Delays, excessive paperwork, corruption in implementation"
+                      "type": "TEXT",
+                      "content": "Bureaucratic Red Tape & Corruption: Delays, excessive paperwork, corruption in implementation",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Monitoring & Evaluation Mechanisms: Tools for tracking implementation progress and measuring outcomes"
+                      "type": "TEXT",
+                      "content": "Monitoring & Evaluation Mechanisms: Tools for tracking implementation progress and measuring outcomes",
+                      "metadata": null
                     }
                   ]
                 }
@@ -83,12 +87,14 @@
                   "description": "Functions and responsibilities of government institutions",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Ministries & Departments in Policy Implementation: Functional areas and responsibilities of key ministries in governance"
+                      "type": "TEXT",
+                      "content": "Ministries & Departments in Policy Implementation: Functional areas and responsibilities of key ministries in governance",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Role of Regulatory & Quasi-Judicial Bodies: Regulatory commissions, tribunals and their functions"
+                      "type": "TEXT",
+                      "content": "Role of Regulatory & Quasi-Judicial Bodies: Regulatory commissions, tribunals and their functions",
+                      "metadata": null
                     }
                   ]
                 },
@@ -98,12 +104,14 @@
                   "description": "Non-governmental organizations and civil society in governance",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Social Welfare & Advocacy: NGO involvement in promoting social causes and public welfare"
+                      "type": "TEXT",
+                      "content": "Social Welfare & Advocacy: NGO involvement in promoting social causes and public welfare",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Collaboration with Government: Public-private partnerships and civil society engagement"
+                      "type": "TEXT",
+                      "content": "Collaboration with Government: Public-private partnerships and civil society engagement",
+                      "metadata": null
                     }
                   ]
                 }
@@ -129,12 +137,14 @@
                   "description": "Schemes for socially disadvantaged groups",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Constitutional Provisions & Government Programs: Reservation policies, scholarship schemes, development initiatives"
+                      "type": "TEXT",
+                      "content": "Constitutional Provisions & Government Programs: Reservation policies, scholarship schemes, development initiatives",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Issues & Challenges in Implementation: Gaps in implementation, issues of identification, exclusion and inclusion errors"
+                      "type": "TEXT",
+                      "content": "Issues & Challenges in Implementation: Gaps in implementation, issues of identification, exclusion and inclusion errors",
+                      "metadata": null
                     }
                   ]
                 },
@@ -144,12 +154,14 @@
                   "description": "Programs for women and children welfare",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Women Empowerment Programs: Beti Bachao Beti Padhao, Ujjwala Scheme, STEP program"
+                      "type": "TEXT",
+                      "content": "Women Empowerment Programs: Beti Bachao Beti Padhao, Ujjwala Scheme, STEP program",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Child Development & Protection Laws: ICDS, POCSO, Juvenile Justice Act"
+                      "type": "TEXT",
+                      "content": "Child Development & Protection Laws: ICDS, POCSO, Juvenile Justice Act",
+                      "metadata": null
                     }
                   ]
                 }
@@ -175,12 +187,14 @@
                   "description": "Governance structures in healthcare",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "National Health Programs: National Health Mission, Ayushman Bharat, health insurance schemes"
+                      "type": "TEXT",
+                      "content": "National Health Programs: National Health Mission, Ayushman Bharat, health insurance schemes",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Challenges in Public Healthcare System: Infrastructure deficits, workforce shortages, quality of care"
+                      "type": "TEXT",
+                      "content": "Challenges in Public Healthcare System: Infrastructure deficits, workforce shortages, quality of care",
+                      "metadata": null
                     }
                   ]
                 },
@@ -190,12 +204,14 @@
                   "description": "Governance structures in education",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Right to Education & NEP 2020: Implementation of RTE Act and National Education Policy reforms"
+                      "type": "TEXT",
+                      "content": "Right to Education & NEP 2020: Implementation of RTE Act and National Education Policy reforms",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Issues in Higher & School Education: Access, equity, quality concerns in Indian education system"
+                      "type": "TEXT",
+                      "content": "Issues in Higher & School Education: Access, equity, quality concerns in Indian education system",
+                      "metadata": null
                     }
                   ]
                 }
@@ -221,12 +237,14 @@
                   "description": "Different models of e-governance",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "G2C, G2B, G2G & G2E Models: Different models of electronic governance and their applications"
+                      "type": "TEXT",
+                      "content": "G2C, G2B, G2G & G2E Models: Different models of electronic governance and their applications",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Key Digital Initiatives: Aadhaar, UMANG, DigiLocker, Direct Benefit Transfer"
+                      "type": "TEXT",
+                      "content": "Key Digital Initiatives: Aadhaar, UMANG, DigiLocker, Direct Benefit Transfer",
+                      "metadata": null
                     }
                   ]
                 },
@@ -236,8 +254,9 @@
                   "description": "Issues in implementing e-governance",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Digital Divide & Cybersecurity Concerns: Access issues, skill gaps, and security vulnerabilities"
+                      "type": "TEXT",
+                      "content": "Digital Divide & Cybersecurity Concerns: Access issues, skill gaps, and security vulnerabilities",
+                      "metadata": null
                     }
                   ]
                 }
@@ -255,12 +274,14 @@
                   "description": "RTI Act and its implementation",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "RTI Act 2005 & Its Implementation: Provisions, information commissions, success stories"
+                      "type": "TEXT",
+                      "content": "RTI Act 2005 & Its Implementation: Provisions, information commissions, success stories",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Challenges in RTI Usage: Delays, denial of information, threats to activists"
+                      "type": "TEXT",
+                      "content": "Challenges in RTI Usage: Delays, denial of information, threats to activists",
+                      "metadata": null
                     }
                   ]
                 },
@@ -270,12 +291,14 @@
                   "description": "Bodies overseeing anti-corruption measures",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Central Vigilance Commission (CVC): Structure, functions and effectiveness of CVC"
+                      "type": "TEXT",
+                      "content": "Central Vigilance Commission (CVC): Structure, functions and effectiveness of CVC",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Lokpal & Lokayuktas: Anti-corruption ombudsman bodies at central and state levels"
+                      "type": "TEXT",
+                      "content": "Lokpal & Lokayuktas: Anti-corruption ombudsman bodies at central and state levels",
+                      "metadata": null
                     }
                   ]
                 }
@@ -301,12 +324,14 @@
                   "description": "Duties and functions of civil servants",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Role in Policy Implementation: Execution of policies, programs and developmental initiatives"
+                      "type": "TEXT",
+                      "content": "Role in Policy Implementation: Execution of policies, programs and developmental initiatives",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Ethical Challenges in Bureaucracy: Political pressure, moral dilemmas, corruption issues"
+                      "type": "TEXT",
+                      "content": "Ethical Challenges in Bureaucracy: Political pressure, moral dilemmas, corruption issues",
+                      "metadata": null
                     }
                   ]
                 },
@@ -316,12 +341,14 @@
                   "description": "Reforms in civil services",
                   "content": [
                     {
-                      "type": "text",
-                      "content": "Need for Reforms & Lateral Entry Debate: Administrative reforms and domain expertise through lateral entry"
+                      "type": "TEXT",
+                      "content": "Need for Reforms & Lateral Entry Debate: Administrative reforms and domain expertise through lateral entry",
+                      "metadata": null
                     },
                     {
-                      "type": "text",
-                      "content": "Performance-Based Appraisal System: APAR and other performance evaluation mechanisms"
+                      "type": "TEXT",
+                      "content": "Performance-Based Appraisal System: APAR and other performance evaluation mechanisms",
+                      "metadata": null
                     }
                   ]
                 }
@@ -329,7 +356,9 @@
             }
           ]
         }
-      ]
+      ],
+      "totalMarks": 250,
+      "duration": 180
     }
   ]
 }

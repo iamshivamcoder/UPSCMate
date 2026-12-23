@@ -1,16 +1,11 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-08T09:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "prelims",
       "name": "Preliminary Examination",
       "description": "First stage of UPSC Civil Services Examination"
-    },
-    {
-      "id": "mains",
-      "name": "Main Examination",
-      "description": "Second stage of UPSC Civil Services Examination"
     }
   ],
   "subjects": [
@@ -21,7 +16,7 @@
       "type": "PRELIMINARY",
       "paperCode": "GS-P1-ENV",
       "examType": "GS",
-      "totalMarks": 100,
+      "totalMarks": 200,
       "duration": 120,
       "iconUrl": null,
       "orderIndex": 5,
@@ -47,22 +42,6 @@
                       "type": "TEXT",
                       "content": "An ecosystem consists of all the organisms living in a community as well as all the abiotic factors with which they interact. The structural components of an ecosystem include:\n\n1. Biotic components: Producers (plants), Consumers (herbivores, carnivores, omnivores), and Decomposers\n2. Abiotic components: Climate, soil, water, air, nutrients\n\nFunctional aspects include energy flow, nutrient cycling, ecosystem development, and various regulations that control ecosystem processes.\n\nEcosystems can be natural (forests, grasslands, deserts) or artificial (agricultural land, urban areas).",
                       "metadata": null
-                    },
-                    {
-                      "type": "DIAGRAM",
-                      "content": "assets/images/syllabus/ecosystem_structure.jpg",
-                      "metadata": {
-                        "caption": "Structure and components of an ecosystem",
-                        "attribution": "Environmental Science"
-                      }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "ARTICLE",
-                      "title": "Understanding Ecosystem Dynamics",
-                      "url": "https://www.example.com/ecosystem-dynamics",
-                      "notes": "Important for conceptual clarity"
                     }
                   ]
                 },
@@ -82,14 +61,6 @@
                       "metadata": {
                         "difficulty": "medium"
                       }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "VIDEO",
-                      "title": "Food Chains and Energy Flow in Ecosystems",
-                      "url": "https://www.example.com/videos/food-chains",
-                      "notes": "Visual explanation of energy transfer"
                     }
                   ]
                 }
@@ -116,16 +87,11 @@
                       "content": "{\"question\":\"Which of the following is NOT a level of biodiversity?\",\"options\":[\"Genetic diversity\",\"Population diversity\",\"Species diversity\",\"Ecosystem diversity\"],\"correctAnswer\":1,\"explanation\":\"The three main levels of biodiversity are genetic diversity, species diversity, and ecosystem diversity. Population diversity is not recognized as a distinct level of biodiversity.\"}",
                       "metadata": {
                         "difficulty": "easy",
-                        "topics": ["biodiversity", "ecology_basics"]
+                        "topics": [
+                          "biodiversity",
+                          "ecology_basics"
+                        ]
                       }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "BOOK",
-                      "title": "Biodiversity: Principles and Conservation",
-                      "url": "https://www.example.com/books/biodiversity",
-                      "notes": "Chapters 3-5 cover biodiversity levels in detail"
                     }
                   ]
                 }
@@ -154,22 +120,6 @@
                       "type": "TEXT",
                       "content": "The greenhouse effect is a natural process that warms the Earth's surface. When the Sun's energy reaches the Earth's atmosphere, some of it is reflected back to space and the rest is absorbed and re-radiated by greenhouse gases.\n\nGreenhouse gases include water vapor, carbon dioxide, methane, nitrous oxide, and ozone. These gases act like a blanket, trapping heat in the atmosphere and warming the Earth.\n\nThe natural greenhouse effect is essential for life on Earth. Without it, the Earth's average temperature would be about -18°C instead of the current average of 15°C.\n\nThe enhanced greenhouse effect refers to the intensification of this natural process due to increased emissions of greenhouse gases from human activities, primarily the burning of fossil fuels, deforestation, and industrial processes.",
                       "metadata": null
-                    },
-                    {
-                      "type": "DIAGRAM",
-                      "content": "assets/images/syllabus/greenhouse_effect.jpg",
-                      "metadata": {
-                        "caption": "The greenhouse effect process",
-                        "attribution": "Climate Science"
-                      }
-                    }
-                  ],
-                  "resources": [
-                    {
-                      "type": "ARTICLE",
-                      "title": "Understanding the Greenhouse Effect",
-                      "url": "https://www.example.com/greenhouse-effect",
-                      "notes": "Clear explanation with diagrams"
                     }
                   ]
                 }
@@ -206,15 +156,77 @@
                         "difficulty": "medium"
                       }
                     }
-                  ],
-                  "resources": [
-                    {
-                      "type": "NOTES",
-                      "title": "Air Pollutants: Sources and Effects",
-                      "url": "https://www.example.com/notes/air-pollutants",
-                      "notes": "Tabular format listing all major pollutants"
-                    }
                   ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "env_protected_areas",
+          "name": "Protected Areas & Species Conservation",
+          "description": "National Parks, Wildlife Sanctuaries, Biosphere Reserves, Ramsar sites, and flagship projects",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "env_pa_projects",
+              "name": "Protected Area Network & Flagship Projects",
+              "description": "WPA 1972 categories, Project Tiger, Project Elephant, Cheetah reintroduction, and IUCN",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "env_pa_types",
+                  "name": "National Parks, Sanctuaries & Biosphere Reserves",
+                  "description": "In-situ vs ex-situ conservation, MAB program, core/buffer/transition zones"
+                },
+                {
+                  "id": "env_iucn_species",
+                  "name": "IUCN Red List & Flagship Species Projects",
+                  "description": "CR/EN/VU criteria, Project Tiger, Project Elephant, and Wetlands/Ramsar"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "env_laws_conventions",
+          "name": "Environmental Laws, Pollution & International Conventions",
+          "description": "EPA, WPA, FCA, BDA, NGT, CBD, UNFCCC, Paris, CITES, Montreal, and EIA",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "env_laws_india",
+              "name": "Indian Environmental Legislation & EIA",
+              "description": "EPA 1986, WPA 1972, FCA 1980, BDA 2002, NGT 2010, CAMPA, and pollution rules",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "env_key_acts",
+                  "name": "Core Acts & Statutory Authorities",
+                  "description": "WPA, EPA, Forest Rights Act, Biodiversity Act, NGT, and CPCB/SPCB"
+                },
+                {
+                  "id": "env_pollution_waste",
+                  "name": "Pollution, E-Waste & EIA",
+                  "description": "Air/water/soil/noise pollution, NAAQS, plastic/e-waste rules, and EIA stages"
+                }
+              ]
+            },
+            {
+              "id": "env_intl_treaties",
+              "name": "International Conventions & Agreements",
+              "description": "Rio 1992, UNFCCC/Paris, CBD/Kunming-Montreal, Ramsar, CITES, CMS, Basel, and Kigali",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "env_climate_treaties",
+                  "name": "UNFCCC, Paris Agreement, Kyoto & Kigali",
+                  "description": "NDCs, carbon markets, Loss & Damage Fund, ozone depletion, and Montreal Protocol"
+                },
+                {
+                  "id": "env_bio_chem_treaties",
+                  "name": "CBD, Ramsar, CITES, CMS & Hazardous Waste",
+                  "description": "Nagoya/Cartagena protocols, Montreux Record, and Basel/Rotterdam/Stockholm"
                 }
               ]
             }

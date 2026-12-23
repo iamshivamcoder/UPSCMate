@@ -68,8 +68,8 @@ class MarkTopicAsStudiedUseCase @Inject constructor(
 class MarkTopicAsCompletedUseCase @Inject constructor(
     private val topicRepository: TopicRepository
 ) {
-    suspend operator fun invoke(id: Long) {
-        topicRepository.markTopicAsCompleted(id)
+    suspend operator fun invoke(id: Long, completed: Boolean = true) {
+        topicRepository.setTopicCompleted(id, completed)
     }
 }
 

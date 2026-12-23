@@ -18,7 +18,6 @@ import javax.inject.Singleton
 object ViewModelModule {
 
     @Provides
-    @Singleton
     fun provideSyllabusUiStateManager(): SyllabusUiStateManager {
         return SyllabusUiStateManager()
     }

@@ -94,8 +94,8 @@ class SyllabusJsonLoader @Inject constructor(
                             Timber.e("Failed to parse syllabus data from $filePath - result is null")
                             return@withContext null
                         }
-                    } catch (e: JsonDataException) {
-                        // Handle JSON parsing error at the individual file level
+                    } catch (e: Exception) {
+                        // Handle JSON parsing/encoding errors at the individual file level
                         Timber.e(
                             e,
                             "JSON parsing error in syllabus data from $filePath: ${e.message}"
@@ -115,60 +115,17 @@ class SyllabusJsonLoader @Inject constructor(
     }
 
     /**
-     * Attempts to repair common issues in syllabus JSON files
+     * Attempts to repair common issues in syllabus JSON files (e.g., raw string arrays in content)
      */
     private fun repairCommonJsonIssues(jsonString: String): String {
         return try {
-            // Common issue: content array is using strings instead of objects
-            // Look for patterns like "content": ["text1", "text2"] and convert to
-            // "content": [{"type": "TEXT", "content": "text1"}, {"type": "TEXT", "content": "text2"}]
-            val contentArrayPattern = """"content"\s*:\s*\[\s*"([^"]+)"\s*]""".toRegex()
-            var repairedJson = jsonString
-            
-            // Replace string arrays with proper ContentBlock objects
-            val matches = contentArrayPattern.findAll(jsonString)
-            for (match in matches) {
+            val contentArrayPattern = """"content"\s*:\s*\[\s*"((?:\\.|[^"\\])*)"\s*]""".toRegex()
+            contentArrayPattern.replace(jsonString) { match ->
                 val stringContent = match.groupValues[1]
-                val replacement = """\"content\": [{"type": "TEXT", "content": "$stringContent"}]"""
-                repairedJson = repairedJson.replace(match.value, replacement)
-                Timber.d("Repaired content string array: ${match.value} -> $replacement")
+                """"content": [{"type": "TEXT", "content": "$stringContent", "metadata": null}]"""
             }
-            
-            // Fix individual string elements in content arrays
-            val contentElementPattern = """"content"\s*:\s*\[\s*(.+?)\s*]""".toRegex(RegexOption.DOT_MATCHES_ALL)
-            val elementMatches = contentElementPattern.findAll(repairedJson)
-            for (match in elementMatches) {
-                val arrayContent = match.groupValues[1]
-                
-                // Check if this contains quoted strings that aren't part of objects
-                if (arrayContent.contains(""""[^{]""".toRegex())) {
-                    val stringPattern = """"([^"]+)"""".toRegex()
-                    val stringMatches = stringPattern.findAll(arrayContent)
-                    var newArrayContent = arrayContent
-                    
-                    for (stringMatch in stringMatches) {
-                        val stringValue = stringMatch.groupValues[1]
-                        // Skip if this is already part of an object structure
-                        if (!stringMatch.value.startsWith(""""type":""") && 
-                            !stringMatch.value.startsWith(""""content":""")) {
-                            val objectReplacement = """{"type": "TEXT", "content": "$stringValue"}"""
-                            newArrayContent = newArrayContent.replace(stringMatch.value, objectReplacement)
-                        }
-                    }
-                    
-                    if (newArrayContent != arrayContent) {
-                        repairedJson = repairedJson.replace(
-                            """"content": [$arrayContent]""", 
-                            """"content": [$newArrayContent]"""
-                        )
-                    }
-                }
-            }
-            
-            repairedJson
         } catch (e: Exception) {
             Timber.e(e, "Error repairing JSON: ${e.message}")
-            // If repair fails, return original string
             jsonString
         }
     }
@@ -283,14 +240,20 @@ class SyllabusJsonLoader @Inject constructor(
 
                     Timber.d("Mapped subject ID '${subjectData.id}' to database ID $subjectId for subject ${subjectData.name}")
 
-                    // Calculate total topics - combining into a single pass for better performance
-                    val totalTopics = calculateTotalTopics(subjectData)
+                    // Process the topics first so totalTopics matches actual stored rows
+                    val beforeCount = topics.size
+                    processSubjectTopics(subjectData, subjectId, topics)
+                    val totalTopics = topics.size - beforeCount
+
+                    val subjectType = runCatching {
+                        SubjectType.valueOf(subjectData.type.uppercase())
+                    }.getOrDefault(SubjectType.PRELIMINARY)
 
                     val subject = SubjectEntity(
                         subjectId = subjectId,
                         name = subjectData.name,
                         description = subjectData.description,
-                        type = SubjectType.valueOf(subjectData.type),
+                        type = subjectType,
                         iconUrl = subjectData.iconUrl,
                         totalTopics = totalTopics,
                         completedTopics = 0,
@@ -302,9 +265,6 @@ class SyllabusJsonLoader @Inject constructor(
                     )
 
                     subjects.add(subject)
-
-                    // Process the topics based on structure (subSubjects or direct chapters)
-                    processSubjectTopics(subjectData, subjectId, topics)
                     
                 } catch (e: Exception) {
                     Timber.e(e, "Error processing subject ${subjectData.id}: ${e.message}")
@@ -313,20 +273,6 @@ class SyllabusJsonLoader @Inject constructor(
 
             Timber.d("Converted to entities: ${subjects.size} subjects, ${topics.size} topics")
             Pair(subjects, topics)
-        }
-    }
-   
-    /**
-     * Calculates the total number of topics in a subject
-     */
-    private fun calculateTotalTopics(subjectData: SubjectData): Int {
-        // Handle both direct chapters and subSubjects with a more efficient approach
-        return if (subjectData.subSubjects != null && subjectData.subSubjects.isNotEmpty()) {
-            subjectData.subSubjects.sumOf { subSubject ->
-                subSubject.chapters.sumOf { chapter -> chapter.topics.size }
-            }
-        } else {
-            subjectData.chapters?.sumOf { it.topics.size } ?: 0
         }
     }
    
@@ -358,7 +304,7 @@ class SyllabusJsonLoader @Inject constructor(
         Timber.d("Processing ${subjectData.subSubjects?.size} subSubjects for ${subjectData.name}")
        
         subjectData.subSubjects?.forEach { subSubjectData ->
-            val subSubjectId = SyllabusIDUtil.generateSubSubjectId(subjectData.name, subSubjectData.name)
+            val subSubjectId = SyllabusIDUtil.generateScopedId(subjectId, "ss", subSubjectData.id)
             
             // Create subSubject as Level 1 topic
             val subSubjectTopic = TopicEntity(
@@ -375,7 +321,7 @@ class SyllabusJsonLoader @Inject constructor(
             
             // Process chapters within this subSubject
             subSubjectData.chapters.forEach { chapterData ->
-                val chapterId = SyllabusIDUtil.generateChapterId(subSubjectData.name, chapterData.name)
+                val chapterId = SyllabusIDUtil.generateScopedId(subjectId, "ss", subSubjectData.id, "ch", chapterData.id)
                 
                 // Create chapter as Level 2 topic
                 val chapter = TopicEntity(
@@ -405,7 +351,7 @@ class SyllabusJsonLoader @Inject constructor(
         topics: MutableList<TopicEntity>
     ) {
         subjectData.chapters?.forEach { chapterData ->
-            val chapterId = SyllabusIDUtil.generateChapterId(subjectData.name, chapterData.name)
+            val chapterId = SyllabusIDUtil.generateScopedId(subjectId, "ch", chapterData.id)
             
             // Create chapter as Level 1 topic
             val chapter = TopicEntity(
@@ -426,12 +372,7 @@ class SyllabusJsonLoader @Inject constructor(
     }
    
     /**
-     * Process topics within a chapter
-     * @param chapterData The chapter data
-     * @param subjectId The subject ID
-     * @param chapterId The chapter ID
-     * @param topics Mutable list to add topics to
-     * @param topicLevel The level for topics in this chapter
+     * Process topics within a chapter using stable subject-scoped JSON IDs
      */
     private fun processChapterTopics(
         chapterData: ChapterData,
@@ -441,7 +382,7 @@ class SyllabusJsonLoader @Inject constructor(
         topicLevel: Int
     ) {
         chapterData.topics.forEach { topicData ->
-            val topicId = SyllabusIDUtil.generateTopicId(chapterData.name, topicData.name)
+            val topicId = SyllabusIDUtil.generateScopedId(subjectId, "ch", chapterData.id, "t", topicData.id)
             
             // Create topic entity
             val topic = TopicEntity(
@@ -456,12 +397,9 @@ class SyllabusJsonLoader @Inject constructor(
             )
             topics.add(topic)
             
-            // Process subtopics
-            topicData.subtopics?.forEachIndexed { subtopicIndex, subtopicData ->
-                val subtopicId = SyllabusIDUtil.generateSubtopicId(
-                    topicId.toString(),
-                    (subtopicIndex + 1).toString()
-                )
+            // Process subtopics using stable JSON ID (never positional index)
+            topicData.subtopics?.forEach { subtopicData ->
+                val subtopicId = SyllabusIDUtil.generateScopedId(subjectId, "ch", chapterData.id, "t", topicData.id, "st", subtopicData.id)
                 
                 // Create subtopic entity
                 val subtopic = TopicEntity(

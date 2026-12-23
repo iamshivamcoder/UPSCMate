@@ -1,16 +1,11 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2025-03-08T15:00:00Z",
+  "lastUpdated": "2026-12-23T00:00:00Z",
   "examTypes": [
     {
       "id": "prelims",
       "name": "Preliminary Examination",
       "description": "First stage of UPSC Civil Services Examination"
-    },
-    {
-      "id": "mains",
-      "name": "Main Examination",
-      "description": "Second stage of UPSC Civil Services Examination"
     }
   ],
   "subjects": [
@@ -21,7 +16,7 @@
       "type": "PRELIMINARY",
       "paperCode": "GS-P1-ECO",
       "examType": "GS",
-      "totalMarks": 100,
+      "totalMarks": 200,
       "duration": 120,
       "iconUrl": null,
       "orderIndex": 4,
@@ -45,23 +40,8 @@
                   "content": [
                     {
                       "type": "TEXT",
-                      "content": "Economic liberalization in India began in 1991 under the leadership of Prime Minister P.V. Narasimha Rao and Finance Minister Dr. Manmohan Singh. The crisis that led to these reforms was a severe balance of payments crisis, where India's foreign exchange reserves had dropped to just $1.2 billion, barely enough to cover three weeks of imports.\n\n**Key Liberalization Measures:**\n\n1. **Industrial Licensing Policy Reforms:**\n   - Abolition of industrial licensing for most industries\n   - Only 6 industries remained under licensing (later reduced further)\n   - Removal of MRTP Act restrictions\n\n2. **Financial Sector Reforms:**\n   - Reduction in CRR and SLR rates\n   - Deregulation of interest rates\n   - Increased autonomy to banks\n   - Establishment of Securities and Exchange Board of India (SEBI) as regulatory authority\n\n3. **Foreign Exchange Reforms:**\n   - Introduction of dual exchange rate in 1992\n   - Full convertibility on trade account\n   - Partial convertibility on capital account\n   - Adoption of market-determined exchange rate system\n\n4. **Capital Market Reforms:**\n   - Opening of markets to foreign institutional investors (FIIs)\n   - Permission for Indian companies to raise capital abroad\n   - Establishment of National Stock Exchange (NSE)\n   - Introduction of electronic trading\n\nThese reforms helped India overcome the immediate crisis and set the stage for higher growth in the decades that followed.",
+                      "content": "Economic liberalization in India began in 1991 under the leadership of Prime Minister P.V. Narasimha Rao and Finance Minister Dr. Manmohan Singh. The crisis that led to these reforms was a severe balance of payments crisis, where India's foreign exchange reserves had dropped to just $1.2 billion, barely enough to cover three weeks of imports.\n\n**Key Liberalization Measures:**\n\n1. **Industrial Licensing Policy Reforms:**\n   - Abolition of industrial licensing for most industries\n   - Industrial licensing was initially retained for 18 industries in 1991 and later reduced to 5/6 strategic industries (later reduced further)\n   - Removal of MRTP Act restrictions\n\n2. **Financial Sector Reforms:**\n   - Reduction in CRR and SLR rates\n   - Deregulation of interest rates\n   - Increased autonomy to banks\n   - Establishment of Securities and Exchange Board of India (SEBI) as regulatory authority\n\n3. **Foreign Exchange Reforms:**\n   - Introduction of dual exchange rate in 1992\n   - Full convertibility on trade account\n   - Partial convertibility on capital account\n   - Adoption of market-determined exchange rate system\n\n4. **Capital Market Reforms:**\n   - Opening of markets to foreign institutional investors (FIIs)\n   - Permission for Indian companies to raise capital abroad\n   - Establishment of National Stock Exchange (NSE)\n   - Introduction of electronic trading\n\nThese reforms helped India overcome the immediate crisis and set the stage for higher growth in the decades that followed.",
                       "metadata": null
-                    },
-                    {
-                      "type": "FLASHCARD",
-                      "content": "Q: Which two key figures were responsible for the 1991 economic reforms in India?|A: Prime Minister P.V. Narasimha Rao and Finance Minister Dr. Manmohan Singh",
-                      "metadata": {
-                        "difficulty": "easy"
-                      }
-                    },
-                    {
-                      "type": "QUIZ",
-                      "content": "{\"question\":\"What was the immediate crisis that led to the 1991 economic reforms?\",\"options\":[\"Food shortage\",\"Political instability\",\"Balance of payments crisis\",\"High unemployment\"],\"correctAnswer\":2,\"explanation\":\"India faced a severe balance of payments crisis in 1991, with foreign exchange reserves dropping to just $1.2 billion, barely enough to cover three weeks of imports. This immediate crisis necessitated the economic reforms.\"}",
-                      "metadata": {
-                        "difficulty": "medium",
-                        "topics": ["economy", "reforms"]
-                      }
                     }
                   ],
                   "resources": [
@@ -119,19 +99,14 @@
                       "metadata": null
                     },
                     {
-                      "type": "DIAGRAM",
-                      "content": "assets/images/syllabus/budget_structure.jpg",
-                      "metadata": {
-                        "caption": "Structure of Union Budget",
-                        "attribution": "Based on Ministry of Finance data"
-                      }
-                    },
-                    {
                       "type": "QUIZ",
                       "content": "{\"question\":\"Which of the following deficits excludes interest payments from its calculation?\",\"options\":[\"Fiscal Deficit\",\"Revenue Deficit\",\"Primary Deficit\",\"Budget Deficit\"],\"correctAnswer\":2,\"explanation\":\"Primary Deficit is calculated as Fiscal Deficit minus interest payments. It shows the borrowing requirement of the government excluding interest obligations on past debt.\"}",
                       "metadata": {
                         "difficulty": "medium",
-                        "topics": ["economy", "budget"]
+                        "topics": [
+                          "economy",
+                          "budget"
+                        ]
                       }
                     }
                   ],
@@ -167,15 +142,8 @@
                   "content": [
                     {
                       "type": "TEXT",
-                      "content": "The Reserve Bank of India uses various monetary policy tools to regulate money supply, control inflation, and ensure price stability in the economy. These tools can be broadly classified into quantitative and qualitative measures.\n\n**Quantitative Tools:**\n\n1. **Repo Rate:** Rate at which RBI lends to commercial banks. Increase reduces money supply and vice versa.\n\n2. **Reverse Repo Rate:** Rate at which RBI borrows from commercial banks. Increase incentivizes banks to park funds with RBI.\n\n3. **Cash Reserve Ratio (CRR):** Minimum percentage of deposits banks must maintain as cash with RBI. Higher CRR reduces lendable funds.\n\n4. **Statutory Liquidity Ratio (SLR):** Minimum percentage of deposits banks must maintain in liquid assets. Higher SLR reduces lendable funds.\n\n5. **Bank Rate:** Rate at which RBI lends to commercial banks against non-SLR securities. Acts as a penalty rate for banks.\n\n6. **Marginal Standing Facility (MSF):** Emergency window for banks to borrow overnight against approved securities.\n\n7. **Open Market Operations (OMO):** Buying/selling government securities to inject/absorb liquidity.\n\n**Qualitative Tools:**\n\n1. **Credit Rationing:** Setting limits on loans to certain sectors.\n\n2. **Margin Requirements:** Determining the loan-to-value ratio for secured loans.\n\n3. **Moral Suasion:** Persuading banks to follow RBI's policy directions.\n\n4. **Direct Action:** Taking punitive actions against non-compliant banks.\n\nAfter the adoption of the inflation targeting framework in 2016, RBI primarily uses the repo rate as its main policy tool. The Monetary Policy Committee (MPC) meets bi-monthly to decide on the policy rate based on inflation and growth outlook.",
+                      "content": "Bank Rate is the rate at which the RBI rediscounts bills of exchange or lends long-term funds to commercial banks without collateral (currently aligned with the Marginal Standing Facility rate).",
                       "metadata": null
-                    },
-                    {
-                      "type": "FLASHCARD",
-                      "content": "Q: What is the current inflation target range set for RBI's Monetary Policy Committee?|A: 4% with a tolerance band of ±2% (i.e., 2-6%)",
-                      "metadata": {
-                        "difficulty": "medium"
-                      }
                     }
                   ],
                   "resources": [
@@ -186,6 +154,89 @@
                       "notes": "RBI's official explanation of monetary policy framework"
                     }
                   ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "eco_macro_growth",
+          "name": "National Income, Growth, Poverty & Demographics",
+          "description": "GDP, GNP, inclusive growth, unemployment, HDI, and demographic dividend",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "eco_gdp_poverty",
+              "name": "National Income Accounting & Inclusive Growth",
+              "description": "GDP vs GNP, base year, nominal vs real, poverty estimation, and Gini",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "eco_gdp_basics",
+                  "name": "GDP, GNP, NDP & Deflator",
+                  "description": "Factor cost vs market price, basic prices, and GVA accounting"
+                },
+                {
+                  "id": "eco_poverty_demographics",
+                  "name": "Poverty, Unemployment & Demographics",
+                  "description": "Tendulkar/Rangarajan, MPI, PLFS, LFPR, and demographic dividend"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "eco_inflation_banking",
+          "name": "Inflation, Banking & Financial Markets",
+          "description": "CPI/WPI, RBI tools, Basel norms, NPAs, money & capital markets",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "eco_inflation_markets",
+              "name": "Inflation & Financial Markets",
+              "description": "Headline vs core inflation, MPC, NBFCs, SEBI, G-Secs, and bonds",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "eco_inflation_mpc",
+                  "name": "Inflation Indices & Monetary Policy Committee",
+                  "description": "CPI-Combined, WPI, demand-pull vs cost-push, and 4% +/- 2% target"
+                },
+                {
+                  "id": "eco_capital_money_markets",
+                  "name": "Money Market, Capital Market & NPAs",
+                  "description": "T-bills, commercial paper, IPOs, G-Secs, SARFAESI, IBC, and Basel III"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "eco_sectors_external",
+          "name": "Agriculture, Industry, External Sector & Institutions",
+          "description": "Subsidies, BoP, exchange rates, WTO, IMF, World Bank, and NITI Aayog",
+          "importance": 5,
+          "topics": [
+            {
+              "id": "eco_agri_external",
+              "name": "Agriculture, BoP & International Institutions",
+              "description": "MSP, PDS, FDI/FPI, current/capital account, exchange rate, and Bretton Woods",
+              "importance": 5,
+              "subtopics": [
+                {
+                  "id": "eco_agri_msp_pds",
+                  "name": "Agriculture, MSP, PDS & Food Security",
+                  "description": "CACP, FRP, procurement, buffer stocks, and NFSA 2013"
+                },
+                {
+                  "id": "eco_bop_exchange",
+                  "name": "Balance of Payments & Exchange Rate",
+                  "description": "CAD, forex reserves, NEER/REER, depreciation vs devaluation, and convertibility"
+                },
+                {
+                  "id": "eco_global_orgs",
+                  "name": "IMF, World Bank, WTO & NITI Aayog",
+                  "description": "SDR, quotas, AoA amber/green/blue boxes, and cooperative federalism"
                 }
               ]
             }

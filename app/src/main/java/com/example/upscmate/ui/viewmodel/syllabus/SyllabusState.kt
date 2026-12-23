@@ -126,24 +126,20 @@ class SyllabusTopicManager @Inject constructor( // Added @Inject
 
     suspend fun getTopicByName(topicName: String): DomainTopic? {
         try {
-            topicCache[topicName]?.let {
-                logDebug("🔍 Cache hit for topic: $topicName")
-                return it
-            }
             val entity = topicRepository.getTopicByName(topicName)
             if (entity != null) {
                 val domainTopic = topicMapper.mapToDomain(entity)
-                logDebug("📂 Found topic in database: $topicName with ID ${domainTopic.id}")
-                topicCache[topicName] = domainTopic
+                logDebug("Found topic in database: $topicName with ID ${domainTopic.id}")
+                topicCache["${domainTopic.subjectId}:$topicName"] = domainTopic
                 return domainTopic
             }
-            logWarning("❓ Topic not found in repository: $topicName")
+            logWarning("Topic not found in repository: $topicName")
             return null
         } catch (e: CancellationException) {
             logWarning("Coroutine cancelled during topic lookup for: $topicName")
             throw e
         } catch (e: Exception) {
-            logError("❌ Error finding topic by name '$topicName': ${e.message}", e)
+            logError("Error finding topic by name '$topicName': ${e.message}", e)
             return null
         }
     }
@@ -274,10 +270,9 @@ class SyllabusTopicManager @Inject constructor( // Added @Inject
 }
 
 /**
- * Manages UI state updates for the Syllabus screen
- * Extracted from SyllabusViewModel to reduce complexity
+ * Manages UI state updates for the Syllabus screen.
+ * Scoped per ViewModel (not @Singleton) so navigating between overview and subject screens never stomps state.
  */
-@Singleton
 class SyllabusUiStateManager @Inject constructor() {
     private val TAG = "SyllabusUiStateManager"
 
@@ -364,6 +359,26 @@ class SyllabusUiStateManager @Inject constructor() {
             )
         }
         logDebug("Navigated to subject with ID: $subjectId")
+    }
+
+    /**
+     * Navigate to a topic view (level 2)
+     */
+    fun navigateToTopic(topicId: Long) {
+        _uiState.update {
+            it.copy(
+                currentTopicId = topicId,
+                currentLevel = 2
+            )
+        }
+        logDebug("Navigated to topic with ID: $topicId")
+    }
+
+    /**
+     * Clear transient UI message after showing toast/snackbar
+     */
+    fun clearMessage() {
+        _uiState.update { it.copy(message = null) }
     }
 
     /**

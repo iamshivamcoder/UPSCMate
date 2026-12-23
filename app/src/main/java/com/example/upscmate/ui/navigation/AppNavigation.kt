@@ -581,13 +581,18 @@ private fun NavGraphBuilder.syllabusScreens(
         )
     ) { entry ->
         val topicId = entry.arguments?.getLong("topicId")
-        if (topicId == null) {
+        if (topicId == null || topicId <= 0L) {
             LaunchedEffect(Unit) { navController.navigateUp() }
             return@composable
         }
         TopicDetailScreen(
             topicId = topicId,
-            onBackClick = { navController.navigateUp() }
+            onBackClick = { navController.navigateUp() },
+            onTopicClick = { childId ->
+                if (childId > 0L) {
+                    navController.navigate("topic_detail/$childId")
+                }
+            }
         )
     }
     composable(
@@ -599,7 +604,7 @@ private fun NavGraphBuilder.syllabusScreens(
             }
         )
     ) { entry ->
-        val subjectId = entry.arguments?.getLong("subjectId") ?: 1L
+        val subjectId = entry.arguments?.getLong("subjectId") ?: -1L
 
         when (subjectId) {
             in 1L..10L -> {
@@ -614,11 +619,14 @@ private fun NavGraphBuilder.syllabusScreens(
                     navController = navController
                 )
             }
-            else -> {
+            in 21L..30L -> {
                 OptionalSubjectScreen(
                     subjectId = subjectId,
                     navController = navController
                 )
+            }
+            else -> {
+                LaunchedEffect(Unit) { navController.navigateUp() }
             }
         }
     }

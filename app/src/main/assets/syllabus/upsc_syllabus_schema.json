@@ -3,7 +3,12 @@
   "title": "UPSC Syllabus Schema",
   "description": "Schema for defining UPSC syllabus content",
   "type": "object",
-  "required": ["version", "lastUpdated", "examTypes", "subjects"],
+  "required": [
+    "version",
+    "lastUpdated",
+    "examTypes",
+    "subjects"
+  ],
   "properties": {
     "version": {
       "type": "string",
@@ -19,11 +24,21 @@
       "description": "Different exam types in UPSC",
       "items": {
         "type": "object",
-        "required": ["id", "name", "description"],
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "description": { "type": "string" }
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
         }
       }
     },
@@ -32,32 +47,71 @@
       "description": "List of subjects in the syllabus",
       "items": {
         "type": "object",
-        "required": ["id", "name", "type", "chapters"],
+        "required": [
+          "id",
+          "name",
+          "type"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "description": { "type": "string" },
-          "type": { 
-            "type": "string",
-            "enum": ["PRELIMINARY", "MAINS", "OPTIONAL"] 
+          "id": {
+            "type": "string"
           },
-          "paperCode": { "type": "string" },
-          "examType": { "type": "string" },
-          "totalMarks": { "type": "integer" },
-          "duration": { "type": "integer" },
-          "iconUrl": { "type": ["string", "null"] },
-          "orderIndex": { "type": "integer" },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PRELIMINARY",
+              "MAINS",
+              "OPTIONAL"
+            ]
+          },
+          "paperCode": {
+            "type": "string"
+          },
+          "examType": {
+            "type": "string"
+          },
+          "totalMarks": {
+            "type": "integer"
+          },
+          "duration": {
+            "type": "integer"
+          },
+          "iconUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orderIndex": {
+            "type": "integer"
+          },
           "chapters": {
             "type": "array",
             "description": "Chapters under this subject",
             "items": {
               "type": "object",
-              "required": ["id", "name", "topics"],
+              "required": [
+                "id",
+                "name",
+                "topics"
+              ],
               "properties": {
-                "id": { "type": "string" },
-                "name": { "type": "string" },
-                "description": { "type": "string" },
-                "importance": { 
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "importance": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 5
@@ -67,12 +121,21 @@
                   "description": "Topics under this chapter",
                   "items": {
                     "type": "object",
-                    "required": ["id", "name"],
+                    "required": [
+                      "id",
+                      "name"
+                    ],
                     "properties": {
-                      "id": { "type": "string" },
-                      "name": { "type": "string" },
-                      "description": { "type": "string" },
-                      "importance": { 
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "importance": {
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 5
@@ -81,23 +144,50 @@
                         "type": "array",
                         "items": {
                           "type": "object",
-                          "required": ["id", "name"],
+                          "required": [
+                            "id",
+                            "name"
+                          ],
                           "properties": {
-                            "id": { "type": "string" },
-                            "name": { "type": "string" },
-                            "description": { "type": "string" },
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
                             "content": {
                               "type": "array",
                               "items": {
                                 "type": "object",
-                                "required": ["type", "content"],
+                                "required": [
+                                  "type",
+                                  "content"
+                                ],
                                 "properties": {
-                                  "type": { 
+                                  "type": {
                                     "type": "string",
-                                    "enum": ["TEXT", "IMAGE", "VIDEO", "QUIZ", "FLASHCARD", "DIAGRAM", "MINDMAP"]
+                                    "enum": [
+                                      "TEXT",
+                                      "IMAGE",
+                                      "VIDEO",
+                                      "QUIZ",
+                                      "FLASHCARD",
+                                      "DIAGRAM",
+                                      "MINDMAP"
+                                    ]
                                   },
-                                  "content": { "type": "string" },
-                                  "metadata": { "type": ["object", "null"] }
+                                  "content": {
+                                    "type": "string"
+                                  },
+                                  "metadata": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ]
+                                  }
                                 }
                               }
                             },
@@ -105,15 +195,208 @@
                               "type": "array",
                               "items": {
                                 "type": "object",
-                                "required": ["type", "title", "url"],
+                                "required": [
+                                  "type",
+                                  "title",
+                                  "url"
+                                ],
                                 "properties": {
-                                  "type": { 
+                                  "type": {
                                     "type": "string",
-                                    "enum": ["ARTICLE", "VIDEO", "BOOK", "QUESTION_PAPER", "NOTES", "OTHER"]
+                                    "enum": [
+                                      "ARTICLE",
+                                      "VIDEO",
+                                      "BOOK",
+                                      "QUESTION_PAPER",
+                                      "NOTES",
+                                      "OTHER"
+                                    ]
                                   },
-                                  "title": { "type": "string" },
-                                  "url": { "type": "string" },
-                                  "notes": { "type": ["string", "null"] }
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  },
+                                  "notes": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "subSubjects": {
+            "type": "array",
+            "description": "Optional sub-subject groupings containing chapters",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "chapters"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "importance": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "chapters": {
+                  "type": "array",
+                  "description": "Chapters under this subject",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "topics"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "importance": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      "topics": {
+                        "type": "array",
+                        "description": "Topics under this chapter",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "importance": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 5
+                            },
+                            "subtopics": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "description": {
+                                    "type": "string"
+                                  },
+                                  "content": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "type",
+                                        "content"
+                                      ],
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "enum": [
+                                            "TEXT",
+                                            "IMAGE",
+                                            "VIDEO",
+                                            "QUIZ",
+                                            "FLASHCARD",
+                                            "DIAGRAM",
+                                            "MINDMAP"
+                                          ]
+                                        },
+                                        "content": {
+                                          "type": "string"
+                                        },
+                                        "metadata": {
+                                          "type": [
+                                            "object",
+                                            "null"
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "resources": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "type",
+                                        "title",
+                                        "url"
+                                      ],
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "enum": [
+                                            "ARTICLE",
+                                            "VIDEO",
+                                            "BOOK",
+                                            "QUESTION_PAPER",
+                                            "NOTES",
+                                            "OTHER"
+                                          ]
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "url": {
+                                          "type": "string"
+                                        },
+                                        "notes": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  }
                                 }
                               }
                             }

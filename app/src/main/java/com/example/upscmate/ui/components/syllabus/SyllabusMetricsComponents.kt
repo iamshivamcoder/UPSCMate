@@ -61,7 +61,18 @@ private fun CategoryPieChart(
     categoryColors: List<Color>
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surface
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val fallbackColor = ThemeConfig.AppColors.study
     
+    if (categories.isEmpty()) {
+        Text(
+            text = "No category progress yet",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colorScheme.onSurfaceVariant
+        )
+        return
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -73,26 +84,47 @@ private fun CategoryPieChart(
                 .padding(8.dp),
             contentAlignment = Alignment.Center
         ) {
+            val safeTotal = categories.sumOf {
+                val v = if (it.second.isFinite()) it.second.coerceAtLeast(0f) else 0f
+                v.toDouble()
+            }.toFloat()
+
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val total = categories.sumOf { it.second.toDouble() }.toFloat()
-                var startAngle = -90f
-                
-                // Draw chart arcs
-                categories.forEachIndexed { index, (_, value) ->
-                    val sweepAngle = (value / total) * 360f
-                    drawArc(
-                        color = categoryColors[index],
-                        startAngle = startAngle,
-                        sweepAngle = sweepAngle,
-                        useCenter = true
-                    )
-                    startAngle += sweepAngle
+                if (safeTotal <= 0f) {
+                    drawCircle(color = trackColor)
+                } else {
+                    var startAngle = -90f
+                    categories.forEachIndexed { index, (_, rawValue) ->
+                        val value = if (rawValue.isFinite()) rawValue.coerceAtLeast(0f) else 0f
+                        val sweepAngle = (value / safeTotal) * 360f
+                        val sliceColor = if (categoryColors.isNotEmpty()) {
+                            categoryColors[index % categoryColors.size]
+                        } else {
+                            fallbackColor
+                        }
+                        if (sweepAngle > 0f) {
+                            drawArc(
+                                color = sliceColor,
+                                startAngle = startAngle,
+                                sweepAngle = sweepAngle,
+                                useCenter = true
+                            )
+                            startAngle += sweepAngle
+                        }
+                    }
                 }
                 
                 // Draw center circle for donut chart
                 drawCircle(
                     color = surfaceColor,
                     radius = size.minDimension / 4
+                )
+            }
+            if (safeTotal <= 0f) {
+                Text(
+                    text = "0%",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -104,11 +136,17 @@ private fun CategoryPieChart(
                 .padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            categories.forEachIndexed { index, (name, value) ->
+            categories.forEachIndexed { index, (name, rawValue) ->
+                val value = if (rawValue.isFinite()) rawValue.coerceIn(0f, 1f) else 0f
+                val sliceColor = if (categoryColors.isNotEmpty()) {
+                    categoryColors[index % categoryColors.size]
+                } else {
+                    fallbackColor
+                }
                 ChartLegendItem(
                     name = name,
                     value = value,
-                    color = categoryColors[index]
+                    color = sliceColor
                 )
             }
         }
@@ -147,6 +185,7 @@ fun WeeklyStudyCard(
     weekDays: List<String>,
     totalHours: Int
 ) {
+    val maxHours = maxOf(10, weeklyHours.maxOrNull() ?: 0)
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(
@@ -176,20 +215,30 @@ fun WeeklyStudyCard(
                 verticalAlignment = Alignment.Bottom
             ) {
                 weeklyHours.forEachIndexed { index, hours ->
+                    val safeHours = hours.coerceAtLeast(0)
+                    val barHeightDp = ((safeHours.toFloat() / maxHours.toFloat()) * 100f).coerceIn(2f, 100f)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom
                     ) {
+                        if (safeHours > 0) {
+                            Text(
+                                text = "${safeHours}h",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorScheme.onSurfaceVariant
+                            )
+                        }
                         Box(
                             modifier = Modifier
                                 .width(24.dp)
-                                .height((hours.toFloat() / 10f * 100).dp)
+                                .height(barHeightDp.dp)
                                 .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                                 .background(
                                     when {
-                                        hours > 7 -> ThemeConfig.AppColors.study
-                                        hours > 5 -> ThemeConfig.AppColors.practice
-                                        else -> ThemeConfig.AppColors.focus
+                                        safeHours > 7 -> ThemeConfig.AppColors.study
+                                        safeHours > 5 -> ThemeConfig.AppColors.practice
+                                        safeHours > 0 -> ThemeConfig.AppColors.focus
+                                        else -> colorScheme.surfaceVariant
                                     }
                                 )
                         )
@@ -197,7 +246,7 @@ fun WeeklyStudyCard(
                         Spacer(modifier = Modifier.height(4.dp))
                         
                         Text(
-                            text = weekDays[index],
+                            text = weekDays.getOrElse(index) { "" },
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurface
                         )
@@ -208,7 +257,7 @@ fun WeeklyStudyCard(
             Spacer(modifier = Modifier.height(8.dp))
             
             Text(
-                text = "Total: $totalHours hours this week",
+                text = "Total: ${totalHours.coerceAtLeast(0)} hours this week",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = ThemeConfig.AppColors.study,
@@ -344,25 +393,48 @@ fun SubjectProgressCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            subjectProgress.forEach { (subject, progress) ->
-                when {
-                    subject.startsWith("Prelims") -> SimpleProgressBar(
-                        progress = progress,
-                        color = ThemeConfig.AppColors.study
+            if (subjectProgress.isEmpty()) {
+                Text(
+                    text = "No subject progress recorded yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant
+                )
+            } else {
+                subjectProgress.forEach { (subject, rawProgress) ->
+                    val safeProgress = if (rawProgress.isFinite()) rawProgress.coerceIn(0f, 1f) else 0f
+                    val barColor = when {
+                        subject.startsWith("GS") || subject.startsWith("General Studies") || subject.startsWith("Essay") || subject == "Governance" ->
+                            ThemeConfig.AppColors.practice
+                        subject.startsWith("Psychology") || subject.startsWith("Optional") ->
+                            ThemeConfig.AppColors.focus
+                        else -> ThemeConfig.AppColors.study
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = subject,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "${(safeProgress * 100).toInt()}%",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = barColor
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    SimpleProgressBar(
+                        progress = safeProgress,
+                        color = barColor
                     )
-
-                    subject.startsWith("GS") -> SimpleProgressBar(
-                        progress = progress,
-                        color = ThemeConfig.AppColors.practice
-                    )
-
-                    else -> SimpleProgressBar(
-                        progress = progress,
-                        color = ThemeConfig.AppColors.focus
-                    )
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }
@@ -374,7 +446,7 @@ fun RecommendationsCard(
 ) {
     val weakestSubjects = remember(subjectProgress) {
         subjectProgress.entries
-            .sortedBy { it.value }
+            .sortedBy { if (it.value.isFinite()) it.value else 0f }
             .take(3)
             .map { it.key }
     }
@@ -399,37 +471,39 @@ fun RecommendationsCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = "Focus Areas:",
-                style = MaterialTheme.typography.titleMedium,
-                color = colorScheme.onSurface
-            )
+            if (weakestSubjects.isNotEmpty()) {
+                Text(
+                    text = "Focus Areas:",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colorScheme.onSurface
+                )
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            weakestSubjects.forEach { subject ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(vertical = 4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PriorityHigh,
-                        contentDescription = null,
-                        tint = ThemeConfig.AppColors.important,
-                        modifier = Modifier.size(16.dp)
-                    )
+                weakestSubjects.forEach { subject ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PriorityHigh,
+                            contentDescription = null,
+                            tint = ThemeConfig.AppColors.important,
+                            modifier = Modifier.size(16.dp)
+                        )
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
-                    Text(
-                        text = subject,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colorScheme.onSurface
-                    )
+                        Text(
+                            text = subject,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colorScheme.onSurface
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             Text(
                 text = "Study Tips:",

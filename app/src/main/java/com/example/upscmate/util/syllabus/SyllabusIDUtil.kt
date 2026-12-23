@@ -1,48 +1,46 @@
 package com.example.upscmate.util.syllabus
 
-import kotlin.math.absoluteValue
-
 /**
  * Utility object for standardized ID generation across the app
  */
 object SyllabusIDUtil {
+    private const val FNV_OFFSET_BASIS = -3750763034362895579L // 0xcbf29ce484222325uL.toLong()
+    private const val FNV_PRIME = 1099511628211L
+
     /**
-     * Generates a standardized chapter ID based on the subject name
-     * @param subjectName The name of the subject
-     * @param chapterName The name of the chapter
-     * @return A unique chapter ID
+     * Generates a stable, positive, non-zero 64-bit ID from delimited key parts using FNV-1a.
+     * Avoids 32-bit hashCode() collisions across subjects/chapters/topics.
      */
+    fun generateScopedId(subjectId: Long, vararg parts: String): Long {
+        val raw = buildString {
+            append(subjectId)
+            for (part in parts) {
+                append('|')
+                append(part.trim().lowercase())
+            }
+        }
+        var hash = FNV_OFFSET_BASIS
+        for (byte in raw.toByteArray(Charsets.UTF_8)) {
+            hash = hash xor (byte.toLong() and 0xffL)
+            hash *= FNV_PRIME
+        }
+        val positive = hash and Long.MAX_VALUE
+        return if (positive == 0L) 1L else positive
+    }
+
     fun generateChapterId(subjectName: String, chapterName: String): Long {
-        return (subjectName + chapterName).hashCode().toLong().absoluteValue
+        return generateScopedId(0L, "chapter", subjectName, chapterName)
     }
 
-    /**
-     * Generates a standardized topic ID based on the chapter name and topic name
-     * @param chapterName The name of the chapter
-     * @param topicName The name of the topic
-     * @return A unique topic ID
-     */
     fun generateTopicId(chapterName: String, topicName: String): Long {
-        return (chapterName + topicName).hashCode().toLong().absoluteValue
+        return generateScopedId(0L, "topic", chapterName, topicName)
     }
 
-    /**
-     * Generates a standardized subtopic ID based on the topic name and subtopic name
-     * @param topicName The name of the topic
-     * @param subtopicName The name of the subtopic
-     * @return A unique subtopic ID
-     */
     fun generateSubtopicId(topicName: String, subtopicName: String): Long {
-        return (topicName + subtopicName).hashCode().toLong().absoluteValue
+        return generateScopedId(0L, "subtopic", topicName, subtopicName)
     }
 
-    /**
-     * Generates a standardized sub-subject ID based on subject name and sub-subject name
-     * @param subjectName The name of the subject
-     * @param subSubjectName The name of the sub-subject
-     * @return A unique sub-subject ID
-     */
     fun generateSubSubjectId(subjectName: String, subSubjectName: String): Long {
-        return (subjectName + subSubjectName).hashCode().toLong().absoluteValue
+        return generateScopedId(0L, "subsubject", subjectName, subSubjectName)
     }
 }

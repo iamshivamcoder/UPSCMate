@@ -67,6 +67,8 @@ interface TopicRepository {
     // Topic status changes
     suspend fun markTopicAsStudied(topicId: Long)
     suspend fun markTopicAsCompleted(topicId: Long)
+    suspend fun setTopicCompleted(topicId: Long, completed: Boolean)
+    suspend fun updateTopicFlag(topicId: Long, isFlagged: Boolean)
 
     // Statistics
     suspend fun getCompletedTopicsCount(subjectId: Long): Int
