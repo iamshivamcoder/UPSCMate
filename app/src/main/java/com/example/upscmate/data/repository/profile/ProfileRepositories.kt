@@ -54,69 +54,61 @@ interface ProfileRepository {
 @Singleton
 class UserPreferencesRepository @Inject constructor(
     private val userPreferencesDao: UserPreferencesDao,
-    private val profileRepository: ProfileRepository, // Keep for ensuring user profile exists
+    private val profileRepository: ProfileRepository,
     private val auth: FirebaseAuth,
-    private val firestoreRepository: FirestoreRepository
+    private val firestoreRepository: FirestoreRepository,
+    @javax.inject.Named("appPrefs") private val appPrefs: android.content.SharedPreferences? = null
 ) {
     companion object {
-        // Keys (some might map to UserPreferencesEntity fields, others might be deprecated)
         const val KEY_THEME = "theme"
         const val KEY_LANGUAGE = "language"
         const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
         const val KEY_STUDY_GOAL_HOURS_PER_DAY = "study_goal_hours_per_day"
         const val KEY_FONT_SIZE = "font_size"
 
-        // Additional notification keys used by UI
         const val KEY_STUDY_REMINDERS = "study_reminders"
         const val KEY_GOAL_UPDATES = "goal_updates"
         const val KEY_REVISION_ALERTS = "revision_alerts"
         const val KEY_TEST_RESULTS = "test_results"
         const val KEY_NEW_CONTENT = "new_content"
 
-        // Default values for UserPreferencesEntity fields
         val DEFAULT_USER_PREFERENCES = UserPreferencesEntity(
-            userId = "", // userId will be set dynamically
+            userId = "",
             theme = "system",
             language = "en",
             notificationsEnabled = true,
             lastSyncTimestamp = null,
-            studyGoalHoursPerDay = 1.5f,
+            studyGoalHoursPerDay = 2.0f,
             preferredSubjects = emptyList(),
             fontSize = "medium"
         )
     }
 
-    private fun getCurrentUserId(): String? {
-        return auth.currentUser?.uid
-    }
+    private fun getCurrentUserId(): String? = auth.currentUser?.uid
 
     private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val notificationPrefUpdates = kotlinx.coroutines.flow.MutableStateFlow(0)
 
-    init {
-        // Initialization logic might change based on new entity structure
-        // For now, ensuring a default UserPreferencesEntity exists can be part of first access
-    }
+    private fun prefKeyFor(userId: String, key: String) = "user_${userId}_$key"
 
     private suspend fun ensureUserAndPreferencesExist(userId: String): UserPreferencesEntity {
         var prefs = userPreferencesDao.getPreferencesSuspend(userId)
         if (prefs == null) {
-            // Ensure user profile exists before creating preferences
             var userProfile = profileRepository.getUserProfileByIdDirectly(userId)
             if (userProfile == null) {
-                Timber.d("Creating default profile for user $userId as it was not found during preference ensure.")
+                Timber.d("Creating default profile for user $userId during preference ensure.")
                 userProfile = UserProfile(
                     userId = userId,
                     displayName = auth.currentUser?.displayName ?: "New User",
-                    email = auth.currentUser?.email ?: "$userId@upscmate.app",
+                    email = auth.currentUser?.email ?: "",
                     photoUrl = auth.currentUser?.photoUrl?.toString(),
                     createdAt = System.currentTimeMillis(),
                     lastLogin = System.currentTimeMillis()
                 )
                 profileRepository.saveUserProfile(userProfile)
             }
-            Timber.d("No preferences found for $userId. Creating default preferences entity.")
             prefs = DEFAULT_USER_PREFERENCES.copy(userId = userId)
-            userPreferencesDao.insertPreferences(prefs)
+            userPreferencesDao.upsertPreferences(prefs)
         }
         return prefs
     }
@@ -128,72 +120,114 @@ class UserPreferencesRepository @Inject constructor(
             return@withContext
         }
 
-        try {
-            val currentPrefs = ensureUserAndPreferencesExist(actualUserId)
-            val updatedPrefs = when (key) {
-                KEY_THEME -> currentPrefs.copy(theme = value as String)
-                KEY_LANGUAGE -> currentPrefs.copy(language = value as String)
-                KEY_NOTIFICATIONS_ENABLED -> currentPrefs.copy(notificationsEnabled = value as Boolean)
-                KEY_STUDY_GOAL_HOURS_PER_DAY -> currentPrefs.copy(studyGoalHoursPerDay = value as Float)
-                KEY_FONT_SIZE -> currentPrefs.copy(fontSize = value as String)
-                // Add other UserPreferencesEntity fields here
-                else -> {
-                    Timber.w("Preference key '$key' not recognized for UserPreferencesEntity.")
-                    null
+        val currentPrefs = ensureUserAndPreferencesExist(actualUserId)
+        when (key) {
+            KEY_THEME -> {
+                userPreferencesDao.upsertPreferences(currentPrefs.copy(theme = value.toString()))
+                repositoryScope.launch {
+                    firestoreRepository.updateUserPreference(actualUserId, "ui.$KEY_THEME", value.toString())
                 }
             }
-
-            if (updatedPrefs != null) {
-                userPreferencesDao.insertPreferences(updatedPrefs) // Uses OnConflictStrategy.REPLACE
-                Timber.d("UserPreferencesEntity updated for user $actualUserId with $key = $value")
-                
-                // Selective Firestore Sync (Example for theme)
-                if (key == KEY_THEME) {
-                    repositoryScope.launch {
-                        firestoreRepository.updateUserPreference(actualUserId, "ui.$KEY_THEME", value as String)
+            KEY_LANGUAGE -> userPreferencesDao.upsertPreferences(currentPrefs.copy(language = value.toString()))
+            KEY_NOTIFICATIONS_ENABLED -> userPreferencesDao.upsertPreferences(currentPrefs.copy(notificationsEnabled = value as Boolean))
+            KEY_STUDY_GOAL_HOURS_PER_DAY -> {
+                val hours = (value as Number).toFloat()
+                userPreferencesDao.upsertPreferences(currentPrefs.copy(studyGoalHoursPerDay = hours))
+            }
+            KEY_FONT_SIZE -> userPreferencesDao.upsertPreferences(currentPrefs.copy(fontSize = value.toString()))
+            PreferencesKeys.EXAM_TARGET.name, "exam_target" -> {
+                val target = value.toString()
+                appPrefs?.edit()?.putString(prefKeyFor(actualUserId, PreferencesKeys.EXAM_TARGET.name), target)?.apply()
+                repositoryScope.launch {
+                    firestoreRepository.updateUserPreference(actualUserId, "exam_target", target)
+                }
+            }
+            PreferencesKeys.DAILY_GOAL_MINUTES.name, "daily_goal_minutes" -> {
+                val minutes = (value as Number).toInt().coerceIn(30, 480)
+                appPrefs?.edit()?.putInt(prefKeyFor(actualUserId, PreferencesKeys.DAILY_GOAL_MINUTES.name), minutes)?.apply()
+                userPreferencesDao.upsertPreferences(currentPrefs.copy(studyGoalHoursPerDay = minutes / 60f))
+                val profile = profileRepository.getUserProfileByIdDirectly(actualUserId)
+                if (profile != null) {
+                    profileRepository.saveUserProfile(profile.copy(dailyGoalMinutes = minutes))
+                }
+            }
+            PreferencesKeys.WEEKLY_GOAL_HOURS.name, "weekly_goal_hours" -> {
+                val hours = (value as Number).toInt().coerceIn(7, 56)
+                appPrefs?.edit()?.putInt(prefKeyFor(actualUserId, PreferencesKeys.WEEKLY_GOAL_HOURS.name), hours)?.apply()
+                val profile = profileRepository.getUserProfileByIdDirectly(actualUserId)
+                if (profile != null) {
+                    profileRepository.saveUserProfile(profile.copy(weeklyGoalHours = hours))
+                }
+            }
+            KEY_STUDY_REMINDERS, KEY_GOAL_UPDATES, KEY_REVISION_ALERTS, KEY_TEST_RESULTS, KEY_NEW_CONTENT -> {
+                appPrefs?.edit()?.putBoolean(prefKeyFor(actualUserId, key), value as Boolean)?.apply()
+                notificationPrefUpdates.value = notificationPrefUpdates.value + 1
+            }
+            else -> {
+                appPrefs?.edit()?.let { editor ->
+                    when (value) {
+                        is Boolean -> editor.putBoolean(prefKeyFor(actualUserId, key), value)
+                        is Int -> editor.putInt(prefKeyFor(actualUserId, key), value)
+                        is Long -> editor.putLong(prefKeyFor(actualUserId, key), value)
+                        is Float -> editor.putFloat(prefKeyFor(actualUserId, key), value)
+                        else -> editor.putString(prefKeyFor(actualUserId, key), value.toString())
                     }
+                    editor.apply()
                 }
             }
-        } catch (e: Exception) {
-            Timber.e(e, "Error saving preference $key for user $actualUserId.")
         }
     }
 
     suspend fun getPreference(userId: String? = null, key: String, defaultValue: Any): Any = withContext(Dispatchers.IO) {
-        val actualUserId = userId ?: getCurrentUserId()
-        if (actualUserId == null) {
-            return@withContext defaultValue
-        }
+        val actualUserId = userId ?: getCurrentUserId() ?: return@withContext defaultValue
         val prefs = userPreferencesDao.getPreferencesSuspend(actualUserId)
             ?: DEFAULT_USER_PREFERENCES.copy(userId = actualUserId)
 
-        return@withContext when (key) { // Corrected return
+        return@withContext when (key) {
             KEY_THEME -> prefs.theme
             KEY_LANGUAGE -> prefs.language
             KEY_NOTIFICATIONS_ENABLED -> prefs.notificationsEnabled
-            KEY_STUDY_GOAL_HOURS_PER_DAY -> prefs.studyGoalHoursPerDay ?: (defaultValue as? Float ?: 1.5f)
+            KEY_STUDY_GOAL_HOURS_PER_DAY -> prefs.studyGoalHoursPerDay ?: (defaultValue as? Float ?: 2.0f)
             KEY_FONT_SIZE -> prefs.fontSize
+            PreferencesKeys.EXAM_TARGET.name, "exam_target" -> {
+                appPrefs?.getString(prefKeyFor(actualUserId, PreferencesKeys.EXAM_TARGET.name), null)
+                    ?: defaultValue
+            }
+            PreferencesKeys.DAILY_GOAL_MINUTES.name, "daily_goal_minutes" -> {
+                val stored = appPrefs?.getInt(prefKeyFor(actualUserId, PreferencesKeys.DAILY_GOAL_MINUTES.name), -1) ?: -1
+                if (stored > 0) stored else {
+                    profileRepository.getUserProfileByIdDirectly(actualUserId)?.dailyGoalMinutes?.takeIf { it > 0 }
+                        ?: defaultValue
+                }
+            }
+            PreferencesKeys.WEEKLY_GOAL_HOURS.name, "weekly_goal_hours" -> {
+                val stored = appPrefs?.getInt(prefKeyFor(actualUserId, PreferencesKeys.WEEKLY_GOAL_HOURS.name), -1) ?: -1
+                if (stored > 0) stored else {
+                    profileRepository.getUserProfileByIdDirectly(actualUserId)?.weeklyGoalHours?.takeIf { it > 0 }
+                        ?: defaultValue
+                }
+            }
+            KEY_STUDY_REMINDERS, KEY_GOAL_UPDATES, KEY_REVISION_ALERTS, KEY_TEST_RESULTS, KEY_NEW_CONTENT -> {
+                appPrefs?.getBoolean(prefKeyFor(actualUserId, key), defaultValue as? Boolean ?: true) ?: (defaultValue as? Boolean ?: true)
+            }
             else -> {
-                Timber.w("Preference key '$key' not recognized, returning default.")
-                defaultValue
+                when (defaultValue) {
+                    is Boolean -> appPrefs?.getBoolean(prefKeyFor(actualUserId, key), defaultValue) ?: defaultValue
+                    is Int -> appPrefs?.getInt(prefKeyFor(actualUserId, key), defaultValue) ?: defaultValue
+                    is Long -> appPrefs?.getLong(prefKeyFor(actualUserId, key), defaultValue) ?: defaultValue
+                    is Float -> appPrefs?.getFloat(prefKeyFor(actualUserId, key), defaultValue) ?: defaultValue
+                    else -> appPrefs?.getString(prefKeyFor(actualUserId, key), defaultValue.toString()) ?: defaultValue
+                }
             }
         }
     }
 
     fun getUserPreferencesFlow(userId: String? = null): Flow<UserPreferencesEntity?> {
         val actualUserId = userId ?: getCurrentUserId()
-        return actualUserId?.let {
-            userPreferencesDao.getPreferences(it)
-        } ?: flowOf(null)
+        return actualUserId?.let { userPreferencesDao.getPreferences(it) } ?: flowOf(null)
     }
 
-    // getPreferencesByCategory is no longer directly compatible with UserPreferencesEntity.
-    // It needs to be re-evaluated or removed.
-    // For now, returning an empty map flow.
-    fun getPreferencesByCategory(): Flow<Map<String, String>> {
-        Timber.w("getPreferencesByCategory is deprecated due to UserPreferencesEntity structure change.")
-        return flowOf(emptyMap()) 
-    }
+    fun getPreferencesByCategory(): Flow<Map<String, String>> = flowOf(emptyMap())
 
     suspend fun getThemePreference(): ThemeType {
         val themeString = getPreference(key = KEY_THEME, defaultValue = DEFAULT_USER_PREFERENCES.theme) as String
@@ -212,60 +246,48 @@ class UserPreferencesRepository @Inject constructor(
         }
         setPreference(key = KEY_THEME, value = themeString)
     }
-    
+
     suspend fun setStudyGoalHoursPerDay(hours: Float) {
         setPreference(key = KEY_STUDY_GOAL_HOURS_PER_DAY, value = hours)
-        // Also update UserProfile domain model if it still holds these values for business logic
-        val currentUserId = getCurrentUserId()
-        if (currentUserId != null) {
-            val profile = profileRepository.getCurrentProfileDirectly()
-            if (profile != null) {
-                // Assuming UserProfile domain model might still have these for convenience
-                // This part depends on whether UserProfile is the single source of truth for such domain properties
-                // or if they are purely preference-driven.
-                // For now, we assume UserPreferencesEntity is the source of truth for persisted study goals.
-            }
-        }
     }
 
-    // Example: Direct getter for a specific preference field if needed
     fun getNotificationsEnabledFlow(userId: String? = null): Flow<Boolean> {
         return getUserPreferencesFlow(userId).map { it?.notificationsEnabled ?: DEFAULT_USER_PREFERENCES.notificationsEnabled }
     }
 
-    // Sync from Firestore needs to map Firestore fields to UserPreferencesEntity fields
     suspend fun syncPreferencesFromFirestore(userId: String) = withContext(Dispatchers.IO) {
         Timber.d("Attempting to sync preferences from Firestore for user $userId")
         try {
-            val firestorePrefsResource = firestoreRepository.getUserPreferencesFlow(userId).firstOrNull()
+            val firestorePrefsResource = kotlinx.coroutines.withTimeoutOrNull(5000L) {
+                firestoreRepository.getUserPreferencesFlow(userId).firstOrNull { it !is Resource.Loading }
+            }
             if (firestorePrefsResource is Resource.Success) {
                 val firestorePrefsMap = firestorePrefsResource.data
                 if (firestorePrefsMap.isNotEmpty()) {
                     val localPrefs = ensureUserAndPreferencesExist(userId)
                     var updatedPrefs = localPrefs
 
-                    firestorePrefsMap["ui.theme"]?.let { updatedPrefs = updatedPrefs.copy(theme = it.toString()) } // Changed
-                    firestorePrefsMap["app.language"]?.let { updatedPrefs = updatedPrefs.copy(language = it.toString()) } // Changed
-                    firestorePrefsMap["app.notifications_enabled"]?.let { updatedPrefs = updatedPrefs.copy(notificationsEnabled = it.toBoolean()) } // Changed
+                    firestorePrefsMap["ui.theme"]?.let { updatedPrefs = updatedPrefs.copy(theme = it) }
+                    firestorePrefsMap["app.language"]?.let { updatedPrefs = updatedPrefs.copy(language = it) }
+                    firestorePrefsMap["app.notifications_enabled"]?.let { updatedPrefs = updatedPrefs.copy(notificationsEnabled = it.toBoolean()) }
                     firestorePrefsMap["study.study_goal_hours_per_day"]?.let { value ->
-                        val hours = value.toFloatOrNull()
-                        updatedPrefs = updatedPrefs.copy(studyGoalHoursPerDay = hours)
-                    } // Changed
-                    firestorePrefsMap["ui.font_size"]?.let { updatedPrefs = updatedPrefs.copy(fontSize = it.toString()) } // Changed
-                    // Add other mappings as needed
+                        value.toFloatOrNull()?.let { updatedPrefs = updatedPrefs.copy(studyGoalHoursPerDay = it) }
+                    }
+                    firestorePrefsMap["ui.font_size"]?.let { updatedPrefs = updatedPrefs.copy(fontSize = it) }
+                    firestorePrefsMap["exam_target"]?.let {
+                        appPrefs?.edit()?.putString(prefKeyFor(userId, PreferencesKeys.EXAM_TARGET.name), it)?.apply()
+                    }
 
                     if (updatedPrefs != localPrefs) {
-                        userPreferencesDao.insertPreferences(updatedPrefs)
+                        userPreferencesDao.upsertPreferences(updatedPrefs)
                         Timber.i("Synced preferences from Firestore to local DB for user $userId.")
-                    } else {
-                        Timber.d("Local preferences for $userId already match Firestore. No sync needed.")
                     }
-                } else {
-                    Timber.d("No preferences found in Firestore for user $userId, or data was null/empty.")
                 }
             } else if (firestorePrefsResource is Resource.Error) {
                 Timber.e("Failed to fetch preferences from Firestore for user $userId: ${firestorePrefsResource.message}")
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Exception during syncPreferencesFromFirestore for user $userId.")
         }
@@ -281,23 +303,29 @@ class UserPreferencesRepository @Inject constructor(
     )
 
     fun getNotificationPreferences(): Flow<NotificationPreferences> {
-        // Bridge current stored preferences to UI model; only notificationsEnabled persists for now
-        return getUserPreferencesFlow().map { entity ->
-            val enabled =
-                entity?.notificationsEnabled ?: DEFAULT_USER_PREFERENCES.notificationsEnabled
-            NotificationPreferences(notificationsEnabled = enabled)
+        val actualUserId = getCurrentUserId()
+        return kotlinx.coroutines.flow.combine(
+            getUserPreferencesFlow(actualUserId),
+            notificationPrefUpdates
+        ) { entity, _ ->
+            val masterEnabled = entity?.notificationsEnabled ?: DEFAULT_USER_PREFERENCES.notificationsEnabled
+            val uid = actualUserId
+            NotificationPreferences(
+                notificationsEnabled = masterEnabled,
+                studyRemindersEnabled = if (uid != null) appPrefs?.getBoolean(prefKeyFor(uid, KEY_STUDY_REMINDERS), true) ?: true else true,
+                goalUpdatesEnabled = if (uid != null) appPrefs?.getBoolean(prefKeyFor(uid, KEY_GOAL_UPDATES), true) ?: true else true,
+                revisionAlertsEnabled = if (uid != null) appPrefs?.getBoolean(prefKeyFor(uid, KEY_REVISION_ALERTS), true) ?: true else true,
+                testResultsEnabled = if (uid != null) appPrefs?.getBoolean(prefKeyFor(uid, KEY_TEST_RESULTS), true) ?: true else true,
+                newContentEnabled = if (uid != null) appPrefs?.getBoolean(prefKeyFor(uid, KEY_NEW_CONTENT), true) ?: true else true
+            )
         }
     }
 
     suspend fun updateNotificationPreference(key: String, enabled: Boolean) {
         when (key) {
-            KEY_NOTIFICATIONS_ENABLED -> setPreference(
-                key = KEY_NOTIFICATIONS_ENABLED,
-                value = enabled
-            )
-            // Other keys are placeholders; persist handling can be added later as needed
+            KEY_NOTIFICATIONS_ENABLED -> setPreference(key = KEY_NOTIFICATIONS_ENABLED, value = enabled)
             KEY_STUDY_REMINDERS, KEY_GOAL_UPDATES, KEY_REVISION_ALERTS, KEY_TEST_RESULTS, KEY_NEW_CONTENT -> {
-                Timber.d("Updated in-memory preference $key = $enabled")
+                setPreference(key = key, value = enabled)
             }
         }
     }
@@ -554,16 +582,7 @@ class FirebaseProfileRepository @Inject constructor(
 
     override suspend fun saveUserProfile(userProfile: UserProfile) {
         val entity = userProfileMapper.mapToEntity(userProfile)
-        // This was profileDao.insertOrUpdateUserProfile(entity).
-        // UserProfileDao doesn't have insertOrUpdateUserProfile.
-        // It has insertProfile and updateProfile.
-        // We need to check if exists then update, else insert.
-        val existing = userProfileDao.getProfileSuspend(entity.userId)
-        if (existing != null) {
-            userProfileDao.updateProfile(entity)
-        } else {
-            userProfileDao.insertProfile(entity)
-        }
+        userProfileDao.upsertProfile(entity)
     }
 
     override suspend fun syncProfileFromFirestore(userId: String): UserProfile? {
@@ -574,62 +593,100 @@ class FirebaseProfileRepository @Inject constructor(
         }
 
         return try {
+            val existingLocal = userProfileDao.getProfileSuspend(userId)?.let { userProfileMapper.mapToDomain(it) }
             val documentSnapshot = firestore.collection("users").document(userId).get().await()
 
             if (documentSnapshot.exists()) {
-                Timber.d("FirebaseProfileRepo: Document found for userId: $userId")
                 val firestoreData = documentSnapshot.data
                 if (firestoreData != null) {
-                    Timber.d("FirebaseProfileRepo: Firestore data: $firestoreData")
                     val userProfile = UserProfile(
                         userId = userId,
-                        displayName = firestoreData["displayName"] as? String ?: (firestoreData["name"] as? String ?: ""),
-                        email = firestoreData["email"] as? String ?: "",
-                        photoUrl = firestoreData["photoUrl"] as? String,
-                        createdAt = firestoreData["createdAt"] as? Long ?: (firestoreData["joinDate"] as? Long ?: System.currentTimeMillis()),
-                        lastLogin = firestoreData["lastLogin"] as? Long ?: (firestoreData["lastActive"] as? Long ?: System.currentTimeMillis()),
-                        bio = firestoreData["bio"] as? String,
-                        phoneNumber = firestoreData["phoneNumber"] as? String,
-                        examType = firestoreData["examType"] as? String,
-                        targetYear = (firestoreData["targetYear"] as? Long)?.toInt(),
-                        attemptNumber = (firestoreData["attemptNumber"] as? Long)?.toInt(),
-                        optionalSubject = firestoreData["optionalSubject"] as? String,
-                        preparationStage = firestoreData["preparationStage"] as? String ?: "Beginner",
-                        dailyGoalMinutes = (firestoreData["dailyGoalMinutes"] as? Long)?.toInt() ?: 120,
-                        weeklyGoalHours = (firestoreData["weeklyGoalHours"] as? Long)?.toInt() ?: 14,
-                        streakDays = (firestoreData["streakDays"] as? Long)?.toInt() ?: 0,
-                        totalStudyHours = (firestoreData["totalStudyHours"] as? Long)?.toInt() ?: 0,
-                        questionsAttempted = (firestoreData["questionsAttempted"] as? Long)?.toInt() ?: 0,
-                        testsCompleted = (firestoreData["testsCompleted"] as? Long)?.toInt() ?: 0,
-                        notificationsEnabled = firestoreData["notificationsEnabled"] as? Boolean ?: true,
-                        dailyReminderTime = firestoreData["dailyReminderTime"] as? String ?: "08:00",
-                        weeklyReportEnabled = firestoreData["weeklyReportEnabled"] as? Boolean ?: true,
-                        darkModeEnabled = firestoreData["darkModeEnabled"] as? Boolean ?: false,
-                        appTheme = firestoreData["appTheme"] as? String ?: "Default"
+                        displayName = (firestoreData["displayName"] as? String)
+                            ?: (firestoreData["display_name"] as? String)
+                            ?: (firestoreData["name"] as? String)
+                            ?: existingLocal?.displayName.orEmpty(),
+                        email = (firestoreData["email"] as? String)
+                            ?: existingLocal?.email.orEmpty(),
+                        photoUrl = (firestoreData["photoUrl"] as? String)
+                            ?: (firestoreData["profile_image_url"] as? String)
+                            ?: existingLocal?.photoUrl,
+                        createdAt = extractLongTimestamp(firestoreData["createdAt"] ?: firestoreData["created_at"] ?: firestoreData["joinDate"])
+                            ?: existingLocal?.createdAt
+                            ?: System.currentTimeMillis(),
+                        lastLogin = extractLongTimestamp(firestoreData["lastLogin"] ?: firestoreData["last_active"] ?: firestoreData["lastActive"])
+                            ?: existingLocal?.lastLogin
+                            ?: System.currentTimeMillis(),
+                        bio = (firestoreData["bio"] as? String) ?: existingLocal?.bio,
+                        phoneNumber = (firestoreData["phoneNumber"] as? String) ?: existingLocal?.phoneNumber,
+                        examType = (firestoreData["examType"] as? String)
+                            ?: (firestoreData["exam_type"] as? String)
+                            ?: existingLocal?.examType,
+                        targetYear = ((firestoreData["targetYear"] ?: firestoreData["target_year"]) as? Number)?.toInt()
+                            ?: existingLocal?.targetYear,
+                        attemptNumber = ((firestoreData["attemptNumber"] ?: firestoreData["attempt_number"]) as? Number)?.toInt()
+                            ?: existingLocal?.attemptNumber,
+                        optionalSubject = (firestoreData["optionalSubject"] as? String)
+                            ?: (firestoreData["optional_subject"] as? String)
+                            ?: existingLocal?.optionalSubject,
+                        preparationStage = (firestoreData["preparationStage"] as? String)
+                            ?: (firestoreData["preparation_stage"] as? String)
+                            ?: existingLocal?.preparationStage
+                            ?: "Beginner",
+                        dailyGoalMinutes = ((firestoreData["dailyGoalMinutes"] ?: firestoreData["daily_goal_minutes"]) as? Number)?.toInt()
+                            ?: existingLocal?.dailyGoalMinutes
+                            ?: 120,
+                        weeklyGoalHours = ((firestoreData["weeklyGoalHours"] ?: firestoreData["weekly_goal_hours"]) as? Number)?.toInt()
+                            ?: existingLocal?.weeklyGoalHours
+                            ?: 14,
+                        streakDays = ((firestoreData["streakDays"] ?: firestoreData["study_streak"]) as? Number)?.toInt()
+                            ?: existingLocal?.streakDays
+                            ?: 0,
+                        totalStudyHours = ((firestoreData["totalStudyHours"] ?: firestoreData["total_study_time"]) as? Number)?.toInt()
+                            ?: existingLocal?.totalStudyHours
+                            ?: 0,
+                        questionsAttempted = ((firestoreData["questionsAttempted"] ?: firestoreData["questions_attempted"]) as? Number)?.toInt()
+                            ?: existingLocal?.questionsAttempted
+                            ?: 0,
+                        testsCompleted = ((firestoreData["testsCompleted"] ?: firestoreData["tests_completed"]) as? Number)?.toInt()
+                            ?: existingLocal?.testsCompleted
+                            ?: 0,
+                        notificationsEnabled = (firestoreData["notificationsEnabled"] as? Boolean)
+                            ?: existingLocal?.notificationsEnabled
+                            ?: true,
+                        dailyReminderTime = (firestoreData["dailyReminderTime"] as? String)
+                            ?: existingLocal?.dailyReminderTime,
+                        weeklyReportEnabled = (firestoreData["weeklyReportEnabled"] as? Boolean)
+                            ?: existingLocal?.weeklyReportEnabled
+                            ?: false,
+                        darkModeEnabled = (firestoreData["darkModeEnabled"] as? Boolean)
+                            ?: existingLocal?.darkModeEnabled
+                            ?: false,
+                        appTheme = (firestoreData["appTheme"] as? String)
+                            ?: existingLocal?.appTheme
+                            ?: "system"
                     )
-                    Timber.d("FirebaseProfileRepo: Mapped UserProfile: $userProfile")
-
-                    val entity = userProfileMapper.mapToEntity(userProfile)
-                    // Use UserProfileDao's insert/update methods
-                     val existing = userProfileDao.getProfileSuspend(entity.userId)
-                    if (existing != null) {
-                        userProfileDao.updateProfile(entity)
-                    } else {
-                        userProfileDao.insertProfile(entity)
-                    }
-                    Timber.d("FirebaseProfileRepo: Profile saved to local DB and returning.")
+                    userProfileDao.upsertProfile(userProfileMapper.mapToEntity(userProfile))
                     userProfile
                 } else {
-                    Timber.w("FirebaseProfileRepo: Firestore data is null for userId: $userId")
-                    null
+                    existingLocal
                 }
             } else {
-                Timber.w("FirebaseProfileRepo: Document does not exist for userId: $userId")
-                null
+                existingLocal
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "FirebaseProfileRepo: Error syncing profile from Firestore for userId: $userId")
             null
+        }
+    }
+
+    private fun extractLongTimestamp(value: Any?): Long? {
+        return when (value) {
+            is Number -> value.toLong()
+            is com.google.firebase.Timestamp -> value.toDate().time
+            is java.util.Date -> value.time
+            else -> null
         }
     }
 }

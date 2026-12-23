@@ -42,28 +42,28 @@ class StudyViewModel @Inject constructor(
     private val _currentTopicId = MutableStateFlow<Long?>(null)
     val currentTopicId: StateFlow<Long?> = _currentTopicId.asStateFlow()
 
+    private var initialDataJob: kotlinx.coroutines.Job? = null
+    private var recentSessionsJob: kotlinx.coroutines.Job? = null
+    private var studyStatsJob: kotlinx.coroutines.Job? = null
+
     init {
         Timber.d("Initializing ViewModel")
-        
-        // Check if user is authenticated before loading data
-        if (userManager.isUserSignedIn()) {
-            loadInitialData()
-        } else {
-            // Handle unauthenticated state
-            _uiState.value = StudyUiState.Error("Please sign in to access study data")
-        }
-        
-        // Observe authentication changes
+
         viewModelScope.launch {
-            userManager.isAuthenticated.collect { isAuthenticated ->
-                if (isAuthenticated) {
-                    loadInitialData()
-                } else {
-                    _uiState.value = StudyUiState.Loading
-                    _recentSessions.value = Result.Success(emptyList())
-                    _studyStats.value = Result.Success(StudyPatternStats(0, 0, 0, "", 0, 0, 0f))
+            userManager.isAuthenticated
+                .distinctUntilChanged()
+                .collect { isAuthenticated ->
+                    if (isAuthenticated) {
+                        loadInitialData()
+                    } else {
+                        initialDataJob?.cancel()
+                        recentSessionsJob?.cancel()
+                        studyStatsJob?.cancel()
+                        _uiState.value = StudyUiState.Error("Please sign in to access study data")
+                        _recentSessions.value = Result.Success(emptyList())
+                        _studyStats.value = Result.Success(StudyPatternStats(0, 0, 0, "", 0, 0, 0f))
+                    }
                 }
-            }
         }
     }
 
@@ -80,50 +80,12 @@ class StudyViewModel @Inject constructor(
     }
 
     private fun loadInitialData() {
-        viewModelScope.launch {
-            try {
-                Timber.d("Initial check for sessions")
-                _uiState.value = StudyUiState.Loading
-                studyRepository.getRecentSessions()
-                    .flowOn(Dispatchers.IO)
-                    .catch { error ->
-                        Timber.e(error, "Error checking sessions")
-                        _uiState.value = StudyUiState.Error(error.message ?: "Failed to check sessions")
-                    }
-                    .distinctUntilChanged()
-                    .collect { result ->
-                        Timber.d("Session check result: $result")
-                        when (result) {
-                            is Result.Success -> {
-                                if (result.data.isEmpty()) {
-                                    Timber.d("No sessions found for user")
-                                }
-                                // Load study data
-                                loadRecentSessions()
-                                loadStudyStats()
-                                _uiState.value = StudyUiState.Idle
-                            }
-                            is Result.Error -> {
-                                Timber.e(result.exception, "Error checking sessions")
-                                _uiState.value = StudyUiState.Error(result.exception.message ?: "Failed to check sessions")
-                                // Still try to load data even if check fails
-                                loadRecentSessions()
-                                loadStudyStats()
-                                _uiState.value = StudyUiState.Idle
-                            }
-                            Result.Loading -> {
-                                _uiState.value = StudyUiState.Loading
-                            }
-                        }
-                    }
-            } catch (e: Exception) {
-                Timber.e(e, "Error during initialization")
-                _uiState.value = StudyUiState.Error(e.message ?: "Failed to initialize")
-                // Still try to load data even if initialization fails
-                loadRecentSessions()
-                loadStudyStats()
-                _uiState.value = StudyUiState.Idle
-            }
+        initialDataJob?.cancel()
+        initialDataJob = viewModelScope.launch {
+            _uiState.value = StudyUiState.Loading
+            loadRecentSessions()
+            loadStudyStats()
+            _uiState.value = StudyUiState.Idle
         }
     }
 
@@ -190,7 +152,8 @@ class StudyViewModel @Inject constructor(
     }
 
     private fun loadRecentSessions() {
-        viewModelScope.launch {
+        recentSessionsJob?.cancel()
+        recentSessionsJob = viewModelScope.launch {
             Timber.d("Starting to load recent sessions")
             studyRepository.getRecentSessions()
                 .flowOn(Dispatchers.IO)
@@ -208,7 +171,8 @@ class StudyViewModel @Inject constructor(
     }
 
     private fun loadStudyStats() {
-        viewModelScope.launch {
+        studyStatsJob?.cancel()
+        studyStatsJob = viewModelScope.launch {
             Timber.d("Starting to load study stats")
             val currentTime = System.currentTimeMillis()
             val thirtyDaysAgo = currentTime - (30L * 24 * 60 * 60 * 1000)

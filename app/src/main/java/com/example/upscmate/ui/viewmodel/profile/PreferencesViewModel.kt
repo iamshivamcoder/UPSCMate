@@ -15,12 +15,14 @@ import javax.inject.Inject
  */
 data class PreferencesUiState(
     val theme: ThemeType = ThemeType.SYSTEM,
-    val examTarget: String = "UPSC CSE 2025",
+    val examTarget: String = "UPSC CSE 2026",
+    val dailyGoalMinutes: Int = 120,
+    val weeklyGoalHours: Int = 14,
     override val isLoading: Boolean = false,
     override val error: String? = null,
     override val message: String? = null
 ) : UiState {
-    override fun copy(
+    override fun copyCommon(
         isLoading: Boolean,
         error: String?,
         message: String?
@@ -57,21 +59,32 @@ class PreferencesViewModel @Inject constructor(
     private fun loadPreferences() = launchWithLoading {
         Timber.d("Loading preferences...")
 
-        // Load exam target preference
+        val defaultTarget = "UPSC CSE ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + 1}"
         val examTargetValue = preferencesRepository.getPreference(
             key = PreferencesKeys.EXAM_TARGET.name,
-            defaultValue = "UPSC CSE 2025"
-        ) as? String ?: "UPSC CSE 2025"
+            defaultValue = defaultTarget
+        ) as? String ?: defaultTarget
 
-        // Get theme directly from ThemeManager to avoid duplication
+        val dailyGoal = (preferencesRepository.getPreference(
+            key = PreferencesKeys.DAILY_GOAL_MINUTES.name,
+            defaultValue = 120
+        ) as? Number)?.toInt() ?: 120
+
+        val weeklyGoal = (preferencesRepository.getPreference(
+            key = PreferencesKeys.WEEKLY_GOAL_HOURS.name,
+            defaultValue = 14
+        ) as? Number)?.toInt() ?: 14
+
         val theme = themeManager.themeConfig.value.themeType
 
-        Timber.d("Preferences loaded - Theme: $theme, Exam Target: $examTargetValue")
+        Timber.d("Preferences loaded - Theme: $theme, Exam Target: $examTargetValue, Daily: $dailyGoal, Weekly: $weeklyGoal")
 
         updateState { state ->
             state.copy(
                 theme = theme,
-                examTarget = examTargetValue
+                examTarget = examTargetValue,
+                dailyGoalMinutes = dailyGoal,
+                weeklyGoalHours = weeklyGoal
             )
         }
     }
@@ -82,6 +95,11 @@ class PreferencesViewModel @Inject constructor(
     ) {
         Timber.d("Setting theme to: $theme")
         themeManager.updateThemeType(theme)
+        preferencesRepository.setPreference(
+            key = UserPreferencesRepository.KEY_THEME,
+            value = theme.name.lowercase()
+        )
+        setMessage("Theme updated")
         Timber.d("Theme updated successfully")
     }
 
@@ -90,11 +108,11 @@ class PreferencesViewModel @Inject constructor(
         onError = { setError("Failed to save exam target: $it") }
     ) {
         Timber.d("Setting exam target to: $target")
-        preferencesRepository.setPreference( 
+        preferencesRepository.setPreference(
             key = PreferencesKeys.EXAM_TARGET.name,
             value = target
         )
-        updateState { it.copy(examTarget = target) }
+        updateState { it.copy(examTarget = target, message = "Exam target saved") }
         Timber.d("Exam target updated successfully")
     }
 
@@ -102,9 +120,22 @@ class PreferencesViewModel @Inject constructor(
     fun updateStudyGoals(dailyGoalMinutes: Int, weeklyGoalHours: Int) = launchWithLoading(
         onError = { setError("Failed to save study goals: $it") }
     ) {
-        Timber.d("Setting study goals - daily: $dailyGoalMinutes minutes, weekly: $weeklyGoalHours hours")
-        preferencesRepository.setPreference(key = PreferencesKeys.DAILY_GOAL_MINUTES.name, value = dailyGoalMinutes)
-        preferencesRepository.setPreference(key = PreferencesKeys.WEEKLY_GOAL_HOURS.name, value = weeklyGoalHours)
+        val safeDaily = dailyGoalMinutes.coerceIn(30, 480)
+        val safeWeekly = weeklyGoalHours.coerceIn(7, 56)
+        Timber.d("Setting study goals - daily: $safeDaily minutes, weekly: $safeWeekly hours")
+        preferencesRepository.setPreference(key = PreferencesKeys.DAILY_GOAL_MINUTES.name, value = safeDaily)
+        preferencesRepository.setPreference(key = PreferencesKeys.WEEKLY_GOAL_HOURS.name, value = safeWeekly)
+        updateState {
+            it.copy(
+                dailyGoalMinutes = safeDaily,
+                weeklyGoalHours = safeWeekly,
+                message = "Study goals saved"
+            )
+        }
         Timber.d("Study goals updated successfully")
+    }
+
+    fun clearMessage() {
+        setMessage(null)
     }
 }

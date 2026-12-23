@@ -198,12 +198,14 @@ private fun buildSmartRecommendations(
         val bestDay = studyStats.maxByOrNull { it.value }
         val worstDay = studyStats.minByOrNull { it.value }
         
-        if (bestDay != null && worstDay != null && bestDay.value > 0) {
+        if (bestDay != null && worstDay != null && bestDay.value > 0f) {
+            val bestLabel = if (bestDay.value >= 1f) "%.1f h".format(bestDay.value) else "${(bestDay.value * 60f).toInt()} min"
+            val worstLabel = if (worstDay.value >= 1f) "%.1f h".format(worstDay.value) else "${(worstDay.value * 60f).toInt()} min"
             recommendations.add(
                 Recommendation(
                     icon = Icons.Default.Schedule,
                     title = "Study Pattern",
-                    description = "You study best on ${bestDay.key} (${bestDay.value.toInt()} min). Consider increasing time on ${worstDay.key} (${worstDay.value.toInt()} min).",
+                    description = "You study best on ${bestDay.key} ($bestLabel). Consider adding time on ${worstDay.key} ($worstLabel).",
                     color = ThemeConfig.AppColors.study
                 )
             )

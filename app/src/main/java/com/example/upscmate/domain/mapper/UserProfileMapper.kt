@@ -11,43 +11,58 @@ class UserProfileMapper @Inject constructor() {
     fun mapToEntity(domainModel: UserProfile): UserProfileEntity {
         return UserProfileEntity(
             userId = domainModel.userId,
-            displayName = domainModel.displayName, // Domain UserProfile.displayName should be String
-            email = domainModel.email,         // Domain UserProfile.email should be String
+            displayName = domainModel.displayName,
+            email = domainModel.email?.ifBlank { null },
             photoUrl = domainModel.photoUrl,
             createdAt = domainModel.createdAt,
-            lastLogin = domainModel.lastLogin ?: 0L, 
+            lastLogin = domainModel.lastLogin ?: System.currentTimeMillis(),
             bio = domainModel.bio,
-            phoneNumber = domainModel.phoneNumber
-            // Ensure UserProfileEntity matches all fields persisted from UserProfile domain model
+            phoneNumber = domainModel.phoneNumber,
+            examType = domainModel.examType,
+            targetYear = domainModel.targetYear,
+            attemptNumber = domainModel.attemptNumber,
+            optionalSubject = domainModel.optionalSubject,
+            preparationStage = domainModel.preparationStage.ifBlank { "Beginner" },
+            dailyGoalMinutes = domainModel.dailyGoalMinutes.coerceAtLeast(0),
+            weeklyGoalHours = domainModel.weeklyGoalHours.coerceAtLeast(0),
+            streakDays = domainModel.streakDays.coerceAtLeast(0),
+            totalStudyHours = domainModel.totalStudyHours.coerceAtLeast(0),
+            questionsAttempted = domainModel.questionsAttempted.coerceAtLeast(0),
+            testsCompleted = domainModel.testsCompleted.coerceAtLeast(0),
+            notificationsEnabled = domainModel.notificationsEnabled,
+            dailyReminderTime = domainModel.dailyReminderTime,
+            weeklyReportEnabled = domainModel.weeklyReportEnabled,
+            darkModeEnabled = domainModel.darkModeEnabled,
+            appTheme = domainModel.appTheme.ifBlank { "system" }
         )
     }
     
     fun mapToDomain(entityModel: UserProfileEntity): UserProfile {
         return UserProfile(
             userId = entityModel.userId,
-            displayName = entityModel.displayName ?: "", // Handle possible null from older entities
-            email = entityModel.email ?: "",       // Handle possible null from older entities
+            displayName = entityModel.displayName ?: "",
+            email = entityModel.email ?: "",
             photoUrl = entityModel.photoUrl,
             createdAt = entityModel.createdAt,
             lastLogin = entityModel.lastLogin,
             bio = entityModel.bio,
             phoneNumber = entityModel.phoneNumber,
-            examType = null, 
-            targetYear = null, 
-            attemptNumber = null,
-            optionalSubject = null,
-            preparationStage = "beginner", 
-            dailyGoalMinutes = 0, 
-            weeklyGoalHours = 0,
-            streakDays = 0, 
-            totalStudyHours = 0,
-            questionsAttempted = 0,
-            testsCompleted = 0,
-            notificationsEnabled = true,
-            dailyReminderTime = null,
-            weeklyReportEnabled = false,
-            darkModeEnabled = false,
-            appTheme = "system"
+            examType = entityModel.examType,
+            targetYear = entityModel.targetYear,
+            attemptNumber = entityModel.attemptNumber,
+            optionalSubject = entityModel.optionalSubject,
+            preparationStage = entityModel.preparationStage.ifBlank { "Beginner" },
+            dailyGoalMinutes = entityModel.dailyGoalMinutes,
+            weeklyGoalHours = entityModel.weeklyGoalHours,
+            streakDays = entityModel.streakDays,
+            totalStudyHours = entityModel.totalStudyHours,
+            questionsAttempted = entityModel.questionsAttempted,
+            testsCompleted = entityModel.testsCompleted,
+            notificationsEnabled = entityModel.notificationsEnabled,
+            dailyReminderTime = entityModel.dailyReminderTime,
+            weeklyReportEnabled = entityModel.weeklyReportEnabled,
+            darkModeEnabled = entityModel.darkModeEnabled,
+            appTheme = entityModel.appTheme.ifBlank { "system" }
         )
     }
     

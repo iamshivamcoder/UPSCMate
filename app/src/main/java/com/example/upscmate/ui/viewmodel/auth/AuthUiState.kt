@@ -25,6 +25,11 @@ sealed class AuthUiState {
     data class Success(val user: UserProfile) : AuthUiState()
 
     /**
+     * Emitted only after the password reset request actually succeeds.
+     */
+    data object PasswordResetEmailSent : AuthUiState()
+
+    /**
      * Error state when authentication fails.
      * @property message The error message to display
      */

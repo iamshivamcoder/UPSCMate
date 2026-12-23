@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,13 +42,11 @@ fun AboutDeveloperScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
                         "About Developer",
                         color = ThemeConfig.AppColors.focus,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 },
                 navigationIcon = {
@@ -67,76 +68,68 @@ fun AboutDeveloperScreen(navController: NavController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Card(
+            ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 2.dp
-                )
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Developer photo placeholder
                     Surface(
                         modifier = Modifier
-                            .size(150.dp)
+                            .size(120.dp)
                             .clip(CircleShape),
-                        color = ThemeConfig.AppColors.focus.copy(alpha = 0.1f)
+                        color = ThemeConfig.AppColors.focus.copy(alpha = 0.12f)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Person,
-                            contentDescription = "Developer Photo",
-                            modifier = Modifier.padding(32.dp),
+                            contentDescription = "Developer Avatar",
+                            modifier = Modifier.padding(26.dp),
                             tint = ThemeConfig.AppColors.focus
                         )
                     }
-                    
-                    Spacer(modifier = Modifier.height(24.dp))
-                    
+                    Spacer(modifier = Modifier.height(20.dp))
                     Text(
                         text = "Thakur Shivam",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = ThemeConfig.AppColors.textPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold
                     )
-                    
                     Text(
                         text = "Android Developer",
                         style = MaterialTheme.typography.titleMedium,
                         color = ThemeConfig.AppColors.focus,
                         fontWeight = FontWeight.Medium
                     )
-                    
                     HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 24.dp),
-                        color = ThemeConfig.AppColors.border
+                        modifier = Modifier.padding(vertical = 20.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
-                    
                     Text(
                         text = "About Me",
                         style = MaterialTheme.typography.titleMedium,
                         color = ThemeConfig.AppColors.focus,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.SemiBold
                     )
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = """
-                            I'm a passionate Android developer with a vision to create innovative educational solutions. UPSC Mate is my initiative to help UPSC aspirants in their preparation journey.
-                            
-                            With a background in both technology and education, I understand the challenges faced by students and aim to provide smart solutions through technology.
-                        """.trimIndent(),
+                        text = "I'm an Android developer focused on building thoughtful educational tools. " +
+                            "UPSCMate is my initiative to help UPSC aspirants stay organized, revise consistently, " +
+                            "and measure progress clearly.",
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
-                        color = ThemeConfig.AppColors.textSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

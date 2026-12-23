@@ -53,28 +53,24 @@ fun MainScreen(
     val currentRoute = navBackStackEntry?.destination?.route
     val isAuthRoute = currentRoute == "auth_graph"
 
-    // If not authenticated and not already on auth screen, navigate to auth
+    // Single source of truth for auth-driven root navigation
     LaunchedEffect(isAuthenticated, currentRoute) {
         if (!isAuthenticated && !isAuthRoute && currentRoute != null) {
             navController.navigate("auth_graph") {
                 popUpTo(0) { inclusive = true }
+                launchSingleTop = true
             }
-        }
-        
-        // If authenticated but still on auth screen, navigate to study
-        if (isAuthenticated && isAuthRoute) {
+        } else if (isAuthenticated && isAuthRoute) {
             navController.navigate(Screen.Study.route) {
                 popUpTo("auth_graph") { inclusive = true }
+                launchSingleTop = true
             }
         }
     }
 
     Scaffold(
-        topBar = {
-            // Top bar can be expanded with other functionality in the future if needed
-        },
+        topBar = { },
         bottomBar = {
-            // Only show bottom bar if authenticated and not on auth screen
             if (isAuthenticated && !isAuthRoute) {
                 MainBottomBar(navController = navController)
             }
@@ -83,6 +79,7 @@ fun MainScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             AppNavigation(
                 navController = navController,
+                authViewModel = authViewModel,
                 modifier = Modifier
                     .padding(padding)
                     .weight(1f)
@@ -91,10 +88,33 @@ fun MainScreen(
     }
 }
 
+private val profileSubRoutes = setOf(
+    Screen.EditProfile.route,
+    "profile/onboarding",
+    Screen.Analytics.route,
+    Screen.Stats.route,
+    Screen.Notifications.route,
+    Screen.Privacy.route,
+    Screen.About.route,
+    Screen.AppVersion.route,
+    Screen.AboutDeveloper.route,
+    Screen.Contact.route,
+    Screen.MyPreferences.route,
+    Screen.AdminTools.route,
+    Screen.ChangePassword.route,
+    Screen.TwoFactorAuth.route,
+    Screen.LoginHistory.route,
+    Screen.DataCollection.route,
+    Screen.DeleteAccount.route,
+    Screen.ExportData.route,
+    "revision_settings"
+)
+
 @Composable
 private fun MainBottomBar(navController: NavHostController) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val currentRoute = currentDestination?.route
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -113,7 +133,7 @@ private fun MainBottomBar(navController: NavHostController) {
             Screen.bottomNavItems.forEach { screen ->
                 val isSelected = currentDestination?.hierarchy?.any {
                     it.route == screen.route || it.route?.startsWith("${screen.route}/") == true
-                } == true
+                } == true || (screen is Screen.Profile && currentRoute in profileSubRoutes)
 
                 val itemColor = when (screen) {
                     is Screen.Study -> ThemeConfig.AppColors.Sections.study

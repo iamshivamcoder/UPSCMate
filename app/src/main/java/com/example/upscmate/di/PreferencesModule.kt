@@ -20,6 +20,7 @@ private const val DATA_INIT_PREFERENCES_NAME = "data_init_preferences"
 object PreferencesModule {
 
     @Provides
+    @Singleton
     fun provideThemeManager(
         themePrefsStore: ThemePreferencesStore
     ): ThemeManager {

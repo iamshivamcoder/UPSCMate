@@ -17,4 +17,7 @@ interface UserMappingDao {
 
     @Query("SELECT firebaseUserId FROM user_mapping WHERE localUserId = :localUserId")
     suspend fun getFirebaseUserId(localUserId: Long): String?
+
+    @Query("DELETE FROM user_mapping WHERE firebaseUserId = :firebaseUserId")
+    suspend fun deleteByFirebaseUserId(firebaseUserId: String)
 }

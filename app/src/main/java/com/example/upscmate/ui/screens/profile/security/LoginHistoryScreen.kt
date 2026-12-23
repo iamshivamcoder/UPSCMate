@@ -1,20 +1,32 @@
 package com.example.upscmate.ui.screens.profile.security
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.DeviceUnknown
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,24 +36,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.example.upscmate.data.preferences.LoginHistoryEntry
 import com.example.upscmate.ui.components.common.InfoCard
-import com.example.upscmate.ui.components.common.LoadingIndicator
-import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.common.SecurityUiState
 import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,16 +63,14 @@ fun LoginHistoryScreen(
     navController: NavController,
     viewModel: SecurityViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    
-    // Sample login history data
-    val loginHistory = listOf(
-        LoginEntry("Android", "New Delhi, India", System.currentTimeMillis()),
-        LoginEntry("Windows", "Mumbai, India", System.currentTimeMillis() - 3 * 24 * 60 * 60 * 1000),
-        LoginEntry("iOS", "Bangalore, India", System.currentTimeMillis() - 7 * 24 * 60 * 60 * 1000),
-        LoginEntry("Unknown", "Chennai, India", System.currentTimeMillis() - 14 * 24 * 60 * 60 * 1000)
-    )
-    
+    val loginHistory by viewModel.loginHistory.collectAsStateWithLifecycle()
+    var visible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshSecurityMetadata()
+        visible = true
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -66,9 +78,7 @@ fun LoginHistoryScreen(
                     Text(
                         "Login History",
                         color = ThemeConfig.AppColors.important,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 },
                 navigationIcon = {
@@ -80,49 +90,86 @@ fun LoginHistoryScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(onClick = { viewModel.refreshSecurityMetadata() }) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = "Refresh",
+                            tint = ThemeConfig.AppColors.important
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
                 )
             )
         }
     ) { padding ->
-        Box(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                // Info card explaining login history
+            item {
                 InfoCard(
-                    title = "Recent Activities",
-                    message = "Review your recent login history to ensure no unauthorized access to your account.",
+                    title = "Recent Sign-Ins",
+                    message = "Shows real sign-in events recorded on this device for your account (up to the 20 most recent).",
                     icon = Icons.Default.History,
                     iconTint = ThemeConfig.AppColors.important
                 )
-                
-                // Login history list
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp)
-                ) {
-                    items(loginHistory) { entry ->
-                        LoginHistoryItem(entry)
+            }
+
+            if (loginHistory.isEmpty()) {
+                item {
+                    ElevatedCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.elevatedCardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.History,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Text(
+                                text = "No sign-in history recorded yet",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Future sign-ins and account creations on this device will appear here automatically.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
-            }
-            
-            // Show loading indicator during operations
-            if (uiState is SecurityUiState.Loading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LoadingIndicator()
+            } else {
+                itemsIndexed(
+                    items = loginHistory,
+                    key = { index, entry -> "${entry.timestamp}_$index" }
+                ) { index, entry ->
+                    AnimatedVisibility(
+                        visible = visible,
+                        enter = fadeIn() + slideInVertically(initialOffsetY = { (index.coerceAtMost(6) + 1) * 20 })
+                    ) {
+                        LoginHistoryItem(entry)
+                    }
                 }
             }
         }
@@ -130,70 +177,73 @@ fun LoginHistoryScreen(
 }
 
 @Composable
-private fun LoginHistoryItem(entry: LoginEntry) {
-    ThemedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
+private fun LoginHistoryItem(entry: LoginHistoryEntry) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Device type row
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = 8.dp)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = when (entry.deviceType) {
-                        "Android" -> Icons.Default.Smartphone
-                        "iOS" -> Icons.Default.Smartphone
-                        "Windows" -> Icons.Default.DeviceUnknown
-                        else -> Icons.Default.DeviceUnknown
-                    },
+                    imageVector = Icons.Default.PhoneAndroid,
                     contentDescription = null,
                     tint = ThemeConfig.AppColors.important,
-                    modifier = Modifier.padding(end = 8.dp)
+                    modifier = Modifier.size(20.dp)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${entry.deviceType} Device",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium
+                    text = "${entry.deviceModel} • ${entry.osVersion}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            
-            // Location row
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = 8.dp)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Key,
+                    contentDescription = null,
+                    tint = ThemeConfig.AppColors.focus,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = entry.method,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.LocationOn,
                     contentDescription = null,
                     tint = ThemeConfig.AppColors.focus,
-                    modifier = Modifier.padding(end = 8.dp)
+                    modifier = Modifier.size(18.dp)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = entry.location,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ThemeConfig.AppColors.textPrimary
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            
-            // Time row
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.CalendarMonth,
                     contentDescription = null,
                     tint = ThemeConfig.AppColors.focus,
-                    modifier = Modifier.padding(end = 8.dp)
+                    modifier = Modifier.size(18.dp)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = formatTimestamp(entry.timestamp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ThemeConfig.AppColors.textSecondary
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -201,13 +251,6 @@ private fun LoginHistoryItem(entry: LoginEntry) {
 }
 
 private fun formatTimestamp(timestamp: Long): String {
-    val date = Date(timestamp)
-    val formatter = SimpleDateFormat("MMM dd, yyyy 'at' hh:mm a", Locale.getDefault())
-    return formatter.format(date)
+    if (timestamp <= 0L) return "Unknown time"
+    return SimpleDateFormat("MMM dd, yyyy 'at' hh:mm a", Locale.getDefault()).format(Date(timestamp))
 }
-
-data class LoginEntry(
-    val deviceType: String,
-    val location: String,
-    val timestamp: Long
-)

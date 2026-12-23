@@ -1,7 +1,12 @@
 package com.example.upscmate.ui.screens.profile.security
 
+import android.content.Intent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,19 +15,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -31,26 +42,21 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.InfoCard
-import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.common.SecurityEvent
 import com.example.upscmate.ui.viewmodel.common.SecurityUiState
 import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
-import kotlinx.coroutines.launch
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,43 +64,37 @@ fun ExportDataScreen(
     navController: NavController,
     viewModel: SecurityViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var exportStarted by remember { mutableStateOf(false) }
-    
+    val exportResult by viewModel.exportResult.collectAsStateWithLifecycle()
+
     LaunchedEffect(uiState) {
-        when (uiState) {
+        when (val state = uiState) {
             is SecurityUiState.Error -> {
-                scope.launch {
-                    snackbarHostState.showSnackbar((uiState as SecurityUiState.Error).message)
-                }
+                snackbarHostState.showSnackbar(state.message)
                 viewModel.onEvent(SecurityEvent.ClearState)
-                exportStarted = false
             }
             is SecurityUiState.Success -> {
-                scope.launch {
-                    snackbarHostState.showSnackbar((uiState as SecurityUiState.Success).message)
-                }
+                snackbarHostState.showSnackbar(state.message)
                 viewModel.onEvent(SecurityEvent.ClearState)
-                exportStarted = true
             }
-            else -> { /* No action needed */ }
+            else -> Unit
         }
     }
-    
+
+    val isLoading = uiState is SecurityUiState.Loading
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
                         "Export Your Data",
                         color = ThemeConfig.AppColors.focus,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
-                    ) 
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
@@ -110,127 +110,129 @@ fun ExportDataScreen(
                 )
             )
         },
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
-        }
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { padding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(scrollState)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .verticalScroll(scrollState),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Info card explaining data export
-                InfoCard(
-                    title = "Export Your Data",
-                    message = "You can download a copy of your personal data to keep or use elsewhere. The export includes your profile, study progress, notes, and other account data.",
-                    icon = Icons.Default.Info,
-                    iconTint = ThemeConfig.AppColors.focus
+            InfoCard(
+                title = "Portable JSON Snapshot",
+                message = "Generate a local JSON copy of your profile, preferences, syllabus progress, study sessions, and sign-in history, then save or share it anywhere.",
+                icon = Icons.Default.Info,
+                iconTint = ThemeConfig.AppColors.focus
+            )
+
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // What's included section
-                ThemedCard(
-                    modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "What's included in your data export:",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        
-                        DataExportItem("Profile information")
-                        DataExportItem("Study progress and statistics")
-                        DataExportItem("Notes and annotations")
-                        DataExportItem("Test results and performance data")
-                        DataExportItem("Settings and preferences")
-                        DataExportItem("Learning history")
-                    }
-                }
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // Export options
-                ThemedCard(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text(
-                            text = "Export Options",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        
-                        Text(
-                            text = "Your data will be exported as a ZIP file containing JSON files with your account information. The export may take a few minutes to prepare.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ThemeConfig.AppColors.textSecondary
-                        )
-                        
-                        Button(
-                            onClick = { 
-                                viewModel.onEvent(SecurityEvent.ExportData) 
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !exportStarted && uiState !is SecurityUiState.Loading
-                        ) {
-                            if (uiState is SecurityUiState.Loading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = if (exportStarted) Icons.Default.Check else Icons.Default.Download,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 8.dp)
-                                )
-                                Text(
-                                    text = if (exportStarted) "Export Started" else "Export My Data"
-                                )
-                            }
-                        }
-                        
-                        if (exportStarted) {
-                            Text(
-                                text = "Your data is being prepared for download. You will receive an email with a link to download your data once it's ready.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ThemeConfig.AppColors.success
-                            )
-                        }
-                        
-                        Text(
-                            text = "Privacy Note: This export contains your personal data. Store it securely and be careful when sharing.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ThemeConfig.AppColors.textSecondary
-                        )
-                    }
+                    Text(
+                        text = "Included in your export:",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    DataExportItem("Profile information & UPSC target")
+                    DataExportItem("Preferences & notification settings")
+                    DataExportItem("Syllabus topic completion progress")
+                    DataExportItem("Recorded study sessions")
+                    DataExportItem("Recent device login history")
                 }
             }
-            
-            // Show loading indicator during operations
-            if (uiState is SecurityUiState.Loading) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    contentAlignment = Alignment.Center
+
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CircularProgressIndicator(
-                        color = ThemeConfig.AppColors.focus
+                    Button(
+                        onClick = { viewModel.onEvent(SecurityEvent.ExportData) },
+                        enabled = !isLoading,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                    ) {
+                        AnimatedContent(
+                            targetState = isLoading,
+                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            label = "export_btn"
+                        ) { loading ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (loading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Generating Export...")
+                                } else {
+                                    Icon(Icons.Default.Download, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(if (exportResult == null) "Generate JSON Export" else "Regenerate Export")
+                                }
+                            }
+                        }
+                    }
+
+                    AnimatedVisibility(visible = exportResult != null) {
+                        exportResult?.let { result ->
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    text = "Ready: ${result.file.name} (${formatBytes(result.sizeBytes)})",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ThemeConfig.AppColors.success,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = result.summary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "application/json"
+                                            putExtra(Intent.EXTRA_STREAM, result.contentUri)
+                                            putExtra(Intent.EXTRA_SUBJECT, "UPSCMate Data Export")
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(
+                                            Intent.createChooser(shareIntent, "Save or Share Export")
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Save or Share JSON")
+                                }
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "Privacy note: This file contains your study records. Store it securely.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -250,11 +252,16 @@ private fun DataExportItem(text: String) {
             tint = ThemeConfig.AppColors.success,
             modifier = Modifier.size(16.dp)
         )
-        
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = ThemeConfig.AppColors.textPrimary
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1_048_576L -> "%.1f MB".format(bytes / 1_048_576.0)
+    bytes >= 1_024L -> "%.1f KB".format(bytes / 1_024.0)
+    else -> "$bytes B"
 }

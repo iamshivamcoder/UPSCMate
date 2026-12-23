@@ -1,7 +1,12 @@
 package com.example.upscmate.ui.screens.profile
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,13 +16,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Password
+import androidx.compose.material.icons.filled.PhonelinkLock
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -29,21 +40,86 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
 
+private data class PrivacyItem(
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector,
+    val route: String,
+    val tintOverride: Color? = null
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrivacyScreen(navController: NavController) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+
+    val securityItems = remember {
+        listOf(
+            PrivacyItem(
+                title = "Change Password",
+                subtitle = "Update your account password",
+                icon = Icons.Default.Password,
+                route = Screen.ChangePassword.route
+            ),
+            PrivacyItem(
+                title = "Two-Factor Authentication",
+                subtitle = "Check MFA enrollment status",
+                icon = Icons.Default.PhonelinkLock,
+                route = Screen.TwoFactorAuth.route
+            ),
+            PrivacyItem(
+                title = "Login History",
+                subtitle = "Review recent sign-in activity",
+                icon = Icons.Default.History,
+                route = Screen.LoginHistory.route
+            )
+        )
+    }
+
+    val dataItems = remember {
+        listOf(
+            PrivacyItem(
+                title = "Data Collection Settings",
+                subtitle = "Manage analytics and diagnostics",
+                icon = Icons.Default.PrivacyTip,
+                route = Screen.DataCollection.route
+            ),
+            PrivacyItem(
+                title = "Export Your Data",
+                subtitle = "Download your study records as JSON",
+                icon = Icons.Default.Download,
+                route = Screen.ExportData.route
+            ),
+            PrivacyItem(
+                title = "Delete Account Data",
+                subtitle = "Permanently remove account & local data",
+                icon = Icons.Default.DeleteForever,
+                route = Screen.DeleteAccount.route,
+                tintOverride = Color.Unspecified
+            )
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
                         "Privacy & Security",
                         color = ThemeConfig.AppColors.important,
@@ -70,103 +146,36 @@ fun PrivacyScreen(navController: NavController) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
+                .padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                PrivacySection(
-                    title = "Account Security",
-                    icon = Icons.Default.Lock,
-                    options = listOf(
-                        "Change Password",
-                        "Two-Factor Authentication",
-                        "Login History"
-                    ),
-                    color = ThemeConfig.AppColors.important,
-                    navController = navController
-                )
+                AnimatedVisibility(
+                    visible = visible,
+                    enter = fadeIn() + slideInVertically(initialOffsetY = { it / 6 })
+                ) {
+                    PrivacySectionCard(
+                        title = "Account Security",
+                        icon = Icons.Default.Lock,
+                        items = securityItems,
+                        accentColor = ThemeConfig.AppColors.important,
+                        onItemClick = { navController.navigate(it.route) }
+                    )
+                }
             }
-            
-            item {
-                PrivacySection(
-                    title = "Data Privacy",
-                    icon = Icons.Default.Security,
-                    options = listOf(
-                        "Data Collection Settings",
-                        "Delete Account Data",
-                        "Export Your Data"
-                    ),
-                    color = ThemeConfig.AppColors.focus,
-                    navController = navController
-                )
-            }
-            
-        }
-    }
-}
 
-@Composable
-private fun PrivacySection(
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    options: List<String>,
-    color: androidx.compose.ui.graphics.Color,
-    navController: NavController
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = color,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = color,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            options.forEach { option ->
-                PrivacyOption(
-                    text = option,
-                    color = color,
-                    onClick = {
-                        when (option) {
-                            // Account Security
-                            "Change Password" -> navController.navigate(Screen.ChangePassword.route)
-                            "Two-Factor Authentication" -> navController.navigate(Screen.TwoFactorAuth.route)
-                            "Login History" -> navController.navigate(Screen.LoginHistory.route)
-                            
-                            // Data Privacy
-                            "Data Collection Settings" -> navController.navigate(Screen.DataCollection.route)
-                            "Delete Account Data" -> navController.navigate(Screen.DeleteAccount.route)
-                            "Export Your Data" -> navController.navigate(Screen.ExportData.route)
-                            
-                        }
-                    }
-                )
-                if (option != options.last()) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        color = ThemeConfig.AppColors.border.copy(alpha = 0.5f)
+            item {
+                AnimatedVisibility(
+                    visible = visible,
+                    enter = fadeIn() + slideInVertically(initialOffsetY = { it / 4 })
+                ) {
+                    PrivacySectionCard(
+                        title = "Data Privacy",
+                        icon = Icons.Default.Security,
+                        items = dataItems,
+                        accentColor = ThemeConfig.AppColors.focus,
+                        onItemClick = { navController.navigate(it.route) }
                     )
                 }
             }
@@ -175,31 +184,100 @@ private fun PrivacySection(
 }
 
 @Composable
-private fun PrivacyOption(
-    text: String,
-    color: androidx.compose.ui.graphics.Color,
+private fun PrivacySectionCard(
+    title: String,
+    icon: ImageVector,
+    items: List<PrivacyItem>,
+    accentColor: Color,
+    onItemClick: (PrivacyItem) -> Unit
+) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = accentColor,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            items.forEachIndexed { index, item ->
+                val itemColor = if (item.tintOverride == Color.Unspecified) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    item.tintOverride ?: accentColor
+                }
+                PrivacyOptionRow(
+                    item = item,
+                    color = itemColor,
+                    onClick = { onItemClick(item) }
+                )
+                if (index < items.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrivacyOptionRow(
+    item: PrivacyItem,
+    color: Color,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = ThemeConfig.AppColors.textPrimary
+        Icon(
+            imageVector = item.icon,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(22.dp)
         )
-        IconButton(
-            onClick = onClick
-        ) {
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = "Navigate",
-                tint = color.copy(alpha = 0.7f)
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (item.tintOverride == Color.Unspecified) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+            )
+            Text(
+                text = item.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = "Open ${item.title}",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

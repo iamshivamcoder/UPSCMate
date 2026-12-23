@@ -58,5 +58,8 @@ interface UserPreferencesDao {
 
     @Query("SELECT * FROM user_preferences WHERE user_id = :userId")
     suspend fun getPreferencesSuspend(userId: String): UserPreferencesEntity?
+
+    @Query("DELETE FROM user_preferences WHERE user_id = :userId")
+    suspend fun deletePreferences(userId: String)
 }
 

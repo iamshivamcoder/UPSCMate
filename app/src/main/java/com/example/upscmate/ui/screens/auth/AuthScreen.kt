@@ -1,21 +1,23 @@
 package com.example.upscmate.ui.screens.auth
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.upscmate.ui.auth.AuthContext
 import com.example.upscmate.ui.navigation.Screen
+import com.example.upscmate.ui.viewmodel.auth.AuthUiEvent
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
-import com.google.firebase.auth.FirebaseAuth
 
 @Composable
 fun AuthScreen(
@@ -25,9 +27,6 @@ fun AuthScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
-    val context = LocalContext.current
-    val firebaseAuth = remember { FirebaseAuth.getInstance() }
-    val authContext = remember { AuthContext(context, firebaseAuth) }
 
     LaunchedEffect(uiState) {
         if (uiState is AuthUiState.Success) {
@@ -42,30 +41,43 @@ fun AuthScreen(
     NavHost(
         navController = navController,
         startDestination = Screen.Login.route,
-        modifier = modifier
+        modifier = modifier,
+        enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 16 } },
+        exitTransition = { fadeOut(tween(180)) },
+        popEnterTransition = { fadeIn(tween(200)) + slideInHorizontally(tween(200)) { -it / 16 } },
+        popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { it / 16 } }
     ) {
         composable(Screen.Login.route) {
             LoginScreen(
                 navController = navController,
-                authContext = authContext,
                 viewModel = viewModel
             )
         }
-        
+
         composable(Screen.Register.route) {
             SignUpScreen(
                 uiState = uiState,
                 onEvent = viewModel::onEvent,
-                onNavigateToSignIn = { navController.navigate(Screen.Login.route) },
+                onNavigateToSignIn = {
+                    viewModel.onEvent(AuthUiEvent.ClearError)
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Screen.Login.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
                 modifier = Modifier
             )
         }
-        
+
         composable(Screen.ForgotPassword.route) {
             ForgotPasswordScreen(
                 uiState = uiState,
                 onEvent = viewModel::onEvent,
-                onNavigateBack = { navController.navigateUp() },
+                onNavigateBack = {
+                    viewModel.onEvent(AuthUiEvent.ClearError)
+                    navController.popBackStack()
+                },
                 modifier = Modifier
             )
         }

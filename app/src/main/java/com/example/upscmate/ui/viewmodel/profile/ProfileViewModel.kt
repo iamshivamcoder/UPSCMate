@@ -3,6 +3,9 @@ package com.example.upscmate.ui.viewmodel.profile
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.upscmate.data.database.dao.study.StudyProgressDao
+import com.example.upscmate.data.database.dao.study.StudySessionDao
+import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
@@ -22,8 +25,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 sealed class OnboardingState {
@@ -46,11 +51,17 @@ class ProfileViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
     private val practiceRepository: PracticeRepository,
     private val userProfileMapper: UserProfileMapper,
-    private val firebaseStorage: FirebaseStorage
+    private val firebaseStorage: FirebaseStorage,
+    private val studySessionDao: StudySessionDao,
+    private val studyProgressDao: StudyProgressDao,
+    private val userManager: UserManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private val _userProfile = MutableStateFlow<UiUserProfile?>(null)
     val userProfile: StateFlow<UiUserProfile?> = _userProfile.asStateFlow()
@@ -61,8 +72,13 @@ class ProfileViewModel @Inject constructor(
     private val _studyStats = MutableStateFlow(StudyStats(studyHours = 0, questionsAnswered = 0, testsCompleted = 0, streakDays = 0))
     val studyStats: StateFlow<StudyStats> = _studyStats.asStateFlow()
 
-    @Volatile
-    private var isRefreshing: Boolean = false
+    private val _uploadedPhotoUrl = MutableStateFlow<String?>(null)
+    val uploadedPhotoUrl: StateFlow<String?> = _uploadedPhotoUrl.asStateFlow()
+
+    private val _actionMessage = MutableStateFlow<String?>(null)
+    val actionMessage: StateFlow<String?> = _actionMessage.asStateFlow()
+
+    private val updateInFlight = AtomicBoolean(false)
 
     private val currentUserId: String?
         get() = authRepository.getCurrentUserId()
@@ -81,7 +97,6 @@ class ProfileViewModel @Inject constructor(
 
             val cachedProfile = profileRepository.getCurrentProfileDirectly()
             if (cachedProfile != null) {
-                Timber.d("ProfileViewModel: Found cached profile. Displaying immediately.")
                 val uiProfile = userProfileMapper.mapToUiModel(cachedProfile)
                 val authEmail = getAuthenticatedUserEmail()
                 _userProfile.value = uiProfile.copy(email = authEmail ?: uiProfile.email)
@@ -90,11 +105,9 @@ class ProfileViewModel @Inject constructor(
                 loadStudyStats()
             }
 
-            Timber.d("ProfileViewModel: Initiating Firestore sync for user $userId")
             try {
                 val syncedProfile = profileRepository.syncProfileFromFirestore(userId)
                 if (syncedProfile != null) {
-                    Timber.d("ProfileViewModel: Profile synced from Firestore. Name: ${syncedProfile.displayName}")
                     val uiProfile = userProfileMapper.mapToUiModel(syncedProfile)
                     val authEmail = getAuthenticatedUserEmail()
                     _userProfile.value = uiProfile.copy(email = authEmail ?: uiProfile.email)
@@ -102,9 +115,10 @@ class ProfileViewModel @Inject constructor(
                     _uiState.value = ProfileUiState.Success
                     loadStudyStats()
                 } else if (cachedProfile == null) {
-                    Timber.d("ProfileViewModel: No profile from Firestore and no cache. Creating initial profile for $userId")
                     createInitialProfile(userId)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Error syncing profile from Firestore: ${e.message}")
                 if (cachedProfile == null) {
@@ -114,92 +128,79 @@ class ProfileViewModel @Inject constructor(
             }
 
             if (_userProfile.value == null && cachedProfile == null) {
-                 Timber.d("ProfileViewModel: No cached or synced profile. Collecting from repository flow.")
-                 profileRepository.getUserProfile()
-                     .flowOn(Dispatchers.IO)
-                     .catch { e ->
-                         Timber.e(e, "Error collecting profile from flow: ${e.message}")
-                         _uiState.value = ProfileUiState.Error("Error loading profile: ${e.message}")
-                         _onboardingState.value = OnboardingState.Error("Error loading profile")
-                     }
-                     .collect { profile ->
-                         if (profile == null) {
-                             if(currentUserId != null) {
-                                Timber.d("ProfileViewModel: Still no profile in DB for userId: $userId. Creating initial profile from flow collect.")
+                profileRepository.getUserProfile()
+                    .flowOn(Dispatchers.IO)
+                    .catch { e ->
+                        Timber.e(e, "Error collecting profile from flow: ${e.message}")
+                        _uiState.value = ProfileUiState.Error("Error loading profile: ${e.message}")
+                        _onboardingState.value = OnboardingState.Error("Error loading profile")
+                    }
+                    .collect { profile ->
+                        if (profile == null) {
+                            if (currentUserId != null) {
                                 createInitialProfile(userId)
-                             } else {
-                                _uiState.value = ProfileUiState.Error("User became logged out during profile collection")
+                            } else {
+                                _uiState.value = ProfileUiState.Error("User became logged out")
                                 _onboardingState.value = OnboardingState.Error("User logged out")
-                                Timber.w("User logged out during profile collection.")
-                             }
-                         } else {
-                             Timber.d("ProfileViewModel: Profile found/updated via flow for userId: $userId. Name: ${profile.displayName}")
-                             val uiProfile = userProfileMapper.mapToUiModel(profile)
-                             val authEmail = getAuthenticatedUserEmail()
-                             _userProfile.value = uiProfile.copy(email = authEmail ?: uiProfile.email)
-                             checkOnboardingState(profile)
-                             _uiState.value = ProfileUiState.Success
-                             loadStudyStats()
-                         }
-                     }
+                            }
+                        } else {
+                            val uiProfile = userProfileMapper.mapToUiModel(profile)
+                            val authEmail = getAuthenticatedUserEmail()
+                            _userProfile.value = uiProfile.copy(email = authEmail ?: uiProfile.email)
+                            checkOnboardingState(profile)
+                            _uiState.value = ProfileUiState.Success
+                            loadStudyStats()
+                        }
+                    }
             }
+        }
+    }
+
+    fun clearActionMessage() {
+        _actionMessage.value = null
+    }
+
+    fun clearUploadedPhotoUrl() {
+        _uploadedPhotoUrl.value = null
+    }
+
+    fun resetErrorState() {
+        if (_uiState.value is ProfileUiState.Error) {
+            _uiState.value = if (_userProfile.value != null) ProfileUiState.Success else ProfileUiState.Loading
         }
     }
 
     private suspend fun createInitialProfile(userId: String) {
         try {
-            Timber.d("createInitialProfile called for userId: $userId")
-            val userDomainProfileFromAuth = authRepository.currentUserFlow.firstOrNull()
-
-            if (userDomainProfileFromAuth != null) {
-                Timber.d("createInitialProfile: User domain profile found from authRepository. Name: ${userDomainProfileFromAuth.displayName}")
-                profileRepository.saveUserProfile(userDomainProfileFromAuth)
-
-                val authenticatedEmail = getAuthenticatedUserEmail()
-                val uiProfile = userProfileMapper.mapToUiModel(userDomainProfileFromAuth).copy(
-                    email = authenticatedEmail ?: userDomainProfileFromAuth.email
-                )
-                _userProfile.value = uiProfile
-                _onboardingState.value = OnboardingState.Required
-                Timber.d("createInitialProfile: Updated _userProfile.value with fetched domain profile. Email: ${uiProfile.email}, Onboarding: Required")
-            } else {
-                Timber.w("createInitialProfile: User domain profile NOT found from authRepository. Creating default local profile.")
-                val defaultUserProfile = UserProfile(
-                    userId = userId,
-                    displayName = "User", // Changed from name
-                    email = getAuthenticatedUserEmail() ?: "user@example.com",
-                    photoUrl = null,
-                    createdAt = System.currentTimeMillis(), // Changed from joinDate
-                    lastLogin = System.currentTimeMillis() // Changed from lastActive
-                )
-                profileRepository.saveUserProfile(defaultUserProfile)
-                _userProfile.value = userProfileMapper.mapToUiModel(defaultUserProfile)
-                _onboardingState.value = OnboardingState.Required
-                Timber.d("createInitialProfile: Updated _userProfile.value with default profile. Email: ${_userProfile.value?.email}, Onboarding: Required")
-            }
-             _uiState.value = ProfileUiState.Success
+            val authProfile = authRepository.currentUserFlow.firstOrNull()
+            val profile = authProfile ?: UserProfile(
+                userId = userId,
+                displayName = "User",
+                email = getAuthenticatedUserEmail().orEmpty(),
+                photoUrl = null,
+                createdAt = System.currentTimeMillis(),
+                lastLogin = System.currentTimeMillis()
+            )
+            profileRepository.saveUserProfile(profile)
+            val uiProfile = userProfileMapper.mapToUiModel(profile).copy(
+                email = getAuthenticatedUserEmail() ?: profile.email
+            )
+            _userProfile.value = uiProfile
+            checkOnboardingState(profile)
+            _uiState.value = ProfileUiState.Success
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Timber.e(e, "Failed to create initial profile for userId: $userId. Error: ${e.message}")
+            Timber.e(e, "Failed to create initial profile for userId: $userId")
             _uiState.value = ProfileUiState.Error("Failed to create profile: ${e.message}")
             _onboardingState.value = OnboardingState.Error("Failed to create profile")
         }
     }
 
     private fun checkOnboardingState(profile: UserProfile) {
-        Timber.d("Checking onboarding state with profile data: examType=${profile.examType}, targetYear=${profile.targetYear}, optionalSubject=${profile.optionalSubject}")
-        
         val needsOnboarding = profile.examType.isNullOrBlank() ||
-                profile.targetYear == null || profile.targetYear <= 0
-
-        Timber.d("checkOnboardingState - examType: ${profile.examType}, targetYear: ${profile.targetYear}, needsOnboarding: $needsOnboarding")
-
-        _onboardingState.value = if (needsOnboarding) {
-            OnboardingState.Required
-        } else {
-            Timber.d("checkOnboardingState: Onboarding is complete - all required fields are present for user: ${profile.userId}")
-            OnboardingState.Completed
-        }
-        Timber.d("Onboarding state updated to: ${_onboardingState.value}")
+            profile.targetYear == null || profile.targetYear <= 0
+        _onboardingState.value = if (needsOnboarding) OnboardingState.Required else OnboardingState.Completed
     }
 
     private fun loadStudyStats() {
@@ -217,17 +218,18 @@ class ProfileViewModel @Inject constructor(
                     streakDays = streakDays
                 )
 
-                val currentProfile = profileRepository.getCurrentProfileDirectly() 
-
+                val currentProfile = profileRepository.getCurrentProfileDirectly()
                 if (currentProfile != null) {
                     updateProfileWithStats(
-                        currentProfile, 
+                        currentProfile,
                         totalStudyHours,
                         totalQuestions,
                         totalTests,
                         streakDays
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Error loading stats")
             }
@@ -235,225 +237,245 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun refreshData() {
+        if (!updateInFlight.compareAndSet(false, true)) return
         viewModelScope.launch {
-            if (isRefreshing) return@launch
             val userId = currentUserId
             if (userId == null) {
+                updateInFlight.set(false)
                 _uiState.value = ProfileUiState.Error("Cannot refresh: User not logged in")
-                _onboardingState.value = OnboardingState.Error("User not logged in for refresh")
                 return@launch
             }
 
-            isRefreshing = true
-            _uiState.value = ProfileUiState.Loading
-            Timber.d("refreshData called for user $userId")
-
+            _isRefreshing.value = true
+            if (_userProfile.value == null) {
+                _uiState.value = ProfileUiState.Loading
+            }
             try {
-                // First check local DB (most reliable source right after onboarding)
                 val cachedProfile = profileRepository.getCurrentProfileDirectly()
                 if (cachedProfile != null) {
-                    Timber.d("refreshData: Found local cached profile. examType=${cachedProfile.examType}, targetYear=${cachedProfile.targetYear}")
                     val uiProfile = userProfileMapper.mapToUiModel(cachedProfile)
                     val authEmail = getAuthenticatedUserEmail()
                     _userProfile.value = uiProfile.copy(email = authEmail ?: uiProfile.email)
                     checkOnboardingState(cachedProfile)
-                    loadStudyStats()
                     _uiState.value = ProfileUiState.Success
                 }
 
-                // Then try Firestore sync in background
                 val syncedProfile = profileRepository.syncProfileFromFirestore(userId)
                 if (syncedProfile != null) {
-                    Timber.d("refreshData: Profile synced from Firestore. Name: ${syncedProfile.displayName}")
                     val uiProfile = userProfileMapper.mapToUiModel(syncedProfile)
                     val authEmail = getAuthenticatedUserEmail()
                     _userProfile.value = uiProfile.copy(email = authEmail ?: uiProfile.email)
                     checkOnboardingState(syncedProfile)
-                    loadStudyStats()
                     _uiState.value = ProfileUiState.Success
                 } else if (cachedProfile == null) {
-                    Timber.w("refreshData: No profile from Firestore or local cache for user $userId.")
                     _uiState.value = ProfileUiState.Error("Failed to refresh profile. No data available.")
-                    _onboardingState.value = OnboardingState.Error("Failed to refresh profile")
                 }
+                loadStudyStats()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Error refreshing data")
                 if (_userProfile.value == null) {
                     _uiState.value = ProfileUiState.Error("Failed to refresh data: ${e.message}")
+                } else {
+                    _actionMessage.value = "Could not sync online profile; showing saved data"
                 }
             } finally {
-                isRefreshing = false
+                _isRefreshing.value = false
+                updateInFlight.set(false)
             }
         }
     }
 
     private suspend fun updateProfileWithStats(
-        profile: UserProfile, 
+        profile: UserProfile,
         hours: Int,
         questions: Int,
         tests: Int,
         streak: Int
     ) {
         try {
-            if (profile.totalStudyHours != hours ||
+            val safeHours = maxOf(hours, 0)
+            val safeStreak = maxOf(streak, 0)
+            if (profile.totalStudyHours != safeHours ||
                 profile.questionsAttempted != questions ||
                 profile.testsCompleted != tests ||
-                profile.streakDays != streak) {
-                
-                val updatedProfile = profile.copy( 
-                    totalStudyHours = hours,
+                profile.streakDays != safeStreak
+            ) {
+                val updatedProfile = profile.copy(
+                    totalStudyHours = safeHours,
                     questionsAttempted = questions,
                     testsCompleted = tests,
-                    streakDays = streak,
-                    lastLogin = System.currentTimeMillis() // Changed from lastActive
+                    streakDays = safeStreak,
+                    lastLogin = System.currentTimeMillis()
                 )
-                
                 profileRepository.saveUserProfile(updatedProfile)
-                 val syncToFirestoreResult = authRepository.updateUserProfile(updatedProfile)
-                 if (syncToFirestoreResult.isSuccess) {
-                    Timber.d("Profile with updated stats successfully synced to Firestore.")
-                 } else {
-                    Timber.e(syncToFirestoreResult.exceptionOrNull(), "Failed to sync profile with updated stats to Firestore.")
-                 }
+                _userProfile.value = userProfileMapper.mapToUiModel(updatedProfile)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Error updating profile stats")
         }
     }
 
     fun updateBasicProfile(
-        displayName: String, // Changed from name
+        displayName: String,
         photoUrl: String?,
         examType: String?,
         targetYear: Int?,
         attemptNumber: Int?,
-        preparationStage: String?
+        preparationStage: String?,
+        optionalSubject: String? = null
     ) {
+        if (!updateInFlight.compareAndSet(false, true)) return
         viewModelScope.launch {
             _uiState.value = ProfileUiState.Loading
-            val userId = currentUserId ?: run {
-                _uiState.value = ProfileUiState.Error("User not logged in")
-                return@launch
-            }
-            val authenticatedEmail = getAuthenticatedUserEmail() ?: run {
-                _uiState.value = ProfileUiState.Error("Could not retrieve authenticated email.")
-                return@launch
-            }
-            val currentDomainProfile = profileRepository.getCurrentProfileDirectly() ?: run {
-                 _uiState.value = ProfileUiState.Error("Current profile data not available.")
-                return@launch
-            }
-
-            val userProfileToUpdate = currentDomainProfile.copy(
-                displayName = displayName.ifBlank { currentDomainProfile.displayName }, // Changed from name
-                email = authenticatedEmail, 
-                photoUrl = photoUrl ?: currentDomainProfile.photoUrl,
-                examType = examType?.ifBlank { currentDomainProfile.examType } ?: currentDomainProfile.examType,
-                targetYear = if (targetYear != null && targetYear > 0) targetYear else currentDomainProfile.targetYear,
-                attemptNumber = if (attemptNumber != null && attemptNumber > 0) attemptNumber else currentDomainProfile.attemptNumber,
-                preparationStage = preparationStage?.ifBlank { currentDomainProfile.preparationStage } ?: currentDomainProfile.preparationStage,
-                lastLogin = System.currentTimeMillis() // Changed from lastActive
-            )
-
-            Timber.d("Attempting to update profile for user ID: $userId with profile: $userProfileToUpdate")
-
             try {
+                val userId = currentUserId ?: run {
+                    _uiState.value = ProfileUiState.Error("User not logged in")
+                    return@launch
+                }
+                val currentDomainProfile = profileRepository.getCurrentProfileDirectly() ?: run {
+                    _uiState.value = ProfileUiState.Error("Current profile data not available.")
+                    return@launch
+                }
+                val authEmail = getAuthenticatedUserEmail() ?: currentDomainProfile.email
+
+                val userProfileToUpdate = currentDomainProfile.copy(
+                    displayName = displayName.trim().ifBlank { currentDomainProfile.displayName },
+                    email = authEmail,
+                    photoUrl = photoUrl ?: currentDomainProfile.photoUrl,
+                    examType = examType?.trim()?.ifBlank { null } ?: currentDomainProfile.examType,
+                    targetYear = if (targetYear != null && targetYear > 0) targetYear else currentDomainProfile.targetYear,
+                    attemptNumber = if (attemptNumber != null && attemptNumber > 0) attemptNumber else currentDomainProfile.attemptNumber,
+                    optionalSubject = optionalSubject?.trim()?.ifBlank { null } ?: currentDomainProfile.optionalSubject,
+                    preparationStage = preparationStage?.trim()?.ifBlank { null } ?: currentDomainProfile.preparationStage,
+                    lastLogin = System.currentTimeMillis()
+                )
+
                 val result = authRepository.updateUserProfile(userProfileToUpdate)
                 if (result.isSuccess) {
-                    Timber.i("Profile update successful for user ID: $userId.")
                     val updatedProfile = result.getOrNull() ?: userProfileToUpdate
-                    val uiProfile = userProfileMapper.mapToUiModel(updatedProfile)
-                    _userProfile.value = uiProfile
+                    _userProfile.value = userProfileMapper.mapToUiModel(updatedProfile)
                     checkOnboardingState(updatedProfile)
+                    _actionMessage.value = "Profile updated"
                     _uiState.value = ProfileUiState.Success
                 } else {
                     val errorMessage = result.exceptionOrNull()?.message ?: "Unknown error during profile update."
-                    Timber.e("Profile update failed for user ID: $userId. Error: $errorMessage")
+                    Timber.e("Profile update failed for $userId: $errorMessage")
                     _uiState.value = ProfileUiState.Error("Failed to update profile: $errorMessage")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Timber.e(e, "Exception during profile update for user ID: $userId. Error: ${e.localizedMessage}")
+                Timber.e(e, "Exception during profile update")
                 _uiState.value = ProfileUiState.Error("An unexpected error occurred: ${e.localizedMessage}")
+            } finally {
+                updateInFlight.set(false)
             }
         }
     }
 
     fun uploadProfileImage(imageUri: Uri) {
         val userId = currentUserId ?: return
-        
         viewModelScope.launch {
+            _isRefreshing.value = true
             try {
-                _uiState.value = ProfileUiState.Loading
-                val storageRef = firebaseStorage.reference
-                val profileImagesRef = storageRef.child("profile_images/$userId.jpg")
-                
-                val uploadTask = profileImagesRef.putFile(imageUri)
-                uploadTask.addOnSuccessListener { 
-                    profileImagesRef.downloadUrl.addOnSuccessListener { downloadUri ->
-                        viewModelScope.launch {
-                            val currentProfile = _userProfile.value
-                            updateBasicProfile(
-                                displayName = currentProfile?.displayName ?: currentUserId ?: "User", // Changed from name
-                                photoUrl = downloadUri.toString(),
-                                examType = currentProfile?.examType,
-                                targetYear = currentProfile?.targetYear,
-                                attemptNumber = currentProfile?.attemptNumber,
-                                preparationStage = currentProfile?.preparationStage
-                            )
-                        }
-                    }.addOnFailureListener { e ->
-                         _uiState.value = ProfileUiState.Error("Failed to get download URL: ${e.message}")
-                        Timber.e(e, "Failed to get download URL after image upload")
-                    }
-                }.addOnFailureListener { e ->
-                    _uiState.value = ProfileUiState.Error("Failed to upload image: ${e.message}")
-                    Timber.e(e, "Failed to upload profile image")
+                val profileImagesRef = firebaseStorage.reference.child("profile_images/$userId.jpg")
+                profileImagesRef.putFile(imageUri).await()
+                val downloadUrl = profileImagesRef.downloadUrl.await().toString()
+                _uploadedPhotoUrl.value = downloadUrl
+                val current = profileRepository.getCurrentProfileDirectly()
+                if (current != null) {
+                    val updated = current.copy(photoUrl = downloadUrl)
+                    authRepository.updateUserProfile(updated)
                 }
+                _actionMessage.value = "Profile photo updated"
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.value = ProfileUiState.Error("Failed to upload image: ${e.message}")
                 Timber.e(e, "Failed to upload profile image")
+                _actionMessage.value = "Photo upload failed: ${e.message}"
+            } finally {
+                _isRefreshing.value = false
             }
         }
     }
 
     private suspend fun calculateTotalStudyHours(): Int {
-        return 0
+        return try {
+            val localUserId = userManager.userIdForDatabase
+            if (localUserId != null) {
+                val now = System.currentTimeMillis()
+                val yearAgo = now - 365L * 24L * 60L * 60L * 1000L
+                val sessions = studySessionDao.getSessionsBetweenDates(yearAgo, now, localUserId)
+                    .firstOrNull().orEmpty()
+                val totalMillis = sessions.sumOf { s ->
+                    if (s.duration > 10_000) s.duration.toLong() else s.duration.toLong() * 60_000L
+                }
+                (totalMillis / 3_600_000L).toInt()
+            } else {
+                val uid = currentUserId ?: return 0
+                val now = System.currentTimeMillis()
+                val yearAgo = now - 365L * 24L * 60L * 60L * 1000L
+                val mins = studyProgressDao.getTotalStudyTime(uid, yearAgo, now).firstOrNull() ?: 0
+                mins / 60
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Error calculating total study hours")
+            0
+        }
     }
 
     private suspend fun calculateTotalQuestions(): Int {
-        // ... (no changes needed here as it uses PracticeRepository)
-        try {
+        return try {
             val stats = practiceRepository.getPracticeStats()
-            return when (stats) {
+            when (stats) {
                 is Resource.Success -> stats.data.questionsAttempted
                 else -> 0
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Error calculating total questions")
-            return 0
+            0
         }
     }
 
     private suspend fun calculateTotalTests(): Int {
-        // ... (no changes needed here as it uses PracticeRepository)
-        try {
+        return try {
             val stats = practiceRepository.getPracticeStats()
-            return when (stats) {
+            when (stats) {
                 is Resource.Success -> stats.data.testsTaken
                 else -> 0
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Error calculating total tests")
-            return 0
+            0
         }
     }
 
     private suspend fun calculateStreak(): Int {
-        return 0
+        return try {
+            val uid = currentUserId ?: return 0
+            val now = System.currentTimeMillis()
+            val thirtyDaysAgo = now - 30L * 24L * 60L * 60L * 1000L
+            studyProgressDao.getStreakCount(uid, thirtyDaysAgo, now).firstOrNull() ?: 0
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Error calculating streak")
+            0
+        }
     }
 
     fun completeOnboarding(
-        displayName: String, // Changed from name
+        displayName: String,
         photoUrl: String?,
         examType: String,
         targetYear: Int?,
@@ -463,152 +485,77 @@ class ProfileViewModel @Inject constructor(
         dailyGoalMinutes: Int,
         weeklyGoalHours: Int
     ) {
-        if (isRefreshing) {
-            Timber.d("Already processing profile update, skipping concurrent onboarding request")
-            return
-        }
+        if (!updateInFlight.compareAndSet(false, true)) return
 
         viewModelScope.launch {
             _uiState.value = ProfileUiState.Loading
-            isRefreshing = true 
-            
-            val userId = currentUserId ?: run {
-                _uiState.value = ProfileUiState.Error("User not logged in")
-                _onboardingState.value = OnboardingState.Error("User not logged in")
-                isRefreshing = false
-                return@launch
-            }
-
-            Timber.d("Starting onboarding completion for user ID: $userId with examType: $examType")
-
-            if (examType.isBlank() || (targetYear ?: 0) <= 0 || optionalSubject.isBlank()) {
-                if (!(examType.isBlank() && (targetYear ?: 0) <= 0 && optionalSubject.isBlank())) {
-                    Timber.w("Onboarding validation: Some required fields are blank for user ID: $userId. Proceeding with provided data.")
-                } else {
-                     Timber.w("Onboarding validation: All primary fields are blank for user ID: $userId. This might not be intended.")
-                }
-            }
-
-            val authenticatedEmail = getAuthenticatedUserEmail() ?: run {
-                _uiState.value = ProfileUiState.Error("Could not retrieve authenticated email.")
-                isRefreshing = false
-                return@launch
-            }
-            
-            val currentDomainProfile = withContext(Dispatchers.IO) {
-                profileRepository.getCurrentProfileDirectly() 
-            } ?: run {
-                _uiState.value = ProfileUiState.Error("Profile not found. Cannot complete onboarding.")
-                _onboardingState.value = OnboardingState.Error("Profile not found for onboarding")
-                Timber.e("completeOnboarding: Profile not found for user ID: $userId.")
-                isRefreshing = false
-                return@launch
-            }
-            
-            val updatedUserProfile = currentDomainProfile.copy(
-                displayName = displayName.ifBlank { currentDomainProfile.displayName }, // Changed from name
-                photoUrl = photoUrl ?: currentDomainProfile.photoUrl,
-                email = authenticatedEmail, 
-                examType = examType.ifBlank { currentDomainProfile.examType },
-                targetYear = if ((targetYear ?: 0) <= 0) currentDomainProfile.targetYear else targetYear,
-                attemptNumber = attemptNumber ?: currentDomainProfile.attemptNumber,
-                optionalSubject = optionalSubject.ifBlank { currentDomainProfile.optionalSubject },
-                preparationStage = preparationStage.ifBlank { currentDomainProfile.preparationStage },
-                dailyGoalMinutes = if (dailyGoalMinutes > 0) dailyGoalMinutes else currentDomainProfile.dailyGoalMinutes,
-                weeklyGoalHours = if (weeklyGoalHours > 0) weeklyGoalHours else currentDomainProfile.weeklyGoalHours,
-                lastLogin = System.currentTimeMillis() // Changed from lastActive
-            )
-
-            Timber.d("Attempting to save onboarding data for user ID: $userId. Profile: $updatedUserProfile")
-
-            var finalResultAsCustom: com.example.upscmate.data.model.Result<UserProfile>? = null
-            var retryCount = 0
-            val maxRetries = 3
-
+            _isRefreshing.value = true
             try {
-                while (retryCount < maxRetries) {
-                    val attemptResultAsKotlin: kotlin.Result<UserProfile> // Explicitly Kotlin Result
-                    try {
-                        Timber.d("Calling authRepository.updateUserProfile - Attempt: ${retryCount + 1}")
-                        attemptResultAsKotlin = authRepository.updateUserProfile(updatedUserProfile)
-                        
-                        if (attemptResultAsKotlin.isSuccess) {
-                            Timber.i("Onboarding data saved successfully via authRepository for user ID: $userId on attempt ${retryCount + 1}.")
-                            val userProfileData = attemptResultAsKotlin.getOrNull()
-                            if (userProfileData != null) {
-                                finalResultAsCustom = com.example.upscmate.data.model.Result.Success(userProfileData)
-                            } else {
-                                // This case should ideally not happen if isSuccess is true and result is UserProfile
-                                Timber.e("authRepository.updateUserProfile returned success but data is null for user ID: $userId")
-                                finalResultAsCustom = com.example.upscmate.data.model.Result.Error(Exception("Profile update succeeded but returned no data."))
-                            }
-                            break
-                        } else {
-                            val exception = attemptResultAsKotlin.exceptionOrNull() ?: Exception("Unknown error.")
-                            val errorMsg = exception.message ?: "Unknown error."
-                            Timber.e("Failed to save onboarding data via authRepository for user ID: $userId on attempt ${retryCount + 1}. Error: $errorMsg")
-                            finalResultAsCustom = com.example.upscmate.data.model.Result.Error(exception as Exception)
-                            if (exception is CancellationException) {
-                                Timber.w("Attempt ${retryCount + 1} was cancelled. Breaking retry loop.")
-                                break
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        Timber.w(e, "Coroutine cancelled during authRepository.updateUserProfile call for user ID: $userId on attempt ${retryCount + 1}.")
-                        finalResultAsCustom = com.example.upscmate.data.model.Result.Error(e)
-                        break
-                    } catch (e: Exception) {
-                        Timber.e(e, "Exception during authRepository.updateUserProfile call for user ID: $userId on attempt ${retryCount + 1}. Error: ${e.localizedMessage}")
-                        finalResultAsCustom = com.example.upscmate.data.model.Result.Error(e)
-                    }
-
-                    retryCount++
-                    if (finalResultAsCustom is com.example.upscmate.data.model.Result.Success) break
-
-                    if (retryCount < maxRetries) {
-                         Timber.d("Delaying before next retry attempt: $retryCount")
-                         delay(1000L * retryCount)
-                    }
+                val userId = currentUserId ?: run {
+                    _uiState.value = ProfileUiState.Error("User not logged in")
+                    _onboardingState.value = OnboardingState.Error("User not logged in")
+                    return@launch
                 }
 
-                if (finalResultAsCustom is com.example.upscmate.data.model.Result.Success) {
-                    Timber.i("Onboarding process fully successful for user ID: $userId.")
-                    val successfullyUpdatedProfile = finalResultAsCustom.data // Already UserProfile
-                    
-                    val uiProfile = userProfileMapper.mapToUiModel(successfullyUpdatedProfile)
-                    _userProfile.value = uiProfile
+                val currentDomainProfile = withContext(Dispatchers.IO) {
+                    profileRepository.getCurrentProfileDirectly()
+                } ?: UserProfile(
+                    userId = userId,
+                    displayName = displayName.trim().ifBlank { "User" },
+                    email = getAuthenticatedUserEmail().orEmpty(),
+                    createdAt = System.currentTimeMillis(),
+                    lastLogin = System.currentTimeMillis()
+                )
 
-                    checkOnboardingState(successfullyUpdatedProfile)
+                val updatedUserProfile = currentDomainProfile.copy(
+                    displayName = displayName.trim().ifBlank { currentDomainProfile.displayName },
+                    photoUrl = photoUrl ?: currentDomainProfile.photoUrl,
+                    email = getAuthenticatedUserEmail() ?: currentDomainProfile.email,
+                    examType = examType.trim().ifBlank { currentDomainProfile.examType },
+                    targetYear = if ((targetYear ?: 0) <= 0) currentDomainProfile.targetYear else targetYear,
+                    attemptNumber = attemptNumber ?: currentDomainProfile.attemptNumber,
+                    optionalSubject = optionalSubject.trim().ifBlank { currentDomainProfile.optionalSubject },
+                    preparationStage = preparationStage.trim().ifBlank { currentDomainProfile.preparationStage },
+                    dailyGoalMinutes = if (dailyGoalMinutes > 0) dailyGoalMinutes else currentDomainProfile.dailyGoalMinutes,
+                    weeklyGoalHours = if (weeklyGoalHours > 0) weeklyGoalHours else currentDomainProfile.weeklyGoalHours,
+                    lastLogin = System.currentTimeMillis()
+                )
+
+                val attemptResult = authRepository.updateUserProfile(updatedUserProfile)
+                if (attemptResult.isSuccess) {
+                    val saved = attemptResult.getOrNull() ?: updatedUserProfile
+                    _userProfile.value = userProfileMapper.mapToUiModel(saved)
+                    checkOnboardingState(saved)
+                    _actionMessage.value = "Profile setup complete!"
                     _uiState.value = ProfileUiState.Success
                 } else {
-                    val errorForLog = (finalResultAsCustom as? com.example.upscmate.data.model.Result.Error)?.exception?.message ?: "Failed after $maxRetries attempts or due to unhandled error."
-                    Timber.e("Failed to complete onboarding for user ID: $userId. Final error: $errorForLog")
-                    _uiState.value = ProfileUiState.Error("Failed to save profile: ${(finalResultAsCustom as? com.example.upscmate.data.model.Result.Error)?.exception?.message ?: "Max retries reached."}")
-                    
-                    val onboardingErrorMessage = (finalResultAsCustom as? com.example.upscmate.data.model.Result.Error)?.exception?.message ?: "Failed after retries."
-                    _onboardingState.value = OnboardingState.Error("Failed to save profile: $onboardingErrorMessage")
+                    val err = attemptResult.exceptionOrNull()?.message ?: "Failed to save profile"
+                    _uiState.value = ProfileUiState.Error("Failed to save profile: $err")
+                    _onboardingState.value = OnboardingState.Error("Failed to save profile: $err")
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = ProfileUiState.Error("Failed to save profile: ${e.message}")
+                _onboardingState.value = OnboardingState.Error("Failed to save profile: ${e.message}")
             } finally {
-                 isRefreshing = false 
-                 Timber.d("Exiting completeOnboarding for user ID: $userId. isRefreshing set to false. Final Success State: ${(finalResultAsCustom is com.example.upscmate.data.model.Result.Success)}")
+                _isRefreshing.value = false
+                updateInFlight.set(false)
             }
         }
     }
 
     fun getAuthenticatedUserEmail(): String? {
-        val currentProfile = _userProfile.value
-        if (currentProfile != null && currentProfile.email?.isNotBlank() == true &&
-            !currentProfile.email.equals("default@upscmate.app", ignoreCase = true) &&
-            !currentProfile.email.equals("user@example.com", ignoreCase = true) 
+        val fromAuth = authRepository.getCurrentUserEmail()
+        if (!fromAuth.isNullOrBlank()) return fromAuth
+        val currentEmail = _userProfile.value?.email
+        if (!currentEmail.isNullOrBlank() &&
+            !currentEmail.equals("default@upscmate.app", ignoreCase = true) &&
+            !currentEmail.equals("user@example.com", ignoreCase = true)
         ) {
-            return currentProfile.email
+            return currentEmail
         }
-        return try {
-            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
-        } catch (e: Exception) {
-            Timber.e(e, "Error getting Firebase Auth user email directly")
-            null
-        }
+        return null
     }
 }
 

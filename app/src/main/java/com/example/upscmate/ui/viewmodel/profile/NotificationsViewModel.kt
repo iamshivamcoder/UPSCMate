@@ -18,7 +18,7 @@ data class NotificationsUiState(
     override val error: String? = null,
     override val message: String? = null
 ) : UiState {
-    override fun copy(
+    override fun copyCommon(
         isLoading: Boolean,
         error: String?,
         message: String?
@@ -38,13 +38,19 @@ class NotificationsViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository
 ) : BaseViewModel<NotificationsUiState>(NotificationsUiState()) {
 
+    @Volatile
+    private var isObserving = false
+
     /**
-     * Load notification preferences from the repository
+     * Load notification preferences from the repository (idempotent — avoids duplicate collectors)
      */
     fun loadNotificationPreferences() {
+        if (isObserving) return
+        isObserving = true
         launch {
             userPreferencesRepository.getNotificationPreferences()
                 .catch { e ->
+                    isObserving = false
                     setError("Error loading notification preferences: ${e.message}")
                 }
                 .collectLatest { preferences ->
@@ -58,7 +64,7 @@ class NotificationsViewModel @Inject constructor(
      */
     fun updateNotificationPreference(key: String, enabled: Boolean) = launchWithLoading {
         userPreferencesRepository.updateNotificationPreference(key, enabled)
-        
+
         // Update local state based on key
         updateState { state ->
             val updated = when (key) {
@@ -76,7 +82,11 @@ class NotificationsViewModel @Inject constructor(
                     state.preferences.copy(newContentEnabled = enabled)
                 else -> state.preferences
             }
-            state.copy(preferences = updated)
+            state.copy(preferences = updated, message = "Notification preference saved")
         }
+    }
+
+    fun clearMessage() {
+        setMessage(null)
     }
 }

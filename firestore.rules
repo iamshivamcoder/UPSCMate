@@ -28,7 +28,29 @@ service cloud.firestore {
     match /config/{document} {
       allow read: if request.auth != null;
     }
-    
+
+    // Allow users to manage their own study sessions (snake_case and camelCase collections)
+    match /study_sessions/{sessionId} {
+      allow create: if request.auth != null && request.resource.data.user_id == request.auth.uid;
+      allow read, update, delete: if request.auth != null && resource.data.user_id == request.auth.uid;
+    }
+
+    match /studySessions/{sessionId} {
+      allow create: if request.auth != null && (request.resource.data.userId == request.auth.uid || request.resource.data.user_id == request.auth.uid);
+      allow read, update, delete: if request.auth != null && (resource.data.userId == request.auth.uid || resource.data.user_id == request.auth.uid);
+    }
+
+    // Allow users to manage their own topic revisions
+    match /topic_revisions/{revisionId} {
+      allow create: if request.auth != null && request.resource.data.user_id == request.auth.uid;
+      allow read, update, delete: if request.auth != null && resource.data.user_id == request.auth.uid;
+    }
+
+    // Allow users to manage their own streak records
+    match /streaks/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
     // For admin operations - restrict write access
     match /{collection}/{document=**} {
       allow write: if request.auth != null && 

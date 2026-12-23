@@ -33,7 +33,7 @@ class RevisionNotificationWorker @AssistedInject constructor(
     companion object {
         const val REVISION_NOTIFICATION_CHANNEL_ID = "revision_notifications"
         const val REVISION_NOTIFICATION_CHANNEL_NAME = "Revision Reminders"
-        const val REVISION_NOTIFICATION_ID = 1001
+        const val REVISION_NOTIFICATION_ID = 2001
         
         // Output data keys
         const val KEY_NOTIFICATION_SHOWN = "notification_shown"
@@ -42,9 +42,9 @@ class RevisionNotificationWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         try {
-            // Check if user has enabled revision notifications
-            val notificationsEnabled = userPreferencesRepository.getNotificationPreferences().first().revisionAlertsEnabled
-            if (!notificationsEnabled) {
+            // Check both master notification toggle and revision alerts toggle
+            val notifPrefs = userPreferencesRepository.getNotificationPreferences().first()
+            if (!notifPrefs.notificationsEnabled || !notifPrefs.revisionAlertsEnabled) {
                 Timber.d("Revision notifications are disabled by user")
                 return Result.success()
             }
@@ -70,6 +70,8 @@ class RevisionNotificationWorker @AssistedInject constructor(
                 Timber.d("No due revisions found, skipping notification")
                 return Result.success()
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to process revision notifications")
             return Result.failure()
@@ -85,7 +87,11 @@ class RevisionNotificationWorker @AssistedInject constructor(
             ).apply {
                 description = "Notifications for topic revisions due based on spaced repetition"
                 enableLights(true)
-                lightColor = ThemeConfig.AppColors.memory.hashCode()
+                lightColor = android.graphics.Color.rgb(
+                    (ThemeConfig.AppColors.memory.red * 255).toInt(),
+                    (ThemeConfig.AppColors.memory.green * 255).toInt(),
+                    (ThemeConfig.AppColors.memory.blue * 255).toInt()
+                )
             }
             
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

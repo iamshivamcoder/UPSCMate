@@ -1,111 +1,148 @@
 package com.example.upscmate.data.repository
 
 import com.example.upscmate.BuildConfig
-import com.example.upscmate.data.database.dao.profile.UserProfileDao // Changed import
-import com.example.upscmate.data.database.entity.profile.UserProfileEntity
+import com.example.upscmate.data.database.dao.profile.UserMappingDao
+import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
+import com.example.upscmate.data.database.dao.profile.UserProfileDao
+import com.example.upscmate.data.preferences.LoginHistoryStore
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.model.profile.UserProfile
+import com.example.upscmate.util.FirestoreErrorHandler
 import com.example.upscmate.util.Resource
-import com.example.upscmate.util.FirestoreErrorHandler // Added import
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Implementation of [AuthRepository] using Firebase Authentication and Firestore.
+ * Implementation of [AuthRepository] using Firebase Authentication, Firestore, and Room.
  */
-@OptIn(DelicateCoroutinesApi::class)
 @Singleton
 class FirebaseAuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
-    private val userProfileDao: UserProfileDao, // Changed here
+    private val userProfileDao: UserProfileDao,
+    private val userPreferencesDao: UserPreferencesDao,
+    private val userMappingDao: UserMappingDao,
     private val mapper: UserProfileMapper,
     private val firestoreErrorHandler: FirestoreErrorHandler,
     private val firestoreRepository: FirestoreRepository,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val loginHistoryStore: LoginHistoryStore,
+    private val firebaseStorage: FirebaseStorage
 ) : AuthRepository {
 
+    private val repositoryScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, throwable ->
+            Timber.e(throwable, "Uncaught exception in FirebaseAuthRepository scope")
+        }
+    )
+
     private val _isOfflineTestingMode = MutableStateFlow(false)
-    private val _currentUserFlow = MutableStateFlow<UserProfile?>(null)
+    // Seed synchronously from auth.currentUser to avoid cold-start Login flash
+    private val _currentUserFlow = MutableStateFlow(
+        auth.currentUser?.let { mapper.mapFromFirebaseUser(it) }
+    )
 
-    init {
-        auth.addAuthStateListener { firebaseAuth ->
-            val firebaseUser = firebaseAuth.currentUser
-            if (firebaseUser != null) {
-                GlobalScope.launch(Dispatchers.IO) {
-                    Timber.Forest.d("AuthStateListener: User signed in (uid: ${firebaseUser.uid}). Fetching basic profile.")
-                    try {
-                        val firestoreBasicUserResource = firestoreRepository.getBasicUserFlow(firebaseUser.uid).firstOrNull()
+    private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+        val firebaseUser = firebaseAuth.currentUser
+        if (firebaseUser != null) {
+            // Immediately reflect cached Auth user while syncing Room/Firestore in background
+            repositoryScope.launch {
+                try {
+                    val existingLocal = userProfileDao.getProfileSuspend(firebaseUser.uid)
+                        ?.let { mapper.mapToDomain(it) }
+                    if (existingLocal != null) {
+                        _currentUserFlow.value = existingLocal
+                    } else if (_currentUserFlow.value?.userId != firebaseUser.uid) {
+                        _currentUserFlow.value = mapper.mapFromFirebaseUser(firebaseUser)
+                    }
 
-                        if (firestoreBasicUserResource is Resource.Success) {
-                            val firestoreBasicUser = firestoreBasicUserResource.data
-                            val detailedEntity = UserProfileEntity(
-                                userId = firebaseUser.uid,
-                                displayName = firestoreBasicUser.displayName.ifEmpty {
-                                    firebaseUser.displayName ?: "User"
-                                },
-                                email = firestoreBasicUser.email.ifEmpty {
-                                    firebaseUser.email ?: ""
-                                },
-                                photoUrl = firestoreBasicUser.profileImageUrl.ifEmpty { firebaseUser.photoUrl?.toString() },
-                                createdAt = firestoreBasicUser.createdAt.time,
-                                lastLogin = firestoreBasicUser.lastActive.time
-                            )
-                            val existing = userProfileDao.getProfileSuspend(detailedEntity.userId)
-                            if (existing != null) {
-                                userProfileDao.updateProfile(detailedEntity)
-                            } else {
-                                userProfileDao.insertProfile(detailedEntity)
-                            }
-                            Timber.Forest.d("AuthStateListener: Synced Firestore basic profile to Room for user ${firebaseUser.uid}")
+                    val firestoreBasicUserResource = withTimeoutOrNull(5000L) {
+                        firestoreRepository.getBasicUserFlow(firebaseUser.uid)
+                            .firstOrNull { it !is Resource.Loading }
+                    }
 
-                            userPreferencesRepository.syncPreferencesFromFirestore(firebaseUser.uid)
-                            Timber.Forest.d("AuthStateListener: Triggered preferences sync for user ${firebaseUser.uid}")
-
-                            _currentUserFlow.value = mapper.mapToDomain(detailedEntity)
-                        } else if (firestoreBasicUserResource is Resource.Error) {
-                            Timber.Forest.e("AuthStateListener: Error fetching profile from Firestore for ${firebaseUser.uid}: ${firestoreBasicUserResource.message}")
-                             _currentUserFlow.value = mapper.mapFromFirebaseUser(firebaseUser)
-                        } else {
-                            Timber.Forest.w("AuthStateListener: Failed to fetch basic profile from Firestore for ${firebaseUser.uid}. Resource: $firestoreBasicUserResource. Preferences sync will be skipped.")
-                            _currentUserFlow.value = mapper.mapFromFirebaseUser(firebaseUser)
-                        }
-                    } catch (e: Exception) {
-                        Timber.Forest.e(e, "AuthStateListener: Error syncing profile for ${firebaseUser.uid}")
+                    if (firestoreBasicUserResource is Resource.Success) {
+                        val basic = firestoreBasicUserResource.data
+                        val merged = (existingLocal ?: mapper.mapFromFirebaseUser(firebaseUser)).copy(
+                            displayName = basic.displayName.ifBlank {
+                                existingLocal?.displayName?.ifBlank { null }
+                                    ?: firebaseUser.displayName ?: "User"
+                            },
+                            email = basic.email.ifBlank {
+                                existingLocal?.email?.ifBlank { null }
+                                    ?: firebaseUser.email.orEmpty()
+                            },
+                            photoUrl = basic.profileImageUrl.ifBlank {
+                                existingLocal?.photoUrl ?: firebaseUser.photoUrl?.toString()
+                            },
+                            createdAt = existingLocal?.createdAt ?: basic.createdAt.time,
+                            lastLogin = basic.lastActive.time
+                        )
+                        userProfileDao.upsertProfile(mapper.mapToEntity(merged))
+                        userPreferencesRepository.syncPreferencesFromFirestore(firebaseUser.uid)
+                        _currentUserFlow.value = merged
+                    } else if (existingLocal == null) {
+                        val fallback = mapper.mapFromFirebaseUser(firebaseUser)
+                        userProfileDao.upsertProfile(mapper.mapToEntity(fallback))
+                        _currentUserFlow.value = fallback
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "AuthStateListener: Error syncing profile for ${firebaseUser.uid}")
+                    if (_currentUserFlow.value == null) {
                         _currentUserFlow.value = mapper.mapFromFirebaseUser(firebaseUser)
                     }
                 }
-            } else {
-                _currentUserFlow.value = null
             }
+        } else {
+            _currentUserFlow.value = null
         }
+    }
+
+    init {
+        auth.addAuthStateListener(authStateListener)
     }
 
     override val currentUserFlow: Flow<UserProfile?> = _currentUserFlow
 
     override fun isUserSignedIn(): Boolean = auth.currentUser != null
 
-    override fun getCurrentUserId(): String? {
-        return auth.currentUser?.uid
-    }
+    override fun getCurrentUserId(): String? = auth.currentUser?.uid
+
+    override fun getCurrentUserEmail(): String? =
+        auth.currentUser?.email ?: _currentUserFlow.value?.email?.takeIf { it.isNotBlank() }
+
+    override fun getEnrolledMfaFactorCount(): Int =
+        runCatching { auth.currentUser?.multiFactor?.enrolledFactors?.size ?: 0 }.getOrDefault(0)
 
     override fun isOfflineTestingMode(): Boolean = _isOfflineTestingMode.value
 
@@ -114,139 +151,151 @@ class FirebaseAuthRepository @Inject constructor(
             if (!BuildConfig.DEBUG) {
                 return Result.failure(Exception("Offline mode only available in debug builds"))
             }
-            if (BuildConfig.DEBUG && enabled) {
-                Timber.Forest.w("Offline testing mode has been disabled")
+            if (enabled) {
+                Timber.w("Offline testing mode has been disabled")
                 return Result.failure(Exception("Offline mode has been disabled for this app version"))
             }
             _isOfflineTestingMode.value = false
             _currentUserFlow.value = auth.currentUser?.let { mapper.mapFromFirebaseUser(it) }
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception("Failed to enable offline mode: ${e.message}"))
         }
     }
 
-    @OptIn(DelicateCoroutinesApi::class)
     override suspend fun signInWithEmailPassword(email: String, password: String): Result<UserProfile> {
         return try {
-            val result = auth.signInWithEmailAndPassword(email, password).await()
-            val firebaseAuthUser = result.user ?: throw IllegalStateException("Authentication succeeded but user is null")
+            val trimmedEmail = email.trim()
+            val result = auth.signInWithEmailAndPassword(trimmedEmail, password).await()
+            val firebaseUser = result.user
+                ?: throw IllegalStateException("Authentication succeeded but user is null")
 
-            Timber.Forest.d("Sign-in successful for ${firebaseAuthUser.uid}. Fetching detailed profile from Firestore.")
+            val existingLocal = userProfileDao.getProfileSuspend(firebaseUser.uid)
+                ?.let { mapper.mapToDomain(it) }
 
-            val firestoreUserResource = firestoreRepository.getUserFlow(firebaseAuthUser.uid).firstOrNull()
-            var finalUserProfile: UserProfile
-
-            if (firestoreUserResource is Resource.Success) {
-                val firestoreUser = firestoreUserResource.data
-                Timber.Forest.d("Successfully fetched FirestoreUser: $firestoreUser")
-                 val detailedUserProfileEntity = UserProfileEntity(
-                     userId = firebaseAuthUser.uid,
-                     displayName = firestoreUser.displayName.ifEmpty {
-                         firebaseAuthUser.displayName ?: "User"
-                     },
-                     email = firestoreUser.email.ifEmpty { firebaseAuthUser.email ?: "" },
-                     photoUrl = firestoreUser.profileImageUrl.ifEmpty { firebaseAuthUser.photoUrl?.toString() },
-                     createdAt = firestoreUser.createdAt.toDate().time,
-                     lastLogin = firestoreUser.lastActive.toDate().time
-                 )
-                val existing = userProfileDao.getProfileSuspend(detailedUserProfileEntity.userId)
-                if (existing != null) {
-                    userProfileDao.updateProfile(detailedUserProfileEntity)
-                } else {
-                    userProfileDao.insertProfile(detailedUserProfileEntity)
-                }
-                Timber.Forest.d("Synced Firestore profile to Room for user ${firebaseAuthUser.uid}")
-                finalUserProfile = mapper.mapToDomain(detailedUserProfileEntity)
-
-                GlobalScope.launch(Dispatchers.IO) {
-                    userPreferencesRepository.syncPreferencesFromFirestore(firebaseAuthUser.uid)
-                    Timber.Forest.d("Sign-in: Triggered preferences sync for user ${firebaseAuthUser.uid}")
-                }
-            } else {
-                Timber.Forest.w("Failed to fetch detailed profile from Firestore for ${firebaseAuthUser.uid} or data was null. Falling back to Firebase Auth data. Preferences sync will be skipped. Resource: $firestoreUserResource")
-                val basicUserProfile = mapper.mapFromFirebaseUser(firebaseAuthUser)
-                val basicUserProfileEntity = mapper.mapToEntity(basicUserProfile)
-                val existing = userProfileDao.getProfileSuspend(basicUserProfileEntity.userId)
-                if (existing != null) {
-                    userProfileDao.updateProfile(basicUserProfileEntity)
-                } else {
-                    userProfileDao.insertProfile(basicUserProfileEntity)
-                }
-                finalUserProfile = basicUserProfile
+            val firestoreUserResource = withTimeoutOrNull(5000L) {
+                firestoreRepository.getUserFlow(firebaseUser.uid)
+                    .firstOrNull { it !is Resource.Loading }
             }
 
-            _currentUserFlow.value = finalUserProfile
-            _isOfflineTestingMode.value = false
+            val finalProfile = if (firestoreUserResource is Resource.Success) {
+                val remote = firestoreUserResource.data
+                (existingLocal ?: mapper.mapFromFirebaseUser(firebaseUser)).copy(
+                    displayName = remote.displayName.ifBlank {
+                        existingLocal?.displayName?.ifBlank { null }
+                            ?: firebaseUser.displayName ?: "User"
+                    },
+                    email = remote.email.ifBlank {
+                        existingLocal?.email?.ifBlank { null }
+                            ?: firebaseUser.email.orEmpty()
+                    },
+                    photoUrl = remote.profileImageUrl.ifBlank {
+                        existingLocal?.photoUrl ?: firebaseUser.photoUrl?.toString()
+                    },
+                    createdAt = existingLocal?.createdAt ?: remote.createdAt.toDate().time,
+                    lastLogin = System.currentTimeMillis()
+                )
+            } else {
+                (existingLocal ?: mapper.mapFromFirebaseUser(firebaseUser)).copy(
+                    lastLogin = System.currentTimeMillis()
+                )
+            }
 
-            Result.success(finalUserProfile)
-        } catch (_: FirebaseAuthInvalidUserException) {
-            Result.failure(Exception("User not found. Please check your email or register."))
-        } catch (_: FirebaseAuthInvalidCredentialsException) {
-            Result.failure(Exception("Invalid credentials. Please check your email and password."))
+            userProfileDao.upsertProfile(mapper.mapToEntity(finalProfile))
+            loginHistoryStore.recordLogin(firebaseUser.uid, "Email & Password")
+            repositoryScope.launch {
+                userPreferencesRepository.syncPreferencesFromFirestore(firebaseUser.uid)
+            }
+
+            _currentUserFlow.value = finalProfile
+            _isOfflineTestingMode.value = false
+            Result.success(finalProfile)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.failure(Exception("Sign in failed: ${e.message}"))
+            Result.failure(Exception(friendlyAuthMessage("Sign in failed", e), e))
         }
     }
 
     override suspend fun signUpWithEmailPassword(name: String, email: String, password: String): Result<UserProfile> {
         return try {
-            val result = auth.createUserWithEmailAndPassword(email, password).await()
-            val user = result.user ?: throw IllegalStateException("Account creation succeeded but user is null")
+            val trimmedName = name.trim()
+            val trimmedEmail = email.trim()
+            val result = auth.createUserWithEmailAndPassword(trimmedEmail, password).await()
+            val user = result.user
+                ?: throw IllegalStateException("Account creation succeeded but user is null")
 
-            val profileUpdates = UserProfileChangeRequest.Builder()
-                .setDisplayName(name)
-                .build()
-            user.updateProfile(profileUpdates).await()
+            // Best-effort profile update so Auth creation doesn't leave an orphaned contradictory state
+            runCatching {
+                val profileUpdates = UserProfileChangeRequest.Builder()
+                    .setDisplayName(trimmedName)
+                    .build()
+                user.updateProfile(profileUpdates).await()
+            }.onFailure { Timber.w(it, "Could not update FirebaseAuth displayName during signup") }
 
-            val userProfile = mapper.mapFromFirebaseUser(user, name) 
+            val userProfile = mapper.mapFromFirebaseUser(user, trimmedName).copy(
+                email = trimmedEmail,
+                lastLogin = System.currentTimeMillis()
+            )
+            userProfileDao.upsertProfile(mapper.mapToEntity(userProfile))
+            loginHistoryStore.recordLogin(user.uid, "Account Created")
 
-            firestore.collection("users")
-                .document(user.uid)
-                .set(mapOf(
-                    "userId" to userProfile.userId,
-                    "uid" to user.uid,
-                    "displayName" to userProfile.displayName,
-                    "email" to userProfile.email,
-                    "photoUrl" to userProfile.photoUrl,
-                    "createdAt" to userProfile.createdAt,
-                    "lastLogin" to userProfile.lastLogin
-                ))
-                .await()
+            runCatching {
+                firestore.collection("users")
+                    .document(user.uid)
+                    .set(buildFirestoreProfileMap(userProfile, user.uid), SetOptions.merge())
+                    .await()
+            }.onFailure { Timber.w(it, "Deferred Firestore profile write after signup") }
 
-            val userProfileEntity = mapper.mapToEntity(userProfile) 
-            val existing = userProfileDao.getProfileSuspend(userProfileEntity.userId)
-            if (existing != null) {
-                userProfileDao.updateProfile(userProfileEntity)
-            } else {
-                userProfileDao.insertProfile(userProfileEntity)
-            }
-
+            _currentUserFlow.value = userProfile
             Result.success(userProfile)
-        } catch (_: FirebaseAuthUserCollisionException) {
-            Result.failure(Exception("An account with this email already exists."))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.failure(Exception("Sign up failed: ${e.message}"))
+            Result.failure(Exception(friendlyAuthMessage("Sign up failed", e), e))
         }
     }
 
     override suspend fun signOut(): Result<Unit> {
         return try {
             auth.signOut()
+            _currentUserFlow.value = null
+            _isOfflineTestingMode.value = false
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.failure(Exception("Sign out failed: ${e.message}"))
+            Result.failure(Exception("Sign out failed: ${e.message}", e))
         }
     }
 
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
         return try {
-            auth.sendPasswordResetEmail(email).await()
+            auth.sendPasswordResetEmail(email.trim()).await()
             Result.success(Unit)
-        } catch (_: FirebaseAuthInvalidUserException) {
-            Result.failure(Exception("No account found with this email."))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.failure(Exception("Password reset failed: ${e.message}"))
+            Result.failure(Exception(friendlyAuthMessage("Password reset failed", e), e))
+        }
+    }
+
+    override suspend fun reauthenticate(password: String): Result<Unit> {
+        return try {
+            val user = auth.currentUser ?: return Result.failure(IllegalStateException("User not signed in"))
+            val email = user.email?.takeIf { it.isNotBlank() }
+                ?: return Result.failure(
+                    IllegalStateException("This account does not use an email & password sign-in method.")
+                )
+            val credential = EmailAuthProvider.getCredential(email, password)
+            user.reauthenticate(credential).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(friendlyAuthMessage("Verification failed", e), e))
         }
     }
 
@@ -255,77 +304,36 @@ class FirebaseAuthRepository @Inject constructor(
             val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
 
             if (user.displayName != userProfile.displayName) {
-                val profileUpdates = UserProfileChangeRequest.Builder()
-                    .setDisplayName(userProfile.displayName)
-                    .build()
-                user.updateProfile(profileUpdates).await()
+                runCatching {
+                    val profileUpdates = UserProfileChangeRequest.Builder()
+                        .setDisplayName(userProfile.displayName)
+                        .build()
+                    user.updateProfile(profileUpdates).await()
+                }.onFailure { Timber.w(it, "Could not update FirebaseAuth displayName") }
             }
 
-            val documentRef = firestore.collection("users").document(user.uid)
-            val documentSnapshot = documentRef.get().await()
-            val startTime = System.currentTimeMillis()
-
-            if (!documentSnapshot.exists()) {
-                Timber.Forest.d("User document doesn't exist, creating new document for ${user.uid}")
-                val initialData = mapOf(
-                    "userId" to user.uid,
-                    "uid" to user.uid,
-                    "displayName" to userProfile.displayName,
-                    "email" to user.email, 
-                    "photoUrl" to userProfile.photoUrl,
-                    "createdAt" to startTime, 
-                    "lastLogin" to startTime 
-                )
-
-                try {
-                    documentRef.set(initialData).await()
-                    Timber.Forest.d("Created initial user document for ${user.uid}")
-                } catch (e: Exception) {
-                    Timber.Forest.e(e, "Error creating user document, failing update operation")
-                    firestoreErrorHandler.handleError(e)
-                    return Result.failure(Exception("Failed to create user document in Firestore: ${e.message}"))
-                }
-            }
+            // Always persist locally first (offline-first so onboarding/profile edits never vanish)
+            userProfileDao.upsertProfile(mapper.mapToEntity(userProfile))
+            _currentUserFlow.value = userProfile
 
             try {
-                val updateData = mutableMapOf<String, Any?>(
-                    "displayName" to userProfile.displayName,
-                    "photoUrl" to userProfile.photoUrl,
-                    "lastLogin" to startTime,
-                    "uid" to user.uid
-                )
-                if (userProfile.bio != null) updateData["bio"] = userProfile.bio
-                if (userProfile.phoneNumber != null) updateData["phoneNumber"] = userProfile.phoneNumber
-
-                documentRef.update(updateData).await()
-                Timber.Forest.d("Updated Firestore user document for ${user.uid}")
+                firestore.collection("users")
+                    .document(user.uid)
+                    .set(buildFirestoreProfileMap(userProfile, user.uid), SetOptions.merge())
+                    .await()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Timber.Forest.e(e, "Profile update failed in Firestore: ${e.message}")
+                Timber.w(e, "Firestore profile sync failed; local copy preserved")
                 firestoreErrorHandler.handleError(e)
-                return Result.failure(Exception("Failed to update profile in Firestore: ${e.message}"))
             }
-
-            val userProfileEntity = mapper.mapToEntity(userProfile) 
-            val existing = userProfileDao.getProfileSuspend(userProfileEntity.userId)
-            if (existing != null) {
-                userProfileDao.updateProfile(userProfileEntity)
-            } else {
-                userProfileDao.insertProfile(userProfileEntity)
-            }
-            Timber.Forest.d("Updated local database profile for ${user.uid} after successful Firestore update")
 
             Result.success(userProfile)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            if (e is CancellationException) {
-                Timber.Forest.d("Profile update job was cancelled")
-                return Result.failure(Exception("Profile update was cancelled"))
-            }
-
-            Timber.Forest.e(e, "Profile update failed: ${e.message}")
-            if (firestoreErrorHandler.handleError(e)) {
-                return Result.success(userProfile)
-            }
-            return Result.failure(Exception("Profile update failed: ${e.message}"))
+            Timber.e(e, "Profile update failed: ${e.message}")
+            Result.failure(Exception("Profile update failed: ${e.message}", e))
         }
     }
 
@@ -334,21 +342,34 @@ class FirebaseAuthRepository @Inject constructor(
             val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
             user.updatePassword(newPassword).await()
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.failure(Exception("Password change failed: ${e.message}"))
+            Result.failure(Exception(friendlyAuthMessage("Password change failed", e), e))
         }
     }
 
     override suspend fun enableTwoFactorAuth(enable: Boolean): Result<Unit> {
-        return try {
-            val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
-            firestore.collection("users")
-                .document(user.uid)
-                .update(mapOf("twoFactorEnabled" to enable))
-                .await()
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(Exception("Failed to update 2FA settings: ${e.message}"))
+        val enrolledCount = getEnrolledMfaFactorCount()
+        return if (enable && enrolledCount == 0) {
+            Result.failure(
+                UnsupportedOperationException(
+                    "Multi-factor enrollment requires phone/authenticator verification in Firebase Console."
+                )
+            )
+        } else {
+            try {
+                val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
+                firestore.collection("users")
+                    .document(user.uid)
+                    .set(mapOf("twoFactorEnabled" to (enable && enrolledCount > 0)), SetOptions.merge())
+                    .await()
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(Exception("Failed to update 2FA settings: ${e.message}", e))
+            }
         }
     }
 
@@ -357,17 +378,33 @@ class FirebaseAuthRepository @Inject constructor(
             val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
             val userId = user.uid
 
-            val batch = firestore.batch()
-            batch.delete(firestore.collection("users").document(userId))
-            batch.commit().await()
+            // Verify session freshness before touching remote data
+            user.reload().await()
 
-            // userProfileDao.deleteUserProfile(userId) // Example: Implement if needed
+            // Best-effort remote cleanup (Storage avatar + root profile doc)
+            runCatching {
+                firebaseStorage.reference.child("profile_images/$userId.jpg").delete().await()
+            }
+            runCatching {
+                firestore.collection("users").document(userId).delete().await()
+            }
 
+            // Delete Auth account; if Firebase rejects with recent-login error, caller sees clear error
             user.delete().await()
 
+            // Clean up local user-scoped records
+            runCatching { userProfileDao.deleteProfile(userId) }
+            runCatching { userPreferencesDao.deletePreferences(userId) }
+            runCatching { userMappingDao.deleteByFirebaseUserId(userId) }
+            runCatching { loginHistoryStore.clearForUser(userId) }
+
+            _currentUserFlow.value = null
+            _isOfflineTestingMode.value = false
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.failure(Exception("Account deletion failed: ${e.message}"))
+            Result.failure(Exception(friendlyAuthMessage("Account deletion failed", e), e))
         }
     }
 
@@ -375,8 +412,55 @@ class FirebaseAuthRepository @Inject constructor(
         return try {
             auth.currentUser ?: throw IllegalStateException("User not signed in")
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.failure(Exception("Data export failed: ${e.message}"))
+            Result.failure(Exception("Data export failed: ${e.message}", e))
         }
     }
+
+    private fun buildFirestoreProfileMap(profile: UserProfile, uid: String): Map<String, Any?> = mapOf(
+        "userId" to uid,
+        "uid" to uid,
+        "displayName" to profile.displayName,
+        "email" to profile.email,
+        "photoUrl" to profile.photoUrl,
+        "createdAt" to profile.createdAt,
+        "lastLogin" to (profile.lastLogin ?: System.currentTimeMillis()),
+        "bio" to profile.bio,
+        "phoneNumber" to profile.phoneNumber,
+        "examType" to profile.examType,
+        "targetYear" to profile.targetYear,
+        "attemptNumber" to profile.attemptNumber,
+        "optionalSubject" to profile.optionalSubject,
+        "preparationStage" to profile.preparationStage,
+        "dailyGoalMinutes" to profile.dailyGoalMinutes,
+        "weeklyGoalHours" to profile.weeklyGoalHours,
+        "streakDays" to profile.streakDays,
+        "totalStudyHours" to profile.totalStudyHours,
+        "questionsAttempted" to profile.questionsAttempted,
+        "testsCompleted" to profile.testsCompleted,
+        "notificationsEnabled" to profile.notificationsEnabled,
+        "dailyReminderTime" to profile.dailyReminderTime,
+        "weeklyReportEnabled" to profile.weeklyReportEnabled,
+        "darkModeEnabled" to profile.darkModeEnabled,
+        "appTheme" to profile.appTheme
+    )
+
+    private fun friendlyAuthMessage(prefix: String, e: Exception): String = when (e) {
+        is FirebaseAuthWeakPasswordException -> "Password is too weak. Please choose a stronger password."
+        is FirebaseAuthInvalidUserException -> "No account found with this email address."
+        is FirebaseAuthUserCollisionException -> "An account with this email already exists."
+        is FirebaseAuthRecentLoginRequiredException -> "Please re-enter your password to continue."
+        is FirebaseAuthInvalidCredentialsException -> "Invalid email or password. Please check your credentials."
+        is FirebaseNetworkException -> "Network error. Please check your internet connection and try again."
+        is FirebaseTooManyRequestsException -> "Too many attempts. Please wait a moment and try again."
+        is FirebaseAuthException -> when (e.errorCode) {
+            "ERROR_USER_DISABLED" -> "This account has been disabled."
+            "ERROR_INVALID_CREDENTIAL" -> "Invalid email or password. Please check your credentials."
+            else -> "$prefix: ${e.localizedMessage ?: e.errorCode}"
+        }
+        else -> "$prefix: ${e.localizedMessage ?: "Unexpected error"}"
+    }
 }
+

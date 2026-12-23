@@ -245,8 +245,9 @@ fun AppNavigation(
 
     LaunchedEffect(authState) {
         when (authState) {
-            is AuthUiState.Success -> Timber.d("Auth state: Success - User: ${authState.user.displayName}") // Changed to displayName
+            is AuthUiState.Success -> Timber.d("Auth state: Success - User: ${authState.user.displayName}")
             is AuthUiState.Loading -> Timber.d("Auth state: Loading")
+            is AuthUiState.PasswordResetEmailSent -> Timber.d("Auth state: Password reset email sent")
             is AuthUiState.Error -> Timber.d("Auth state: Error - ${authState.message}")
             is AuthUiState.Initial -> Timber.d("Auth state: Initial")
         }
@@ -254,61 +255,63 @@ fun AppNavigation(
 
     NavHost(
         navController = navController,
-        startDestination = "auth_graph",
-        modifier = modifier.fillMaxSize()
+        startDestination = if (isAuthenticated) Screen.Study.route else "auth_graph",
+        modifier = modifier.fillMaxSize(),
+        enterTransition = {
+            androidx.compose.animation.fadeIn(
+                animationSpec = androidx.compose.animation.core.tween(220)
+            ) + androidx.compose.animation.slideInHorizontally(
+                animationSpec = androidx.compose.animation.core.tween(220),
+                initialOffsetX = { it / 18 }
+            )
+        },
+        exitTransition = {
+            androidx.compose.animation.fadeOut(
+                animationSpec = androidx.compose.animation.core.tween(180)
+            )
+        },
+        popEnterTransition = {
+            androidx.compose.animation.fadeIn(
+                animationSpec = androidx.compose.animation.core.tween(200)
+            ) + androidx.compose.animation.slideInHorizontally(
+                animationSpec = androidx.compose.animation.core.tween(200),
+                initialOffsetX = { -it / 18 }
+            )
+        },
+        popExitTransition = {
+            androidx.compose.animation.fadeOut(
+                animationSpec = androidx.compose.animation.core.tween(180)
+            ) + androidx.compose.animation.slideOutHorizontally(
+                animationSpec = androidx.compose.animation.core.tween(180),
+                targetOffsetX = { it / 18 }
+            )
+        }
     ) {
-        authScreens(navController)
+        authScreens(navController, authViewModel)
 
         composable(Screen.Study.route) {
             if (isAuthenticated) {
                 StudyScreen(navController = navController)
-            } else {
-                LaunchedEffect(Unit) {
-                    navController.navigate("auth_graph") {
-                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
-                    }
-                }
             }
         }
         composable(Screen.Practice.route) {
             if (isAuthenticated) {
                 PracticeScreen(navController = navController)
-            } else {
-                LaunchedEffect(Unit) {
-                    navController.navigate("auth_graph") {
-                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
-                    }
-                }
             }
         }
         composable(Screen.Syllabus.route) {
             if (isAuthenticated) {
                 SyllabusScreen(navController = navController)
-            } else {
-                LaunchedEffect(Unit) {
-                    navController.navigate("auth_graph") {
-                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
-                    }
-                }
             }
         }
         composable(Screen.Profile.route) {
-            Timber.d("Profile route composable called - isAuthenticated: $isAuthenticated")
             if (isAuthenticated) {
-                Timber.d("Navigating to Profile Screen")
                 val profileViewModel: ProfileViewModel = hiltViewModel()
-
                 ProfileScreen(
                     navController = navController,
-                    viewModel = profileViewModel
+                    viewModel = profileViewModel,
+                    authViewModel = authViewModel
                 )
-            } else {
-                Timber.d("User not authenticated, redirecting from Profile to auth_graph")
-                LaunchedEffect(Unit) {
-                    navController.navigate("auth_graph") {
-                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
-                    }
-                }
             }
         }
 
@@ -325,15 +328,15 @@ fun AppNavigation(
 }
 
 private fun NavGraphBuilder.authScreens(
-    navController: NavHostController
+    navController: NavHostController,
+    authViewModel: AuthViewModel
 ) {
     composable("auth_graph") {
         AuthScreen(
             onSignedIn = {
-                navController.navigate(Screen.Study.route) {
-                    popUpTo("auth_graph") { inclusive = true }
-                }
-            }
+                // Navigation is owned by MainScreen to prevent double-navigation races
+            },
+            viewModel = authViewModel
         )
     }
 }
@@ -543,9 +546,16 @@ private fun NavGraphBuilder.profileScreens(
     composable(Screen.MyPreferences.route) {
         MyPreferencesScreen(navController = navController)
     }
-    composable(Screen.AdminTools.route) {
-       AdminToolsScreen(navController = navController)
-   }
+    if (BuildConfig.DEBUG) {
+        composable(Screen.AdminTools.route) {
+            AdminToolsScreen(navController = navController)
+        }
+    }
+    composable("revision_settings") {
+        com.example.upscmate.ui.screens.study.revision.RevisionSettingsScreen(
+            navController = navController
+        )
+    }
    composable(Screen.ChangePassword.route) {
        ChangePasswordScreen(navController = navController)
    }

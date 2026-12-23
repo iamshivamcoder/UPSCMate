@@ -33,7 +33,7 @@ data class FlashCardUiState(
     override val error: String? = null,
     override val message: String? = null
 ) : UiState {
-    override fun copy(
+    override fun copyCommon(
         isLoading: Boolean,
         error: String?,
         message: String?
@@ -141,19 +141,36 @@ class FlashCardViewModel @Inject constructor(
         val deck = currentState.currentDeck ?: return
         
         launch {
-            // Update card difficulty in database
-            val domainFlashcard = Flashcard(
+            val existing = flashcardRepository.getByTopic(deck.id).first()
+                .firstOrNull { it.id == currentCard.id }
+            val mappedDifficulty = when (difficulty) {
+                Difficulty.EASY -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.EASY
+                Difficulty.MEDIUM -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM
+                Difficulty.HARD -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.HARD
+            }
+            val nextIntervalDays = when (difficulty) {
+                Difficulty.EASY -> 3L
+                Difficulty.MEDIUM -> 1L
+                Difficulty.HARD -> 0L
+            }
+            val nextReviewDate = System.currentTimeMillis() + (nextIntervalDays.coerceAtLeast(1L) * 24 * 60 * 60 * 1000L)
+            val domainFlashcard = (existing ?: Flashcard(
                 id = currentCard.id,
                 front = currentCard.front,
                 back = currentCard.back,
                 topicId = deck.id,
-                difficulty = when (difficulty) {
-                    Difficulty.EASY -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.EASY
-                    Difficulty.MEDIUM -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM
-                    Difficulty.HARD -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.HARD
+                difficulty = mappedDifficulty,
+                nextReviewDate = nextReviewDate
+            )).copy(
+                difficulty = mappedDifficulty,
+                lastReviewed = System.currentTimeMillis(),
+                nextReviewDate = nextReviewDate,
+                confidenceLevel = when (difficulty) {
+                    Difficulty.EASY -> ((existing?.confidenceLevel ?: 0) + 1).coerceAtMost(5)
+                    Difficulty.MEDIUM -> existing?.confidenceLevel ?: 0
+                    Difficulty.HARD -> ((existing?.confidenceLevel ?: 0) - 1).coerceAtLeast(0)
                 },
-                nextReviewDate = System.currentTimeMillis() + (24 * 60 * 60 * 1000),
-                confidenceLevel = 0
+                reviewCount = (existing?.reviewCount ?: 0) + 1
             )
             flashcardRepository.update(domainFlashcard)
 

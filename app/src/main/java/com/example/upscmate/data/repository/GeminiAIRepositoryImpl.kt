@@ -53,14 +53,17 @@ class GeminiAIRepositoryImpl @Inject constructor(
      * Checks if an exception indicates API quota has been exceeded
      */
     private fun isQuotaExceededError(e: Exception): Boolean {
-        analyticsManager?.logEvent("gemini_quota_exceeded", null)
         val message = e.message?.lowercase() ?: return false
-        return message.contains("quota") ||
+        val isQuota = message.contains("quota") ||
                 message.contains("rate limit") ||
                 message.contains("429") ||
                 message.contains("exceeded") ||
                 message.contains("resource exhausted") ||
                 message.contains("too many requests")
+        if (isQuota) {
+            analyticsManager?.logEvent("gemini_quota_exceeded", null)
+        }
+        return isQuota
     }
 
     /**
@@ -79,18 +82,16 @@ class GeminiAIRepositoryImpl @Inject constructor(
         Timber.Forest.e(e, "AI operation failed: $operation")
         if (e.message?.contains("timeout", ignoreCase = true) == true) {
             analyticsManager?.logEvent("gemini_timeout", mapOf("operation" to operation))
-        } else if (!isQuotaExceededError(e)) {
-            analyticsManager?.logEvent("gemini_api_error", mapOf(
-                "operation" to operation,
-                "error_message" to (e.message ?: "Unknown")
-            ))
+            return Result.Error(e)
         }
-
-        return if (isQuotaExceededError(e)) {
-            createQuotaExceededError()
-        } else {
-            Result.Error(e)
+        if (isQuotaExceededError(e)) {
+            return createQuotaExceededError()
         }
+        analyticsManager?.logEvent("gemini_api_error", mapOf(
+            "operation" to operation,
+            "error_message" to (e.message ?: "Unknown")
+        ))
+        return Result.Error(e)
     }
 
     override suspend fun searchWithAI(query: String): Result<String> = withContext(Dispatchers.IO) {
@@ -244,55 +245,22 @@ class GeminiAIRepositoryImpl @Inject constructor(
             """.trimIndent()
 
                 try {
-                    // Use the standard model with the simplified prompt
                     val response = geminiModel.generateContent(systemPrompt)
                     val responseText = response.text?.trim() ?: "No flashcards generated"
-
-                    // Check if the response appears to be JSON
-                    if (responseText.startsWith("{") && responseText.endsWith("}")) {
-                        // If not proper JSON, try to extract it using regex
-                        val jsonPattern = """\{(?:.|\n)*\}""".toRegex(RegexOption.DOT_MATCHES_ALL)
-                        val jsonMatch = jsonPattern.find(responseText)
-                        val jsonText = jsonMatch?.value ?: responseText
-
-                        // Format the response to ensure it works with our parser
-                        val formattedResponse = """
-                            {
-                              "flashcards": ${jsonText.substringAfter("\"flashcards\":").trim()}
-                            }
-                        """.trimIndent()
-
-                        return@withContext Result.Success(formattedResponse)
-                    } else {
-                        // If not proper JSON, try to extract it using regex
-                        val jsonPattern = """\{(?:.|\n)*\}""".toRegex(RegexOption.DOT_MATCHES_ALL)
-                        val jsonMatch = jsonPattern.find(responseText)
-                        val jsonText = jsonMatch?.value ?: responseText
-
-                        // Format the response to ensure it works with our parser
-                        val formattedResponse = """
-                            {
-                              "flashcards": ${jsonText.substringAfter("\"flashcards\":").trim()}
-                            }
-                        """.trimIndent()
-
-                        return@withContext Result.Success(formattedResponse)
-                    }
+                    return@withContext Result.Success(cleanFlashcardsJson(responseText))
                 } catch (e: Exception) {
                     Timber.Forest.w(e, "Error generating flashcards, trying with fallback prompt")
 
-                    // If that fails, try an even simpler approach
                     try {
                         val fallbackPrompt = """
                             Generate exactly $count flashcards about $topic for UPSC exam preparation.
                             Structure each flashcard with a 'front' containing a question and a 'back' containing the answer.
-                            Format as valid JSON ONLY - no explanations, citations or other text.
+                            Format as valid JSON ONLY: {"flashcards": [{"front": "...", "back": "..."}]}
                         """.trimIndent()
 
                         val fallbackResponse = geminiModel.generateContent(fallbackPrompt)
-                        return@withContext Result.Success(
-                            fallbackResponse.text ?: "No flashcards generated"
-                        )
+                        val text = fallbackResponse.text?.trim() ?: "No flashcards generated"
+                        return@withContext Result.Success(cleanFlashcardsJson(text))
                     } catch (e2: Exception) {
                         Timber.Forest.e(e2, "All attempts to generate flashcards failed")
                         return@withContext handleAIException(e2, "generateFlashcards: $topic")
@@ -339,18 +307,17 @@ class GeminiAIRepositoryImpl @Inject constructor(
             val response = geminiModel.generateContent(systemPrompt)
             return@withContext Result.Success(response.text ?: "No recommendations generated")
         } catch (e: Exception) {
-            // Check if this is a quota error first
             if (isQuotaExceededError(e)) {
                 return@withContext createQuotaExceededError()
             }
 
             Timber.Forest.e(e, "Error generating syllabus recommendations")
 
-            // Fallback with a simpler prompt if any error occurs
             try {
                 Timber.Forest.d("Trying fallback method for syllabus recommendations")
-                val fallbackPrompt =
-                    "You are a UPSC exam coach. Provide concise, factual information about the student's progress and recommendations. Do not include citations or references."
+                val fallbackPrompt = """
+                    You are a UPSC exam coach. Based on completed topics (${completedTopics.joinToString(", ")}) and upcoming topics (${upcomingTopics.joinToString(", ")})${examDate?.let { " ahead of $it" }.orEmpty()}, provide concise next study priorities without citations.
+                """.trimIndent()
 
                 val fallbackResponse = geminiModel.generateContent(fallbackPrompt)
                 return@withContext Result.Success(fallbackResponse.text ?: "No response available")
@@ -459,18 +426,16 @@ class GeminiAIRepositoryImpl @Inject constructor(
             val response = geminiModel.generateContent(systemPrompt)
             return@withContext Result.Success(response.text ?: "No mind map generated")
         } catch (e: Exception) {
-            // Check if this is a quota error first
             if (isQuotaExceededError(e)) {
                 return@withContext createQuotaExceededError()
             }
 
             Timber.Forest.e(e, "Error generating mind map from text: ${text.take(100)}...")
 
-            // Fallback with a simpler prompt if any error occurs
             try {
                 Timber.Forest.d("Trying fallback method for mind map")
                 val fallbackPrompt =
-                    "You are a UPSC exam coach. Provide concise, factual information about the text. Do not include citations or references."
+                    "You are a UPSC exam coach. Summarize the following text as a JSON mind map with keys 'content' and 'children'. Do not include citations.\n\n$text"
 
                 val fallbackResponse = geminiModel.generateContent(fallbackPrompt)
                 return@withContext Result.Success(fallbackResponse.text ?: "No response available")
@@ -478,6 +443,33 @@ class GeminiAIRepositoryImpl @Inject constructor(
                 Timber.Forest.e(fallbackError, "Fallback mind map also failed")
                 return@withContext handleAIException(fallbackError, "generateMindMapFromText")
             }
+        }
+    }
+
+    companion object {
+        /**
+         * Extracts a single valid JSON object containing `"flashcards"` without introducing
+         * duplicate trailing closing braces.
+         */
+        fun cleanFlashcardsJson(raw: String): String {
+            val stripped = raw
+                .trim()
+                .removePrefix("```json")
+                .removePrefix("```")
+                .removeSuffix("```")
+                .trim()
+            val objStart = stripped.indexOf('{')
+            val objEnd = stripped.lastIndexOf('}')
+            val arrayStart = stripped.indexOf('[')
+            val arrayEnd = stripped.lastIndexOf(']')
+            if (arrayStart != -1 && arrayEnd > arrayStart && (objStart == -1 || arrayStart < objStart)) {
+                val arrayContent = stripped.substring(arrayStart, arrayEnd + 1)
+                return """{"flashcards": $arrayContent}"""
+            }
+            if (objStart != -1 && objEnd > objStart) {
+                return stripped.substring(objStart, objEnd + 1).trim()
+            }
+            return stripped
         }
     }
 }

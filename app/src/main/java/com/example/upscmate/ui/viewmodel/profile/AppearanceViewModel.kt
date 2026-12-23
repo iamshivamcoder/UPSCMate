@@ -19,7 +19,7 @@ data class AppearanceUiState(
     override val error: String? = null,
     override val message: String? = null
 ) : UiState {
-    override fun copy(
+    override fun copyCommon(
         isLoading: Boolean,
         error: String?,
         message: String?

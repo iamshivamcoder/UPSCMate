@@ -80,47 +80,57 @@ class MainActivity : ComponentActivity() {
             Timber.d("MainActivity onCreate - Debug logging enabled")
         }
 
-        // Start heartbeat service safely (can throw IllegalStateException on Android 8+ if backgrounded)
-        runCatching {
-            startService(Intent(this, HeartbeatService::class.java))
-        }.onFailure { e ->
-            Timber.w(e, "Unable to start HeartbeatService")
-        }
-
         com.example.upscmate.util.syllabus.ProgressUtil.initialize(errorLogger)
 
         // Start initialization immediately but don't block UI thread
         initializeApp()
 
-        // Let Compose NavHost handle back navigation across screens; root timer exit warning lives in MainScreen.
-
         setContent {
-            // Observe theme state from ThemeManager
             val themeConfig by themeManager.themeConfig.collectAsStateWithLifecycle()
             val systemDarkTheme = isSystemInDarkTheme()
 
+            LaunchedEffect(systemDarkTheme) {
+                themeManager.updateSystemDarkMode(systemDarkTheme)
+            }
+
             UPSCMateTheme(
                 darkTheme = systemDarkTheme,
-                themeType = themeConfig.themeType
+                themeType = themeConfig.themeType,
+                dynamicColorEnabled = themeConfig.dynamicColorEnabled,
+                amoledOptimized = themeConfig.amoledOptimized
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
+                    val hasAnsweredConsent by consentManager.hasAnsweredConsent.collectAsStateWithLifecycle()
                     val hasConsent by consentManager.hasUserConsented.collectAsStateWithLifecycle()
 
-                    LaunchedEffect(hasConsent) {
-                        if (!hasConsent && !showConsentDialog) {
+                    LaunchedEffect(hasAnsweredConsent) {
+                        if (!hasAnsweredConsent && !showConsentDialog) {
                             showConsentDialog = true
+                        }
+                    }
+
+                    LaunchedEffect(hasConsent) {
+                        if (hasConsent) {
+                            runCatching {
+                                startService(Intent(this@MainActivity, HeartbeatService::class.java))
+                            }.onFailure { e ->
+                                Timber.w(e, "Unable to start HeartbeatService")
+                            }
+                        } else {
+                            runCatching {
+                                stopService(Intent(this@MainActivity, HeartbeatService::class.java))
+                            }
                         }
                     }
 
                     if (showConsentDialog) {
                         ConsentDialog(onConsentResult = { consented ->
-                            lifecycleScope.launch { // Launch a coroutine to call suspend function
+                            lifecycleScope.launch {
                                 consentManager.setUserConsent(consented)
                                 showConsentDialog = false
-                                // Re-initialize analytics based on new consent
                                 if (consented) {
                                     (application as UPSCMateApplication).initializeAnalyticsWithConsent()
                                 } else {
@@ -130,9 +140,7 @@ class MainActivity : ComponentActivity() {
                         })
                     } else if (!isInitialized) {
                         SplashScreen(
-                            // Fix function signature to match expected () -> Unit
                             onSplashFinished = {
-                                // Only mark as initialized when splash animation completes
                                 isInitialized = true
                                 Timber.d("Splash screen finished, showing main content")
                             }
@@ -148,7 +156,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
 
-        // Run diagnostics on Firebase Analytics if consented
         lifecycleScope.launch {
             if (BuildConfig.DEBUG && consentManager.hasUserConsented.first()) {
                 val diagnosticResult = analyticsDebugHelper.runDiagnostics()
@@ -156,7 +163,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Record user presence when app comes to foreground if consented
         lifecycleScope.launch {
             if (consentManager.hasUserConsented.first()) {
                 analyticsManager.recordUserPresence()
@@ -166,8 +172,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-
-        // Log session start if consented
         lifecycleScope.launch {
             if (consentManager.hasUserConsented.first()) {
                 analyticsManager.logEvent("session_start", null)
@@ -177,8 +181,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-
-        // Log session end if consented
         lifecycleScope.launch {
             if (consentManager.hasUserConsented.first()) {
                 analyticsManager.logEvent("session_end", null)

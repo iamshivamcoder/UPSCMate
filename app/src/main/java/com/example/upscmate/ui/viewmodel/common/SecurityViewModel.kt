@@ -1,19 +1,26 @@
 package com.example.upscmate.ui.viewmodel.common
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.upscmate.data.export.ExportResult
+import com.example.upscmate.data.export.UserDataExporter
+import com.example.upscmate.data.preferences.LoginHistoryEntry
+import com.example.upscmate.data.preferences.LoginHistoryStore
 import com.example.upscmate.data.repository.AuthRepository
+import com.example.upscmate.util.consent.ConsentManager
+import com.example.upscmate.util.consent.DataCollectionSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed class SecurityUiState {
-    object Initial : SecurityUiState()
-    object Loading : SecurityUiState()
+    data object Initial : SecurityUiState()
+    data object Loading : SecurityUiState()
     data class Success(val message: String) : SecurityUiState()
     data class Error(val message: String) : SecurityUiState()
 }
@@ -22,29 +29,49 @@ sealed class SecurityEvent {
     data class ChangePassword(val currentPassword: String, val newPassword: String) : SecurityEvent()
     data class EnableTwoFactor(val enable: Boolean) : SecurityEvent()
     data class DeleteAccountData(val password: String) : SecurityEvent()
-    object ExportData : SecurityEvent()
+    data object ExportData : SecurityEvent()
     data class UpdatePrivacySettings(val setting: String, val value: Any) : SecurityEvent()
-    object ClearState : SecurityEvent()
+    data object ClearState : SecurityEvent()
 }
 
 @HiltViewModel
 class SecurityViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val userDataExporter: UserDataExporter,
+    private val loginHistoryStore: LoginHistoryStore,
+    private val consentManager: ConsentManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<SecurityUiState>(SecurityUiState.Initial)
     val uiState: StateFlow<SecurityUiState> = _uiState.asStateFlow()
-    
-    // Privacy settings
-    private val _profilePrivacy = MutableStateFlow(false)
-    val profilePrivacy: StateFlow<Boolean> = _profilePrivacy.asStateFlow()
-    
-    private val _studyProgressVisibility = MutableStateFlow(false)
-    val studyProgressVisibility: StateFlow<Boolean> = _studyProgressVisibility.asStateFlow()
-    
-    private val _activityStatusVisibility = MutableStateFlow(true)
-    val activityStatusVisibility: StateFlow<Boolean> = _activityStatusVisibility.asStateFlow()
-    
+
+    private val _loginHistory = MutableStateFlow<List<LoginHistoryEntry>>(emptyList())
+    val loginHistory: StateFlow<List<LoginHistoryEntry>> = _loginHistory.asStateFlow()
+
+    private val _exportResult = MutableStateFlow<ExportResult?>(null)
+    val exportResult: StateFlow<ExportResult?> = _exportResult.asStateFlow()
+
+    private val _mfaEnrolledCount = MutableStateFlow(0)
+    val mfaEnrolledCount: StateFlow<Int> = _mfaEnrolledCount.asStateFlow()
+
+    val dataCollectionSettings: StateFlow<DataCollectionSettings> = consentManager.dataCollectionSettings
+
+    init {
+        refreshSecurityMetadata()
+    }
+
+    fun refreshSecurityMetadata() {
+        val uid = authRepository.getCurrentUserId()
+        _loginHistory.value = if (!uid.isNullOrBlank()) loginHistoryStore.getLoginHistory(uid) else emptyList()
+        _mfaEnrolledCount.value = authRepository.getEnrolledMfaFactorCount()
+    }
+
+    fun clearExportResult() {
+        _exportResult.value = null
+    }
+
+    fun consumeExportUri(): Uri? = _exportResult.value?.contentUri
+
     fun onEvent(event: SecurityEvent) {
         when (event) {
             is SecurityEvent.ChangePassword -> changePassword(event.currentPassword, event.newPassword)
@@ -55,18 +82,14 @@ class SecurityViewModel @Inject constructor(
             is SecurityEvent.ClearState -> _uiState.value = SecurityUiState.Initial
         }
     }
-    
+
     private fun changePassword(currentPassword: String, newPassword: String) {
+        if (_uiState.value is SecurityUiState.Loading) return
         viewModelScope.launch {
             _uiState.value = SecurityUiState.Loading
-            
             try {
-                // Attempt to reauthenticate user with current password
-                val email = authRepository.currentUserFlow.first()?.email ?: ""
-                val reauth = authRepository.signInWithEmailPassword(email, currentPassword)
-                
+                val reauth = authRepository.reauthenticate(currentPassword)
                 if (reauth.isSuccess) {
-                    // Change password
                     authRepository.changePassword(newPassword)
                         .onSuccess {
                             _uiState.value = SecurityUiState.Success("Password changed successfully")
@@ -75,95 +98,92 @@ class SecurityViewModel @Inject constructor(
                             _uiState.value = SecurityUiState.Error(error.message ?: "Failed to change password")
                         }
                 } else {
-                    _uiState.value = SecurityUiState.Error("Current password is incorrect")
+                    _uiState.value = SecurityUiState.Error(
+                        reauth.exceptionOrNull()?.message ?: "Current password is incorrect"
+                    )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = SecurityUiState.Error("Error: ${e.message}")
             }
         }
     }
-    
+
     private fun enableTwoFactor(enable: Boolean) {
+        if (_uiState.value is SecurityUiState.Loading) return
         viewModelScope.launch {
             _uiState.value = SecurityUiState.Loading
-            
             try {
                 authRepository.enableTwoFactorAuth(enable)
                     .onSuccess {
-                        val message = if (enable) "Two-factor authentication enabled" 
-                                     else "Two-factor authentication disabled"
+                        _mfaEnrolledCount.value = authRepository.getEnrolledMfaFactorCount()
+                        val message = if (enable) "Two-factor authentication enabled"
+                        else "Two-factor authentication disabled"
                         _uiState.value = SecurityUiState.Success(message)
                     }
                     .onFailure { error ->
-                        _uiState.value = SecurityUiState.Error(error.message ?: "Failed to update 2FA settings")
+                        _uiState.value = SecurityUiState.Error(
+                            error.message ?: "Two-factor setup requires phone or authenticator enrollment."
+                        )
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = SecurityUiState.Error("Error: ${e.message}")
             }
         }
     }
-    
+
     private fun deleteAccountData(password: String) {
+        if (_uiState.value is SecurityUiState.Loading) return
         viewModelScope.launch {
             _uiState.value = SecurityUiState.Loading
-            
             try {
-                // Verify password before deletion
-                val email = authRepository.currentUserFlow.first()?.email ?: ""
-                val reauth = authRepository.signInWithEmailPassword(email, password)
-                
+                val reauth = authRepository.reauthenticate(password)
                 if (reauth.isSuccess) {
-                    // Delete account data
                     authRepository.deleteAccountData()
                         .onSuccess {
-                            _uiState.value = SecurityUiState.Success("Account data deleted successfully")
+                            _uiState.value = SecurityUiState.Success("Account deleted successfully")
                         }
                         .onFailure { error ->
                             _uiState.value = SecurityUiState.Error(error.message ?: "Failed to delete account data")
                         }
                 } else {
-                    _uiState.value = SecurityUiState.Error("Password is incorrect")
+                    _uiState.value = SecurityUiState.Error(
+                        reauth.exceptionOrNull()?.message ?: "Password is incorrect"
+                    )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = SecurityUiState.Error("Error: ${e.message}")
             }
         }
     }
-    
+
     private fun exportUserData() {
+        if (_uiState.value is SecurityUiState.Loading) return
         viewModelScope.launch {
             _uiState.value = SecurityUiState.Loading
-            
             try {
-                authRepository.exportUserData()
-                    .onSuccess {
-                        _uiState.value = SecurityUiState.Success("Data exported successfully")
-                    }
-                    .onFailure { error ->
-                        _uiState.value = SecurityUiState.Error(error.message ?: "Failed to export data")
-                    }
+                val userId = authRepository.getCurrentUserId()
+                    ?: throw IllegalStateException("Please sign in to export your data.")
+                val exported = userDataExporter.exportUserDataJson(userId)
+                _exportResult.value = exported
+                _uiState.value = SecurityUiState.Success("Export ready: ${exported.summary}")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.value = SecurityUiState.Error("Error: ${e.message}")
+                _uiState.value = SecurityUiState.Error("Export failed: ${e.message}")
             }
         }
     }
-    
-    private fun updatePrivacySetting(_setting: String, _value: Any) {
-        viewModelScope.launch {
-            if (_value is Boolean) {
-                when (_setting) {
-                    "profile_privacy" -> _profilePrivacy.value = _value
-                    "study_progress" -> _studyProgressVisibility.value = _value
-                    "activity_status" -> _activityStatusVisibility.value = _value
-                }
-            } else if (_value is String && _setting == "profile_privacy_settings") {
-                // For complex settings stored as a string
-                _profilePrivacy.value = true // Set privacy enabled
-                // TODO: Parse the settings string and update individual privacy options
-            }
-            
-            // TODO: Save these settings to the repository
-            _uiState.value = SecurityUiState.Success("Privacy settings updated")
+
+    private fun updatePrivacySetting(setting: String, value: Any) {
+        if (value is Boolean) {
+            consentManager.updateDataCollectionSetting(setting, value)
+            _uiState.value = SecurityUiState.Success("Privacy setting saved")
         }
     }
 }

@@ -31,50 +31,54 @@ enum class ThemeMode {
 class ThemeManager @Inject constructor(
     private val themePrefs: ThemePreferencesStore
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    @Volatile
+    private var lastSystemDark = false
 
     private val _themeConfig = MutableStateFlow(ThemeConfig())
     val themeConfig: StateFlow<ThemeConfig> = _themeConfig.asStateFlow()
 
     private val _isDarkTheme = MutableStateFlow(false)
-    val isDarkTheme: StateFlow<Boolean> = _isDarkTheme
+    val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
 
     init {
         observeThemePreferences()
     }
 
     private fun observeThemePreferences() {
-        // Observe theme type
         themePrefs.themeType.onEach { type ->
             _themeConfig.update { it.copy(themeType = type) }
             updateDarkThemeStatus(type)
-        }.launchIn(CoroutineScope(Dispatchers.Main + SupervisorJob()))
+        }.launchIn(scope)
 
-        // Observe theme mode
         themePrefs.themeMode.onEach { mode ->
             _themeConfig.update { it.copy(themeMode = mode) }
             updateDarkThemeStatus(_themeConfig.value.themeType)
-        }.launchIn(CoroutineScope(Dispatchers.Main + SupervisorJob()))
+        }.launchIn(scope)
 
-        // Observe dynamic color
         themePrefs.isDynamicColorEnabled.onEach { enabled ->
             _themeConfig.update { it.copy(dynamicColorEnabled = enabled) }
-        }.launchIn(CoroutineScope(Dispatchers.Main + SupervisorJob()))
+        }.launchIn(scope)
 
-        // Observe AMOLED optimized
         themePrefs.isAmoledOptimized.onEach { enabled ->
             _themeConfig.update { it.copy(amoledOptimized = enabled) }
-        }.launchIn(CoroutineScope(Dispatchers.Main + SupervisorJob()))
+        }.launchIn(scope)
+    }
+
+    fun updateSystemDarkMode(isSystemDark: Boolean) {
+        if (lastSystemDark != isSystemDark) {
+            lastSystemDark = isSystemDark
+            updateDarkThemeStatus(_themeConfig.value.themeType)
+        }
     }
 
     private fun updateDarkThemeStatus(themeType: ThemeType) {
-        val isSystemDark = false // Placeholder, as isSystemInDarkTheme is removed
-
-        val newDarkTheme = when (themeType) {
-            ThemeType.SYSTEM -> isSystemDark
+        _isDarkTheme.value = when (themeType) {
+            ThemeType.SYSTEM -> lastSystemDark
             ThemeType.LIGHT -> false
             ThemeType.DARK -> true
         }
-        _isDarkTheme.value = newDarkTheme
     }
 
     suspend fun updateThemeType(type: ThemeType) {

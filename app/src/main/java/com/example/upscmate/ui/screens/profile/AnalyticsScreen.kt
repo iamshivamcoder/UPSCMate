@@ -27,10 +27,11 @@ import com.example.upscmate.ui.components.profile.analytics.StudyMethodsCard
 import com.example.upscmate.ui.components.profile.analytics.StudyTimeTrendCard
 import com.example.upscmate.ui.components.profile.analytics.TimePeriodFilter
 import com.example.upscmate.ui.components.profile.analytics.TopicCompletionCard
+import com.example.upscmate.ui.navigation.Screen
 import com.example.upscmate.ui.theme.ThemeConfig
-import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsUiState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
+import com.example.upscmate.ui.viewmodel.profile.TimePeriod
 
 @Composable
 fun AnalyticsScreen(
@@ -46,8 +47,6 @@ fun AnalyticsScreen(
     val practiceAccuracy by viewModel.practiceAccuracy.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
-        // Initial data loading happens in ViewModel init
-        // Force refresh to ensure we have latest data
         viewModel.refreshAnalyticsData()
     }
 
@@ -73,7 +72,6 @@ fun AnalyticsScreen(
                 ErrorMessage(
                     message = state.message,
                     onRetry = {
-                        // Reload analytics data
                         viewModel.setTimePeriod(viewModel.selectedTimePeriod.value)
                     },
                     modifier = Modifier
@@ -82,6 +80,13 @@ fun AnalyticsScreen(
                 )
             }
             is AnalyticsUiState.Success -> {
+                val periodDays = when (timePeriod) {
+                    TimePeriod.WEEK -> 7f
+                    TimePeriod.MONTH -> 30f
+                    TimePeriod.YEAR -> 365f
+                }
+                val avgHoursPerDay = AnalyticsViewModel.durationToHours(studyTimeStats.totalFocusTime) / periodDays
+
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -98,7 +103,7 @@ fun AnalyticsScreen(
 
                     item {
                         ProgressOverviewWidget(
-                            onViewDetailsClick = { viewModel.refreshAnalyticsData() },
+                            onViewDetailsClick = { navController.navigate(Screen.Syllabus.route) },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -106,9 +111,8 @@ fun AnalyticsScreen(
                     item {
                         QuickStatsCard(
                             syllabusCoverage = viewModel.getSyllabusCoverage(),
-                            averageStudyTime = "${String.format("%.1f", studyTimeStats.totalFocusTime / 3600f / 7)} hours/day",
+                            averageStudyTime = "${String.format("%.1f", avgHoursPerDay)} hours/day",
                             subjectPerformance = viewModel.getStrongestAndWeakestSubjects(),
-                            // TODO: Calculate real growth from ViewModel data
                             growthStats = emptyList()
                         )
                     }
@@ -123,7 +127,7 @@ fun AnalyticsScreen(
                     item {
                         TopicCompletionCard(
                             subjects = subjectProgress,
-                            onViewAllClick = { /* Navigate to topic view */ }
+                            onViewAllClick = { navController.navigate(Screen.Syllabus.route) }
                         )
                     }
 

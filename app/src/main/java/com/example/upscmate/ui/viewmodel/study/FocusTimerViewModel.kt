@@ -53,18 +53,19 @@ class FocusTimerViewModel @Inject constructor(
     private var focusService: FocusTimerService? = null
     private var bound = false
     private var appInForeground = true
+    private var uiUpdateJob: kotlinx.coroutines.Job? = null
     
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             val binder = service as? FocusTimerService.LocalBinder
             focusService = binder?.getService()
             bound = true
-            
-            // Start UI update loop when bound
             startUiUpdateLoop()
         }
         
         override fun onServiceDisconnected(name: ComponentName?) {
+            uiUpdateJob?.cancel()
+            uiUpdateJob = null
             focusService = null
             bound = false
         }
@@ -74,21 +75,29 @@ class FocusTimerViewModel @Inject constructor(
      * Bind to the focus timer service
      */
     fun bindService() {
+        if (bound) return
         val intent = Intent(getApplication(), FocusTimerService::class.java)
-        getApplication<Application>().bindService(
-            intent, 
-            connection, 
-            Context.BIND_AUTO_CREATE
-        )
+        runCatching {
+            getApplication<Application>().bindService(
+                intent,
+                connection,
+                Context.BIND_AUTO_CREATE
+            )
+        }.onFailure { Timber.e(it, "Failed to bind FocusTimerService") }
     }
     
     /**
      * Unbind from the focus timer service
      */
     fun unbindService() {
+        uiUpdateJob?.cancel()
+        uiUpdateJob = null
         if (bound) {
-            getApplication<Application>().unbindService(connection)
+            runCatching {
+                getApplication<Application>().unbindService(connection)
+            }.onFailure { Timber.w(it, "FocusTimerService already unbound") }
             bound = false
+            focusService = null
         }
     }
     
@@ -109,7 +118,7 @@ class FocusTimerViewModel @Inject constructor(
             putExtra(FocusTimerService.EXTRA_GOAL, goal)
         }
         
-        getApplication<Application>().startService(intent)
+        androidx.core.content.ContextCompat.startForegroundService(getApplication(), intent)
         bindService()
         
         _timerState.update { 
@@ -117,6 +126,7 @@ class FocusTimerViewModel @Inject constructor(
                 isRunning = true,
                 isPaused = false,
                 goalDurationMinutes = durationMinutes,
+                remainingTimeSeconds = durationMinutes * 60,
                 studyTopic = topic,
                 studySubject = subject,
                 studyGoal = goal
@@ -131,8 +141,7 @@ class FocusTimerViewModel @Inject constructor(
         val intent = Intent(getApplication(), FocusTimerService::class.java).apply {
             action = FocusTimerService.ACTION_PAUSE
         }
-        getApplication<Application>().startService(intent)
-        
+        runCatching { getApplication<Application>().startService(intent) }
         _timerState.update { it.copy(isPaused = true) }
     }
     
@@ -143,8 +152,7 @@ class FocusTimerViewModel @Inject constructor(
         val intent = Intent(getApplication(), FocusTimerService::class.java).apply {
             action = FocusTimerService.ACTION_RESUME
         }
-        getApplication<Application>().startService(intent)
-        
+        runCatching { getApplication<Application>().startService(intent) }
         _timerState.update { it.copy(isPaused = false) }
     }
     
@@ -152,33 +160,35 @@ class FocusTimerViewModel @Inject constructor(
      * Stop the timer
      */
     fun stopTimer() {
+        uiUpdateJob?.cancel()
+        uiUpdateJob = null
         val intent = Intent(getApplication(), FocusTimerService::class.java).apply {
             action = FocusTimerService.ACTION_STOP
         }
-        getApplication<Application>().startService(intent)
-        
-        _timerState.update {
-            FocusTimerState()
-        }
+        runCatching { getApplication<Application>().startService(intent) }
+        unbindService()
+        _timerState.value = FocusTimerState()
     }
     
     /**
      * Format the remaining time as a string (MM:SS)
      */
     fun formatTime(seconds: Int): String {
-        val minutes = seconds / 60
-        val remainingSeconds = seconds % 60
+        val safeSeconds = seconds.coerceAtLeast(0)
+        val minutes = safeSeconds / 60
+        val remainingSeconds = safeSeconds % 60
         return "%02d:%02d".format(minutes, remainingSeconds)
     }
     
     /**
-     * Start a loop that updates the UI state from the service
+     * Start a loop that updates the UI state from the service (cancelling any previous loop)
      */
     private fun startUiUpdateLoop() {
-        viewModelScope.launch {
+        uiUpdateJob?.cancel()
+        uiUpdateJob = viewModelScope.launch {
             while (isActive) {
                 updateTimerState()
-                delay(500)  // Update every half second
+                delay(500)
             }
         }
     }

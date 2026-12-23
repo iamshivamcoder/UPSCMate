@@ -19,15 +19,17 @@ class SignUpWithEmailPasswordUseCase @Inject constructor(
      * @return Result containing UserProfile on success or Exception on failure
      */
     suspend operator fun invoke(name: String, email: String, password: String): Result<UserProfile> {
-        if (name.isBlank()) {
+        val trimmedName = name.trim()
+        val trimmedEmail = email.trim()
+        if (trimmedName.isBlank()) {
             return Result.failure(IllegalArgumentException("Name cannot be empty"))
         }
-        
-        if (email.isBlank()) {
+
+        if (trimmedEmail.isBlank()) {
             return Result.failure(IllegalArgumentException("Email cannot be empty"))
         }
 
-        if (!isValidEmail(email)) {
+        if (!isValidEmail(trimmedEmail)) {
             return Result.failure(IllegalArgumentException("Invalid email format"))
         }
 
@@ -39,10 +41,14 @@ class SignUpWithEmailPasswordUseCase @Inject constructor(
             return Result.failure(IllegalArgumentException("Password must be at least 6 characters"))
         }
 
-        return authRepository.signUpWithEmailPassword(name, email, password)
+        return authRepository.signUpWithEmailPassword(trimmedName, trimmedEmail, password)
     }
-    
+
     private fun isValidEmail(email: String): Boolean {
-        return android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()
+        return EMAIL_REGEX.matches(email)
+    }
+
+    companion object {
+        private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
     }
 }

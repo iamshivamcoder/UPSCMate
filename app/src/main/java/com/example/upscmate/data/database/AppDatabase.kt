@@ -100,7 +100,7 @@ import timber.log.Timber
         UserPreferencesEntity::class,
         UserMapping::class
     ],
-    version = 28, // Incremented version number
+    version = 29, // Added UPSC/stats/settings columns to user_profiles and dropped unique email constraint
     exportSchema = true
 )
 @TypeConverters(
@@ -156,11 +156,18 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
-            .addMigrations(MIGRATION_13_14, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_26_27, MIGRATION_27_28)
+            .addMigrations(MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29)
+            .fallbackToDestructiveMigrationFrom(*(1..24).toList().toIntArray())
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .enableMultiInstanceInvalidation()
             .setQueryExecutor(Dispatchers.IO.asExecutor())
             .build()
+        }
+
+        val MIGRATION_25_26 = object : Migration(25, 26) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Schema v25 and v26 share the same identityHash; no-op migration
+            }
         }
 
         val MIGRATION_26_27 = object : Migration(26, 27) {
@@ -179,7 +186,65 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_goals_userId` ON `study_goals` (`userId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_goals_isActive` ON `study_goals` (`isActive`)")
-                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_user_profiles_email` ON `user_profiles` (`email`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_profiles_email` ON `user_profiles` (`email`)")
+            }
+        }
+
+        val MIGRATION_28_29 = object : Migration(28, 29) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_user_profiles_email`")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `user_profiles_new` (
+                        `user_id` TEXT NOT NULL,
+                        `email` TEXT,
+                        `display_name` TEXT,
+                        `photo_url` TEXT,
+                        `created_at` INTEGER NOT NULL,
+                        `last_login` INTEGER,
+                        `bio` TEXT,
+                        `phone_number` TEXT,
+                        `exam_type` TEXT,
+                        `target_year` INTEGER,
+                        `attempt_number` INTEGER,
+                        `optional_subject` TEXT,
+                        `preparation_stage` TEXT NOT NULL,
+                        `daily_goal_minutes` INTEGER NOT NULL,
+                        `weekly_goal_hours` INTEGER NOT NULL,
+                        `streak_days` INTEGER NOT NULL,
+                        `total_study_hours` INTEGER NOT NULL,
+                        `questions_attempted` INTEGER NOT NULL,
+                        `tests_completed` INTEGER NOT NULL,
+                        `notifications_enabled` INTEGER NOT NULL,
+                        `daily_reminder_time` TEXT,
+                        `weekly_report_enabled` INTEGER NOT NULL,
+                        `dark_mode_enabled` INTEGER NOT NULL,
+                        `app_theme` TEXT NOT NULL,
+                        PRIMARY KEY(`user_id`)
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO `user_profiles_new` (
+                        `user_id`, `email`, `display_name`, `photo_url`,
+                        `created_at`, `last_login`, `bio`, `phone_number`,
+                        `exam_type`, `target_year`, `attempt_number`, `optional_subject`,
+                        `preparation_stage`, `daily_goal_minutes`, `weekly_goal_hours`,
+                        `streak_days`, `total_study_hours`, `questions_attempted`,
+                        `tests_completed`, `notifications_enabled`, `daily_reminder_time`,
+                        `weekly_report_enabled`, `dark_mode_enabled`, `app_theme`
+                    )
+                    SELECT
+                        `user_id`, `email`, `display_name`, `photo_url`,
+                        `created_at`, `last_login`, `bio`, `phone_number`,
+                        NULL, NULL, NULL, NULL,
+                        'Beginner', 120, 14,
+                        0, 0, 0,
+                        0, 1, NULL,
+                        0, 0, 'system'
+                    FROM `user_profiles`
+                """.trimIndent())
+                db.execSQL("DROP TABLE `user_profiles`")
+                db.execSQL("ALTER TABLE `user_profiles_new` RENAME TO `user_profiles`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_profiles_email` ON `user_profiles` (`email`)")
             }
         }
         

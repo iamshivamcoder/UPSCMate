@@ -19,7 +19,7 @@ data class RevisionUiState(
     override val error: String? = null,
     override val message: String? = null
 ) : UiState {
-    override fun copy(
+    override fun copyCommon(
         isLoading: Boolean,
         error: String?,
         message: String?
@@ -95,9 +95,7 @@ class RevisionViewModel @Inject constructor(
      */
     fun markTopicAsRevised(topicId: Long, confidence: Float) = launchWithLoading {
         val result = revisionRepository.markTopicAsRevised(topicId, confidence)
-        if (result) {
-            loadDueRevisions()
-        } else {
+        if (!result) {
             setError("Failed to update revision status")
         }
     }

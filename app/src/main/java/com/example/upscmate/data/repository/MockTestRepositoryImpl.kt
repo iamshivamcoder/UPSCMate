@@ -222,19 +222,37 @@ class MockTestRepositoryImpl @Inject constructor(
         val questions = mockTestDao.getMockTestQuestions(mockTestId).first()
         val attempts = mockTestDao.getMockTestAttempts(mockTestId).first()
 
-        var score = 0
-        questions.forEach { question ->
-            val attempt = attempts.find { it.questionId == question.id }
-            when (attempt?.isCorrect) {
-                true -> score += (question.marks ?: mockTest.marksPerQuestion)
-                false -> score -= ((question.negativeMarks
-                    ?: mockTest.negativeMarking) * (question.marks
-                    ?: mockTest.marksPerQuestion)).toInt()
-                null -> { /* No points for skipped questions */ }
+        val score = computeMockTestScore(
+            items = questions.map { question ->
+                val attempt = attempts.find { it.questionId == question.id }
+                ScoreItem(
+                    isCorrect = attempt?.isCorrect,
+                    marks = question.marks ?: mockTest.marksPerQuestion,
+                    negativeFraction = question.negativeMarks ?: mockTest.negativeMarking
+                )
             }
-        }
+        )
+        return kotlin.math.round(score).toInt()
+    }
 
-        return score
+    data class ScoreItem(
+        val isCorrect: Boolean?,
+        val marks: Int,
+        val negativeFraction: Float
+    )
+
+    companion object {
+        fun computeMockTestScore(items: List<ScoreItem>): Double {
+            var score = 0.0
+            items.forEach { item ->
+                when (item.isCorrect) {
+                    true -> score += item.marks.toDouble()
+                    false -> score -= (item.negativeFraction.toDouble() * item.marks.toDouble())
+                    null -> Unit
+                }
+            }
+            return score
+        }
     }
 
     override suspend fun calculateTestAccuracy(mockTestId: Long): Float {

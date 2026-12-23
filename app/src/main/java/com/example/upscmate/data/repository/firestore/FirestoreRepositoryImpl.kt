@@ -71,13 +71,18 @@ class FirestoreRepositoryImpl @Inject constructor(
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val user = snapshot.toObject(FirestoreUser::class.java)
-                    if (user != null) {
-                        Timber.d("User data received: $user")
-                        trySend(Resource.success(user))
-                    } else {
-                        Timber.e("Failed to parse user data")
-                        trySend(Resource.error("Failed to parse user data"))
+                    try {
+                        val user = snapshot.toObject(FirestoreUser::class.java)
+                        if (user != null) {
+                            Timber.d("User data received: $user")
+                            trySend(Resource.success(user))
+                        } else {
+                            Timber.e("Failed to parse user data")
+                            trySend(Resource.error("Failed to parse user data"))
+                        }
+                    } catch (e: Exception) {
+                        Timber.e(e, "Exception parsing FirestoreUser document $userId")
+                        trySend(Resource.error("Failed to parse user data: ${e.message}", e))
                     }
                 } else {
                     Timber.e("User document not found")
@@ -106,13 +111,18 @@ class FirestoreRepositoryImpl @Inject constructor(
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val basicUser = snapshot.toObject(FirestoreBasicUser::class.java)
-                    if (basicUser != null) {
-                        Timber.d("Basic user data received: $basicUser")
-                        trySend(Resource.success(basicUser))
-                    } else {
-                        Timber.e("Failed to parse basic user data")
-                        trySend(Resource.error("Failed to parse basic user data"))
+                    try {
+                        val basicUser = snapshot.toObject(FirestoreBasicUser::class.java)
+                        if (basicUser != null) {
+                            Timber.d("Basic user data received: $basicUser")
+                            trySend(Resource.success(basicUser))
+                        } else {
+                            Timber.e("Failed to parse basic user data")
+                            trySend(Resource.error("Failed to parse basic user data"))
+                        }
+                    } catch (e: Exception) {
+                        Timber.e(e, "Exception parsing FirestoreBasicUser document $userId")
+                        trySend(Resource.error("Failed to parse basic user data: ${e.message}", e))
                     }
                 } else {
                     Timber.e("Basic user document not found")
@@ -225,13 +235,18 @@ class FirestoreRepositoryImpl @Inject constructor(
             }
 
             if (snapshot != null && snapshot.exists()) {
-                val user = snapshot.toObject(FirestoreUser::class.java)
-                if (user != null) {
-                    Timber.d("User preferences data received for $userId: ${user.preferencesMap}")
-                    trySend(Resource.success(user.preferencesMap))
-                } else {
-                    Timber.e("Failed to parse user data for preferences for $userId")
-                    trySend(Resource.success(emptyMap())) 
+                try {
+                    val user = snapshot.toObject(FirestoreUser::class.java)
+                    if (user != null) {
+                        Timber.d("User preferences data received for $userId: ${user.preferencesMap}")
+                        trySend(Resource.success(user.preferencesMap))
+                    } else {
+                        Timber.e("Failed to parse user data for preferences for $userId")
+                        trySend(Resource.success(emptyMap()))
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Exception parsing preferences for $userId")
+                    trySend(Resource.success(emptyMap()))
                 }
             } else {
                 Timber.d("User document not found for preferences for $userId. Sending empty map.")
@@ -248,7 +263,10 @@ class FirestoreRepositoryImpl @Inject constructor(
     override suspend fun updateUserPreference(userId: String, preferenceKey: String, preferenceValue: String): Resource<Unit> = try {
         Timber.d("Updating user preference for $userId: $preferenceKey = $preferenceValue")
         val userDocumentRef = firestore.collection(USERS_COLLECTION).document(userId)
-        userDocumentRef.update("preferencesMap.$preferenceKey", preferenceValue).await()
+        userDocumentRef.set(
+            mapOf("preferences_map" to mapOf(preferenceKey to preferenceValue)),
+            SetOptions.merge()
+        ).await()
         Timber.d("User preference updated successfully for $userId")
         Resource.success(Unit)
     } catch (e: Exception) {
@@ -295,13 +313,18 @@ class FirestoreRepositoryImpl @Inject constructor(
                 }
 
                 if (snapshot != null && !snapshot.isEmpty) {
-                    val revision = snapshot.documents.first().toObject(FirestoreTopicRevision::class.java)
-                    if (revision != null) {
-                        Timber.d("Topic revision data received: $revision")
-                        trySend(Resource.success(revision))
-                    } else {
-                        Timber.e("Failed to parse topic revision data")
-                        trySend(Resource.error("Failed to parse topic revision data"))
+                    try {
+                        val revision = snapshot.documents.first().toObject(FirestoreTopicRevision::class.java)
+                        if (revision != null) {
+                            Timber.d("Topic revision data received: $revision")
+                            trySend(Resource.success(revision))
+                        } else {
+                            Timber.e("Failed to parse topic revision data")
+                            trySend(Resource.error("Failed to parse topic revision data"))
+                        }
+                    } catch (e: Exception) {
+                        Timber.e(e, "Exception parsing topic revision for $userId/$topicId")
+                        trySend(Resource.error("Failed to parse topic revision data: ${e.message}", e))
                     }
                 } else {
                     Timber.d("Topic revision document not found for userId: $userId, topicId: $topicId")
@@ -335,7 +358,12 @@ class FirestoreRepositoryImpl @Inject constructor(
 
                 if (snapshot != null) {
                     val revisions = snapshot.documents.mapNotNull { doc ->
-                        doc.toObject(FirestoreTopicRevision::class.java)
+                        try {
+                            doc.toObject(FirestoreTopicRevision::class.java)
+                        } catch (e: Exception) {
+                            Timber.e(e, "Skipping malformed topic revision document ${doc.id}")
+                            null
+                        }
                     }
                     Timber.d("Due topic revisions data received: ${revisions.size} revisions")
                     trySend(Resource.success(revisions))
@@ -556,7 +584,10 @@ class StudySessionRepositoryImpl @Inject constructor(
                 sessions.sumOf { it.durationMinutes } / sessions.size else 0,
             targetAchievedCount = sessions.count { it.targetAchieved },
             typeDistribution = sessions
-                .groupBy { FirestoreStudySession.StudyType.valueOf(it.studyType) }
+                .groupBy { session ->
+                    runCatching { FirestoreStudySession.StudyType.valueOf(session.studyType) }
+                        .getOrDefault(FirestoreStudySession.StudyType.GENERAL)
+                }
                 .mapValues { it.value.size }
         )
         

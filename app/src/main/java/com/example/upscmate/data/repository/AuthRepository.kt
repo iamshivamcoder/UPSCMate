@@ -97,6 +97,22 @@ interface AuthRepository {
     suspend fun deleteAccountData(): Result<Unit>
     
     /**
+     * Gets the current user's email address if available.
+     */
+    fun getCurrentUserEmail(): String? = null
+
+    /**
+     * Reauthenticates the currently signed-in user with their password.
+     */
+    suspend fun reauthenticate(password: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Reauthentication not supported"))
+
+    /**
+     * Returns the number of enrolled Firebase MFA factors on the current user.
+     */
+    fun getEnrolledMfaFactorCount(): Int = 0
+
+    /**
      * Exports user data to a downloadable format
      * @return Result with Unit on success or Exception on failure
      */

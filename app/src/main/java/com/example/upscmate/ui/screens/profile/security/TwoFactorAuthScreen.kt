@@ -1,7 +1,6 @@
 package com.example.upscmate.ui.screens.profile.security
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,44 +9,47 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.InfoCard
-import com.example.upscmate.ui.components.common.LoadingIndicator
-import com.example.upscmate.ui.components.profile.ThemedCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.common.SecurityEvent
 import com.example.upscmate.ui.viewmodel.common.SecurityUiState
 import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,19 +58,38 @@ fun TwoFactorAuthScreen(
     viewModel: SecurityViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var twoFactorEnabled by remember { mutableStateOf(false) }
+    val mfaEnrolledCount by viewModel.mfaEnrolledCount.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
-    
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshSecurityMetadata()
+    }
+
+    LaunchedEffect(uiState) {
+        when (val state = uiState) {
+            is SecurityUiState.Error -> {
+                snackbarHostState.showSnackbar(state.message)
+                viewModel.onEvent(SecurityEvent.ClearState)
+            }
+            is SecurityUiState.Success -> {
+                snackbarHostState.showSnackbar(state.message)
+                viewModel.onEvent(SecurityEvent.ClearState)
+            }
+            else -> Unit
+        }
+    }
+
+    val isEnrolled = mfaEnrolledCount > 0
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        "Two-Factor Authentication",
+                        "Two-Factor Auth",
                         color = ThemeConfig.AppColors.focus,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 },
                 navigationIcon = {
@@ -84,124 +105,130 @@ fun TwoFactorAuthScreen(
                     containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
                 )
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { padding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(scrollState)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .verticalScroll(scrollState),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Info card explaining 2FA
-                InfoCard(
-                    title = "Enhanced Security",
-                    message = "Two-factor authentication adds an additional layer of security to your account by requiring a verification code in addition to your password.",
-                    icon = Icons.Default.Info,
-                    iconTint = ThemeConfig.AppColors.focus
+            if (uiState is SecurityUiState.Loading) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = ThemeConfig.AppColors.focus
                 )
-                
-                // 2FA toggle card
-                ThemedCard(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
+            }
+
+            InfoCard(
+                title = "Enhanced Security",
+                message = "Two-factor authentication protects your account with a second verification factor enrolled via your Firebase Identity Platform settings.",
+                icon = Icons.Default.Info,
+                iconTint = ThemeConfig.AppColors.focus
+            )
+
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Verified,
-                                    contentDescription = null,
-                                    tint = ThemeConfig.AppColors.focus,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(modifier = Modifier.size(12.dp))
-                                Text(
-                                    text = "Enable Two-Factor Authentication",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                            
-                            Switch(
-                                checked = twoFactorEnabled,
-                                onCheckedChange = {
-                                    twoFactorEnabled = it
-                                    viewModel.onEvent(SecurityEvent.EnableTwoFactor(it))
-                                }
+                        Icon(
+                            imageVector = if (isEnrolled) Icons.Default.Verified else Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = if (isEnrolled) ThemeConfig.AppColors.success else ThemeConfig.AppColors.focus,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "MFA Enrollment Status",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (isEnrolled) "$mfaEnrolledCount factor(s) enrolled"
+                                else "Not currently enrolled",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        
-                        Spacer(modifier = Modifier.height(16.dp))
-                        
-                        Text(
-                            text = if (twoFactorEnabled) 
-                                "Two-factor authentication is enabled. You will need to provide a verification code each time you sign in."
-                            else
-                                "Two-factor authentication is disabled. Enable it to add an extra layer of security to your account.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ThemeConfig.AppColors.textSecondary
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = (if (isEnrolled) ThemeConfig.AppColors.success
+                            else ThemeConfig.AppColors.important).copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = if (isEnrolled) "Active" else "Off",
+                                color = if (isEnrolled) ThemeConfig.AppColors.success
+                                else ThemeConfig.AppColors.important,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
-                }
-                
-                // How 2FA works
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = if (isEnrolled) {
+                            "Your account has multi-factor authentication enabled at the identity provider level."
+                        } else {
+                            "SMS or authenticator app enrollment isn't completed in-app yet. Keeping a strong unique password protects your account in the meantime."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text(
-                            text = "How Two-Factor Authentication Works",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = ThemeConfig.AppColors.focus
-                        )
-                        
-                        Text(
-                            text = "1. You enter your email and password as usual.\n" +
-                                  "2. You'll be prompted to enter a verification code.\n" +
-                                  "3. A code will be sent to your registered email or phone.\n" +
-                                  "4. Enter the code to complete sign-in.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ThemeConfig.AppColors.textSecondary
-                        )
-                        
-                        Text(
-                            text = "Note: If you lose access to your registered email or phone, you may be unable to sign in to your account.",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center
-                        )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = { viewModel.refreshSecurityMetadata() },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Refresh Status")
+                        }
                     }
                 }
             }
-            
-            // Show loading indicator during operations
-            if (uiState is SecurityUiState.Loading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    LoadingIndicator()
+                    Text(
+                        text = "How to Protect Your Account",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ThemeConfig.AppColors.focus
+                    )
+                    Text(
+                        text = "• Use a strong, unique password with letters, numbers, and symbols.\n" +
+                            "• Verify your email address and avoid sharing login credentials.\n" +
+                            "• Review Login History periodically for unfamiliar sign-ins.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

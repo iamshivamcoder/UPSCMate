@@ -11,6 +11,7 @@ import com.example.upscmate.util.Resource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -181,17 +182,17 @@ class RevisionRepository @Inject constructor(
 
     fun getDueRevisionsCount(): Flow<Int> {
         val userId = authRepository.getCurrentUserId() ?: return flowOf(0)
-        return firestoreRepository.getDueTopicRevisionsFlow(userId).map { resource ->
-            when (resource) {
-                is Resource.Success -> resource.data.size
-                is Resource.Error -> {
-                    Timber.Forest.e(resource.exception, "Error fetching due revisions count from Firestore")
-                    0
-                }
-                is Resource.Loading -> {
-                    0
+        return firestoreRepository.getDueTopicRevisionsFlow(userId)
+            .map { resource ->
+                when (resource) {
+                    is Resource.Success -> resource.data.size
+                    is Resource.Error -> {
+                        Timber.Forest.e(resource.exception, "Error fetching due revisions count from Firestore")
+                        0
+                    }
+                    is Resource.Loading -> -1
                 }
             }
-        }
+            .filter { it >= 0 }
     }
 }

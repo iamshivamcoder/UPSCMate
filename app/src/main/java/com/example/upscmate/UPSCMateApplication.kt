@@ -3,9 +3,10 @@ package com.example.upscmate
 import android.app.Application
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.upscmate.config.FirebaseAppCheckInitializer
@@ -34,12 +35,15 @@ import javax.inject.Named
 
 @Suppress("DEPRECATION")
 @HiltAndroidApp
-class UPSCMateApplication : Application() {
+class UPSCMateApplication : Application(), Configuration.Provider {
     companion object {
         private const val TAG = "UPSCMateApplication"
         private const val KEY_DATA_INITIALIZED = "data_initialized"
         private const val MAX_INIT_RETRIES = 3
     }
+
+    @Inject
+    lateinit var workerFactory: HiltWorkerFactory
 
     @Inject
     lateinit var sampleDataLoader: UPSCSampleDataLoader
@@ -62,6 +66,11 @@ class UPSCMateApplication : Application() {
 
     @Inject
     lateinit var consentManager: ConsentManager
+
+    override fun getWorkManagerConfiguration(): Configuration =
+        Configuration.Builder()
+            .setWorkerFactory(workerFactory)
+            .build()
 
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Timber.e(throwable, "Coroutine exception: ${throwable.message}")
@@ -101,7 +110,7 @@ class UPSCMateApplication : Application() {
                 analyticsManager.setAnalyticsEnabled(true)
                 val auth = Firebase.auth
                 if (auth.currentUser != null) {
-                    Timber.d("User is signed in with email: ${auth.currentUser?.email}")
+                    Timber.d("User is signed in (uid=${auth.currentUser?.uid})")
                     analyticsManager.setUserId(auth.currentUser?.uid ?: "")
                     analyticsManager.setUserProperty("is_authenticated", "true")
                 }
@@ -314,7 +323,6 @@ class UPSCMateApplication : Application() {
     private fun scheduleNotifications() {
         try {
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
                 .setRequiresBatteryNotLow(true)
                 .build()
 

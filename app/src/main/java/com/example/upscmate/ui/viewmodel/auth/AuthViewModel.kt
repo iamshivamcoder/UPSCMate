@@ -31,12 +31,23 @@ class AuthViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Initial)
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
+    @Volatile
+    private var authOperationInFlight = false
+
     init {
-        // Observe authentication state changes
+        // Observe authentication state changes including sign-out / account deletion (null)
         viewModelScope.launch {
             authRepository.currentUserFlow.collect { user ->
-                user?.let {
-                    _uiState.value = AuthUiState.Success(it)
+                if (user != null) {
+                    _uiState.value = AuthUiState.Success(user)
+                } else {
+                    _uiState.update { current ->
+                        if (current is AuthUiState.Success || (!authOperationInFlight && current is AuthUiState.Loading)) {
+                            AuthUiState.Initial
+                        } else {
+                            current
+                        }
+                    }
                 }
             }
         }
@@ -61,16 +72,25 @@ class AuthViewModel @Inject constructor(
      * Attempts to sign in with email and password.
      */
     private fun signInWithEmailPassword(email: String, password: String) {
+        if (authOperationInFlight) return
+        authOperationInFlight = true
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
-            
-            signInWithEmailPasswordUseCase(email, password)
-                .onSuccess { user ->
-                    _uiState.value = AuthUiState.Success(user)
-                }
-                .onFailure { error ->
-                    _uiState.value = AuthUiState.Error(error.message ?: "Failed to sign in")
-                }
+            try {
+                signInWithEmailPasswordUseCase(email.trim(), password)
+                    .onSuccess { user ->
+                        _uiState.value = AuthUiState.Success(user)
+                    }
+                    .onFailure { error ->
+                        _uiState.value = AuthUiState.Error(error.message ?: "Failed to sign in")
+                    }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = AuthUiState.Error(e.message ?: "Failed to sign in")
+            } finally {
+                authOperationInFlight = false
+            }
         }
     }
 
@@ -78,16 +98,25 @@ class AuthViewModel @Inject constructor(
      * Attempts to create a new account with email and password.
      */
     private fun signUpWithEmailPassword(name: String, email: String, password: String) {
+        if (authOperationInFlight) return
+        authOperationInFlight = true
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
-            
-            signUpWithEmailPasswordUseCase(name, email, password)
-                .onSuccess { user ->
-                    _uiState.value = AuthUiState.Success(user)
-                }
-                .onFailure { error ->
-                    _uiState.value = AuthUiState.Error(error.message ?: "Failed to sign up")
-                }
+            try {
+                signUpWithEmailPasswordUseCase(name.trim(), email.trim(), password)
+                    .onSuccess { user ->
+                        _uiState.value = AuthUiState.Success(user)
+                    }
+                    .onFailure { error ->
+                        _uiState.value = AuthUiState.Error(error.message ?: "Failed to sign up")
+                    }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = AuthUiState.Error(e.message ?: "Failed to sign up")
+            } finally {
+                authOperationInFlight = false
+            }
         }
     }
 
@@ -95,16 +124,25 @@ class AuthViewModel @Inject constructor(
      * Signs out the current user.
      */
     private fun signOut() {
+        if (authOperationInFlight) return
+        authOperationInFlight = true
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
-            
-            signOutUseCase()
-                .onSuccess {
-                    _uiState.value = AuthUiState.Initial
-                }
-                .onFailure { error ->
-                    _uiState.value = AuthUiState.Error(error.message ?: "Failed to sign out")
-                }
+            try {
+                signOutUseCase()
+                    .onSuccess {
+                        _uiState.value = AuthUiState.Initial
+                    }
+                    .onFailure { error ->
+                        _uiState.value = AuthUiState.Error(error.message ?: "Failed to sign out")
+                    }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = AuthUiState.Error(e.message ?: "Failed to sign out")
+            } finally {
+                authOperationInFlight = false
+            }
         }
     }
 
@@ -112,56 +150,64 @@ class AuthViewModel @Inject constructor(
      * Sends a password reset email.
      */
     private fun sendPasswordResetEmail(email: String) {
+        if (authOperationInFlight) return
+        val trimmed = email.trim()
+        if (trimmed.isBlank()) {
+            _uiState.value = AuthUiState.Error("Please enter your email address")
+            return
+        }
+        authOperationInFlight = true
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
-            
-            authRepository.sendPasswordResetEmail(email)
-                .onSuccess {
-                    _uiState.value = AuthUiState.Initial
-                }
-                .onFailure { error ->
-                    _uiState.value = AuthUiState.Error(error.message ?: "Failed to send password reset email")
-                }
+            try {
+                authRepository.sendPasswordResetEmail(trimmed)
+                    .onSuccess {
+                        _uiState.value = AuthUiState.PasswordResetEmailSent
+                    }
+                    .onFailure { error ->
+                        _uiState.value = AuthUiState.Error(error.message ?: "Failed to send password reset email")
+                    }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = AuthUiState.Error(e.message ?: "Failed to send password reset email")
+            } finally {
+                authOperationInFlight = false
+            }
         }
     }
 
     /**
-     * Clears any error state.
+     * Clears any error or transient reset-sent state.
      */
     private fun clearError() {
-        _uiState.update { 
-            if (it is AuthUiState.Error) AuthUiState.Initial else it
+        _uiState.update {
+            if (it is AuthUiState.Error || it is AuthUiState.PasswordResetEmailSent) AuthUiState.Initial else it
         }
     }
 
     /**
      * Enables offline testing mode for debugging purposes
-     * This bypasses authentication and uses local test data
      */
     private fun enableOfflineMode() {
-        // Only available in debug builds
-        if (BuildConfig.DEBUG) {
-            viewModelScope.launch {
-                _uiState.value = AuthUiState.Loading
-                
-                try {
-                    // Enable offline mode in the repository
-                    authRepository.enableOfflineTestingMode(true)
-                        .onSuccess {
-                            // Collect the latest user from the flow
-                            authRepository.currentUserFlow.collect { user ->
-                                if (user != null) {
-                                    _uiState.value = AuthUiState.Success(user)
-                                    return@collect // Exit flow collection once we have a user
-                                }
-                            }
-                        }
-                        .onFailure { error ->
-                            _uiState.value = AuthUiState.Error(error.message ?: "Failed to enable offline mode")
-                        }
-                } catch (e: Exception) {
-                    _uiState.value = AuthUiState.Error("Failed to enable offline mode: ${e.message}")
-                }
+        if (!BuildConfig.DEBUG || authOperationInFlight) return
+        authOperationInFlight = true
+        viewModelScope.launch {
+            _uiState.value = AuthUiState.Loading
+            try {
+                authRepository.enableOfflineTestingMode(true)
+                    .onSuccess {
+                        _uiState.value = AuthUiState.Initial
+                    }
+                    .onFailure { error ->
+                        _uiState.value = AuthUiState.Error(error.message ?: "Failed to enable offline mode")
+                    }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = AuthUiState.Error("Failed to enable offline mode: ${e.message}")
+            } finally {
+                authOperationInFlight = false
             }
         }
     }

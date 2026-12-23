@@ -66,8 +66,11 @@ class FocusTimerService : Service() {
 
     private val binder = LocalBinder()
     private var wakeLock: PowerManager.WakeLock? = null
-    private val job = SupervisorJob()
-    private val scope = CoroutineScope(Dispatchers.Main + job)
+    private val serviceJob = SupervisorJob()
+    private val scope = CoroutineScope(Dispatchers.Main + serviceJob)
+    private var appMonitorJob: kotlinx.coroutines.Job? = null
+    private var periodicUpdateJob: kotlinx.coroutines.Job? = null
+    private var autoStopJob: kotlinx.coroutines.Job? = null
     
     // Timer state
     private var isRunning = false
@@ -163,7 +166,7 @@ class FocusTimerService : Service() {
             ACTION_UPDATE -> updateNotification()
         }
         
-        return START_STICKY
+        return START_NOT_STICKY
     }
     
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -176,7 +179,7 @@ class FocusTimerService : Service() {
     
     override fun onDestroy() {
         super.onDestroy()
-        job.cancel()
+        serviceJob.cancel()
         releaseWakeLock()
         
         // If the service is being destroyed while the timer is still running,
@@ -297,9 +300,14 @@ class FocusTimerService : Service() {
         isRunning = false
         isPaused = false
         
-        // Release resources
+        // Release resources without permanently killing service scope
         releaseWakeLock()
-        scope.cancel()
+        appMonitorJob?.cancel()
+        periodicUpdateJob?.cancel()
+        autoStopJob?.cancel()
+        appMonitorJob = null
+        periodicUpdateJob = null
+        autoStopJob = null
         
         // Stop foreground service
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -338,7 +346,8 @@ class FocusTimerService : Service() {
     }
     
     private fun startAppMonitoring() {
-        scope.launch {
+        appMonitorJob?.cancel()
+        appMonitorJob = scope.launch {
             while (isActive && isRunning) {
                 if (!isPaused) {
                     checkForegroundApp()
@@ -349,7 +358,8 @@ class FocusTimerService : Service() {
     }
     
     private fun startPeriodicUpdates() {
-        scope.launch {
+        periodicUpdateJob?.cancel()
+        periodicUpdateJob = scope.launch {
             while (isActive && isRunning) {
                 if (!isPaused) {
                     // Update elapsed time
@@ -427,9 +437,12 @@ class FocusTimerService : Service() {
         
         // Reset state
         isRunning = false
+        appMonitorJob?.cancel()
+        appMonitorJob = null
         
         // Stop the service after a delay
-        scope.launch {
+        autoStopJob?.cancel()
+        autoStopJob = scope.launch {
             delay(30000) // Keep notification for 30 seconds
             stopSelf()
         }
@@ -578,11 +591,7 @@ class FocusTimerService : Service() {
     }
     
     private fun formatTimeRemaining(): String {
-        val remainingSeconds = if (isPaused) {
-            elapsedTimeSeconds
-        } else {
-            binder.getRemainingTimeSeconds()
-        }
+        val remainingSeconds = binder.getRemainingTimeSeconds()
         val minutes = remainingSeconds / 60
         val seconds = remainingSeconds % 60
         return String.format("%02d:%02d", minutes, seconds)

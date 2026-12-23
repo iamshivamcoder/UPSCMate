@@ -1,5 +1,6 @@
 package com.example.upscmate.di
 
+import android.content.Context
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import com.example.upscmate.BuildConfig
@@ -18,12 +19,12 @@ import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.PersistentCacheSettings
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
-import com.google.firebase.ktx.app
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.ktx.storage
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import timber.log.Timber
 import javax.inject.Singleton
@@ -57,8 +58,8 @@ object FirebaseModule {
 
     @Singleton
     @Provides
-    fun provideAppPreferences(): SharedPreferences {
-        return PreferenceManager.getDefaultSharedPreferences(Firebase.app.applicationContext)
+    fun provideAppPreferences(@ApplicationContext context: Context): SharedPreferences {
+        return PreferenceManager.getDefaultSharedPreferences(context)
     }
 
     @Singleton
@@ -77,9 +78,6 @@ object FirebaseModule {
         appCheckInterceptor: FirebaseAppCheckInterceptor,
         appCheckManager: FirebaseAppCheckManager
     ): FirestoreErrorHandler {
-        val errorHandler = FirestoreErrorHandler(firestore, appCheckInterceptor, appCheckManager)
-        // Configure Firestore with offline support
-        errorHandler.configureFirestore()
-        return errorHandler
+        return FirestoreErrorHandler(firestore, appCheckInterceptor, appCheckManager)
     }
 }

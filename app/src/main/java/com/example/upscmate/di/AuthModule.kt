@@ -31,16 +31,22 @@ object AuthModule {
         userProfileMapper: UserProfileMapper,
         firestoreErrorHandler: FirestoreErrorHandler,
         firestoreRepository: FirestoreRepository,
-        userPreferencesRepository: UserPreferencesRepository
+        userPreferencesRepository: UserPreferencesRepository,
+        loginHistoryStore: com.example.upscmate.data.preferences.LoginHistoryStore,
+        firebaseStorage: com.google.firebase.storage.FirebaseStorage
     ): AuthRepository {
         return FirebaseAuthRepository(
             auth = auth,
             firestore = firestore,
             userProfileDao = appDatabase.userProfileDao(),
+            userPreferencesDao = appDatabase.userPreferencesDao(),
+            userMappingDao = appDatabase.userMappingDao(),
             mapper = userProfileMapper,
             firestoreErrorHandler = firestoreErrorHandler,
             firestoreRepository = firestoreRepository,
-            userPreferencesRepository = userPreferencesRepository
+            userPreferencesRepository = userPreferencesRepository,
+            loginHistoryStore = loginHistoryStore,
+            firebaseStorage = firebaseStorage
         )
     }
 

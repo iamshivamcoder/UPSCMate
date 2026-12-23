@@ -1,54 +1,79 @@
 package com.example.upscmate.ui.screens.profile.security
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import android.content.Context
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.upscmate.ui.components.profile.SettingsSwitchItem
 import com.example.upscmate.ui.theme.ThemeConfig
+import com.example.upscmate.ui.viewmodel.common.SecurityEvent
+import com.example.upscmate.ui.viewmodel.common.SecurityUiState
+import com.example.upscmate.ui.viewmodel.common.SecurityViewModel
+import com.example.upscmate.util.consent.ConsentManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DataCollectionScreen(
-    navController: NavController
+    navController: NavController,
+    viewModel: SecurityViewModel = hiltViewModel()
 ) {
+    val settings by viewModel.dataCollectionSettings.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState) {
+        when (val state = uiState) {
+            is SecurityUiState.Success -> {
+                snackbarHostState.showSnackbar(state.message)
+                viewModel.onEvent(SecurityEvent.ClearState)
+            }
+            is SecurityUiState.Error -> {
+                snackbarHostState.showSnackbar(state.message)
+                viewModel.onEvent(SecurityEvent.ClearState)
+            }
+            else -> Unit
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
-                        "Data Collection Settings",
+                        "Data Collection",
                         color = ThemeConfig.AppColors.focus,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
-                    ) 
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
@@ -63,100 +88,80 @@ fun DataCollectionScreen(
                     containerColor = ThemeConfig.AppColors.getSurfaceColor(0)
                 )
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val context = LocalContext.current
-            val prefs = remember { context.getSharedPreferences("data_collection_prefs", Context.MODE_PRIVATE) }
-            
-            // Explanation card
-            Card(
+            ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
             ) {
                 Text(
-                    text = "Control what data is collected and how it's used by the app",
+                    text = "Control what diagnostics and analytics UPSCMate collects. Changes stay in sync with your Analytics Consent prompt and Crashlytics.",
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp)
                 )
             }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            // Usage statistics
-            var usageStatsEnabled by remember { mutableStateOf(prefs.getBoolean("usage_stats", true)) }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
             SettingsSwitchItem(
                 title = "Usage Statistics",
-                description = "Allow the app to collect data about how you use the app to improve your experience",
-                isChecked = usageStatsEnabled,
-                onCheckedChange = { 
-                    usageStatsEnabled = it 
-                    prefs.edit().putBoolean("usage_stats", it).apply()
+                description = "Allow anonymous usage telemetry to improve app workflows",
+                isChecked = settings.usageStats,
+                onCheckedChange = {
+                    viewModel.onEvent(SecurityEvent.UpdatePrivacySettings(ConsentManager.KEY_USAGE_STATS, it))
                 }
             )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Study analytics
-            var studyAnalyticsEnabled by remember { mutableStateOf(prefs.getBoolean("study_analytics", true)) }
+
             SettingsSwitchItem(
                 title = "Study Analytics",
-                description = "Track your study patterns to provide personalized recommendations",
-                isChecked = studyAnalyticsEnabled,
-                onCheckedChange = { 
-                    studyAnalyticsEnabled = it 
-                    prefs.edit().putBoolean("study_analytics", it).apply()
+                description = "Track study patterns for personalized insights",
+                isChecked = settings.studyAnalytics,
+                onCheckedChange = {
+                    viewModel.onEvent(SecurityEvent.UpdatePrivacySettings(ConsentManager.KEY_STUDY_ANALYTICS, it))
                 }
             )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Performance tracking
-            var performanceTrackingEnabled by remember { mutableStateOf(prefs.getBoolean("perf_tracking", true)) }
+
             SettingsSwitchItem(
                 title = "Performance Tracking",
-                description = "Collect data about your test performance to show progress and insights",
-                isChecked = performanceTrackingEnabled,
-                onCheckedChange = { 
-                    performanceTrackingEnabled = it 
-                    prefs.edit().putBoolean("perf_tracking", it).apply()
+                description = "Collect anonymous performance metrics to keep screens smooth",
+                isChecked = settings.perfTracking,
+                onCheckedChange = {
+                    viewModel.onEvent(SecurityEvent.UpdatePrivacySettings(ConsentManager.KEY_PERF_TRACKING, it))
                 }
             )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Crash reports
-            var crashReportsEnabled by remember { mutableStateOf(prefs.getBoolean("crash_reports", true)) }
+
             SettingsSwitchItem(
                 title = "Crash Reports",
-                description = "Send anonymous crash reports to help improve app stability",
-                isChecked = crashReportsEnabled,
-                onCheckedChange = { 
-                    crashReportsEnabled = it 
-                    prefs.edit().putBoolean("crash_reports", it).apply()
+                description = "Send anonymous crash reports to improve stability",
+                isChecked = settings.crashReports,
+                onCheckedChange = {
+                    viewModel.onEvent(SecurityEvent.UpdatePrivacySettings(ConsentManager.KEY_CRASH_REPORTS, it))
                 }
             )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Third party analytics
-            var thirdPartyEnabled by remember { mutableStateOf(prefs.getBoolean("third_party", false)) }
+
             SettingsSwitchItem(
                 title = "Third-party Analytics",
-                description = "Allow third-party analytics to improve app features (no personal data shared)",
-                isChecked = thirdPartyEnabled,
-                onCheckedChange = { 
-                    thirdPartyEnabled = it 
-                    prefs.edit().putBoolean("third_party", it).apply()
+                description = "Allow third-party analytics without sharing personal data",
+                isChecked = settings.thirdPartyAnalytics,
+                onCheckedChange = {
+                    viewModel.onEvent(SecurityEvent.UpdatePrivacySettings(ConsentManager.KEY_THIRD_PARTY, it))
                 }
             )
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

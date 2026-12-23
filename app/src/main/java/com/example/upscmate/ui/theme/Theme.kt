@@ -31,8 +31,11 @@ fun UPSCMateTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     themeType: ThemeType = ThemeType.SYSTEM,
     eyeComfortEnabled: Boolean = false,
+    dynamicColorEnabled: Boolean = false,
+    amoledOptimized: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val resolvedDark = when (themeType) {
         ThemeType.LIGHT -> false
         ThemeType.DARK -> true
@@ -47,7 +50,26 @@ fun UPSCMateTheme(
         )
     }
 
-    val colorScheme = if (resolvedDark) DarkColors else LightColors
+    val baseScheme = when {
+        dynamicColorEnabled && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S -> {
+            if (resolvedDark) androidx.compose.material3.dynamicDarkColorScheme(context)
+            else androidx.compose.material3.dynamicLightColorScheme(context)
+        }
+        resolvedDark -> DarkColors
+        else -> LightColors
+    }
+
+    val colorScheme = when {
+        resolvedDark && amoledOptimized -> baseScheme.copy(
+            background = Color.Black,
+            surface = Color(0xFF0A0A0A)
+        )
+        eyeComfortEnabled && !resolvedDark -> baseScheme.copy(
+            background = Color(0xFFFCF7EC),
+            surface = Color(0xFFFFFBF2)
+        )
+        else -> baseScheme
+    }
 
     // Update the ThemeConfig static properties outside composition for backward compatibility
     SideEffect {

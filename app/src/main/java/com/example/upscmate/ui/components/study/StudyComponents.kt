@@ -189,13 +189,7 @@ fun QuickActionCard(
     studyViewModel: StudyViewModel
 ) {
     Card(
-        onClick = {
-            onClick()
-            // When any study action is completed, mark the current topic as completed
-            if (title in listOf("Active Recall", "Mind Map", "Flashcards", "Notes", "AI Summarizer", "Previous Year Papers")) {
-                studyViewModel.markCurrentTopicAsCompleted()
-            }
-        },
+        onClick = onClick,
         modifier = modifier.height(120.dp),
         colors = CardDefaults.cardColors(
             containerColor = color.copy(alpha = 0.1f)

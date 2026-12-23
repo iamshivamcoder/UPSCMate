@@ -21,7 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,17 +51,15 @@ fun EditProfileDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         ElevatedCard(
-            elevation = CardDefaults.cardElevation(
-                defaultElevation = 6.dp
-            ),
-            colors = CardDefaults.cardColors(
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp),
+            colors = CardDefaults.elevatedCardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
-                    .padding(16.dp)
+                    .padding(20.dp)
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -71,14 +69,22 @@ fun EditProfileDialog(
                     fontWeight = FontWeight.Bold,
                     color = ThemeConfig.AppColors.focus
                 )
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
+                val fieldColors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    cursorColor = ThemeConfig.AppColors.focus,
+                    focusedBorderColor = ThemeConfig.AppColors.focus,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                )
+
                 when (fieldType) {
                     FieldType.TEXT -> {
                         OutlinedTextField(
                             value = value,
-                            onValueChange = { 
+                            onValueChange = {
                                 value = it
                                 errorMessage = ""
                             },
@@ -86,28 +92,14 @@ fun EditProfileDialog(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             isError = errorMessage.isNotEmpty(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                                unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                                cursorColor = ThemeConfig.AppColors.focus,
-                                focusedBorderColor = ThemeConfig.AppColors.focus,
-                                unfocusedBorderColor = ThemeConfig.AppColors.border
-                            )
+                            colors = fieldColors
                         )
-                        
-                        if (errorMessage.isNotEmpty()) {
-                            Text(
-                                text = errorMessage,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
                     }
+
                     FieldType.NUMBER -> {
                         OutlinedTextField(
                             value = value,
-                            onValueChange = { 
+                            onValueChange = {
                                 if (it.isEmpty() || it.all { char -> char.isDigit() }) {
                                     value = it
                                     errorMessage = ""
@@ -117,46 +109,25 @@ fun EditProfileDialog(
                             },
                             label = { Text(fieldName) },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth(),
                             isError = errorMessage.isNotEmpty(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                                unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                                cursorColor = ThemeConfig.AppColors.focus,
-                                focusedBorderColor = ThemeConfig.AppColors.focus,
-                                unfocusedBorderColor = ThemeConfig.AppColors.border
-                            )
+                            colors = fieldColors
                         )
-                        
-                        if (errorMessage.isNotEmpty()) {
-                            Text(
-                                text = errorMessage,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
                     }
+
                     FieldType.DROPDOWN -> {
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
                             OutlinedTextField(
                                 value = value,
-                                onValueChange = { /* Read only for dropdowns */ },
+                                onValueChange = {},
                                 label = { Text(fieldName) },
                                 singleLine = true,
                                 readOnly = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = 8.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                                    unfocusedTextColor = ThemeConfig.AppColors.textPrimary,
-                                    cursorColor = ThemeConfig.AppColors.focus,
-                                    focusedBorderColor = ThemeConfig.AppColors.focus,
-                                    unfocusedBorderColor = ThemeConfig.AppColors.border
-                                )
+                                colors = fieldColors
                             )
 
                             Button(
@@ -172,7 +143,7 @@ fun EditProfileDialog(
                             DropdownMenu(
                                 expanded = isDropdownExpanded,
                                 onDismissRequest = { isDropdownExpanded = false },
-                                modifier = Modifier.fillMaxWidth(0.9f) // Make dropdown wider
+                                modifier = Modifier.fillMaxWidth(0.9f)
                             ) {
                                 options.forEach { option ->
                                     DropdownMenuItem(
@@ -185,46 +156,46 @@ fun EditProfileDialog(
                                     )
                                 }
                             }
-
-                            if (errorMessage.isNotEmpty()) {
-                                Text(
-                                    text = errorMessage,
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                )
-                            }
                         }
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(24.dp))
-                
+
+                if (errorMessage.isNotEmpty()) {
+                    Text(
+                        text = errorMessage,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .align(Alignment.Start)
+                            .padding(top = 6.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    Button(
+                    TextButton(
                         onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ThemeConfig.AppColors.getSurfaceColor(2)
-                        ),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
-                        Text("Cancel")
+                        Text(
+                            "Cancel",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    
+
                     Button(
-                        onClick = { 
-                            // Validate before saving
+                        onClick = {
                             val isValid = when (fieldType) {
                                 FieldType.TEXT -> value.isNotBlank()
                                 FieldType.NUMBER -> value.isNotEmpty() && value.all { it.isDigit() }
                                 FieldType.DROPDOWN -> options.contains(value)
                             }
-                            
                             if (isValid) {
-                                onSave(value)
+                                onSave(value.trim())
                             } else {
                                 errorMessage = "Please enter a valid $fieldName"
                             }
@@ -260,23 +231,27 @@ fun ProfileEditField(
 ) {
     var isDropdownExpanded by remember { mutableStateOf(false) }
 
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = ThemeConfig.AppColors.focus,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+        focusedLabelColor = ThemeConfig.AppColors.focus,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+        disabledContainerColor = Color.Transparent
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = ThemeConfig.AppColors.textSecondary,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
         if (options.isNotEmpty()) {
-            // Dropdown field
             ExposedDropdownMenuBox(
                 expanded = isDropdownExpanded,
                 onExpandedChange = {
@@ -289,19 +264,13 @@ fun ProfileEditField(
                     value = value,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text(placeholder) },
+                    enabled = isEditable,
+                    label = { Text(label) },
+                    placeholder = { Text(placeholder) },
                     trailingIcon = {
                         ExposedDropdownMenuDefaults.TrailingIcon(expanded = isDropdownExpanded)
                     },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Companion.Transparent,
-                        unfocusedContainerColor = Color.Companion.Transparent,
-                        disabledContainerColor = Color.Companion.Transparent,
-                        focusedIndicatorColor = ThemeConfig.AppColors.focus,
-                        unfocusedIndicatorColor = ThemeConfig.AppColors.border,
-                        focusedTextColor = ThemeConfig.AppColors.textPrimary,
-                        unfocusedTextColor = ThemeConfig.AppColors.textPrimary
-                    ),
+                    colors = fieldColors,
                     modifier = Modifier
                         .fillMaxWidth()
                         .menuAnchor()
@@ -323,25 +292,19 @@ fun ProfileEditField(
                 }
             }
         } else {
-            // Regular text field
             OutlinedTextField(
                 value = value,
                 onValueChange = onValueChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(placeholder) },
+                label = { Text(label) },
+                placeholder = { Text(placeholder) },
                 enabled = isEditable,
+                singleLine = true,
                 keyboardOptions = when (fieldType) {
-                    FieldType.NUMBER -> KeyboardOptions(keyboardType = KeyboardType.Companion.Number)
-                    else -> KeyboardOptions.Companion.Default
+                    FieldType.NUMBER -> KeyboardOptions(keyboardType = KeyboardType.Number)
+                    else -> KeyboardOptions.Default
                 },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ThemeConfig.AppColors.focus,
-                    unfocusedBorderColor = ThemeConfig.AppColors.border,
-                    focusedLabelColor = ThemeConfig.AppColors.focus,
-                    unfocusedLabelColor = ThemeConfig.AppColors.textSecondary,
-                    disabledLabelColor = ThemeConfig.AppColors.textSecondary,
-                    disabledTextColor = ThemeConfig.AppColors.textSecondary,
-                )
+                colors = fieldColors
             )
         }
     }

@@ -60,8 +60,9 @@ class AnalyticsViewModel @Inject constructor(
     private val _practiceAccuracy = MutableStateFlow(0f)
     val practiceAccuracy: StateFlow<Float> = _practiceAccuracy.asStateFlow()
 
-    // Cache for analytics data
+    // Cache for analytics data keyed by selected time period
     private var lastFetchTimeMillis = 0L
+    private var lastLoadedPeriod: TimePeriod? = null
     private val cacheDuration = 5 * 60 * 1000 // 5 minutes
 
     init {
@@ -69,7 +70,10 @@ class AnalyticsViewModel @Inject constructor(
     }
 
     fun setTimePeriod(period: TimePeriod) {
-        _selectedTimePeriod.value = period
+        if (_selectedTimePeriod.value != period) {
+            _selectedTimePeriod.value = period
+            lastFetchTimeMillis = 0L
+        }
         loadAnalyticsData()
     }
 
@@ -77,15 +81,12 @@ class AnalyticsViewModel @Inject constructor(
      * Force refresh analytics data ignoring cache
      */
     fun refreshAnalyticsData() {
-        // Reset cache timestamp to force reload
-        lastFetchTimeMillis = 0
-
-        // Set loading state immediately to provide feedback
+        lastFetchTimeMillis = 0L
+        lastLoadedPeriod = null
         _uiState.value = AnalyticsUiState.Loading
 
         viewModelScope.launch {
             try {
-                // Load all data sources
                 loadStudyTimeStatsFromRepository()
                 loadSubjectProgressFromRepository()
                 loadStudyGoalsFromRepository()
@@ -93,11 +94,13 @@ class AnalyticsViewModel @Inject constructor(
                 loadSyllabusCoverageFromRepository()
                 loadPracticeAccuracyFromRepository()
 
-                // Update UI state and cache timestamp
                 _uiState.value = AnalyticsUiState.Success
                 lastFetchTimeMillis = System.currentTimeMillis()
+                lastLoadedPeriod = _selectedTimePeriod.value
 
                 Timber.d("Analytics data refreshed successfully")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value =
                     AnalyticsUiState.Error("Failed to refresh data: ${e.localizedMessage}")
@@ -109,16 +112,19 @@ class AnalyticsViewModel @Inject constructor(
     private fun loadAnalyticsData() {
         viewModelScope.launch {
             val currentTime = System.currentTimeMillis()
+            val period = _selectedTimePeriod.value
 
-            // Skip reload if cache is still valid
-            if (currentTime - lastFetchTimeMillis < cacheDuration && _uiState.value == AnalyticsUiState.Success) {
+            // Skip reload only if cache is valid AND matches the requested period
+            if (currentTime - lastFetchTimeMillis < cacheDuration &&
+                lastLoadedPeriod == period &&
+                _uiState.value == AnalyticsUiState.Success
+            ) {
                 return@launch
             }
 
             _uiState.value = AnalyticsUiState.Loading
 
             try {
-                // Load all required analytics data
                 loadStudyTimeStatsFromRepository()
                 loadSubjectProgressFromRepository()
                 loadStudyGoalsFromRepository()
@@ -128,6 +134,9 @@ class AnalyticsViewModel @Inject constructor(
 
                 _uiState.value = AnalyticsUiState.Success
                 lastFetchTimeMillis = System.currentTimeMillis()
+                lastLoadedPeriod = period
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load analytics data: ${e.message}")
                 _uiState.value = AnalyticsUiState.Error("Failed to load analytics: ${e.localizedMessage ?: e.message ?: "Unknown error"}")
@@ -151,15 +160,17 @@ class AnalyticsViewModel @Inject constructor(
             )
             TimePeriod.YEAR -> {
                 val calendar = Calendar.getInstance().apply { timeInMillis = currentTime }
-                val currentYearStart = calendar.apply { set(Calendar.DAY_OF_YEAR, 1) }.timeInMillis
-                val prevYearStart = calendar.apply { add(Calendar.YEAR, -1) }.timeInMillis
-                val prevYearEnd = calendar.apply { add(Calendar.YEAR, 1); add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
+                calendar.set(Calendar.DAY_OF_YEAR, 1)
+                val currentYearStart = calendar.timeInMillis
+                calendar.add(Calendar.YEAR, -1)
+                val prevYearStart = calendar.timeInMillis
+                val prevYearEnd = currentYearStart - 1L
                 Triple(currentYearStart, prevYearStart, prevYearEnd)
             }
         }
 
         try {
-            val dailyStats = getActualDailyStats(currentTime) ?: emptyMap()
+            val dailyStats = getActualDailyStats(startTime, currentTime) ?: emptyMap()
 
             val currentPeriodResult = withContext(Dispatchers.IO) {
                 studyRepository.getStudyPatternStats(startTime, currentTime).first()
@@ -183,116 +194,105 @@ class AnalyticsViewModel @Inject constructor(
             } else {
                 _studyTimeStats.value = ExtendedStudyStats(dailyStats = dailyStats)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            if (e is CancellationException) {
-                Timber.d("Study time stats loading cancelled")
-            } else {
-                Timber.e(e, "Error loading study stats")
-            }
+            Timber.e(e, "Error loading study stats")
             _studyTimeStats.value = ExtendedStudyStats()
         }
     }
 
-    // Helper method to get actual daily stats from the database
-    private suspend fun getActualDailyStats(currentTime: Long): Map<String, Float>? {
+    // Helper method to get actual daily stats across the full period range
+    private suspend fun getActualDailyStats(startTime: Long, endTime: Long): Map<String, Float>? {
         return try {
-            val sessions = studyRepository.getSessionsByDate(currentTime - 7 * 24 * 60 * 60 * 1000L).first()
+            val sessions = studyRepository.getSessionsBetweenDates(startTime, endTime).first()
             if (sessions is Result.Success && sessions.data.isNotEmpty()) {
                 buildDailyStatsFromSessions(sessions.data, _selectedTimePeriod.value)
             } else {
                 null
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Error building daily stats from sessions")
             null
         }
     }
 
-    private fun buildDailyStatsFromSessions(
+    internal fun buildDailyStatsFromSessions(
         sessions: List<StudySessionEntity>,
         timePeriod: TimePeriod
     ): Map<String, Float> {
         return try {
-            // Filter focus sessions only
             val focusSessions = sessions.filter { it.sessionType == SessionType.FOCUS }
 
             when (timePeriod) {
                 TimePeriod.WEEK -> {
-                    // Group by day of week for weekly view
                     val calendar = Calendar.getInstance()
-                    val dayLabels = mapOf(
-                        Calendar.MONDAY to "M",
-                        Calendar.TUESDAY to "T",
-                        Calendar.WEDNESDAY to "W",
-                        Calendar.THURSDAY to "T",
-                        Calendar.FRIDAY to "F",
-                        Calendar.SATURDAY to "S",
-                        Calendar.SUNDAY to "S"
+                    val dayLabels = linkedMapOf(
+                        Calendar.MONDAY to "Mon",
+                        Calendar.TUESDAY to "Tue",
+                        Calendar.WEDNESDAY to "Wed",
+                        Calendar.THURSDAY to "Thu",
+                        Calendar.FRIDAY to "Fri",
+                        Calendar.SATURDAY to "Sat",
+                        Calendar.SUNDAY to "Sun"
                     )
+                    val statsMap = linkedMapOf<String, Float>()
+                    dayLabels.values.forEach { statsMap[it] = 0f }
 
-                    // Initialize map with all days of week
-                    val statsMap = dayLabels.values.associateWith { 0f }.toMutableMap()
-
-                    // Sum study hours by day of week
                     focusSessions.forEach { session ->
                         calendar.timeInMillis = session.startTime
-                        val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
-                        val label = dayLabels[dayOfWeek] ?: return@forEach
-                        val hoursStudied = session.duration / 3600f
-                        statsMap[label] = (statsMap[label] ?: 0f) + hoursStudied
+                        val label = dayLabels[calendar.get(Calendar.DAY_OF_WEEK)] ?: return@forEach
+                        statsMap[label] = (statsMap[label] ?: 0f) + durationToHours(session.duration)
                     }
-
                     statsMap
                 }
 
                 TimePeriod.MONTH -> {
-                    // For month view, group by week number
                     val calendar = Calendar.getInstance()
-                    val statsMap = mutableMapOf<String, Float>()
+                    val statsMap = linkedMapOf("W1" to 0f, "W2" to 0f, "W3" to 0f, "W4" to 0f)
 
-                    // Initialize with 4 weeks
-                    (1..4).forEach { week ->
-                        statsMap["W$week"] = 0f
-                    }
-
-                    // Calculate week number relative to current month and add study hours
                     focusSessions.forEach { session ->
                         calendar.timeInMillis = session.startTime
-                        val weekOfMonth = calendar.get(Calendar.WEEK_OF_MONTH)
+                        val weekOfMonth = calendar.get(Calendar.WEEK_OF_MONTH).coerceIn(1, 5)
                         val label = "W$weekOfMonth"
-                        val hoursStudied = session.duration / 3600f
-                        statsMap[label] = (statsMap[label] ?: 0f) + hoursStudied
+                        statsMap[label] = (statsMap[label] ?: 0f) + durationToHours(session.duration)
                     }
-
                     statsMap
                 }
 
                 TimePeriod.YEAR -> {
-                    // For year view, group by month
                     val calendar = Calendar.getInstance()
-                    val monthLabels =
-                        listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+                    val monthLabels = listOf(
+                        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+                    )
+                    val statsMap = linkedMapOf<String, Float>()
+                    monthLabels.forEach { statsMap[it] = 0f }
 
-                    // Initialize with all months
-                    val statsMap = monthLabels.mapIndexed { _, label ->
-                        label to 0f
-                    }.toMap().toMutableMap()
-
-                    // Sum study hours by month
                     focusSessions.forEach { session ->
                         calendar.timeInMillis = session.startTime
                         val month = calendar.get(Calendar.MONTH)
-                        val label = monthLabels[month]
-                        val hoursStudied = session.duration / 3600f
-                        statsMap[label] = (statsMap[label] ?: 0f) + hoursStudied
+                        if (month in monthLabels.indices) {
+                            val label = monthLabels[month]
+                            statsMap[label] = (statsMap[label] ?: 0f) + durationToHours(session.duration)
+                        }
                     }
-
                     statsMap
                 }
             }
         } catch (e: Exception) {
             Timber.e(e, "Error building daily stats")
             emptyMap()
+        }
+    }
+
+    companion object {
+        /** Converts session duration stored in milliseconds (or legacy minutes if <= 10,000) to hours. */
+        fun durationToHours(duration: Int): Float {
+            if (duration <= 0) return 0f
+            return if (duration > 10_000) duration / 3_600_000f else duration / 60f
         }
     }
 

@@ -59,6 +59,8 @@ abstract class BaseViewModel<T : UiState>(
                 setLoading(true)
                 clearError()
                 block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "[${this@BaseViewModel::class.simpleName}] Operation failed")
                 val errorMessage = e.message ?: "Unknown error occurred"
@@ -80,6 +82,8 @@ abstract class BaseViewModel<T : UiState>(
         viewModelScope.launch(dispatcher) {
             try {
                 block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "[${this@BaseViewModel::class.simpleName}] Operation failed")
                 setError(e.message ?: "Unknown error occurred")
@@ -98,14 +102,14 @@ abstract class BaseViewModel<T : UiState>(
      * Set loading state
      */
     protected open fun setLoading(isLoading: Boolean) {
-        _uiState.update { (it as UiState).copy(isLoading = isLoading) as T }
+        _uiState.update { it.copyCommon(isLoading = isLoading) as T }
     }
 
     /**
      * Set error message
      */
     protected open fun setError(error: String?) {
-        _uiState.update { (it as UiState).copy(error = error) as T }
+        _uiState.update { it.copyCommon(error = error) as T }
     }
 
     /**
@@ -119,7 +123,7 @@ abstract class BaseViewModel<T : UiState>(
      * Set message (for success notifications, etc.)
      */
     protected open fun setMessage(message: String?) {
-        _uiState.update { (it as UiState).copy(message = message) as T }
+        _uiState.update { it.copyCommon(message = message) as T }
     }
 }
 
@@ -132,7 +136,7 @@ interface UiState {
     val error: String?
     val message: String?
 
-    fun copy(
+    fun copyCommon(
         isLoading: Boolean = this.isLoading,
         error: String? = this.error,
         message: String? = this.message

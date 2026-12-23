@@ -229,7 +229,7 @@ fun ListItemWithAction(
     leadingIcon: ImageVector? = null,
     trailingContent: @Composable (() -> Unit)? = null,
     iconTint: Color = MaterialTheme.colorScheme.primary,
-    backgroundColor: Color = MaterialTheme.colorScheme.surface,
+    backgroundColor: Color = Color.Transparent,
     showDivider: Boolean = false
 ) {
     Column(modifier = modifier.fillMaxWidth()) {

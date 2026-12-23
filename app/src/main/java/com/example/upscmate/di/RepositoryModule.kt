@@ -105,13 +105,15 @@ interface RepositoryModule {
             userPreferencesDao: UserPreferencesDao,
             profileRepository: ProfileRepository,
             auth: FirebaseAuth,
-            firestoreRepository: FirestoreRepository
+            firestoreRepository: FirestoreRepository,
+            @Named("appPrefs") appPrefs: SharedPreferences
         ): UserPreferencesRepository {
            return UserPreferencesRepository(
                userPreferencesDao,
                profileRepository,
                auth,
-               firestoreRepository
+               firestoreRepository,
+               appPrefs
            )
         }
 

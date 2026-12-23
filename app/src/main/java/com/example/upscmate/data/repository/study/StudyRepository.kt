@@ -36,6 +36,11 @@ class StudyRepository @Inject constructor(
         return studySessionDao.getSessionsByDate(date, userId).asResult()
     }
 
+    fun getSessionsBetweenDates(startDate: Long, endDate: Long): Flow<Result<List<StudySessionEntity>>> {
+        val userId = userManager.userIdForDatabase ?: 1L
+        return studySessionDao.getSessionsBetweenDates(startDate, endDate, userId).asResult()
+    }
+
     fun getRecentSessions(limit: Int = 10): Flow<Result<List<StudySessionEntity>>> {
         // Handle nullable userId by providing default value
         val userId = userManager.userIdForDatabase ?: 1L

@@ -63,6 +63,12 @@ class MockTestViewModel @Inject constructor(
     val uiState: StateFlow<MockTestUiState> = _uiState.asStateFlow()
 
     fun startTest(difficulty: String) {
+        val current = _uiState.value
+        if (current is MockTestUiState.InProgress &&
+            current.mockTest?.entity?.difficulty.equals(difficulty, ignoreCase = true)
+        ) {
+            return
+        }
         viewModelScope.launch {
             _uiState.value = MockTestUiState.Loading
             

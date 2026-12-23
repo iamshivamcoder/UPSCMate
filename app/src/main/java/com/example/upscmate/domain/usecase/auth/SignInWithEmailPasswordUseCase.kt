@@ -18,14 +18,23 @@ class SignInWithEmailPasswordUseCase @Inject constructor(
      * @return Result containing UserProfile on success or Exception on failure
      */
     suspend operator fun invoke(email: String, password: String): Result<UserProfile> {
-        if (email.isBlank()) {
+        val trimmedEmail = email.trim()
+        if (trimmedEmail.isBlank()) {
             return Result.failure(IllegalArgumentException("Email cannot be empty"))
+        }
+
+        if (!EMAIL_REGEX.matches(trimmedEmail)) {
+            return Result.failure(IllegalArgumentException("Invalid email format"))
         }
 
         if (password.isBlank()) {
             return Result.failure(IllegalArgumentException("Password cannot be empty"))
         }
 
-        return authRepository.signInWithEmailPassword(email, password)
+        return authRepository.signInWithEmailPassword(trimmedEmail, password)
+    }
+
+    companion object {
+        private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
     }
 }
