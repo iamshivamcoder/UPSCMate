@@ -51,7 +51,7 @@ import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.buttons.SecondaryButton
 import com.example.upscmate.ui.components.common.layout.ListItemWithAction
 import com.example.upscmate.ui.components.common.layout.SectionHeader
-import com.example.upscmate.ui.components.practice.PracticeTopBar
+import com.example.upscmate.ui.components.common.navigation.StandardTopBar
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.theme.config.ThemeType
 import com.example.upscmate.ui.viewmodel.profile.PreferencesViewModel
@@ -90,7 +90,7 @@ fun MyPreferencesScreen(
 
     Scaffold(
         topBar = {
-            PracticeTopBar(
+            StandardTopBar(
                 title = "My Preferences",
                 onBackClick = { navController.navigateUp() },
                 contentColor = ThemeConfig.AppColors.focus

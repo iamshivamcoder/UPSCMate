@@ -72,12 +72,33 @@ class SyllabusDataManager @Inject constructor(
     }
 
     /**
-     * Helper function to create TopicWithProgress from a domain topic
+     * Helper function to create TopicWithProgress from a domain topic without N+1 DB queries
+     * when the entity is already available.
      */
-    suspend fun createTopicWithProgress(domainTopic: DomainTopic): TopicWithProgress {
-        val topicEntity = topicRepository.getTopicById(domainTopic.id)
+    suspend fun createTopicWithProgress(
+        domainTopic: DomainTopic,
+        prefetchedEntity: com.example.upscmate.data.database.entity.syllabus.TopicEntity? = null
+    ): TopicWithProgress {
+        val topicEntity = prefetchedEntity ?: topicRepository.getTopicById(domainTopic.id)
         val syllabusTopicData = createUiTopicFromDomain(domainTopic, topicEntity)
 
+        return TopicWithProgress(
+            topic = syllabusTopicData,
+            prelimsProgress = domainTopic.prelimsProgress,
+            mainsProgress = domainTopic.mainsProgress,
+            lastStudiedFor = domainTopic.lastStudiedFor,
+            revisionsDue = false
+        )
+    }
+
+    /**
+     * Fast in-memory mapper for batch loads (zero per-row SQLite queries).
+     */
+    fun createTopicWithProgressFromEntity(
+        topicEntity: com.example.upscmate.data.database.entity.syllabus.TopicEntity
+    ): TopicWithProgress {
+        val domainTopic = topicMapper.mapToDomain(topicEntity)
+        val syllabusTopicData = createUiTopicFromDomain(domainTopic, topicEntity)
         return TopicWithProgress(
             topic = syllabusTopicData,
             prelimsProgress = domainTopic.prelimsProgress,
@@ -341,7 +362,7 @@ class SyllabusDataManager @Inject constructor(
 
         return withContext(dispatcher) {
             topics.map { topicEntity ->
-                createTopicWithProgress(topicMapper.mapToDomain(topicEntity))
+                createTopicWithProgressFromEntity(topicEntity)
             }
         }
     }
@@ -357,7 +378,7 @@ class SyllabusDataManager @Inject constructor(
             (prelims + mains + optionals)
                 .distinctBy { it.id }
                 .map { topicEntity ->
-                    createTopicWithProgress(topicMapper.mapToDomain(topicEntity))
+                    createTopicWithProgressFromEntity(topicEntity)
                 }
         }
     }

@@ -2,19 +2,12 @@ package com.example.upscmate.di
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-import com.example.upscmate.data.remote.FirebaseQuestionRepository
-import com.example.upscmate.data.repository.MockTestRepositoryImpl
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
-import com.example.upscmate.data.repository.practice.IPracticeRepository
-import com.example.upscmate.data.repository.practice.IQuestionRepository
-import com.example.upscmate.data.repository.practice.PracticeRepository
-import com.example.upscmate.data.repository.practice.QuestionRepository
 import com.example.upscmate.data.repository.profile.FirebaseProfileRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.data.repository.profile.UserPreferencesRepository
@@ -24,12 +17,9 @@ import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.study.StudyStreakRepositoryImpl
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepositoryImpl
-import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import com.example.upscmate.domain.mapper.UserProfileMapper
-import com.example.upscmate.domain.mapper.practice.MockTestMapper
-import com.example.upscmate.domain.mapper.practice.QuestionMapper
-import com.example.upscmate.domain.repository.MockTestRepository
 import com.example.upscmate.domain.repository.StudyStreakRepository
+import com.example.upscmate.util.syllabus.SyllabusJsonLoader
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Binds
@@ -47,10 +37,6 @@ interface RepositoryModule {
 
     @Binds
     @Singleton
-    fun bindMockTestRepository(impl: MockTestRepositoryImpl): MockTestRepository
-
-    @Binds
-    @Singleton
     fun bindStudyStreakRepository(impl: StudyStreakRepositoryImpl): StudyStreakRepository
 
     @Binds
@@ -64,12 +50,6 @@ interface RepositoryModule {
             studySessionDao: StudySessionDao,
             userManager: com.example.upscmate.data.manager.UserManager
         ): StudyRepository = StudyRepository(studySessionDao, userManager)
-
-        @Provides
-        @Singleton
-        fun providePracticeRepository(
-            questionDao: QuestionDao
-        ): IPracticeRepository = PracticeRepository(questionDao)
 
         @Provides
         @Singleton
@@ -108,26 +88,14 @@ interface RepositoryModule {
             firestoreRepository: FirestoreRepository,
             @Named("appPrefs") appPrefs: SharedPreferences
         ): UserPreferencesRepository {
-           return UserPreferencesRepository(
-               userPreferencesDao,
-               profileRepository,
-               auth,
-               firestoreRepository,
-               appPrefs
-           )
+            return UserPreferencesRepository(
+                userPreferencesDao,
+                profileRepository,
+                auth,
+                firestoreRepository,
+                appPrefs
+            )
         }
-
-        @Provides
-        @Singleton
-        fun provideMockTestMapper(): MockTestMapper = MockTestMapper()
-
-        @Provides
-        @Singleton
-        fun provideQuestionRepository(
-            questionDao: QuestionDao,
-            firebaseQuestionRepository: FirebaseQuestionRepository,
-            questionMapper: QuestionMapper
-        ): IQuestionRepository = QuestionRepository(questionDao, firebaseQuestionRepository, questionMapper)
 
         @Provides
         @Singleton

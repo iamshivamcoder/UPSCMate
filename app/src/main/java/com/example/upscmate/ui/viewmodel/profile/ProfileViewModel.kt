@@ -7,12 +7,10 @@ import com.example.upscmate.data.database.dao.study.StudyProgressDao
 import com.example.upscmate.data.database.dao.study.StudySessionDao
 import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.repository.AuthRepository
-import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.model.profile.UserProfile
 import com.example.upscmate.ui.model.UiUserProfile
-import com.example.upscmate.util.Resource
 import com.google.firebase.storage.FirebaseStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -49,7 +47,6 @@ sealed class ProfileUiState {
 class ProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val profileRepository: ProfileRepository,
-    private val practiceRepository: PracticeRepository,
     private val userProfileMapper: UserProfileMapper,
     private val firebaseStorage: FirebaseStorage,
     private val studySessionDao: StudySessionDao,
@@ -430,35 +427,9 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    private suspend fun calculateTotalQuestions(): Int {
-        return try {
-            val stats = practiceRepository.getPracticeStats()
-            when (stats) {
-                is Resource.Success -> stats.data.questionsAttempted
-                else -> 0
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Error calculating total questions")
-            0
-        }
-    }
+    private suspend fun calculateTotalQuestions(): Int = 0
 
-    private suspend fun calculateTotalTests(): Int {
-        return try {
-            val stats = practiceRepository.getPracticeStats()
-            when (stats) {
-                is Resource.Success -> stats.data.testsTaken
-                else -> 0
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Error calculating total tests")
-            0
-        }
-    }
+    private suspend fun calculateTotalTests(): Int = 0
 
     private suspend fun calculateStreak(): Int {
         return try {

@@ -12,7 +12,6 @@ import androidx.work.WorkManager
 import com.example.upscmate.config.FirebaseAppCheckInitializer
 import com.example.upscmate.data.database.AppDatabase
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
-import com.example.upscmate.data.util.UPSCSampleDataLoader
 import com.example.upscmate.service.notification.RevisionNotificationWorker
 import com.example.upscmate.util.AnalyticsManager
 import com.example.upscmate.util.FirebaseAppCheckDiagnostic
@@ -44,9 +43,6 @@ class UPSCMateApplication : Application(), Configuration.Provider {
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
-
-    @Inject
-    lateinit var sampleDataLoader: UPSCSampleDataLoader
 
     @Inject
     lateinit var syllabusInitializer: SyllabusInitializer
@@ -258,12 +254,6 @@ class UPSCMateApplication : Application(), Configuration.Provider {
                     Timber.e(e, "Error ensuring mains subjects: ${e.message}")
                 }
                 
-                // Only load sample questions in DEBUG mode to avoid test data in production
-                if (BuildConfig.DEBUG) {
-                    sampleDataLoader.loadSampleUPSCQuestions()
-                    sampleDataLoader.addMoreUPSCQuestions()
-                }
-
                 // Non-destructive initialization (respects version check)
                 val syllabusInitialized = syllabusInitializer.initializeSyllabusIfNeeded(
                     forceReload = false

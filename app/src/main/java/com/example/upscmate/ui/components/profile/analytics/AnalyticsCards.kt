@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.upscmate.ui.components.common.icon.PremiumIconButton
 import com.example.upscmate.ui.components.common.icon.SubtleIconButton
-import com.example.upscmate.ui.components.practice.PracticeCard
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel
 import com.example.upscmate.ui.viewmodel.profile.ExtendedStudyStats
@@ -59,6 +58,22 @@ import com.example.upscmate.ui.viewmodel.profile.SubjectProgress
 import com.example.upscmate.ui.viewmodel.profile.StudyGoal
 import com.example.upscmate.ui.viewmodel.profile.StudyMethodStats
 import java.util.Locale
+
+@Composable
+private fun AnalyticsContainerCard(
+    color: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.2f)),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        content()
+    }
+}
 
 /**
 * Quick Stats Analytics Card
@@ -72,13 +87,14 @@ fun QuickStatsCard(
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {
-    // Check if we have valid performance data or need to show placeholder text
     val hasSubjectData = subjectPerformance.first.isNotEmpty() &&
             subjectPerformance.second.isNotEmpty() &&
             !subjectPerformance.first.contains("N/A") &&
-            !subjectPerformance.second.contains("N/A")
+            !subjectPerformance.second.contains("N/A") &&
+            !subjectPerformance.first.contains("No data", ignoreCase = true) &&
+            !subjectPerformance.second.contains("No data", ignoreCase = true)
 
-    PracticeCard(
+    AnalyticsContainerCard(
         color = color,
         modifier = modifier
     ) {
@@ -154,7 +170,7 @@ fun StudyTimeTrendCard(
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {
-    PracticeCard(
+    AnalyticsContainerCard(
         color = color,
         modifier = modifier
     ) {
@@ -213,11 +229,7 @@ fun StudyTimeTrendCard(
                     .padding(top = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                val totalHours = try {
-                    studyTimeStats.totalFocusTime / 3600f
-                } catch (e: Exception) {
-                    0f
-                }
+                val totalHours = AnalyticsViewModel.durationToHours(studyTimeStats.totalFocusTime)
                 
                 AnalyticsInfoItem(
                     value = String.format(Locale.getDefault(), "%.1f", totalHours),
@@ -282,7 +294,7 @@ fun TopicCompletionCard(
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {
-    PracticeCard(
+    AnalyticsContainerCard(
         color = color,
         modifier = modifier
     ) {
@@ -343,7 +355,7 @@ fun StudyGoalsCard(
     var showDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     
-    PracticeCard(
+    AnalyticsContainerCard(
         color = color,
         modifier = modifier
     ) {
@@ -475,7 +487,7 @@ fun StudyMethodsCard(
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {
-    PracticeCard(
+    AnalyticsContainerCard(
         color = color,
         modifier = modifier
     ) {
@@ -522,7 +534,7 @@ fun RecommendationsCard(
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {
-    PracticeCard(
+    AnalyticsContainerCard(
         color = color,
         modifier = modifier
     ) {

@@ -3,7 +3,6 @@ package com.example.upscmate.ui.viewmodel.profile
 import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.model.Result
-import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.study.FlashcardRepository
 import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
@@ -24,7 +23,6 @@ class AnalyticsMathTest : BaseViewModelTest() {
         every { studyRepo.getStudyPatternStats(any(), any()) } returns flowOf(Result.Loading)
         every { studyRepo.getRecentSessions(any()) } returns flowOf(Result.Success(emptyList()))
 
-        val practiceRepo = mockk<PracticeRepository>(relaxed = true)
         val topicRepo = mockk<TopicRepository>(relaxed = true)
         every { topicRepo.getInProgressTopics(any()) } returns flowOf(emptyList())
         val subjectRepo = mockk<SubjectRepository>(relaxed = true)
@@ -32,7 +30,7 @@ class AnalyticsMathTest : BaseViewModelTest() {
         val flashcardRepo = mockk<FlashcardRepository>(relaxed = true)
         every { flashcardRepo.getAll() } returns flowOf(emptyList())
 
-        return AnalyticsViewModel(studyRepo, practiceRepo, topicRepo, subjectRepo, flashcardRepo)
+        return AnalyticsViewModel(studyRepo, topicRepo, subjectRepo, flashcardRepo)
     }
 
     @Test

@@ -6,12 +6,10 @@ import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.manager.UserManager
 import com.example.upscmate.data.repository.AuthRepository
-import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.repository.profile.ProfileRepository
 import com.example.upscmate.domain.mapper.UserProfileMapper
 import com.example.upscmate.domain.model.profile.UserProfile
 import com.example.upscmate.ui.viewmodel.common.BaseViewModelTest
-import com.example.upscmate.util.Resource
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.storage.FirebaseStorage
 import io.mockk.coEvery
@@ -30,7 +28,6 @@ class ProfileViewModelTest : BaseViewModelTest() {
     fun `loads cached profile, computes real study hours and streak, and completes onboarding`() = runTest {
         val authRepo = mockk<AuthRepository>(relaxed = true)
         val profileRepo = mockk<ProfileRepository>(relaxed = true)
-        val practiceRepo = mockk<PracticeRepository>(relaxed = true)
         val storage = mockk<FirebaseStorage>(relaxed = true)
         val sessionDao = mockk<StudySessionDao>(relaxed = true)
         val progressDao = mockk<StudyProgressDao>(relaxed = true)
@@ -57,12 +54,10 @@ class ProfileViewModelTest : BaseViewModelTest() {
             )
         )
         every { progressDao.getStreakCount("uid-1", any(), any()) } returns flowOf(5)
-        coEvery { practiceRepo.getPracticeStats() } returns Resource.Error("offline")
 
         val vm = ProfileViewModel(
             authRepository = authRepo,
             profileRepository = profileRepo,
-            practiceRepository = practiceRepo,
             userProfileMapper = UserProfileMapper(),
             firebaseStorage = storage,
             studySessionDao = sessionDao,

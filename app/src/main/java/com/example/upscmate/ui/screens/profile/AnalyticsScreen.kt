@@ -19,7 +19,7 @@ import androidx.navigation.NavController
 import com.example.upscmate.ui.components.common.LoadingIndicator
 import com.example.upscmate.ui.components.common.errors.ErrorMessage
 import com.example.upscmate.ui.components.common.progress.ProgressOverviewWidget
-import com.example.upscmate.ui.components.practice.PracticeTopBar
+import com.example.upscmate.ui.components.common.navigation.StandardTopBar
 import com.example.upscmate.ui.components.profile.analytics.QuickStatsCard
 import com.example.upscmate.ui.components.profile.analytics.SmartRecommendationsCard
 import com.example.upscmate.ui.components.profile.analytics.StudyGoalsCard
@@ -52,10 +52,11 @@ fun AnalyticsScreen(
 
     Scaffold(
         topBar = {
-            PracticeTopBar(
+            StandardTopBar(
                 title = "Performance Analytics",
                 onBackClick = { navController.navigateUp() },
-                onMoreClick = { viewModel.refreshAnalyticsData() }
+                onMoreClick = { viewModel.refreshAnalyticsData() },
+                contentColor = ThemeConfig.AppColors.analysis
             )
         }
     ) { padding ->

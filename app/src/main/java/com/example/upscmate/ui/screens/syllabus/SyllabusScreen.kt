@@ -1,6 +1,9 @@
 package com.example.upscmate.ui.screens.syllabus
 
 import android.widget.Toast
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -30,6 +34,7 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +49,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,9 +58,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +75,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.upscmate.data.database.entity.syllabus.PreparationType
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
-import com.example.upscmate.ui.components.common.CollapsibleSection
 import com.example.upscmate.ui.components.common.buttons.PrimaryButton
 import com.example.upscmate.ui.components.common.content.EmptyStateMessage
 import com.example.upscmate.ui.components.common.progress.LoadingSpinner
@@ -79,6 +87,37 @@ import com.example.upscmate.ui.viewmodel.syllabus.TopicWithProgress
 import com.example.upscmate.util.syllabus.SyllabusConstants
 import timber.log.Timber
 
+@Immutable
+private data class FlattenedTopicItem(
+    val topicWithProgress: TopicWithProgress,
+    val depth: Int
+)
+
+@Immutable
+private data class SubjectGroupData(
+    val subjectId: Long,
+    val subjectName: String,
+    val color: Color,
+    val progress: Float,
+    val topicCount: Int,
+    val flattenedTopics: List<FlattenedTopicItem>
+)
+
+@Immutable
+private data class ExamStageData(
+    val key: String,
+    val title: String,
+    val icon: ImageVector,
+    val color: Color,
+    val progress: Float,
+    val subjectCount: Int,
+    val topicCount: Int,
+    val emptyMessage: String,
+    val subjects: List<SubjectGroupData>,
+    val preparationType: PreparationType,
+    val route: String
+)
+
 private fun topicProgressFor(topic: TopicWithProgress): Float {
     val raw = when (topic.topic.subjectId) {
         in 1L..10L -> topic.prelimsProgress
@@ -86,6 +125,204 @@ private fun topicProgressFor(topic: TopicWithProgress): Float {
         else -> (topic.prelimsProgress + topic.mainsProgress) / 2f
     }
     return if (raw.isFinite()) raw.coerceIn(0f, 1f) else 0f
+}
+
+private fun flattenHierarchy(topics: List<TopicWithProgress>): List<FlattenedTopicItem> {
+    if (topics.isEmpty()) return emptyList()
+    val byId = topics.associateBy { it.topic.id }
+    val childrenByParent = topics.groupBy { it.topic.parentId }
+    val visited = HashSet<Long>(topics.size * 2)
+    val result = ArrayList<FlattenedTopicItem>(topics.size)
+
+    fun visit(item: TopicWithProgress, depth: Int) {
+        if (!visited.add(item.topic.id)) return
+        result.add(FlattenedTopicItem(item, depth.coerceIn(1, 4)))
+        childrenByParent[item.topic.id]
+            ?.sortedBy { it.topic.id }
+            ?.forEach { child -> visit(child, depth + 1) }
+    }
+
+    val roots = topics
+        .filter { it.topic.parentId == null || it.topic.parentId !in byId }
+        .sortedWith(compareBy({ it.topic.level }, { it.topic.id }))
+    roots.forEach { visit(it, it.topic.level.coerceAtLeast(1)) }
+
+    topics.forEach { item ->
+        if (item.topic.id !in visited) visit(item, item.topic.level.coerceAtLeast(1))
+    }
+    return result
+}
+
+@Composable
+private fun StageHeaderCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    color: Color,
+    progress: Float,
+    isExpanded: Boolean,
+    onHeaderClick: () -> Unit,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val safeProgress = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
+    val rotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "stage_arrow_$title"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(color.copy(alpha = 0.16f), color.copy(alpha = 0.08f))
+                )
+            )
+            .clickable(onClick = onToggle)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(color.copy(alpha = 0.18f))
+                    .clickable(onClick = onHeaderClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = "Open $title",
+                    tint = color,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = color,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { safeProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(2.5.dp)),
+                    color = color,
+                    trackColor = color.copy(alpha = 0.15f)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(color.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = if (isExpanded) "Collapse $title" else "Expand $title",
+                    tint = color,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .rotate(rotation)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubjectHeaderRow(
+    subject: SubjectGroupData,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenSubject: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val safeProgress = if (subject.progress.isFinite()) subject.progress.coerceIn(0f, 1f) else 0f
+    val rotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+        label = "subject_arrow_${subject.subjectId}"
+    )
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp)
+            .clickable(onClick = onToggle),
+        colors = CardDefaults.cardColors(
+            containerColor = subject.color.copy(alpha = 0.08f)
+        ),
+        border = BorderStroke(1.dp, subject.color.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onOpenSubject)
+            ) {
+                Text(
+                    text = subject.subjectName,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = subject.color,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${subject.topicCount} topics • ${(safeProgress * 100).toInt()}% done",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { safeProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp)),
+                    color = subject.color,
+                    trackColor = subject.color.copy(alpha = 0.14f)
+                )
+            }
+
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = if (isExpanded) "Collapse ${subject.subjectName}" else "Expand ${subject.subjectName}",
+                tint = subject.color,
+                modifier = Modifier
+                    .size(24.dp)
+                    .rotate(rotation)
+            )
+        }
+    }
 }
 
 @Composable
@@ -98,22 +335,22 @@ private fun TopicHierarchyCard(
     modifier: Modifier = Modifier
 ) {
     val safeLevel = level.coerceIn(1, 4)
-    val indentation = 12.dp * (safeLevel - 1)
+    val indentation = 16.dp + (10.dp * (safeLevel - 1))
     val progress = topicProgressFor(topic)
     val isCompleted = topic.topic.status == TopicStatus.COMPLETED
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = indentation, bottom = 8.dp)
+            .padding(start = indentation)
             .clickable(onClick = onTopicClick),
         colors = CardDefaults.cardColors(
-            containerColor = subjectColor.copy(alpha = 0.08f * (1f / safeLevel))
+            containerColor = subjectColor.copy(alpha = 0.06f * (1f / safeLevel))
         ),
-        border = BorderStroke(1.dp, subjectColor.copy(alpha = 0.3f)),
+        border = BorderStroke(1.dp, subjectColor.copy(alpha = 0.25f)),
         shape = RoundedCornerShape(12.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -134,11 +371,10 @@ private fun TopicHierarchyCard(
                 Text(
                     text = topic.topic.name,
                     style = when (safeLevel) {
-                        1 -> MaterialTheme.typography.titleMedium
-                        2 -> MaterialTheme.typography.titleSmall
+                        1 -> MaterialTheme.typography.titleSmall
                         else -> MaterialTheme.typography.bodyMedium
                     }.copy(fontWeight = FontWeight.Medium),
-                    color = subjectColor,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -147,20 +383,20 @@ private fun TopicHierarchyCard(
                 Box(
                     modifier = Modifier
                         .background(
-                            color = subjectColor.copy(alpha = 0.2f),
+                            color = subjectColor.copy(alpha = 0.16f),
                             shape = RoundedCornerShape(50)
                         )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = "${(progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall,
                         color = subjectColor
                     )
                 }
             }
 
-            if (topic.topic.description?.isNotBlank() == true) {
+            if (safeLevel <= 2 && topic.topic.description?.isNotBlank() == true) {
                 Text(
                     text = topic.topic.description,
                     style = MaterialTheme.typography.bodySmall,
@@ -175,8 +411,8 @@ private fun TopicHierarchyCard(
                 progress = { progress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .height(4.dp)
+                    .padding(top = 6.dp)
+                    .height(3.dp)
                     .clip(RoundedCornerShape(2.dp)),
                 color = subjectColor,
                 trackColor = subjectColor.copy(alpha = 0.1f)
@@ -185,109 +421,71 @@ private fun TopicHierarchyCard(
     }
 }
 
-private fun flattenHierarchy(topics: List<TopicWithProgress>): List<Pair<TopicWithProgress, Int>> {
-    if (topics.isEmpty()) return emptyList()
-    val byId = topics.associateBy { it.topic.id }
-    val childrenByParent = topics.groupBy { it.topic.parentId }
-    val visited = mutableSetOf<Long>()
-    val result = mutableListOf<Pair<TopicWithProgress, Int>>()
-
-    fun visit(item: TopicWithProgress, depth: Int) {
-        if (!visited.add(item.topic.id)) return
-        result.add(item to depth.coerceIn(1, 4))
-        childrenByParent[item.topic.id]
-            .orEmpty()
-            .sortedBy { it.topic.id }
-            .forEach { child -> visit(child, depth + 1) }
-    }
-
-    val roots = topics
-        .filter { it.topic.parentId == null || it.topic.parentId !in byId }
-        .sortedWith(compareBy({ it.topic.level }, { it.topic.id }))
-    roots.forEach { visit(it, it.topic.level.coerceAtLeast(1)) }
-
-    // Safety net for any disconnected cycles/orphans
-    topics.forEach { item ->
-        if (item.topic.id !in visited) visit(item, item.topic.level.coerceAtLeast(1))
-    }
-    return result
-}
-
-@Composable
-private fun displayTopicHierarchy(
-    topics: List<TopicWithProgress>,
-    subjectColor: Color,
-    onTopicClick: (Long) -> Unit,
-    onToggleComplete: (Long) -> Unit,
-    modifier: Modifier = Modifier
+private fun LazyListScope.examStageSection(
+    stage: ExamStageData,
+    isStageExpanded: Boolean,
+    expandedSubjectIds: Set<Long>,
+    onToggleStage: () -> Unit,
+    onOpenStage: () -> Unit,
+    onToggleSubject: (Long) -> Unit,
+    onOpenSubject: (Long) -> Unit,
+    onOpenTopic: (Long) -> Unit,
+    onToggleTopicComplete: (Long) -> Unit
 ) {
-    val flattened = remember(topics) { flattenHierarchy(topics) }
-
-    Column(modifier = modifier) {
-        flattened.forEach { (item, depth) ->
-            TopicHierarchyCard(
-                level = depth,
-                topic = item,
-                subjectColor = subjectColor,
-                onTopicClick = { onTopicClick(item.topic.id) },
-                onToggleComplete = { onToggleComplete(item.topic.id) }
-            )
-        }
+    item(key = "stage_${stage.key}", contentType = "stage_header") {
+        StageHeaderCard(
+            title = stage.title,
+            subtitle = "${stage.subjectCount} subjects • ${stage.topicCount} topics • ${(stage.progress * 100).toInt()}% done",
+            icon = stage.icon,
+            color = stage.color,
+            progress = stage.progress,
+            isExpanded = isStageExpanded,
+            onHeaderClick = onOpenStage,
+            onToggle = onToggleStage
+        )
     }
-}
 
-@Composable
-fun TopicHierarchyList(
-    subjectName: String,
-    subjectProgress: Float,
-    topics: List<TopicWithProgress>,
-    subjectColor: Color,
-    onSubjectClick: () -> Unit,
-    onTopicClick: (Long) -> Unit,
-    onToggleComplete: (Long) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val safeProgress = if (subjectProgress.isFinite()) subjectProgress.coerceIn(0f, 1f) else 0f
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = subjectColor.copy(alpha = 0.08f)
-        ),
-        border = BorderStroke(1.5.dp, subjectColor.copy(alpha = 0.3f)),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onSubjectClick)
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = subjectName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = subjectColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${topics.size} topics • ${(safeProgress * 100).toInt()}% done",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+    if (isStageExpanded) {
+        if (stage.subjects.isEmpty()) {
+            item(key = "stage_empty_${stage.key}", contentType = "empty_message") {
+                Text(
+                    text = stage.emptyMessage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp, bottom = 4.dp)
+                )
+            }
+        } else {
+            stage.subjects.forEach { subject ->
+                val isSubjectExpanded = subject.subjectId in expandedSubjectIds
+                item(
+                    key = "subject_${stage.key}_${subject.subjectId}",
+                    contentType = "subject_header"
+                ) {
+                    SubjectHeaderRow(
+                        subject = subject,
+                        isExpanded = isSubjectExpanded,
+                        onToggle = { onToggleSubject(subject.subjectId) },
+                        onOpenSubject = { onOpenSubject(subject.subjectId) }
                     )
                 }
+
+                if (isSubjectExpanded) {
+                    items(
+                        items = subject.flattenedTopics,
+                        key = { "topic_${it.topicWithProgress.topic.id}" },
+                        contentType = { "topic_card" }
+                    ) { flattened ->
+                        TopicHierarchyCard(
+                            level = flattened.depth,
+                            topic = flattened.topicWithProgress,
+                            subjectColor = subject.color,
+                            onTopicClick = { onOpenTopic(flattened.topicWithProgress.topic.id) },
+                            onToggleComplete = { onToggleTopicComplete(flattened.topicWithProgress.topic.id) }
+                        )
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            displayTopicHierarchy(
-                topics = topics,
-                subjectColor = subjectColor,
-                onTopicClick = onTopicClick,
-                onToggleComplete = onToggleComplete
-            )
         }
     }
 }
@@ -298,9 +496,8 @@ fun SyllabusScreen(
     navController: NavController,
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
-    var isPreliminaryExpanded by remember { mutableStateOf(false) }
-    var isMainsExpanded by remember { mutableStateOf(false) }
-    var isOptionalExpanded by remember { mutableStateOf(false) }
+    var expandedStages by remember { mutableStateOf(setOf<String>()) }
+    var expandedSubjectIds by remember { mutableStateOf(setOf<Long>()) }
     var searchQuery by remember { mutableStateOf("") }
     var isSearchActive by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
@@ -322,6 +519,114 @@ fun SyllabusScreen(
         }
     }
 
+    val subjectColors = remember {
+        mapOf(
+            "History" to ThemeConfig.AppColors.history,
+            "Geography" to ThemeConfig.AppColors.geography,
+            "Indian Polity" to ThemeConfig.AppColors.polity,
+            "Indian Economy" to ThemeConfig.AppColors.economy,
+            "Environment and Ecology" to ThemeConfig.AppColors.success,
+            "Science & Technology" to ThemeConfig.AppColors.research,
+            "Current Affairs" to ThemeConfig.AppColors.memory,
+            "CSAT" to ThemeConfig.AppColors.focus,
+            "GS Paper I" to ThemeConfig.AppColors.history,
+            "GS Paper II" to ThemeConfig.AppColors.polity,
+            "GS Paper III" to ThemeConfig.AppColors.economy,
+            "GS Paper IV" to ThemeConfig.AppColors.important,
+            "Essay" to ThemeConfig.AppColors.reading,
+            "Governance" to ThemeConfig.AppColors.analysis,
+            "Psychology Paper I" to ThemeConfig.AppColors.focus,
+            "Psychology Paper II" to ThemeConfig.AppColors.focus
+        )
+    }
+
+    // Precompute grouped, sorted, flattened hierarchy & progress once per topics change
+    // so expanding/collapsing dropdowns triggers zero heavy allocations or sorting.
+    val stages = remember(uiState.topics, subjectColors) {
+        fun buildStage(
+            key: String,
+            title: String,
+            icon: ImageVector,
+            color: Color,
+            idRange: LongRange,
+            fallbackPrefix: String,
+            emptyMessage: String,
+            preparationType: PreparationType,
+            route: String
+        ): ExamStageData {
+            val stageTopics = uiState.topics.filter { it.topic.subjectId in idRange }
+            val bySubject = stageTopics.groupBy { it.topic.subjectId }.toSortedMap()
+            val subjectGroups = bySubject.map { (subjectId, topics) ->
+                val subjectName = SyllabusConstants.SUBJECT_ID_TO_NAME[subjectId]
+                    ?: "$fallbackPrefix $subjectId"
+                val subjectColor = subjectColors[subjectName] ?: color
+                val pct = if (topics.isNotEmpty()) {
+                    topics.map(::topicProgressFor).average().toFloat()
+                } else 0f
+                SubjectGroupData(
+                    subjectId = subjectId,
+                    subjectName = subjectName,
+                    color = subjectColor,
+                    progress = pct,
+                    topicCount = topics.size,
+                    flattenedTopics = flattenHierarchy(topics)
+                )
+            }
+            val stagePct = if (stageTopics.isNotEmpty()) {
+                stageTopics.map(::topicProgressFor).average().toFloat()
+            } else 0f
+            return ExamStageData(
+                key = key,
+                title = title,
+                icon = icon,
+                color = color,
+                progress = stagePct,
+                subjectCount = subjectGroups.size,
+                topicCount = stageTopics.size,
+                emptyMessage = emptyMessage,
+                subjects = subjectGroups,
+                preparationType = preparationType,
+                route = route
+            )
+        }
+
+        listOf(
+            buildStage(
+                key = "prelims",
+                title = "Preliminary Examination",
+                icon = Icons.Default.School,
+                color = ThemeConfig.AppColors.study,
+                idRange = 1L..10L,
+                fallbackPrefix = "Subject",
+                emptyMessage = "No preliminary topics loaded yet.",
+                preparationType = PreparationType.PRELIMS,
+                route = Screen.Preliminary.route
+            ),
+            buildStage(
+                key = "mains",
+                title = "Mains Examination",
+                icon = Icons.AutoMirrored.Filled.MenuBook,
+                color = ThemeConfig.AppColors.analysis,
+                idRange = 11L..20L,
+                fallbackPrefix = "GS Paper",
+                emptyMessage = "No mains topics loaded yet.",
+                preparationType = PreparationType.MAINS,
+                route = Screen.Mains.route
+            ),
+            buildStage(
+                key = "optional",
+                title = "Optional Papers",
+                icon = Icons.Default.AutoStories,
+                color = ThemeConfig.AppColors.focus,
+                idRange = 21L..30L,
+                fallbackPrefix = "Optional Paper",
+                emptyMessage = "No optional topics loaded yet.",
+                preparationType = PreparationType.BOTH,
+                route = Screen.Optional.route
+            )
+        )
+    }
+
     val searchResults = remember(searchQuery, uiState.topics) {
         val trimmed = searchQuery.trim()
         if (trimmed.isNotEmpty()) {
@@ -332,39 +637,6 @@ fun SyllabusScreen(
         } else {
             emptyList()
         }
-    }
-
-    val (prelimsProgress, mainsProgress, optionalProgress) = remember(uiState.topics) {
-        val prelimsTopics = uiState.topics.filter { it.topic.subjectId in 1L..10L }
-        val mainsTopics = uiState.topics.filter { it.topic.subjectId in 11L..20L }
-        val optionalTopics = uiState.topics.filter { it.topic.subjectId in 21L..30L }
-
-        val prelimsPct = if (prelimsTopics.isNotEmpty()) prelimsTopics.map(::topicProgressFor).average().toFloat() else 0f
-        val mainsPct = if (mainsTopics.isNotEmpty()) mainsTopics.map(::topicProgressFor).average().toFloat() else 0f
-        val optionalPct = if (optionalTopics.isNotEmpty()) optionalTopics.map(::topicProgressFor).average().toFloat() else 0f
-
-        Triple(prelimsPct, mainsPct, optionalPct)
-    }
-
-    val subjectColors = remember {
-        mapOf(
-            "History" to ThemeConfig.AppColors.history,
-            "Geography" to ThemeConfig.AppColors.geography,
-            "Polity" to ThemeConfig.AppColors.polity,
-            "Economy" to ThemeConfig.AppColors.economy,
-            "Environment" to ThemeConfig.AppColors.practice,
-            "Science & Technology" to ThemeConfig.AppColors.research,
-            "Current Affairs" to ThemeConfig.AppColors.memory,
-            "CSAT" to ThemeConfig.AppColors.focus,
-            "General Studies Paper I" to ThemeConfig.AppColors.history,
-            "General Studies Paper II" to ThemeConfig.AppColors.polity,
-            "General Studies Paper III" to ThemeConfig.AppColors.economy,
-            "General Studies Paper IV" to ThemeConfig.AppColors.important,
-            "Essay Paper" to ThemeConfig.AppColors.reading,
-            "Governance" to ThemeConfig.AppColors.practice,
-            "Psychology Paper I" to ThemeConfig.AppColors.focus,
-            "Psychology Paper II" to ThemeConfig.AppColors.focus
-        )
     }
 
     Scaffold(
@@ -450,11 +722,11 @@ fun SyllabusScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp)
                 ) {
                     if (uiState.error != null) {
-                        item {
+                        item(key = "error_banner", contentType = "error") {
                             ErrorMessageCard(
                                 errorMessage = uiState.error ?: "Unknown error",
                                 onDismiss = { viewModel.onEvent(SyllabusEvent.ClearError) }
@@ -463,7 +735,7 @@ fun SyllabusScreen(
                     }
 
                     if (uiState.topics.isEmpty() && !uiState.isLoading) {
-                        item {
+                        item(key = "empty_state", contentType = "empty") {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
@@ -489,151 +761,45 @@ fun SyllabusScreen(
                             }
                         }
                     } else {
-                        item {
+                        item(key = "progress_overview", contentType = "progress_overview") {
                             ProgressOverviewWidget(
                                 onViewDetailsClick = { navController.navigate("syllabus_progress") }
                             )
                         }
 
-                        item {
-                            CollapsibleSection(
-                                title = "Preliminary Examination",
-                                icon = Icons.Default.School,
-                                color = ThemeConfig.AppColors.study,
-                                isExpanded = isPreliminaryExpanded,
-                                onToggle = { isPreliminaryExpanded = !isPreliminaryExpanded },
-                                progress = prelimsProgress,
-                                onHeaderClick = {
-                                    viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.PRELIMS))
-                                    navController.navigate(Screen.Preliminary.route)
-                                }
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    val prelimsSubjects = uiState.topics
-                                        .filter { it.topic.subjectId in 1L..10L }
-                                        .groupBy { it.topic.subjectId }
-                                        .toSortedMap()
-                                    if (prelimsSubjects.isEmpty() && uiState.error == null) {
-                                        Text(
-                                            text = "No preliminary topics loaded yet.",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                        stages.forEach { stage ->
+                            examStageSection(
+                                stage = stage,
+                                isStageExpanded = stage.key in expandedStages,
+                                expandedSubjectIds = expandedSubjectIds,
+                                onToggleStage = {
+                                    expandedStages = if (stage.key in expandedStages) {
+                                        expandedStages - stage.key
                                     } else {
-                                        prelimsSubjects.forEach { (subjectId, topics) ->
-                                            val subjectName = SyllabusConstants.SUBJECT_ID_TO_NAME[subjectId] ?: "Subject $subjectId"
-                                            val subjectColor = subjectColors[subjectName] ?: ThemeConfig.AppColors.study
-                                            val pct = topics.map(::topicProgressFor).average().toFloat()
-                                            TopicHierarchyList(
-                                                subjectName = subjectName,
-                                                subjectProgress = pct,
-                                                topics = topics,
-                                                subjectColor = subjectColor,
-                                                onSubjectClick = { navController.navigate("subject_detail/$subjectId") },
-                                                onTopicClick = { navController.navigate("topic_detail/$it") },
-                                                onToggleComplete = { viewModel.onEvent(SyllabusEvent.MarkTopicCompleted(it)) }
-                                            )
-                                        }
+                                        expandedStages + stage.key
                                     }
-                                }
-                            }
-                        }
-
-                        item {
-                            CollapsibleSection(
-                                title = "Mains Examination",
-                                icon = Icons.AutoMirrored.Filled.MenuBook,
-                                color = ThemeConfig.AppColors.practice,
-                                isExpanded = isMainsExpanded,
-                                onToggle = { isMainsExpanded = !isMainsExpanded },
-                                progress = mainsProgress,
-                                onHeaderClick = {
-                                    viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.MAINS))
-                                    navController.navigate(Screen.Mains.route)
-                                }
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    val mainsSubjects = uiState.topics
-                                        .filter { it.topic.subjectId in 11L..20L }
-                                        .groupBy { it.topic.subjectId }
-                                        .toSortedMap()
-                                    if (mainsSubjects.isEmpty() && uiState.error == null) {
-                                        Text(
-                                            text = "No mains topics loaded yet.",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                },
+                                onOpenStage = {
+                                    viewModel.onEvent(SyllabusEvent.SelectPreparationType(stage.preparationType))
+                                    navController.navigate(stage.route)
+                                },
+                                onToggleSubject = { subjectId ->
+                                    expandedSubjectIds = if (subjectId in expandedSubjectIds) {
+                                        expandedSubjectIds - subjectId
                                     } else {
-                                        mainsSubjects.forEach { (subjectId, topics) ->
-                                            val subjectName = SyllabusConstants.SUBJECT_ID_TO_NAME[subjectId] ?: "GS Paper ${subjectId - 10}"
-                                            val subjectColor = subjectColors[subjectName] ?: ThemeConfig.AppColors.practice
-                                            val pct = topics.map(::topicProgressFor).average().toFloat()
-                                            TopicHierarchyList(
-                                                subjectName = subjectName,
-                                                subjectProgress = pct,
-                                                topics = topics,
-                                                subjectColor = subjectColor,
-                                                onSubjectClick = { navController.navigate("subject_detail/$subjectId") },
-                                                onTopicClick = { navController.navigate("topic_detail/$it") },
-                                                onToggleComplete = { viewModel.onEvent(SyllabusEvent.MarkTopicCompleted(it)) }
-                                            )
-                                        }
+                                        expandedSubjectIds + subjectId
                                     }
+                                },
+                                onOpenSubject = { subjectId ->
+                                    navController.navigate("subject_detail/$subjectId")
+                                },
+                                onOpenTopic = { topicId ->
+                                    navController.navigate("topic_detail/$topicId")
+                                },
+                                onToggleTopicComplete = { topicId ->
+                                    viewModel.onEvent(SyllabusEvent.MarkTopicCompleted(topicId))
                                 }
-                            }
-                        }
-
-                        item {
-                            CollapsibleSection(
-                                title = "Optional Papers",
-                                icon = Icons.Default.AutoStories,
-                                color = ThemeConfig.AppColors.focus,
-                                isExpanded = isOptionalExpanded,
-                                onToggle = { isOptionalExpanded = !isOptionalExpanded },
-                                progress = optionalProgress,
-                                onHeaderClick = {
-                                    viewModel.onEvent(SyllabusEvent.SelectPreparationType(PreparationType.BOTH))
-                                    navController.navigate(Screen.Optional.route)
-                                }
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    val optionalSubjects = uiState.topics
-                                        .filter { it.topic.subjectId in 21L..30L }
-                                        .groupBy { it.topic.subjectId }
-                                        .toSortedMap()
-                                    if (optionalSubjects.isEmpty() && uiState.error == null) {
-                                        Text(
-                                            text = "No optional topics loaded yet.",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    } else {
-                                        optionalSubjects.forEach { (subjectId, topics) ->
-                                            val subjectName = SyllabusConstants.SUBJECT_ID_TO_NAME[subjectId] ?: "Optional Paper ${subjectId - 20}"
-                                            val subjectColor = subjectColors[subjectName] ?: ThemeConfig.AppColors.focus
-                                            val pct = topics.map(::topicProgressFor).average().toFloat()
-                                            TopicHierarchyList(
-                                                subjectName = subjectName,
-                                                subjectProgress = pct,
-                                                topics = topics,
-                                                subjectColor = subjectColor,
-                                                onSubjectClick = { navController.navigate("subject_detail/$subjectId") },
-                                                onTopicClick = { navController.navigate("topic_detail/$it") },
-                                                onToggleComplete = { viewModel.onEvent(SyllabusEvent.MarkTopicCompleted(it)) }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                            )
                         }
                     }
                 }
@@ -646,7 +812,7 @@ fun SyllabusScreen(
                         .background(MaterialTheme.colorScheme.surface)
                 ) {
                     if (searchResults.isEmpty()) {
-                        item {
+                        item(key = "search_empty") {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -776,7 +942,7 @@ fun ErrorMessageCard(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
-                
+
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -785,9 +951,9 @@ fun ErrorMessageCard(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             Text(
                 text = errorMessage,
                 style = MaterialTheme.typography.bodyMedium,

@@ -5,8 +5,6 @@ import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import androidx.room.Room
 import com.example.upscmate.data.database.AppDatabase
-import com.example.upscmate.data.database.dao.practice.MockTestDao
-import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.UserMappingDao
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
@@ -50,14 +48,6 @@ object TestAppModule {
     }
 
     // Provide all DAOs for testing
-    @Provides
-    @Singleton
-    fun provideQuestionDao(database: AppDatabase): QuestionDao = database.questionDao()
-
-    @Provides
-    @Singleton
-    fun provideMockTestDao(database: AppDatabase): MockTestDao = database.mockTestDao()
-
     @Provides
     @Singleton
     fun provideSubjectDao(database: AppDatabase): SubjectDao = database.subjectDao()

@@ -349,19 +349,12 @@ fun ProfileScreen(
                                     icon = Icons.Default.Schedule,
                                     color = ThemeConfig.AppColors.study
                                 )
-                                ProfileStatCard(
+                                com.example.upscmate.ui.components.common.cards.StatCard(
                                     modifier = Modifier.weight(1f),
-                                    statType = ProfileStatType.QUESTIONS,
-                                    studyStats = studyStats,
-                                    icon = Icons.Default.Quiz,
-                                    color = ThemeConfig.AppColors.practice
-                                )
-                                ProfileStatCard(
-                                    modifier = Modifier.weight(1f),
-                                    statType = ProfileStatType.TESTS,
-                                    studyStats = studyStats,
-                                    icon = Icons.AutoMirrored.Filled.Assignment,
-                                    color = ThemeConfig.AppColors.analysis
+                                    title = "Streak",
+                                    value = "${studyStats.streakDays}d",
+                                    icon = Icons.Default.Refresh,
+                                    color = ThemeConfig.AppColors.success
                                 )
                             }
                         }

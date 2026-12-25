@@ -79,13 +79,7 @@ fun CollapsibleSection(
                     )
                 )
             )
-            .clickable(onClick = { onHeaderClick?.invoke() ?: onToggle() })  
-            .animateContentSize(
-                animationSpec = spring(
-                    dampingRatio = 0.8f,
-                    stiffness = 300f
-                )
-            )
+            .clickable(onClick = { onHeaderClick?.invoke() ?: onToggle() })
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Section header with toggle
@@ -101,7 +95,7 @@ fun CollapsibleSection(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(color.copy(alpha = 0.18f)),  
+                        .background(color.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -111,7 +105,7 @@ fun CollapsibleSection(
                         modifier = Modifier.size(26.dp)
                     )
                 }
-                
+
                 // Title and progress bar column
                 Column(
                     modifier = Modifier.weight(1f)
@@ -119,9 +113,9 @@ fun CollapsibleSection(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.SemiBold  
+                            fontWeight = FontWeight.SemiBold
                         ),
-                        color = color.copy(alpha = 0.9f),  
+                        color = color.copy(alpha = 0.9f),
                     )
                     if (progress != null) {
                         val safeProgress = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
@@ -137,23 +131,20 @@ fun CollapsibleSection(
                         )
                     }
                 }
-                
+
                 // Expand/collapse arrow
                 val rotationState by animateFloatAsState(
-                    targetValue = if (isExpanded) 90f else 0f,  
-                    animationSpec = spring(
-                        dampingRatio = 0.6f,
-                        stiffness = 300f
-                    ),
+                    targetValue = if (isExpanded) 180f else 0f,
+                    animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
                     label = "Arrow Rotation"
                 )
-                
+
                 Box(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(19.dp))
                         .background(color.copy(alpha = 0.12f))
-                        .clickable { onToggle() },  // Make only the arrow clickable for expand/collapse
+                        .clickable { onToggle() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -166,50 +157,37 @@ fun CollapsibleSection(
                     )
                 }
             }
-            
-            // Divider when expanded
+
+            // Expandable content with lightweight animation (no double animateContentSize thrash)
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = fadeIn(animationSpec = tween(150)),
-                exit = fadeOut(animationSpec = tween(150))
+                enter = fadeIn(animationSpec = tween(160)) +
+                    expandVertically(
+                        animationSpec = tween(180, easing = FastOutSlowInEasing),
+                        expandFrom = Alignment.Top
+                    ),
+                exit = fadeOut(animationSpec = tween(120)) +
+                    shrinkVertically(
+                        animationSpec = tween(160, easing = FastOutSlowInEasing),
+                        shrinkTowards = Alignment.Top
+                    )
             ) {
-                HorizontalDivider(
-                    color = color.copy(alpha = 0.25f),  
-                    thickness = 1.dp,
-                    modifier = Modifier.padding(horizontal = 18.dp)
-                )
-            }
-            
-            // Expandable content with enhanced animations
-            AnimatedVisibility(
-                visible = isExpanded,
-                enter = fadeIn(animationSpec = tween(300)) + 
-                        expandVertically(
-                            animationSpec = spring(
-                                dampingRatio = 0.7f,  
-                                stiffness = 300f
-                            )
-                        ) + 
-                        slideInVertically(
-                            animationSpec = tween(300, easing = FastOutSlowInEasing),
-                            initialOffsetY = { -40 }
-                        ),
-                exit = fadeOut(animationSpec = tween(200)) + 
-                       shrinkVertically(
-                           animationSpec = tween(200)
-                       ) +
-                       slideOutVertically(
-                           animationSpec = tween(200),
-                           targetOffsetY = { -40 }
-                       )
-            ) {
-                Box(modifier = Modifier.padding(
-                    start = 18.dp, 
-                    end = 18.dp, 
-                    top = 8.dp, 
-                    bottom = 18.dp
-                )) {
-                    content()
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        color = color.copy(alpha = 0.25f),
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+                    Box(
+                        modifier = Modifier.padding(
+                            start = 18.dp,
+                            end = 18.dp,
+                            top = 8.dp,
+                            bottom = 18.dp
+                        )
+                    ) {
+                        content()
+                    }
                 }
             }
         }

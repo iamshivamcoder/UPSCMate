@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.upscmate.ui.components.practice.PracticeTopBar
+import com.example.upscmate.ui.components.common.navigation.StandardTopBar
 import com.example.upscmate.ui.theme.ThemeConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,7 +32,7 @@ import com.example.upscmate.ui.theme.ThemeConfig
 fun StudyPlannerScreen(navController: NavController) {
     Scaffold(
         topBar = {
-            PracticeTopBar(
+            StandardTopBar(
                 title = "Study Planner",
                 onBackClick = { navController.navigateUp() }
             )

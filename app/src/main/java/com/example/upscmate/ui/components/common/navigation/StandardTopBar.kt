@@ -1,4 +1,4 @@
-package com.example.upscmate.ui.components.practice
+package com.example.upscmate.ui.components.common.navigation
 
 import android.annotation.SuppressLint
 import androidx.compose.material.icons.Icons
@@ -9,16 +9,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.example.upscmate.ui.components.common.navigation.ActionButton
-import com.example.upscmate.ui.components.common.navigation.BackButton
-import com.example.upscmate.ui.components.common.navigation.CenteredAppBar
 import com.example.upscmate.ui.theme.ThemeConfig
 
 /**
- * Top app bar for Practice screens with customizable actions and subtitle
+ * Reusable centered top app bar with optional search, filter, and overflow actions.
  */
 @Composable
-fun PracticeTopBar(
+fun StandardTopBar(
     title: String,
     subtitle: String? = null,
     onBackClick: () -> Unit,
@@ -26,20 +23,19 @@ fun PracticeTopBar(
     onFilterClick: (() -> Unit)? = null,
     onMoreClick: (() -> Unit)? = null,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
-    contentColor: Color = ThemeConfig.AppColors.practice,
+    contentColor: Color = ThemeConfig.AppColors.focus,
     @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
 ) {
     CenteredAppBar(
         title = title,
         subtitle = subtitle,
-        navigationIcon = { 
+        navigationIcon = {
             BackButton(
                 onClick = onBackClick,
                 tint = contentColor
             )
         },
         actions = {
-            // Search button
             if (onSearchClick != null) {
                 ActionButton(
                     icon = Icons.Outlined.Search,
@@ -48,8 +44,6 @@ fun PracticeTopBar(
                     tint = contentColor
                 )
             }
-            
-            // Filter button
             if (onFilterClick != null) {
                 ActionButton(
                     icon = Icons.Outlined.FilterList,
@@ -58,8 +52,6 @@ fun PracticeTopBar(
                     tint = contentColor
                 )
             }
-            
-            // More options button
             if (onMoreClick != null) {
                 ActionButton(
                     icon = Icons.Default.MoreVert,

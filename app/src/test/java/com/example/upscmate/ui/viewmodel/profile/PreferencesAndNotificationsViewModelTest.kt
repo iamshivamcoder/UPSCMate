@@ -60,14 +60,18 @@ class PreferencesAndNotificationsViewModelTest : BaseViewModelTest() {
     fun `notificationsViewModel guards duplicate collectors and persists toggles`() = runTest(testDispatcher) {
         val repo = mockk<UserPreferencesRepository>(relaxed = true)
         every { repo.getNotificationPreferences() } returns flowOf(
-            NotificationPreferences(notificationsEnabled = true, revisionAlertsEnabled = true)
+            NotificationPreferences(
+                notificationsEnabled = true,
+                revisionAlertsEnabled = true,
+                goalUpdatesEnabled = false
+            )
         )
 
         val vm = NotificationsViewModel(repo)
         vm.loadNotificationPreferences()
         vm.loadNotificationPreferences()
         vm.loadNotificationPreferences()
-        waitUntil { vm.uiState.value.preferences.notificationsEnabled }
+        waitUntil { !vm.uiState.value.preferences.goalUpdatesEnabled }
 
         verify(exactly = 1) { repo.getNotificationPreferences() }
 

@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.upscmate.data.database.AppDatabase
-import com.example.upscmate.data.database.dao.practice.MockTestDao
-import com.example.upscmate.data.database.dao.practice.QuestionDao
 import com.example.upscmate.data.database.dao.profile.UserMappingDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
@@ -76,17 +74,6 @@ object DatabaseModule {
     @Singleton
     fun provideFlashcardDao(database: AppDatabase): FlashcardDao =
         database.flashcardDao()
-
-    // Practice Module DAOs
-    @Provides
-    @Singleton
-    fun provideQuestionDao(database: AppDatabase): QuestionDao =
-        database.questionDao()
-
-    @Provides
-    @Singleton
-    fun provideMockTestDao(database: AppDatabase): MockTestDao =
-        database.mockTestDao()
 
     // Syllabus Module DAOs
     @Provides

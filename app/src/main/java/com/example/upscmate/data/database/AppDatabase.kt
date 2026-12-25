@@ -9,11 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.asExecutor
 import com.example.upscmate.data.database.converter.BasicConverters
-import com.example.upscmate.data.database.converter.PracticeConverters
 import com.example.upscmate.data.database.converter.StudyConverters
 import com.example.upscmate.data.database.converter.SyllabusConverters
-import com.example.upscmate.data.database.dao.practice.MockTestDao
-import com.example.upscmate.data.database.dao.practice.QuestionDao
 // Import DAOs for profile
 import com.example.upscmate.data.database.dao.profile.UserPreferencesDao
 import com.example.upscmate.data.database.dao.profile.UserProfileDao
@@ -32,13 +29,6 @@ import com.example.upscmate.data.database.dao.syllabus.PreliminarySubjectDao
 import com.example.upscmate.data.database.dao.syllabus.RevisionScheduleDao
 import com.example.upscmate.data.database.dao.syllabus.SubjectDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
-// Import Entities for practice (now consolidated)
-import com.example.upscmate.data.database.entity.practice.AttemptEntity
-import com.example.upscmate.data.database.entity.practice.MockTestAttemptEntity
-import com.example.upscmate.data.database.entity.practice.MockTestEntity
-import com.example.upscmate.data.database.entity.practice.MockTestQuestionEntity
-import com.example.upscmate.data.database.entity.practice.QuestionEntity
-import com.example.upscmate.data.database.entity.practice.QuestionOptionEntity
 // Import Entities for profile
 import com.example.upscmate.data.database.entity.profile.UserMapping
 import com.example.upscmate.data.database.entity.profile.UserPreferencesEntity
@@ -75,17 +65,7 @@ import timber.log.Timber
         ResourceEntity::class,
         MindMapEntity::class,
         TopicRevisionEntity::class,
-        
-        // Practice Module
-        QuestionEntity::class,
-        QuestionOptionEntity::class,
-        AttemptEntity::class,
-        
-        // Mock Test Module (part of Practice entities)
-        MockTestEntity::class,
-        MockTestQuestionEntity::class,
-        MockTestAttemptEntity::class,
-        
+
         // Syllabus Module
         SubjectEntity::class,
         TopicEntity::class,
@@ -94,20 +74,19 @@ import timber.log.Timber
         MainsSectionEntity::class,
         OptionalSubjectEntity::class,
         RevisionScheduleEntity::class,
-        
+
         // Profile Module
         UserProfileEntity::class,
         UserPreferencesEntity::class,
         UserMapping::class
     ],
-    version = 29, // Added UPSC/stats/settings columns to user_profiles and dropped unique email constraint
+    version = 30, // Removed Practice & Mock Test tables
     exportSchema = true
 )
 @TypeConverters(
     BasicConverters::class,
     StudyConverters::class,
-    SyllabusConverters::class,
-    PracticeConverters::class
+    SyllabusConverters::class
 )
 abstract class AppDatabase : RoomDatabase() {
     // Study Module DAOs
@@ -118,11 +97,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun resourceDao(): ResourceDao
     abstract fun mindMapDao(): MindMapDao
     abstract fun topicRevisionDao(): TopicRevisionDao
-    
-    // Practice Module DAOs
-    abstract fun questionDao(): QuestionDao
-    abstract fun mockTestDao(): MockTestDao
-    
+
     // Syllabus Module DAOs
     abstract fun subjectDao(): SubjectDao
     abstract fun topicDao(): TopicDao
@@ -156,7 +131,7 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
-            .addMigrations(MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29)
+            .addMigrations(MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30)
             .fallbackToDestructiveMigrationFrom(*(1..24).toList().toIntArray())
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .enableMultiInstanceInvalidation()
@@ -245,6 +220,17 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("DROP TABLE `user_profiles`")
                 db.execSQL("ALTER TABLE `user_profiles_new` RENAME TO `user_profiles`")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_profiles_email` ON `user_profiles` (`email`)")
+            }
+        }
+
+        val MIGRATION_29_30 = object : Migration(29, 30) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `mock_test_attempts`")
+                db.execSQL("DROP TABLE IF EXISTS `mock_test_questions`")
+                db.execSQL("DROP TABLE IF EXISTS `mock_tests_new`")
+                db.execSQL("DROP TABLE IF EXISTS `question_attempts`")
+                db.execSQL("DROP TABLE IF EXISTS `question_options`")
+                db.execSQL("DROP TABLE IF EXISTS `questions`")
             }
         }
         

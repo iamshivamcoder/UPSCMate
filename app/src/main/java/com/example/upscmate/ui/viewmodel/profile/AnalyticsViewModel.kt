@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.database.entity.study.SessionType
 import com.example.upscmate.data.database.entity.study.StudySessionEntity
 import com.example.upscmate.data.model.Result
-import com.example.upscmate.data.repository.practice.PracticeRepository
 import com.example.upscmate.data.model.study.StudyPatternStats
 import com.example.upscmate.data.repository.study.StudyRepository
 import com.example.upscmate.data.repository.syllabus.SubjectRepository
@@ -29,7 +28,6 @@ import javax.inject.Inject
 @HiltViewModel
 class AnalyticsViewModel @Inject constructor(
     private val studyRepository: StudyRepository,
-    private val practiceRepository: PracticeRepository,
     private val topicRepository: TopicRepository,
     private val subjectRepository: SubjectRepository,
     private val flashcardRepository: com.example.upscmate.data.repository.study.FlashcardRepository
@@ -92,7 +90,6 @@ class AnalyticsViewModel @Inject constructor(
                 loadStudyGoalsFromRepository()
                 loadStudyMethodStatsFromRepository()
                 loadSyllabusCoverageFromRepository()
-                loadPracticeAccuracyFromRepository()
 
                 _uiState.value = AnalyticsUiState.Success
                 lastFetchTimeMillis = System.currentTimeMillis()
@@ -130,7 +127,6 @@ class AnalyticsViewModel @Inject constructor(
                 loadStudyGoalsFromRepository()
                 loadStudyMethodStatsFromRepository()
                 loadSyllabusCoverageFromRepository()
-                loadPracticeAccuracyFromRepository()
 
                 _uiState.value = AnalyticsUiState.Success
                 lastFetchTimeMillis = System.currentTimeMillis()
@@ -442,83 +438,57 @@ class AnalyticsViewModel @Inject constructor(
     // Load study method stats with database-first approach
     private suspend fun loadStudyMethodStatsFromRepository() {
         try {
-            // Calculate real active recall performance from practice repository
-            var activeRecallMsg = "No practice data yet"
+            val activeRecallMsg = "Tracked via flashcards & revision"
             var spacedRepMsg = "No revision data yet"
             var flashcardMsg = "No flashcard data yet"
 
             withContext(Dispatchers.IO) {
-                // Combine all operations into a single withContext to avoid cancellation issues
                 try {
-                    // Get practice stats
-                    try {
-                        val practiceStatsResult = practiceRepository.getPracticeStats()
-                        
-                        if (practiceStatsResult is com.example.upscmate.util.Resource.Success<*>) {
-                            val data = practiceStatsResult.data
-                            if (data is com.example.upscmate.domain.model.practice.PracticeStats) {
-                                val accuracy = if (data.questionsAttempted > 0) {
-                                    (data.correctAnswers * 100f / data.questionsAttempted).toInt()
-                                } else 0
-                                activeRecallMsg = "$accuracy% correct in ${data.questionsAttempted} questions"
-                            }
-                        }
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        Timber.e(e, "Error fetching practice stats: ${e.message}")
-                    }
-                    
-                    // Get topic revision data
                     try {
                         val latestTopics = topicRepository.getStudiedTopics(0L, 0.1f).first()
                         if (latestTopics.isNotEmpty()) {
                             val revised = latestTopics.count { it.revisionCount > 0 }
-                            val pending = latestTopics.count { 
-                                it.status == com.example.upscmate.data.database.entity.syllabus.TopicStatus.IN_PROGRESS 
+                            val pending = latestTopics.count {
+                                it.status == com.example.upscmate.data.database.entity.syllabus.TopicStatus.IN_PROGRESS
                             }
                             spacedRepMsg = "$revised topics revised, $pending pending"
                         } else {
                             spacedRepMsg = "No revision data available"
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
-                        if (e is CancellationException) throw e
                         Timber.e(e, "Error loading topic revision data: ${e.message}")
                     }
-                    
-                    // Get flashcard stats if we had a method for that
-                    // Currently just using placeholder text
+
                     try {
                         val allFlashcards = flashcardRepository.getAll().first()
                         val dueForReview = flashcardRepository.getDueForReview().first()
                         val reviewedCount = allFlashcards.size - dueForReview.size
                         flashcardMsg = "$reviewedCount/${allFlashcards.size} reviewed"
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
-                        if (e is CancellationException) throw e
                         Timber.e(e, "Error loading flashcard stats: ${e.message}")
                     }
                 } catch (e: CancellationException) {
-                    throw e  // Propagate cancellation to properly cancel the parent coroutine
+                    throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Error loading study method stats: ${e.message}")
                 }
             }
-            
-            // Set the stats with available real data - this runs outside withContext to avoid UI freezing
+
             _studyMethodStats.value = StudyMethodStats(
                 activeRecallPerformance = activeRecallMsg,
                 spacedRepetitionStatus = spacedRepMsg,
                 flashcardCompletion = flashcardMsg
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            if (e is CancellationException) {
-                Timber.d("Study method stats loading was cancelled")
-            } else {
-                Timber.e(e, "Error loading study method stats")
-            }
-
-            // Initialize with empty values rather than fake data
+            Timber.e(e, "Error loading study method stats")
             _studyMethodStats.value = StudyMethodStats(
-                activeRecallPerformance = "No practice data available",
+                activeRecallPerformance = "Tracked via flashcards & revision",
                 spacedRepetitionStatus = "No revision data available",
                 flashcardCompletion = "No flashcard data available"
             )
@@ -534,9 +504,6 @@ class AnalyticsViewModel @Inject constructor(
                     val updatedGoal = currentGoals[goalIndex].copy(progress = progress)
                     currentGoals[goalIndex] = updatedGoal
                     _studyGoals.value = currentGoals
-
-                    // In a real implementation, would persist this change to a repository
-                    // studyRepository.updateStudyGoal(goalId, progress)
                 }
             } catch (e: Exception) {
                 Timber.e("Error updating goal completion: ${e.message}")
@@ -563,21 +530,6 @@ class AnalyticsViewModel @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Error loading syllabus coverage")
             _syllabusCoverage.value = "Error loading data"
-        }
-    }
-
-    private suspend fun loadPracticeAccuracyFromRepository() {
-        try {
-            val result = practiceRepository.getPracticeStats()
-            if (result is com.example.upscmate.util.Resource.Success<*>) {
-                val stats = result.data as com.example.upscmate.domain.model.practice.PracticeStats
-                _practiceAccuracy.value = stats.accuracyRate
-            } else if (result is com.example.upscmate.util.Resource.Error) {
-                Timber.e(result.message)
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Error loading practice accuracy")
-            _practiceAccuracy.value = 0f
         }
     }
 

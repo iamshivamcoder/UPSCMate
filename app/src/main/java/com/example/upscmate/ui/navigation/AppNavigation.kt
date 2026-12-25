@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
@@ -46,15 +45,11 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.upscmate.BuildConfig
 import com.example.upscmate.ui.screens.admin.AdminToolsScreen
 import com.example.upscmate.ui.screens.ai.AISearchScreen
 import com.example.upscmate.ui.screens.auth.AuthScreen
 import com.example.upscmate.ui.screens.debug.FirebaseDebugScreenFactory
-import com.example.upscmate.ui.screens.practice.PracticeScreen
-import com.example.upscmate.ui.screens.practice.custom.CustomPracticeScreen
-import com.example.upscmate.ui.screens.practice.daily.DailyChallengeScreen
-import com.example.upscmate.ui.screens.practice.mock.MockTestScreen
-import com.example.upscmate.ui.screens.practice.questions.AddQuestionScreen
 import com.example.upscmate.ui.screens.profile.AboutDeveloperScreen
 import com.example.upscmate.ui.screens.profile.AboutScreen
 import com.example.upscmate.ui.screens.profile.AnalyticsScreen
@@ -81,7 +76,6 @@ import com.example.upscmate.ui.screens.study.flashcards.LeaderboardScreen
 import com.example.upscmate.ui.screens.study.focus.FocusTimerScreen
 import com.example.upscmate.ui.screens.study.mindmap.MindMapScreen
 import com.example.upscmate.ui.screens.study.notes.NotesScreen
-import com.example.upscmate.ui.screens.study.pyq.PYQScreen
 import com.example.upscmate.ui.screens.study.recall.ActiveRecallScreen
 import com.example.upscmate.ui.screens.study.resources.ResourceBankScreen
 import com.example.upscmate.ui.screens.study.resources.ResourceDetailScreen
@@ -95,8 +89,6 @@ import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminaryScreen
 import com.example.upscmate.ui.screens.syllabus.preliminary.PreliminarySubjectScreen
 import com.example.upscmate.ui.screens.syllabus.progress.SyllabusProgressScreen
 import com.example.upscmate.ui.screens.syllabus.topic.TopicDetailScreen
-import com.example.upscmate.BuildConfig
-import com.example.upscmate.ui.screens.practice.recall.SpacedRepetitionScreen
 import com.example.upscmate.ui.viewmodel.auth.AuthUiState
 import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 import com.example.upscmate.ui.viewmodel.profile.OnboardingState
@@ -111,27 +103,18 @@ sealed class Screen(
 ) {
     // Main Navigation
     object Study : Screen("study", "Study", Icons.Default.School)
-    object Practice : Screen("practice", "Practice", Icons.Default.Edit)
     object Syllabus : Screen("syllabus", "Syllabus", Icons.AutoMirrored.Filled.MenuBook)
     object Profile : Screen("profile", "Profile", Icons.Default.Person)
-    
+
     // Study Features
     object Notes : Screen("notes", "Notes", Icons.Default.Book)
     object StudyTimer : Screen("study_timer", "Study Timer", Icons.Default.Timer)
     object StudyPlanner : Screen("study_planner", "Study Planner", Icons.Default.Schedule)
     object ActiveRecall : Screen("active_recall", "Active Recall", Icons.Default.Refresh)
-    object PYQ : Screen("pyq", "Previous Year Papers", Icons.Default.Assessment)
     object MindMap : Screen("mind_map", "Mind Map", Icons.Default.AccountTree)
     object Flashcards : Screen("flashcards", "Flashcards", Icons.Default.Style)
     object AISearch : Screen("ai_search", "AI Search Assistant", Icons.Default.Search)
     object FocusTimer : Screen("focus_timer", "Focus Timer", Icons.Default.FormatListNumbered)
-
-    object DailyChallenge : Screen("daily_challenge", "Daily Challenge", Icons.Default.EmojiEvents)
-    object CustomPractice : Screen("custom_practice", "Custom Practice", Icons.Default.Create)
-    object MockTest : Screen("mock_test", "Mock Test", Icons.AutoMirrored.Filled.Assignment)
-    object AddQuestion : Screen("add_question", "Add Question", Icons.Default.Create)
-    object Quiz : Screen("quiz", "Quiz", Icons.Default.Quiz)
-    object SpacedRepetition : Screen("spaced_repetition", "Spaced Repetition", Icons.Default.Timer)
     object Summarizer : Screen("summarizer", "AI Summarizer", Icons.Default.Summarize)
     
     // Study Tools
@@ -198,7 +181,7 @@ sealed class Screen(
     object ForgotPassword : Screen("forgot_password", "Forgot Password", Icons.Default.Email)
 
     companion object {
-        val bottomNavItems = listOf(Study, Practice, Syllabus, Profile)
+        val bottomNavItems = listOf(Study, Syllabus, Profile)
 
         val preliminarySubjects = listOf(
             History, Geography, Economy, Polity,
@@ -294,11 +277,6 @@ fun AppNavigation(
                 StudyScreen(navController = navController)
             }
         }
-        composable(Screen.Practice.route) {
-            if (isAuthenticated) {
-                PracticeScreen(navController = navController)
-            }
-        }
         composable(Screen.Syllabus.route) {
             if (isAuthenticated) {
                 SyllabusScreen(navController = navController)
@@ -315,7 +293,6 @@ fun AppNavigation(
             }
         }
 
-        practiceScreens(navController)
         studyScreens(navController)
         profileScreens(navController)
         syllabusScreens(navController)
@@ -434,9 +411,6 @@ private fun NavGraphBuilder.studyScreens(
             navController = navController
         )
     }
-    composable(Screen.PYQ.route) {
-        PYQScreen(navController = navController)
-    }
     composable(Screen.MindMap.route) {
         MindMapScreen(navController = navController)
     }
@@ -475,38 +449,6 @@ private fun NavGraphBuilder.studyScreens(
             initialText = sourceText
         )
     }
-}
-
-private fun NavGraphBuilder.practiceScreens(
-    navController: NavHostController
-) {
-    composable(Screen.DailyChallenge.route) {
-        DailyChallengeScreen(navController = navController)
-    }
-    composable(Screen.CustomPractice.route) {
-        CustomPracticeScreen(navController = navController)
-    }
-    composable(
-        route = "${Screen.MockTest.route}/{difficulty}",
-        arguments = listOf(
-            navArgument("difficulty") {
-                type = NavType.StringType
-                defaultValue = "medium"
-            }
-        )
-    ) { entry ->
-        MockTestScreen(
-            navController = navController,
-            difficulty = entry.arguments?.getString("difficulty") ?: "medium"
-        )
-    }
-    composable(Screen.AddQuestion.route) {
-        AddQuestionScreen(navController = navController)
-    }
-    composable(Screen.SpacedRepetition.route) {
-        SpacedRepetitionScreen(navController = navController)
-    }
-    
 }
 
 private fun NavGraphBuilder.profileScreens(
