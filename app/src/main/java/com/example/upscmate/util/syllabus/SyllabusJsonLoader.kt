@@ -5,12 +5,15 @@ import com.example.upscmate.data.database.entity.syllabus.SubjectEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicEntity
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
 import com.example.upscmate.data.model.syllabus.ChapterData
+import com.example.upscmate.data.model.syllabus.ContentBlock
+import com.example.upscmate.data.model.syllabus.ResourceData
 import com.example.upscmate.data.model.syllabus.SubjectData
 import com.example.upscmate.data.model.syllabus.SubjectType
 import com.example.upscmate.data.model.syllabus.SyllabusData
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,9 +34,17 @@ class SyllabusJsonLoader @Inject constructor(
         .add(KotlinJsonAdapterFactory())
         .build()
 ) {
-    // Cache the JSON adapter for better performance
+    // Cache the JSON adapters for better performance
     private val syllabusAdapter: JsonAdapter<SyllabusData> by lazy {
         moshi.adapter(SyllabusData::class.java)
+    }
+    private val contentListAdapter: JsonAdapter<List<ContentBlock>> by lazy {
+        val type = Types.newParameterizedType(List::class.java, ContentBlock::class.java)
+        moshi.adapter(type)
+    }
+    private val resourceListAdapter: JsonAdapter<List<ResourceData>> by lazy {
+        val type = Types.newParameterizedType(List::class.java, ResourceData::class.java)
+        moshi.adapter(type)
     }
    
     companion object {
@@ -401,6 +412,27 @@ class SyllabusJsonLoader @Inject constructor(
             topicData.subtopics?.forEach { subtopicData ->
                 val subtopicId = SyllabusIDUtil.generateScopedId(subjectId, "ch", chapterData.id, "t", topicData.id, "st", subtopicData.id)
                 
+                val contentJson = subtopicData.content
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { contentList ->
+                        try {
+                            contentListAdapter.toJson(contentList)
+                        } catch (e: Exception) {
+                            Timber.w(e, "Failed to serialize content blocks for subtopic ${subtopicData.id}")
+                            null
+                        }
+                    }
+                val resourcesJson = subtopicData.resources
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { resources ->
+                        try {
+                            resourceListAdapter.toJson(resources)
+                        } catch (e: Exception) {
+                            Timber.w(e, "Failed to serialize resources for subtopic ${subtopicData.id}")
+                            null
+                        }
+                    }
+
                 // Create subtopic entity
                 val subtopic = TopicEntity(
                     id = subtopicId,
@@ -410,7 +442,9 @@ class SyllabusJsonLoader @Inject constructor(
                     importance = 3, // Default importance
                     status = TopicStatus.NOT_STARTED,
                     level = topicLevel + 1, // Subtopic level is one higher than topic
-                    parentId = topicId // Parent is the topic
+                    parentId = topicId, // Parent is the topic
+                    contentJson = contentJson,
+                    resourcesJson = resourcesJson
                 )
                 topics.add(subtopic)
             }

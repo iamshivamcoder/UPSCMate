@@ -275,9 +275,10 @@ class FirestoreRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createTopicRevision(revision: FirestoreTopicRevision): Resource<FirestoreTopicRevision> = try {
-        val docRef = firestore.collection(TOPIC_REVISIONS_COLLECTION).document()
+        val collection = firestore.collection(TOPIC_REVISIONS_COLLECTION)
+        val docRef = if (revision.id.isNotBlank()) collection.document(revision.id) else collection.document()
         val revisionWithId = revision.copy(id = docRef.id)
-        docRef.set(revisionWithId).await()
+        docRef.set(revisionWithId, SetOptions.merge()).await()
         Timber.d("Topic revision created successfully: ${revisionWithId.id}")
         Resource.success(revisionWithId)
     } catch (e: Exception) {
@@ -343,12 +344,8 @@ class FirestoreRepositoryImpl @Inject constructor(
         Timber.d("Starting due topic revisions flow for userId: $userId")
         trySend(Resource.loading())
 
-        val currentTime = Timestamp.now().toDate().time
-
         val subscription = firestore.collection(TOPIC_REVISIONS_COLLECTION)
             .whereEqualTo("user_id", userId)
-            .whereLessThanOrEqualTo("next_revision_date", Timestamp(java.util.Date(currentTime)))
-            .orderBy("next_revision_date")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Timber.e(error, "Error listening to due topic revisions updates")
@@ -357,6 +354,7 @@ class FirestoreRepositoryImpl @Inject constructor(
                 }
 
                 if (snapshot != null) {
+                    val nowMillis = Timestamp.now().toDate().time
                     val revisions = snapshot.documents.mapNotNull { doc ->
                         try {
                             doc.toObject(FirestoreTopicRevision::class.java)
@@ -365,6 +363,8 @@ class FirestoreRepositoryImpl @Inject constructor(
                             null
                         }
                     }
+                        .filter { it.nextRevisionDate.toDate().time <= nowMillis }
+                        .sortedBy { it.nextRevisionDate.toDate().time }
                     Timber.d("Due topic revisions data received: ${revisions.size} revisions")
                     trySend(Resource.success(revisions))
                 } else {

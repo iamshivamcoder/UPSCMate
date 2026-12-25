@@ -451,22 +451,24 @@ class FocusTimerService : Service() {
     private fun recordFocusBreak(reason: String) {
         focusBreaks++
         
-        // Record to Firebase
-        firestore.collection("studySessions")
-            .document(sessionId)
-            .collection("events")
-            .add(mapOf(
-                "type" to "focus_break",
-                "timestamp" to System.currentTimeMillis(),
-                "elapsed_seconds" to elapsedTimeSeconds,
-                "reason" to reason
-            ))
-            .addOnSuccessListener {
-                Timber.d("Focus break recorded: $reason")
-            }
-            .addOnFailureListener { e ->
-                Timber.e(e, "Failed to record focus break")
-            }
+        // Record to Firebase only when signed in
+        if (userManager.currentUserId != null) {
+            firestore.collection("studySessions")
+                .document(sessionId)
+                .collection("events")
+                .add(mapOf(
+                    "type" to "focus_break",
+                    "timestamp" to System.currentTimeMillis(),
+                    "elapsed_seconds" to elapsedTimeSeconds,
+                    "reason" to reason
+                ))
+                .addOnSuccessListener {
+                    Timber.d("Focus break recorded: $reason")
+                }
+                .addOnFailureListener { e ->
+                    Timber.e(e, "Failed to record focus break")
+                }
+        }
         
         // Log event
         analyticsManager.logEvent("focus_break_detected", mapOf(
@@ -483,22 +485,24 @@ class FocusTimerService : Service() {
         if (lastForegroundPackage != packageName && packageName != "com.example.upscmate" && lastForegroundPackage == "com.example.upscmate") {
             appSwitches++
             
-            // Record to Firebase
-            firestore.collection("studySessions")
-                .document(sessionId)
-                .collection("events")
-                .add(mapOf(
-                    "type" to "app_switch",
-                    "timestamp" to System.currentTimeMillis(),
-                    "elapsed_seconds" to elapsedTimeSeconds,
-                    "target_package" to packageName
-                ))
-                .addOnSuccessListener {
-                    Timber.d("App switch recorded: $packageName")
-                }
-                .addOnFailureListener { e ->
-                    Timber.e(e, "Failed to record app switch")
-                }
+            // Record to Firebase only when signed in
+            if (userManager.currentUserId != null) {
+                firestore.collection("studySessions")
+                    .document(sessionId)
+                    .collection("events")
+                    .add(mapOf(
+                        "type" to "app_switch",
+                        "timestamp" to System.currentTimeMillis(),
+                        "elapsed_seconds" to elapsedTimeSeconds,
+                        "target_package" to packageName
+                    ))
+                    .addOnSuccessListener {
+                        Timber.d("App switch recorded: $packageName")
+                    }
+                    .addOnFailureListener { e ->
+                        Timber.e(e, "Failed to record app switch")
+                    }
+            }
             
             // Log event
             analyticsManager.logEvent("focus_app_switch", mapOf(
@@ -514,6 +518,7 @@ class FocusTimerService : Service() {
     }
     
     private fun recordSessionStart() {
+        val uid = userManager.currentUserId ?: return
         val data = mapOf(
             "id" to sessionId,
             "start_time" to System.currentTimeMillis(),
@@ -522,7 +527,7 @@ class FocusTimerService : Service() {
             "subject" to studySubject,
             "goal" to studyGoal,
             "state" to "started",
-            "user_id" to getUserId(),
+            "user_id" to uid,
             "device" to Build.MODEL
         )
         
@@ -538,6 +543,7 @@ class FocusTimerService : Service() {
     }
     
     private fun recordProgress() {
+        if (userManager.currentUserId == null) return
         val data = mapOf(
             "elapsed_seconds" to elapsedTimeSeconds,
             "elapsed_percentage" to binder.getProgress(),
@@ -558,6 +564,7 @@ class FocusTimerService : Service() {
     }
     
     private fun recordSessionEnd(successful: Boolean) {
+        if (userManager.currentUserId == null) return
         val data = mapOf(
             "end_time" to System.currentTimeMillis(),
             "elapsed_seconds" to elapsedTimeSeconds,

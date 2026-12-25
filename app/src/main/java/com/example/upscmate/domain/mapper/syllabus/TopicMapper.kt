@@ -37,7 +37,9 @@ class TopicMapper @Inject constructor() {
            createdAt = Date(entity.createdAt),
            updatedAt = Date(entity.updatedAt),
            parentId = entity.parentId,
-           level = entity.level
+           level = entity.level,
+           contentJson = entity.contentJson,
+           resourcesJson = entity.resourcesJson
        )
    }
 
@@ -58,7 +60,9 @@ class TopicMapper @Inject constructor() {
            createdAt = domain.createdAt.time,
            updatedAt = domain.updatedAt.time,
            parentId = domain.parentId,
-           level = domain.level
+           level = domain.level,
+           contentJson = domain.contentJson,
+           resourcesJson = domain.resourcesJson
        )
    }
 }

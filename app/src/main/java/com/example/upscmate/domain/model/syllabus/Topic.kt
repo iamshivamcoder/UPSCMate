@@ -27,7 +27,9 @@ data class Topic(
     val level: Int = 1,
     // Added fields for new attribute-based structure
     val subSubtopics: List<SubSubTopic>? = null,
-    val content: String? = null
+    val content: String? = null,
+    val contentJson: String? = null,
+    val resourcesJson: String? = null
 ) {
     val overallProgress: Float
         get() = (prelimsProgress + mainsProgress) / 2

@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
@@ -48,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,9 +57,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.upscmate.data.database.entity.syllabus.TopicStatus
+import com.example.upscmate.data.model.syllabus.ContentBlock
+import com.example.upscmate.data.model.syllabus.ResourceData
 import com.example.upscmate.ui.components.common.buttons.IconButton
+import com.example.upscmate.ui.components.common.content.ContentRendererFactory
 import com.example.upscmate.ui.components.common.progress.LoadingSpinner
 import com.example.upscmate.ui.components.syllabus.EnhancedSubtopicContent
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.syllabus.SyllabusTopicViewModel
 import org.json.JSONObject
@@ -316,6 +324,11 @@ fun TopicDetailScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     // Content Section
+                    val contentBlocks = remember(topic.contentJson) { parseContentBlocks(topic.contentJson) }
+                    val resources = remember(topic.resourcesJson) { parseResources(topic.resourcesJson) }
+                    val rendererFactory = remember { ContentRendererFactory() }
+                    val uriHandler = LocalUriHandler.current
+
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
@@ -335,20 +348,93 @@ fun TopicDetailScreen(
                             // Convert topic data to JSON for EnhancedSubtopicContent
                             val topicJson = remember(topic) { convertTopicToJson(topic) }
 
-                            // Use the EnhancedSubtopicContent component to display content
-                            if (!topic.subSubtopics.isNullOrEmpty()) {
-                                EnhancedSubtopicContent(
-                                    subtopicJson = topicJson,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            } else if (!topic.content.isNullOrBlank()) {
-                                Text(text = topic.content)
-                            } else {
+                            when {
+                                contentBlocks.isNotEmpty() -> {
+                                    contentBlocks.forEachIndexed { index, block ->
+                                        rendererFactory.RenderContent(
+                                            contentBlock = block,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        if (index < contentBlocks.lastIndex) {
+                                            Spacer(modifier = Modifier.height(12.dp))
+                                        }
+                                    }
+                                }
+                                !topic.subSubtopics.isNullOrEmpty() -> {
+                                    EnhancedSubtopicContent(
+                                        subtopicJson = topicJson,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                                !topic.content.isNullOrBlank() -> {
+                                    Text(text = topic.content)
+                                }
+                                else -> {
+                                    Text(
+                                        text = "No detailed content available for this topic",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (resources.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "No detailed content available for this topic",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    text = "Resources",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
                                 )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                resources.forEachIndexed { index, resource ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(enabled = resource.url.isNotBlank()) {
+                                                runCatching { uriHandler.openUri(resource.url) }
+                                            }
+                                            .padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = resource.title,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            resource.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = notes,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                        if (resource.url.isNotBlank()) {
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                contentDescription = "Open resource",
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                    if (index < resources.lastIndex) {
+                                        HorizontalDivider()
+                                    }
+                                }
                             }
                         }
                     }
@@ -468,4 +554,30 @@ private fun convertTopicToJson(topic: com.example.upscmate.domain.model.syllabus
     }
 
     return jsonObject.toString()
+}
+
+private val topicDetailMoshi: Moshi by lazy {
+    Moshi.Builder()
+        .add(KotlinJsonAdapterFactory())
+        .build()
+}
+
+private val contentBlocksAdapter by lazy {
+    val type = Types.newParameterizedType(List::class.java, ContentBlock::class.java)
+    topicDetailMoshi.adapter<List<ContentBlock>>(type)
+}
+
+private val resourcesAdapter by lazy {
+    val type = Types.newParameterizedType(List::class.java, ResourceData::class.java)
+    topicDetailMoshi.adapter<List<ResourceData>>(type)
+}
+
+internal fun parseContentBlocks(json: String?): List<ContentBlock> {
+    if (json.isNullOrBlank()) return emptyList()
+    return runCatching { contentBlocksAdapter.fromJson(json).orEmpty() }.getOrDefault(emptyList())
+}
+
+internal fun parseResources(json: String?): List<ResourceData> {
+    if (json.isNullOrBlank()) return emptyList()
+    return runCatching { resourcesAdapter.fromJson(json).orEmpty() }.getOrDefault(emptyList())
 }

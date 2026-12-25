@@ -23,6 +23,7 @@ data class Flashcard(
     val reviewCount: Int = 0,
     val lastReviewed: Long? = null,
     val confidenceLevel: Int = 0,
+    val hint: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

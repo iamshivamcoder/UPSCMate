@@ -98,17 +98,13 @@ class SyllabusTopicViewModel @Inject constructor(
                 if (ok) {
                     val updatedEntity = topicRepository.getTopicById(currentTopic.id)
                     if (updatedEntity != null) {
-                        updatedEntity.parentId?.let { parentId ->
-                            val children = topicRepository.getChildTopicsByParentIdSync(parentId)
-                            if (children.isNotEmpty()) {
-                                val avg = children.map { (it.prelimsProgress + it.mainsProgress) / 2f }.average().toFloat().coerceIn(0f, 1f)
-                                topicRepository.updateBothProgress(parentId, avg)
-                            }
-                        }
+                        val updatedChildren = topicRepository.getChildTopicsByParentIdSync(currentTopic.id)
+                            .map { topicMapper.mapToDomain(it) }
                         com.example.upscmate.ui.components.syllabus.SyllabusHelper.clearAllCaches()
                         _uiState.update {
                             it.copy(
                                 currentTopic = topicMapper.mapToDomain(updatedEntity),
+                                childTopics = updatedChildren,
                                 progress = clamped,
                                 isCompleted = updatedEntity.status == com.example.upscmate.data.database.entity.syllabus.TopicStatus.COMPLETED,
                                 isSaving = false,
@@ -151,10 +147,13 @@ class SyllabusTopicViewModel @Inject constructor(
             try {
                 topicRepository.setTopicCompleted(currentTopic.id, newCompleted)
                 val updatedEntity = topicRepository.getTopicById(currentTopic.id)
+                val updatedChildren = topicRepository.getChildTopicsByParentIdSync(currentTopic.id)
+                    .map { topicMapper.mapToDomain(it) }
                 com.example.upscmate.ui.components.syllabus.SyllabusHelper.clearAllCaches()
                 _uiState.update {
                     it.copy(
                         currentTopic = updatedEntity?.let { e -> topicMapper.mapToDomain(e) } ?: it.currentTopic,
+                        childTopics = updatedChildren,
                         progress = if (newCompleted) 1f else 0f,
                         isCompleted = newCompleted,
                         isSaving = false,

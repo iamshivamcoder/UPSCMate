@@ -87,7 +87,7 @@ class SyllabusDataManager @Inject constructor(
             prelimsProgress = domainTopic.prelimsProgress,
             mainsProgress = domainTopic.mainsProgress,
             lastStudiedFor = domainTopic.lastStudiedFor,
-            revisionsDue = false
+            revisionsDue = domainTopic.needsRevision
         )
     }
 
@@ -104,7 +104,7 @@ class SyllabusDataManager @Inject constructor(
             prelimsProgress = domainTopic.prelimsProgress,
             mainsProgress = domainTopic.mainsProgress,
             lastStudiedFor = domainTopic.lastStudiedFor,
-            revisionsDue = false
+            revisionsDue = domainTopic.needsRevision
         )
     }
     
@@ -137,7 +137,9 @@ class SyllabusDataManager @Inject constructor(
                 parentId = mappedDomain.parentId,
                 level = mappedDomain.level,
                 subSubtopics = mappedDomain.subSubtopics,
-                content = mappedDomain.content
+                content = mappedDomain.content,
+                contentJson = mappedDomain.contentJson,
+                resourcesJson = mappedDomain.resourcesJson
             )
         } ?: UiTopic(
             id = domainTopic.id,
@@ -151,13 +153,15 @@ class SyllabusDataManager @Inject constructor(
             lastStudiedFor = domainTopic.lastStudiedFor,
             prelimsRevisionCount = domainTopic.prelimsRevisionCount,
             mainsRevisionCount = domainTopic.mainsRevisionCount,
-            lastStudied = null,
-            createdAt = Date(),
-            updatedAt = Date(),
+            lastStudied = domainTopic.lastStudied,
+            createdAt = domainTopic.createdAt,
+            updatedAt = domainTopic.updatedAt,
             parentId = domainTopic.parentId,
             level = domainTopic.level,
             subSubtopics = domainTopic.subSubtopics,
-            content = domainTopic.content
+            content = domainTopic.content,
+            contentJson = domainTopic.contentJson,
+            resourcesJson = domainTopic.resourcesJson
         )
     }
 
@@ -323,11 +327,11 @@ class SyllabusDataManager @Inject constructor(
 
         logDebug("Fetched ${topicsForSubject.size} topics for subject $subjectId")
 
-        // Process topics and return
+        // Process topics without N+1 DB queries
         return withContext(dispatcher) {
             topicsForSubject
                 .map { domainTopic ->
-                    createTopicWithProgress(domainTopic)
+                    TopicWithProgress.fromDomainTopic(domainTopic)
                 }
         }
     }

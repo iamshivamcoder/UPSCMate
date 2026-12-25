@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.TipsAndUpdates
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -34,6 +35,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -42,13 +45,17 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.upscmate.domain.model.study.RevisionSchedule
 import com.example.upscmate.ui.navigation.Screen
@@ -63,7 +71,6 @@ import com.example.upscmate.ui.theme.ThemeConfig
 import com.example.upscmate.ui.viewmodel.study.RevisionViewModel
 import java.util.Date
 import kotlin.math.abs
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,10 +80,12 @@ fun RevisionTrackerScreen(
     @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(key1 = Unit) {
-        viewModel.loadDueRevisions()
-    }
+    var selectedFilter by remember { mutableStateOf("All") }
+    var selectedSort by remember { mutableStateOf("Due Date") }
+    var showFilterMenu by remember { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
+    var revisionToRate by remember { mutableStateOf<RevisionSchedule?>(null) }
+    var newConfidence by remember { mutableFloatStateOf(0.7f) }
 
     Scaffold(
         topBar = {
@@ -217,40 +226,73 @@ fun RevisionTrackerScreen(
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        AssistChip(
-                            onClick = { /* Show filter options */ },
-                            label = { Text("Filter") },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.FilterList,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
+                        Box {
+                            AssistChip(
+                                onClick = { showFilterMenu = true },
+                                label = { Text(if (selectedFilter == "All") "Filter" else selectedFilter) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.FilterList,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                colors = AssistChipDefaults.assistChipColors(
+                                    leadingIconContentColor = ThemeConfig.AppColors.memory,
+                                    labelColor = ThemeConfig.AppColors.memory
                                 )
-                            },
-                            colors = AssistChipDefaults.assistChipColors(
-                                leadingIconContentColor = ThemeConfig.AppColors.memory,
-                                labelColor = ThemeConfig.AppColors.memory
                             )
-                        )
-                        AssistChip(
-                            onClick = { /* Show sort options */ },
-                            label = { Text("Sort") },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
+                            DropdownMenu(
+                                expanded = showFilterMenu,
+                                onDismissRequest = { showFilterMenu = false }
+                            ) {
+                                listOf("All", "Overdue", "Due Today").forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option) },
+                                        onClick = {
+                                            selectedFilter = option
+                                            showFilterMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Box {
+                            AssistChip(
+                                onClick = { showSortMenu = true },
+                                label = { Text(if (selectedSort == "Due Date") "Sort" else selectedSort) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.Sort,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                colors = AssistChipDefaults.assistChipColors(
+                                    leadingIconContentColor = ThemeConfig.AppColors.memory,
+                                    labelColor = ThemeConfig.AppColors.memory
                                 )
-                            },
-                            colors = AssistChipDefaults.assistChipColors(
-                                leadingIconContentColor = ThemeConfig.AppColors.memory,
-                                labelColor = ThemeConfig.AppColors.memory
                             )
-                        )
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false }
+                            ) {
+                                listOf("Due Date", "Confidence", "Topic").forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option) },
+                                        onClick = {
+                                            selectedSort = option
+                                            showSortMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 
                 // Smart Suggestion Card
+                val suggestedRevision = uiState.dueRevisions.minByOrNull { it.nextRevisionDate }
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -283,40 +325,104 @@ fun RevisionTrackerScreen(
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Take a practice test on ${uiState.dueRevisions.firstOrNull()?.subjectName ?: "your subjects"} to improve retention",
+                                text = if (suggestedRevision != null) {
+                                    "Review ${suggestedRevision.topicName} (${suggestedRevision.subjectName}) to strengthen retention"
+                                } else {
+                                    "You're all caught up on due revisions!"
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = ThemeConfig.AppColors.textSecondary
                             )
                         }
-                        IconButton(
-                            onClick = { /* Start suggested activity */ }
-                        ) {
-                            Icon(
-                                Icons.Default.PlayArrow,
-                                contentDescription = "Start",
-                                tint = ThemeConfig.AppColors.special
-                            )
+                        if (suggestedRevision != null) {
+                            IconButton(
+                                onClick = {
+                                    navController.navigate("topic_detail/${suggestedRevision.topicId}")
+                                }
+                            ) {
+                                Icon(
+                                    Icons.Default.PlayArrow,
+                                    contentDescription = "Open topic",
+                                    tint = ThemeConfig.AppColors.special
+                                )
+                            }
                         }
                     }
                 }
                 
                 // Revision Items List
+                val displayedRevisions = remember(uiState.dueRevisions, selectedFilter, selectedSort) {
+                    val now = System.currentTimeMillis()
+                    val dayMs = 24L * 60 * 60 * 1000
+                    val filtered = when (selectedFilter) {
+                        "Overdue" -> uiState.dueRevisions.filter { it.nextRevisionDate.time < now - dayMs }
+                        "Due Today" -> uiState.dueRevisions.filter { it.nextRevisionDate.time >= now - dayMs }
+                        else -> uiState.dueRevisions
+                    }
+                    when (selectedSort) {
+                        "Confidence" -> filtered.sortedBy { it.confidence }
+                        "Topic" -> filtered.sortedBy { it.topicName.lowercase() }
+                        else -> filtered.sortedBy { it.nextRevisionDate }
+                    }
+                }
+
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(items = uiState.dueRevisions.sortedBy { it.nextRevisionDate }, key = { it.topicId }) { revision ->
-                        // PERFORMANCE: Provide a unique key to LazyColumn items to prevent unnecessary re-renders
-                        // and improve scrolling performance, especially when items might be reordered or filtered.
+                    items(items = displayedRevisions, key = { it.topicId }) { revision ->
                         RevisionItemCard(
                             revision = revision,
-                            onStartRevision = { viewModel.markTopicAsRevised(revision.topicId, revision.confidence) }
+                            onStartRevision = {
+                                newConfidence = revision.confidence.coerceIn(0f, 1f)
+                                revisionToRate = revision
+                            }
                         )
                     }
                 }
             }
         }
+    }
+
+    revisionToRate?.let { target ->
+        AlertDialog(
+            onDismissRequest = { revisionToRate = null },
+            title = { Text("Rate Your Recall") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = target.topicName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Confidence: ${(newConfidence * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Slider(
+                        value = newConfidence,
+                        onValueChange = { newConfidence = it },
+                        valueRange = 0f..1f
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.markTopicAsRevised(target.topicId, newConfidence)
+                        revisionToRate = null
+                    }
+                ) {
+                    Text("Save Revision")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { revisionToRate = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

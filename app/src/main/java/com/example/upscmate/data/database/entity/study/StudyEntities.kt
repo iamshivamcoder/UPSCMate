@@ -288,6 +288,9 @@ data class FlashcardEntity(
     @ColumnInfo(name = "confidence_level")
     val confidenceLevel: Int = 0, // 0-5 rating of how well the card is known
 
+    @ColumnInfo(name = "hint")
+    val hint: String? = null,
+
     @ColumnInfo(name = "created_at")
     val createdAt: Long = System.currentTimeMillis(),
 

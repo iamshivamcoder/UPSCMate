@@ -87,11 +87,18 @@ class ResourceBankViewModel : ViewModel() {
             try {
                 _state.update { it.copy(isLoading = true, error = null) }
                 
-                val allResources = getSampleResources()
+                val allResources = getUserResources() + getSampleResources()
                 val filteredResources = allResources.filter { resource ->
-                    val matchesCategory = category == null || resource.subject == category
-                    val matchesSubject = subject == null || resource.subject == subject
-                    val matchesType = type == null || 
+                    val matchesCategory = category.isNullOrBlank() ||
+                        category.equals("All", ignoreCase = true) ||
+                        resource.subject.equals(category, ignoreCase = true) ||
+                        resource.type.name.equals(category, ignoreCase = true) ||
+                        resource.title.contains(category, ignoreCase = true)
+                    val matchesSubject = subject.isNullOrBlank() ||
+                        subject.equals("All", ignoreCase = true) ||
+                        resource.subject.equals(subject, ignoreCase = true)
+                    val matchesType = type.isNullOrBlank() ||
+                        type.equals("All", ignoreCase = true) ||
                         resource.type.name.equals(type, ignoreCase = true)
                     
                     matchesCategory && matchesSubject && matchesType

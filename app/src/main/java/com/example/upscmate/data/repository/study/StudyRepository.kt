@@ -94,7 +94,7 @@ class StudyRepository @Inject constructor(
                     if (session.endTime == null) {
                         Result.Error(Exception("Session end time cannot be null when updating."))
                     } else {
-                        studySessionDao.updateSessionEndTime(session.sessionId, session.endTime, session.duration)
+                        studySessionDao.updateSession(session)
                         Result.Success(Unit)
                     }
                 }
@@ -114,7 +114,6 @@ class StudyRepository @Inject constructor(
             .map { sessions ->
                 Timber.d("Calculating stats for ${'$'}{sessions.size} sessions")
 
-
                 val focusSessions = sessions.filter { it.sessionType == SessionType.FOCUS }
                 Timber.d("Found ${'$'}{focusSessions.size} focus sessions")
 
@@ -126,7 +125,7 @@ class StudyRepository @Inject constructor(
                 } else 0
                 Timber.d("Average session duration: ${'$'}{averageSessionDuration}")
 
-                val uniqueDays = sessions.map { it.startTime / (24 * 60 * 60 * 1000) }.distinct()
+                val uniqueDays = sessions.map { toLocalEpochDay(it.startTime) }.distinct()
                 val totalDaysStudied = uniqueDays.size
                 Timber.d("Total days studied: ${'$'}{totalDaysStudied}")
 
@@ -138,7 +137,7 @@ class StudyRepository @Inject constructor(
                     totalDaysStudied = totalDaysStudied,
                     streakDays = calculateStreak(sessions),
                     averageSessionsPerDay = if (sessions.isNotEmpty()) {
-                        sessions.size.toFloat() / calculateDaysBetween(startDate, endDate)
+                        sessions.size.toFloat() / calculateDaysBetween(startDate, endDate).coerceAtLeast(1)
                     } else 0f
                 ).also {
                     Timber.d("Generated stats: ${'$'}{it}")
@@ -158,12 +157,16 @@ class StudyRepository @Inject constructor(
     }
 
     private fun calculateMostProductiveTime(sessions: List<StudySessionEntity>): String {
+        val cal = java.util.Calendar.getInstance()
         val hourlyFocusTime = sessions
             .filter { it.sessionType == SessionType.FOCUS }
-            .groupBy { (it.startTime / (60 * 60 * 1000)) % 24 }
-            .mapValues { (_, sessions) -> sessions.sumOf { it.duration } }
+            .groupBy {
+                cal.timeInMillis = it.startTime
+                cal.get(java.util.Calendar.HOUR_OF_DAY)
+            }
+            .mapValues { (_, hourSessions) -> hourSessions.sumOf { it.duration } }
 
-        val mostProductiveHour = hourlyFocusTime.maxByOrNull { it.value }?.key?.toInt() ?: 0
+        val mostProductiveHour = hourlyFocusTime.maxByOrNull { it.value }?.key ?: 0
 
         return when (mostProductiveHour) {
             in 5..11 -> "Morning"
@@ -173,25 +176,35 @@ class StudyRepository @Inject constructor(
         }
     }
 
-    private fun calculateStreak(sessions: List<StudySessionEntity>): Int {
+    internal fun calculateStreak(
+        sessions: List<StudySessionEntity>,
+        todayEpochDay: Long = toLocalEpochDay(System.currentTimeMillis())
+    ): Int {
         if (sessions.isEmpty()) return 0
 
-        val studyDays = sessions.map { it.startTime / (24 * 60 * 60 * 1000) }.distinct().sorted()
-        var currentStreak = 1
-        var maxStreak = 1
+        val studyDays = sessions.map { toLocalEpochDay(it.startTime) }.distinct().sortedDescending()
+        val mostRecentDay = studyDays.first()
+        // Current streak is only active if the user studied today or yesterday
+        if (todayEpochDay - mostRecentDay > 1L) return 0
 
+        var activeStreak = 1
         for (i in 1 until studyDays.size) {
-            if (studyDays[i] - studyDays[i-1] == 1L) {
-                currentStreak++
-                maxStreak = maxOf(maxStreak, currentStreak)
+            if (studyDays[i - 1] - studyDays[i] == 1L) {
+                activeStreak++
             } else {
-                currentStreak = 1
+                break
             }
         }
+        return activeStreak
+    }
 
-        return maxStreak
+    internal fun toLocalEpochDay(timestampMs: Long): Long {
+        val cal = java.util.Calendar.getInstance()
+        cal.timeInMillis = timestampMs
+        val offsetMs = cal.timeZone.getOffset(timestampMs)
+        return (timestampMs + offsetMs) / (24L * 60 * 60 * 1000)
     }
 
     private fun calculateDaysBetween(startDate: Long, endDate: Long): Int =
-        ((endDate - startDate) / (24 * 60 * 60 * 1000) + 1).toInt()
+        ((toLocalEpochDay(endDate) - toLocalEpochDay(startDate)) + 1).toInt().coerceAtLeast(1)
 }

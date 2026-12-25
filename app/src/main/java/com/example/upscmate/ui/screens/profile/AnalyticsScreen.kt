@@ -140,6 +140,9 @@ fun AnalyticsScreen(
                             },
                             onGoalProgressUpdate = { index, progress ->
                                 viewModel.updateGoalCompletion(index, progress)
+                            },
+                            onEditGoalClick = { index, newDescription ->
+                                viewModel.updateGoalDescription(index, newDescription)
                             }
                         )
                     }

@@ -72,7 +72,9 @@ class FlashCardViewModel @Inject constructor(
             val groupedByTopic = flashcards.groupBy { it.topicId }
 
             val loadedDecks = groupedByTopic.map { (topicId, cards) ->
-                val topicName = cards.firstOrNull()?.front?.take(20) ?: "Deck $topicId"
+                val topicName = topicRepository.getTopicById(topicId)?.name
+                    ?: cards.firstOrNull()?.front?.take(20)
+                    ?: "Deck $topicId"
                 FlashCardDeck(
                     id = topicId,
                     name = topicName,
@@ -83,13 +85,14 @@ class FlashCardViewModel @Inject constructor(
                             id = flashcard.id,
                             front = flashcard.front,
                             back = flashcard.back,
+                            hint = flashcard.hint.orEmpty(),
                             deckId = topicId,
                             difficulty = when (flashcard.difficulty) {
                                 com.example.upscmate.data.database.entity.study.FlashcardDifficulty.EASY -> Difficulty.EASY
                                 com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM -> Difficulty.MEDIUM
                                 com.example.upscmate.data.database.entity.study.FlashcardDifficulty.HARD -> Difficulty.HARD
                             },
-                            lastReviewed = flashcard.lastReviewed ?: System.currentTimeMillis()
+                            lastReviewed = flashcard.lastReviewed ?: 0L
                         )
                     }
                 )
@@ -149,11 +152,11 @@ class FlashCardViewModel @Inject constructor(
                 Difficulty.HARD -> com.example.upscmate.data.database.entity.study.FlashcardDifficulty.HARD
             }
             val nextIntervalDays = when (difficulty) {
-                Difficulty.EASY -> 3L
-                Difficulty.MEDIUM -> 1L
-                Difficulty.HARD -> 0L
+                Difficulty.EASY -> 7L
+                Difficulty.MEDIUM -> 3L
+                Difficulty.HARD -> 1L
             }
-            val nextReviewDate = System.currentTimeMillis() + (nextIntervalDays.coerceAtLeast(1L) * 24 * 60 * 60 * 1000L)
+            val nextReviewDate = System.currentTimeMillis() + (nextIntervalDays * 24 * 60 * 60 * 1000L)
             val domainFlashcard = (existing ?: Flashcard(
                 id = currentCard.id,
                 front = currentCard.front,
@@ -269,18 +272,24 @@ class FlashCardViewModel @Inject constructor(
     fun createNewDeck() {
         val creationState = uiState.value.creationState
         launch {
+            val generatedId = System.currentTimeMillis()
             val topicEntity = com.example.upscmate.data.database.entity.syllabus.TopicEntity(
-                id = 0,
+                id = generatedId,
                 subjectId = 1,
                 name = creationState.tempDeckName,
                 description = "Flashcard deck for ${creationState.tempDeckSubject}",
                 importance = 2,
                 status = com.example.upscmate.data.database.entity.syllabus.TopicStatus.NOT_STARTED,
-                lastStudied = System.currentTimeMillis()
+                lastStudied = generatedId
             )
 
             try {
-                val topicId = topicRepository.insertTopic(topicEntity)
+                val insertedId = topicRepository.insertTopic(topicEntity)
+                val topicId = if (insertedId > 0L) {
+                    insertedId
+                } else {
+                    topicRepository.getTopicByName(creationState.tempDeckName)?.id ?: return@launch
+                }
 
                 val newDeck = FlashCardDeck(
                     id = topicId,
@@ -300,6 +309,7 @@ class FlashCardViewModel @Inject constructor(
         val creationState = uiState.value.creationState
         launch {
             try {
+                val hintText = if (creationState.enableHint) creationState.tempCardHint.takeIf { it.isNotBlank() } else null
                 val domainFlashcard = Flashcard(
                     id = 0,
                     front = creationState.tempCardFront,
@@ -307,7 +317,8 @@ class FlashCardViewModel @Inject constructor(
                     topicId = deck.id,
                     difficulty = com.example.upscmate.data.database.entity.study.FlashcardDifficulty.MEDIUM,
                     nextReviewDate = System.currentTimeMillis() + (24 * 60 * 60 * 1000),
-                    confidenceLevel = 0
+                    confidenceLevel = 0,
+                    hint = hintText
                 )
 
                 val newId = flashcardRepository.create(domainFlashcard)
@@ -316,8 +327,9 @@ class FlashCardViewModel @Inject constructor(
                     id = newId,
                     front = creationState.tempCardFront,
                     back = creationState.tempCardBack,
-                    hint = if (creationState.enableHint) creationState.tempCardHint else "",
-                    deckId = deck.id
+                    hint = hintText.orEmpty(),
+                    deckId = deck.id,
+                    lastReviewed = 0L
                 )
                 val updatedDeck = deck.copy(cards = deck.cards + newCard)
                 updateState { state ->

@@ -109,6 +109,8 @@ class FlashcardRepositoryImpl @Inject constructor(
                     FlashcardDifficulty.MEDIUM
                 },
                 nextReviewDate = System.currentTimeMillis(), // Due immediately
+                lastReviewed = flashCard.lastReviewed.takeIf { it > 0L },
+                hint = flashCard.hint.takeIf { it.isNotBlank() },
                 createdAt = System.currentTimeMillis(),
                 updatedAt = System.currentTimeMillis()
             )

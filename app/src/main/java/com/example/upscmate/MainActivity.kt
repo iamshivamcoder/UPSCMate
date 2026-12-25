@@ -68,11 +68,31 @@ class MainActivity : ComponentActivity() {
 
     private var isInitialized by mutableStateOf(false)
     private var showConsentDialog by mutableStateOf(false)
+    private var pendingDeepLinkRoute by mutableStateOf<String?>(null)
 
     companion object;
 
+    private fun extractDeepLinkRoute(intent: Intent?): String? {
+        if (intent == null) return null
+        return when {
+            intent.getBooleanExtra("open_focus_timer", false) -> com.example.upscmate.ui.navigation.Screen.FocusTimer.route
+            intent.getBooleanExtra("show_session_summary", false) -> com.example.upscmate.ui.navigation.Screen.Study.route
+            intent.getStringExtra("destination") == "revision" -> com.example.upscmate.ui.navigation.Screen.RevisionTracker.route
+            else -> null
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractDeepLinkRoute(intent)?.let { route ->
+            pendingDeepLinkRoute = route
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingDeepLinkRoute = extractDeepLinkRoute(intent)
 
         // Initialize logging for debugging (avoid planting duplicate trees on recreation)
         if (BuildConfig.DEBUG && Timber.treeCount == 0) {
@@ -146,7 +166,10 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     } else {
-                        MainScreen()
+                        MainScreen(
+                            pendingDeepLinkRoute = pendingDeepLinkRoute,
+                            onDeepLinkHandled = { pendingDeepLinkRoute = null }
+                        )
                     }
                 }
             }

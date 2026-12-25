@@ -90,6 +90,10 @@ data class TopicEntity(
     val parentId: Long? = null, // null for top-level chapters
     @ColumnInfo(name = "level")
     val level: Int = 1, // 1=Chapter, 2=Topic, 3=Subtopic
+    @ColumnInfo(name = "content_json")
+    val contentJson: String? = null,
+    @ColumnInfo(name = "resources_json")
+    val resourcesJson: String? = null,
     @ColumnInfo(name = "created_at")
     val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "updated_at")

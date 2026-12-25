@@ -1,18 +1,18 @@
 package com.example.upscmate.data.repository.study
 
+import android.content.Context
 import com.example.upscmate.data.database.dao.study.TopicRevisionDao
 import com.example.upscmate.data.database.dao.syllabus.TopicDao
+import com.example.upscmate.data.database.entity.study.TopicRevisionEntity
 import com.example.upscmate.data.model.firestore.FirestoreTopicRevision
 import com.example.upscmate.data.repository.AuthRepository
 import com.example.upscmate.data.repository.firestore.FirestoreRepository
+import com.example.upscmate.domain.model.study.RevisionInterval
 import com.example.upscmate.domain.model.study.RevisionSchedule
 import com.example.upscmate.domain.model.study.calculateNextRevision
-import com.example.upscmate.util.Resource
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -26,8 +26,39 @@ class RevisionRepository @Inject constructor(
     private val topicRevisionDao: TopicRevisionDao,
     private val topicDao: TopicDao,
     private val firestoreRepository: FirestoreRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val context: Context? = null
 ) {
+    private data class RevisionPrefs(
+        val initialIntervalDays: Int = RevisionInterval.FIRST_REVIEW.days,
+        val intervalMultiplier: Float = 1.0f,
+        val useSpacedRepetition: Boolean = true,
+        val adaptToPerformance: Boolean = true
+    )
+
+    private fun readRevisionPrefs(): RevisionPrefs {
+        val prefs = context?.getSharedPreferences("revision_settings_prefs", Context.MODE_PRIVATE)
+            ?: return RevisionPrefs()
+        return RevisionPrefs(
+            initialIntervalDays = prefs.getInt("initial_interval", RevisionInterval.FIRST_REVIEW.days),
+            intervalMultiplier = prefs.getFloat("interval_multiplier", 1.0f),
+            useSpacedRepetition = prefs.getBoolean("use_spaced_repetition", true),
+            adaptToPerformance = prefs.getBoolean("adapt_to_performance", true)
+        )
+    }
+
+    private fun nextDate(repetitionCount: Int, confidence: Float): Date {
+        val prefs = readRevisionPrefs()
+        return calculateNextRevision(
+            repetitionCount = repetitionCount,
+            confidenceLevel = confidence,
+            initialIntervalDays = prefs.initialIntervalDays,
+            intervalMultiplier = prefs.intervalMultiplier,
+            useSpacedRepetition = prefs.useSpacedRepetition,
+            adaptToPerformance = prefs.adaptToPerformance
+        )
+    }
+
     suspend fun scheduleTopicRevision(
         topicId: Long,
         confidence: Float = 0.5f
@@ -35,12 +66,12 @@ class RevisionRepository @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 val existingRevision = topicRevisionDao.getRevisionByTopicId(topicId)
-                val userId = authRepository.getCurrentUserId() ?: return@withContext -1L
+                val userId = authRepository.getCurrentUserId()
 
                 if (existingRevision != null) {
-                    val nextRevisionDate = calculateNextRevision(
+                    val nextRevisionDate = nextDate(
                         repetitionCount = existingRevision.repetitionCount + 1,
-                        confidenceLevel = confidence
+                        confidence = confidence
                     )
 
                     val updatedRevision = existingRevision.copy(
@@ -52,26 +83,28 @@ class RevisionRepository @Inject constructor(
 
                     topicRevisionDao.updateRevision(updatedRevision)
 
-                    val firestoreRevision = FirestoreTopicRevision(
-                        id = updatedRevision.id.toString(),
-                        userId = userId,
-                        topicId = updatedRevision.topicId,
-                        lastRevisedDate = com.google.firebase.Timestamp(Date(updatedRevision.lastRevisedDate)),
-                        nextRevisionDate = com.google.firebase.Timestamp(Date(updatedRevision.nextRevisionDate)),
-                        repetitionCount = updatedRevision.repetitionCount,
-                        easeFactor = updatedRevision.easeFactor,
-                        confidence = updatedRevision.confidence
-                    )
-                    firestoreRepository.updateTopicRevision(firestoreRevision)
+                    if (!userId.isNullOrBlank()) {
+                        val firestoreRevision = FirestoreTopicRevision(
+                            id = updatedRevision.id.toString(),
+                            userId = userId,
+                            topicId = updatedRevision.topicId,
+                            lastRevisedDate = Timestamp(Date(updatedRevision.lastRevisedDate)),
+                            nextRevisionDate = Timestamp(Date(updatedRevision.nextRevisionDate)),
+                            repetitionCount = updatedRevision.repetitionCount,
+                            easeFactor = updatedRevision.easeFactor,
+                            confidence = updatedRevision.confidence
+                        )
+                        firestoreRepository.updateTopicRevision(firestoreRevision)
+                    }
 
                     return@withContext existingRevision.id
                 } else {
-                    val nextRevisionDate = calculateNextRevision(
+                    val nextRevisionDate = nextDate(
                         repetitionCount = 0,
-                        confidenceLevel = confidence
+                        confidence = confidence
                     )
 
-                    val newRevision = com.example.upscmate.data.database.entity.study.TopicRevisionEntity(
+                    val newRevision = TopicRevisionEntity(
                         topicId = topicId,
                         nextRevisionDate = nextRevisionDate.time,
                         confidence = confidence
@@ -79,17 +112,19 @@ class RevisionRepository @Inject constructor(
 
                     val localId = topicRevisionDao.insertRevision(newRevision)
 
-                    val firestoreRevision = FirestoreTopicRevision(
-                        id = localId.toString(),
-                        userId = userId,
-                        topicId = newRevision.topicId,
-                        lastRevisedDate = com.google.firebase.Timestamp(Date(newRevision.lastRevisedDate)),
-                        nextRevisionDate = com.google.firebase.Timestamp(Date(newRevision.nextRevisionDate)),
-                        repetitionCount = newRevision.repetitionCount,
-                        easeFactor = newRevision.easeFactor,
-                        confidence = newRevision.confidence
-                    )
-                    firestoreRepository.createTopicRevision(firestoreRevision)
+                    if (!userId.isNullOrBlank() && localId > 0L) {
+                        val firestoreRevision = FirestoreTopicRevision(
+                            id = localId.toString(),
+                            userId = userId,
+                            topicId = newRevision.topicId,
+                            lastRevisedDate = Timestamp(Date(newRevision.lastRevisedDate)),
+                            nextRevisionDate = Timestamp(Date(newRevision.nextRevisionDate)),
+                            repetitionCount = newRevision.repetitionCount,
+                            easeFactor = newRevision.easeFactor,
+                            confidence = newRevision.confidence
+                        )
+                        firestoreRepository.createTopicRevision(firestoreRevision)
+                    }
 
                     return@withContext localId
                 }
@@ -106,13 +141,14 @@ class RevisionRepository @Inject constructor(
     ): Boolean {
         return withContext(Dispatchers.IO) {
             try {
-                val userId = authRepository.getCurrentUserId() ?: return@withContext false
                 val existingRevision = topicRevisionDao.getRevisionByTopicId(topicId)
-                    ?: return@withContext false
+                if (existingRevision == null) {
+                    return@withContext scheduleTopicRevision(topicId, confidence) > 0L
+                }
 
-                val nextRevisionDate = calculateNextRevision(
+                val nextRevisionDate = nextDate(
                     repetitionCount = existingRevision.repetitionCount + 1,
-                    confidenceLevel = confidence
+                    confidence = confidence
                 )
 
                 val updatedRevision = existingRevision.copy(
@@ -124,17 +160,20 @@ class RevisionRepository @Inject constructor(
 
                 topicRevisionDao.updateRevision(updatedRevision)
 
-                val firestoreRevision = FirestoreTopicRevision(
-                    id = updatedRevision.id.toString(),
-                    userId = userId,
-                    topicId = updatedRevision.topicId,
-                    lastRevisedDate = com.google.firebase.Timestamp(Date(updatedRevision.lastRevisedDate)),
-                    nextRevisionDate = com.google.firebase.Timestamp(Date(updatedRevision.nextRevisionDate)),
-                    repetitionCount = updatedRevision.repetitionCount,
-                    easeFactor = updatedRevision.easeFactor,
-                    confidence = updatedRevision.confidence
-                )
-                firestoreRepository.updateTopicRevision(firestoreRevision)
+                val userId = authRepository.getCurrentUserId()
+                if (!userId.isNullOrBlank()) {
+                    val firestoreRevision = FirestoreTopicRevision(
+                        id = updatedRevision.id.toString(),
+                        userId = userId,
+                        topicId = updatedRevision.topicId,
+                        lastRevisedDate = Timestamp(Date(updatedRevision.lastRevisedDate)),
+                        nextRevisionDate = Timestamp(Date(updatedRevision.nextRevisionDate)),
+                        repetitionCount = updatedRevision.repetitionCount,
+                        easeFactor = updatedRevision.easeFactor,
+                        confidence = updatedRevision.confidence
+                    )
+                    firestoreRepository.updateTopicRevision(firestoreRevision)
+                }
 
                 return@withContext true
             } catch (e: Exception) {
@@ -145,54 +184,38 @@ class RevisionRepository @Inject constructor(
     }
 
     fun getDueRevisions(): Flow<List<RevisionSchedule>> {
-        val userId = authRepository.getCurrentUserId() ?: return emptyFlow()
-        return firestoreRepository.getDueTopicRevisionsFlow(userId).map { resource ->
-            when (resource) {
-                is Resource.Success -> {
-                    resource.data.map { firestoreRevision ->
-                        val topic = topicDao.getTopicByIdSync(firestoreRevision.topicId)
-                        RevisionSchedule(
-                            topicId = firestoreRevision.topicId,
-                            lastRevisedDate = firestoreRevision.lastRevisedDate.toDate(),
-                            nextRevisionDate = firestoreRevision.nextRevisionDate.toDate(),
-                            repetitionCount = firestoreRevision.repetitionCount,
-                            easeFactor = firestoreRevision.easeFactor,
-                            topicName = topic?.name ?: "Unknown Topic",
-                            subjectName = topic?.subjectId?.let {
-                                topicDao.getSubjectNameByIdSync(it)
-                            } ?: "Unknown Subject",
-                            confidence = firestoreRevision.confidence
-                        )
-                    }
-                }
-                is Resource.Error -> {
-                    Timber.Forest.e(resource.exception, "Error fetching due revisions from Firestore")
-                    emptyList()
-                }
-                is Resource.Loading -> {
-                    emptyList()
-                }
-            }
-        }.flowOn(Dispatchers.IO)
+        val currentTime = System.currentTimeMillis()
+        return topicRevisionDao.getDueRevisions(currentTime)
+            .map { entities -> mapEntitiesToSchedules(entities) }
+            .flowOn(Dispatchers.IO)
     }
 
     fun getDueRevisions(limit: Int): Flow<List<RevisionSchedule>> {
-        return getDueRevisions().map { it.take(limit) }
+        val currentTime = System.currentTimeMillis()
+        return topicRevisionDao.getDueRevisions(currentTime, limit)
+            .map { entities -> mapEntitiesToSchedules(entities) }
+            .flowOn(Dispatchers.IO)
     }
 
     fun getDueRevisionsCount(): Flow<Int> {
-        val userId = authRepository.getCurrentUserId() ?: return flowOf(0)
-        return firestoreRepository.getDueTopicRevisionsFlow(userId)
-            .map { resource ->
-                when (resource) {
-                    is Resource.Success -> resource.data.size
-                    is Resource.Error -> {
-                        Timber.Forest.e(resource.exception, "Error fetching due revisions count from Firestore")
-                        0
-                    }
-                    is Resource.Loading -> -1
-                }
-            }
-            .filter { it >= 0 }
+        return topicRevisionDao.getDueRevisionsCount(System.currentTimeMillis())
+            .flowOn(Dispatchers.IO)
+    }
+
+    private suspend fun mapEntitiesToSchedules(entities: List<TopicRevisionEntity>): List<RevisionSchedule> {
+        return entities.map { entity ->
+            val topic = topicDao.getTopicByIdSync(entity.topicId)
+            val subjectName = topic?.subjectId?.let { topicDao.getSubjectNameByIdSync(it) }
+            RevisionSchedule(
+                topicId = entity.topicId,
+                lastRevisedDate = Date(entity.lastRevisedDate),
+                nextRevisionDate = Date(entity.nextRevisionDate),
+                repetitionCount = entity.repetitionCount,
+                easeFactor = entity.easeFactor,
+                topicName = topic?.name ?: "Unknown Topic",
+                subjectName = subjectName ?: "Unknown Subject",
+                confidence = entity.confidence
+            )
+        }
     }
 }

@@ -15,11 +15,41 @@ import javax.inject.Inject
 data class SummarizerUiState(
     val inputText: String = "",
     val summaryText: String = "",
+    val examInsights: String = "",
     val relatedTopics: List<String> = emptyList(),
     val isLoading: Boolean = false,
     val summaryLength: String = "Medium",
     val error: String? = null
 )
+
+internal data class ParsedSummaryResponse(
+    val summary: String,
+    val examInsights: String,
+    val relatedTopics: List<String>
+)
+
+internal fun parseSummarizerResponse(fullResponse: String): ParsedSummaryResponse {
+    val summaryPattern =
+        "SUMMARY:(.*?)(?:EXAM INSIGHTS:|RELATED TOPICS:|$)".toRegex(setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+    val insightsPattern =
+        "EXAM INSIGHTS:(.*?)(?:RELATED TOPICS:|$)".toRegex(setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+    val topicsPattern =
+        "RELATED TOPICS:(.*?)$".toRegex(setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+
+    val summary = summaryPattern.find(fullResponse)?.groupValues?.get(1)?.trim()
+        ?.takeIf { it.isNotEmpty() } ?: fullResponse.trim()
+    val examInsights = insightsPattern.find(fullResponse)?.groupValues?.get(1)?.trim().orEmpty()
+    val topicsText = topicsPattern.find(fullResponse)?.groupValues?.get(1)?.trim().orEmpty()
+    val topics = topicsText.split("\n")
+        .map { it.trim().removePrefix("- ").removePrefix("* ").trim() }
+        .filter { it.isNotEmpty() }
+
+    return ParsedSummaryResponse(
+        summary = summary,
+        examInsights = examInsights,
+        relatedTopics = topics
+    )
+}
 
 @HiltViewModel
 class SummarizerViewModel @Inject constructor(
@@ -51,6 +81,7 @@ class SummarizerViewModel @Inject constructor(
         _uiState.value = currentState.copy(
             isLoading = true,
             summaryText = "",
+            examInsights = "",
             relatedTopics = emptyList(),
             error = null
         )
@@ -94,27 +125,17 @@ class SummarizerViewModel @Inject constructor(
                 val result = aiRepository.askUPSCQuestion(prompt)
                 when (result) {
                     is Result.Success -> {
-                        val fullResponse = result.data
-
-                        // Extract the summary
-                        val summaryPattern =
-                            "SUMMARY:(.*?)EXAM INSIGHTS:".toRegex(RegexOption.DOT_MATCHES_ALL)
-                        val summaryMatch = summaryPattern.find(fullResponse)
-                        val summary = summaryMatch?.groupValues?.get(1)?.trim() ?: fullResponse
-
-                        // Extract related topics
-                        val topicsPattern =
-                            "RELATED TOPICS:(.*?)$".toRegex(RegexOption.DOT_MATCHES_ALL)
-                        val topicsMatch = topicsPattern.find(fullResponse)
-                        val topicsText = topicsMatch?.groupValues?.get(1)?.trim() ?: ""
-
-                        val topics = topicsText.split("\n")
-                            .map { it.trim().replace("- ", "") }
-                            .filter { it.isNotEmpty() }
+                        val parsed = parseSummarizerResponse(result.data)
+                        val combinedSummary = if (parsed.examInsights.isNotBlank()) {
+                            "${parsed.summary}\n\nExam Insights:\n${parsed.examInsights}"
+                        } else {
+                            parsed.summary
+                        }
 
                         _uiState.value = _uiState.value.copy(
-                            summaryText = summary,
-                            relatedTopics = topics,
+                            summaryText = combinedSummary,
+                            examInsights = parsed.examInsights,
+                            relatedTopics = parsed.relatedTopics,
                             isLoading = false
                         )
                     }

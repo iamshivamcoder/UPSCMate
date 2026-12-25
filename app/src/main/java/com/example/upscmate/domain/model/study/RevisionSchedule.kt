@@ -26,30 +26,45 @@ enum class RevisionInterval(val days: Int) {
 fun calculateNextRevision(
     repetitionCount: Int,
     confidenceLevel: Float,
-    lastRevisionDate: Date = Date()
+    lastRevisionDate: Date = Date(),
+    initialIntervalDays: Int = RevisionInterval.FIRST_REVIEW.days,
+    intervalMultiplier: Float = 1.0f,
+    useSpacedRepetition: Boolean = true,
+    adaptToPerformance: Boolean = true
 ): Date {
-    val baseInterval = when {
-        repetitionCount <= 0 -> RevisionInterval.FIRST_REVIEW.days
-        repetitionCount == 1 -> RevisionInterval.SECOND_REVIEW.days
-        repetitionCount == 2 -> RevisionInterval.THIRD_REVIEW.days
-        repetitionCount == 3 -> RevisionInterval.FOURTH_REVIEW.days
-        repetitionCount == 4 -> RevisionInterval.FIFTH_REVIEW.days
-        else -> RevisionInterval.SIXTH_REVIEW.days
+    val safeInitial = initialIntervalDays.coerceAtLeast(1)
+    val baseInterval = if (!useSpacedRepetition) {
+        safeInitial
+    } else {
+        when {
+            repetitionCount <= 0 -> safeInitial
+            repetitionCount == 1 -> maxOf(RevisionInterval.SECOND_REVIEW.days, safeInitial)
+            repetitionCount == 2 -> maxOf(RevisionInterval.THIRD_REVIEW.days, safeInitial)
+            repetitionCount == 3 -> maxOf(RevisionInterval.FOURTH_REVIEW.days, safeInitial)
+            repetitionCount == 4 -> maxOf(RevisionInterval.FIFTH_REVIEW.days, safeInitial)
+            else -> maxOf(RevisionInterval.SIXTH_REVIEW.days, safeInitial)
+        }
     }
-    
+
     // Adjust multiplier to give more weight to confidence for flexibility
-    val confidenceMultiplier = when {
-        confidenceLevel < 0.3f -> 0.4f  // Significantly reduce interval for low confidence
-        confidenceLevel < 0.6f -> 0.7f  // Slightly reduce for moderate confidence
-        confidenceLevel < 0.8f -> 1.0f  // Standard interval for good confidence
-        else -> 1.5f                    // Increase interval for high confidence
+    val confidenceMultiplier = if (!adaptToPerformance) {
+        1.0f
+    } else {
+        when {
+            confidenceLevel < 0.3f -> 0.4f  // Significantly reduce interval for low confidence
+            confidenceLevel < 0.6f -> 0.7f  // Slightly reduce for moderate confidence
+            confidenceLevel < 0.8f -> 1.0f  // Standard interval for good confidence
+            else -> 1.5f                    // Increase interval for high confidence
+        }
     }
-    
-    val daysUntilNextRevision = (baseInterval * confidenceMultiplier).toInt()
-    
+
+    val daysUntilNextRevision = (baseInterval * intervalMultiplier.coerceAtLeast(0.5f) * confidenceMultiplier)
+        .toInt()
+        .coerceAtLeast(1)
+
     val calendar = java.util.Calendar.getInstance()
     calendar.time = lastRevisionDate
     calendar.add(java.util.Calendar.DAY_OF_YEAR, daysUntilNextRevision)
-    
+
     return calendar.time
 }

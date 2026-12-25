@@ -1,11 +1,14 @@
 package com.example.upscmate.ui.viewmodel.study
 
+import androidx.lifecycle.viewModelScope
 import com.example.upscmate.data.repository.study.RevisionRepository
 import com.example.upscmate.domain.model.study.RevisionSchedule
 import com.example.upscmate.ui.viewmodel.common.BaseViewModel
 import com.example.upscmate.ui.viewmodel.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 import java.util.Date
 import javax.inject.Inject
 
@@ -40,6 +43,9 @@ class RevisionViewModel @Inject constructor(
     private val revisionRepository: RevisionRepository
 ) : BaseViewModel<RevisionUiState>(RevisionUiState()) {
 
+    private var revisionsJob: Job? = null
+    private var countJob: Job? = null
+
     init {
         loadDueRevisions()
         monitorDueRevisionsCount()
@@ -49,7 +55,8 @@ class RevisionViewModel @Inject constructor(
      * Load all revisions due for today
      */
     fun loadDueRevisions() {
-        launch {
+        revisionsJob?.cancel()
+        revisionsJob = viewModelScope.launch {
             revisionRepository.getDueRevisions()
                 .catch { e ->
                     setError("Failed to load revisions: ${e.localizedMessage}")
@@ -64,7 +71,8 @@ class RevisionViewModel @Inject constructor(
      * Load due revisions limited to a specific number
      */
     fun loadDueRevisions(limit: Int) {
-        launch {
+        revisionsJob?.cancel()
+        revisionsJob = viewModelScope.launch {
             revisionRepository.getDueRevisions(limit)
                 .catch { e ->
                     setError("Failed to load revisions: ${e.localizedMessage}")
@@ -79,7 +87,8 @@ class RevisionViewModel @Inject constructor(
      * Monitor the count of due revisions
      */
     private fun monitorDueRevisionsCount() {
-        launch {
+        countJob?.cancel()
+        countJob = viewModelScope.launch {
             revisionRepository.getDueRevisionsCount()
                 .catch { _ ->
                     // Silent fail for count monitoring

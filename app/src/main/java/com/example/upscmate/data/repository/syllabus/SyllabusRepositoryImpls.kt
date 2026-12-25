@@ -137,7 +137,9 @@ class SubjectRepositoryImpl @Inject constructor(
                         description = topicEntity.description,
                         importance = topicEntity.importance,
                         parentId = topicEntity.parentId,
-                        level = topicEntity.level
+                        level = topicEntity.level,
+                        contentJson = topicEntity.contentJson,
+                        resourcesJson = topicEntity.resourcesJson
                     )
                 } else {
                     topicDao.insertTopicSync(topicEntity)

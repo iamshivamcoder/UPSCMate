@@ -59,22 +59,53 @@ class StudyStreakRepositoryImpl @Inject constructor(
             val userId =
                 auth.currentUser?.uid ?: return Result.failure(Exception("User not authenticated"))
 
-            // This is a simplified implementation
-            // In a real app, you'd need to actually calculate the streak based on previous activity
-            val streak = StudyStreak(
-                currentStreak = 1,
-                longestStreak = 1,
-                lastStudyDate = System.currentTimeMillis(),
-                studyDates = emptyList(),
-                badges = emptyList()
-            )
+            val docRef = firestore.collection("streaks").document(userId)
+            val snapshot = docRef.get().await()
+            val now = System.currentTimeMillis()
+            val cal = java.util.Calendar.getInstance()
+            fun localDay(ms: Long): Long {
+                cal.timeInMillis = ms
+                val offset = cal.timeZone.getOffset(ms)
+                return (ms + offset) / (24L * 60 * 60 * 1000)
+            }
+            val today = localDay(now)
 
-            firestore.collection("streaks")
-                .document(userId)
-                .set(streak)
-                .await()
+            val existingStreak = if (snapshot.exists()) {
+                val prevCurrent = snapshot.getLong("currentStreak")?.toInt() ?: 0
+                val prevLongest = snapshot.getLong("longestStreak")?.toInt() ?: 0
+                val prevLastDate = snapshot.getLong("lastStudyDate") ?: 0L
+                @Suppress("UNCHECKED_CAST")
+                val prevDates = (snapshot.get("studyDates") as? List<Number>)?.map { it.toLong() }.orEmpty()
+                val prevDay = if (prevLastDate > 0L) localDay(prevLastDate) else -1L
+                val newCurrent = when {
+                    prevDay == today -> prevCurrent.coerceAtLeast(1)
+                    prevDay == today - 1L -> prevCurrent + 1
+                    else -> 1
+                }
+                val newLongest = maxOf(prevLongest, newCurrent)
+                val updatedDates = (prevDates + now)
+                    .distinctBy { localDay(it) }
+                    .sortedDescending()
+                    .take(60)
+                StudyStreak(
+                    currentStreak = newCurrent,
+                    longestStreak = newLongest,
+                    lastStudyDate = now,
+                    studyDates = updatedDates,
+                    badges = emptyList()
+                )
+            } else {
+                StudyStreak(
+                    currentStreak = 1,
+                    longestStreak = 1,
+                    lastStudyDate = now,
+                    studyDates = listOf(now),
+                    badges = emptyList()
+                )
+            }
 
-            Result.success(streak)
+            docRef.set(existingStreak, com.google.firebase.firestore.SetOptions.merge()).await()
+            Result.success(existingStreak)
         } catch (e: Exception) {
             Result.failure(e)
         }

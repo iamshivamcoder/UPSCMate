@@ -388,56 +388,44 @@ class ProgressRepository @Inject constructor(
     fun getDetailedProgress(): Flow<Resource<List<SubjectProgressData>>> = flow {
         emit(Resource.Loading())
         try {
-            // Get preliminaries data
-            val prelimsData = preliminarySubjectDao.getAllPreliminarySubjects().map { subjects ->
-                subjects.map { subject ->
+            val prelimsTopics = topicDao.getPrelimsTopics().firstOrNull() ?: emptyList()
+            val mainsTopics = topicDao.getMainsTopics().firstOrNull() ?: emptyList()
+            val optionalTopics = topicDao.getOptionalTopics().firstOrNull() ?: emptyList()
+
+            fun groupTopics(
+                topics: List<com.example.upscmate.data.database.entity.syllabus.TopicEntity>,
+                category: String
+            ): List<SubjectProgressData> {
+                return topics.groupBy { it.subjectId }.map { (subjectId, subjectTopics) ->
+                    val leafTopics = subjectTopics.filter { t -> subjectTopics.none { it.parentId == t.id } }
+                    val source = if (leafTopics.isNotEmpty()) leafTopics else subjectTopics
+                    val total = source.size
+                    val completed = source.count { it.status == TopicStatus.COMPLETED }
+                    val avgProgress = if (total > 0) {
+                        source.map {
+                            when (category) {
+                                "Preliminary" -> it.prelimsProgress
+                                "Mains" -> it.mainsProgress
+                                else -> (it.prelimsProgress + it.mainsProgress) / 2f
+                            }
+                        }.average().toFloat().coerceIn(0f, 1f)
+                    } else 0f
+                    val name = com.example.upscmate.util.syllabus.SyllabusConstants.SUBJECT_ID_TO_NAME[subjectId]
+                        ?: "Subject $subjectId"
                     SubjectProgressData(
-                        id = subject.preliminarySubjectId,
-                        name = subject.name,
-                        totalTopics = subject.totalTopics,
-                        completedTopics = subject.completedTopics,
-                        progress = if (subject.totalTopics > 0)
-                            subject.completedTopics.toFloat() / subject.totalTopics
-                        else 0f,
-                        category = "Preliminary"
+                        id = subjectId,
+                        name = name,
+                        totalTopics = total,
+                        completedTopics = completed,
+                        progress = avgProgress,
+                        category = category
                     )
                 }
-            }.firstOrNull() ?: emptyList()
+            }
 
-            // Get mains data
-            val mainsData = mainsSubjectDao.getAllMainsSubjects().map { subjects ->
-                subjects.map { subject ->
-                    SubjectProgressData(
-                        id = subject.mainsSubjectId,
-                        name = subject.name,
-                        totalTopics = subject.totalSections,
-                        completedTopics = subject.completedSections,
-                        progress = if (subject.totalSections > 0)
-                            subject.completedSections.toFloat() / subject.totalSections
-                        else 0f,
-                        category = "Mains"
-                    )
-                }
-            }.firstOrNull() ?: emptyList()
-
-            // Get optional data
-            val optionalData = optionalSubjectDao.getAllOptionalSubjects().map { subjects ->
-                subjects.map { subject ->
-                    SubjectProgressData(
-                        id = subject.optionalSubjectId,
-                        name = subject.name,
-                        totalTopics = subject.totalTopics,
-                        completedTopics = subject.completedTopics,
-                        progress = if (subject.totalTopics > 0)
-                            subject.completedTopics.toFloat() / subject.totalTopics
-                        else 0f,
-                        category = "Optional"
-                    )
-                }
-            }.firstOrNull() ?: emptyList()
-
-            // Combine the data
-            val combinedData = prelimsData + mainsData + optionalData
+            val combinedData = groupTopics(prelimsTopics, "Preliminary") +
+                groupTopics(mainsTopics, "Mains") +
+                groupTopics(optionalTopics, "Optional")
             emit(Resource.Success(combinedData))
         } catch (e: Exception) {
             emit(Resource.Error("Error loading detailed progress: ${e.message}"))
@@ -449,16 +437,15 @@ class ProgressRepository @Inject constructor(
      */
     suspend fun updateTopicStatus(topicId: Long, status: TopicStatus): Resource<Unit> {
         return try {
-            // Use DAO method that updates status and timestamp (exists in TopicDao)
-            topicDao.updateTopicStatusAndTimestamp(topicId, status)
-
-            // Get the topic to find its subject
+            when (status) {
+                TopicStatus.COMPLETED -> topicDao.setTopicCompleted(topicId, true)
+                TopicStatus.NOT_STARTED -> topicDao.setTopicCompleted(topicId, false)
+                TopicStatus.IN_PROGRESS, TopicStatus.STUDIED -> topicDao.markTopicAsStudied(topicId)
+            }
             val topic = topicDao.getTopicById(topicId)
             if (topic != null) {
-                // Update parent subject progress
                 updateSubjectProgress(topic.subjectId)
             }
-
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error("Error updating topic status: ${e.message}")
@@ -471,7 +458,7 @@ class ProgressRepository @Inject constructor(
     private suspend fun updateSubjectProgress(subjectId: Long) {
         val completedTopics = topicDao.getCompletedTopicsCount(subjectId)
 
-        // Check which type of subject this is and update accordingly
+        // Keep legacy tables in sync if rows exist
         if (preliminarySubjectDao.getPreliminarySubjectById(subjectId).firstOrNull() != null) {
             preliminarySubjectDao.updateCompletedTopicsCount(subjectId, completedTopics)
         } else if (mainsSubjectDao.getMainsSubjectById(subjectId).firstOrNull() != null) {
@@ -481,45 +468,27 @@ class ProgressRepository @Inject constructor(
         }
     }
 
-    // Helper methods to get specific progress components
+    // Helper methods to get specific progress components from canonical topics table
 
     private suspend fun getPrelimsProgress(): Float {
-        val subjects = preliminarySubjectDao.getAllPreliminarySubjects().map { subjects ->
-            var totalTopics = 0
-            var completedTopics = 0
-            subjects.forEach { subject ->
-                totalTopics += subject.totalTopics
-                completedTopics += subject.completedTopics
-            }
-            if (totalTopics > 0) completedTopics.toFloat() / totalTopics else 0f
-        }
-        return subjects.firstOrNull() ?: 0f
+        val topics = topicDao.getPrelimsTopics().firstOrNull() ?: return 0f
+        if (topics.isEmpty()) return 0f
+        val leafTopics = topics.filter { t -> topics.none { it.parentId == t.id } }.ifEmpty { topics }
+        return leafTopics.map { it.prelimsProgress }.average().toFloat().coerceIn(0f, 1f)
     }
 
     private suspend fun getMainsProgress(): Float {
-        val subjects = mainsSubjectDao.getAllMainsSubjects().map { subjects ->
-            var totalTopics = 0
-            var completedTopics = 0
-            subjects.forEach { subject ->
-                totalTopics += subject.totalSections // Corrected here
-                completedTopics += subject.completedSections
-            }
-            if (totalTopics > 0) completedTopics.toFloat() / totalTopics else 0f
-        }
-        return subjects.firstOrNull() ?: 0f
+        val topics = topicDao.getMainsTopics().firstOrNull() ?: return 0f
+        if (topics.isEmpty()) return 0f
+        val leafTopics = topics.filter { t -> topics.none { it.parentId == t.id } }.ifEmpty { topics }
+        return leafTopics.map { it.mainsProgress }.average().toFloat().coerceIn(0f, 1f)
     }
 
     private suspend fun getOptionalProgress(): Float {
-        val subjects = optionalSubjectDao.getAllOptionalSubjects().map { subjects ->
-            var totalTopics = 0
-            var completedTopics = 0
-            subjects.forEach { subject ->
-                totalTopics += subject.totalTopics
-                completedTopics += subject.completedTopics
-            }
-            if (totalTopics > 0) completedTopics.toFloat() / totalTopics else 0f
-        }
-        return subjects.firstOrNull() ?: 0f
+        val topics = topicDao.getOptionalTopics().firstOrNull() ?: return 0f
+        if (topics.isEmpty()) return 0f
+        val leafTopics = topics.filter { t -> topics.none { it.parentId == t.id } }.ifEmpty { topics }
+        return leafTopics.map { (it.prelimsProgress + it.mainsProgress) / 2f }.average().toFloat().coerceIn(0f, 1f)
     }
 
     private suspend fun getCurrentStreak(): Int {

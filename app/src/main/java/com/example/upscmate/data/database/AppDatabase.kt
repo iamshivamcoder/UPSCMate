@@ -80,7 +80,7 @@ import timber.log.Timber
         UserPreferencesEntity::class,
         UserMapping::class
     ],
-    version = 30, // Removed Practice & Mock Test tables
+    version = 31, // Added topic content_json/resources_json and flashcard hint columns
     exportSchema = true
 )
 @TypeConverters(
@@ -131,7 +131,7 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
-            .addMigrations(MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30)
+            .addMigrations(MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31)
             .fallbackToDestructiveMigrationFrom(*(1..24).toList().toIntArray())
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .enableMultiInstanceInvalidation()
@@ -231,6 +231,14 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("DROP TABLE IF EXISTS `question_attempts`")
                 db.execSQL("DROP TABLE IF EXISTS `question_options`")
                 db.execSQL("DROP TABLE IF EXISTS `questions`")
+            }
+        }
+
+        val MIGRATION_30_31 = object : Migration(30, 31) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `topics` ADD COLUMN `content_json` TEXT")
+                db.execSQL("ALTER TABLE `topics` ADD COLUMN `resources_json` TEXT")
+                db.execSQL("ALTER TABLE `flashcards` ADD COLUMN `hint` TEXT")
             }
         }
         

@@ -191,7 +191,7 @@ class AIFlashcardViewModel @Inject constructor(
                         back = aiFlashcard.back,
                         deckId = actualDeckId,
                         difficulty = Difficulty.MEDIUM,
-                        lastReviewed = System.currentTimeMillis(),
+                        lastReviewed = 0L,
                         hint = aiFlashcard.hint ?: "",
                         templateType = _templateType.value.name
                     )

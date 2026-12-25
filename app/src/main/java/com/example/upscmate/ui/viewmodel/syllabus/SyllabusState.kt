@@ -40,7 +40,9 @@ data class Topic(
     val parentId: Long? = null,
     val level: Int = 1,
     val subSubtopics: List<com.example.upscmate.domain.model.syllabus.SubSubTopic>? = null,
-    val content: String? = null
+    val content: String? = null,
+    val contentJson: String? = null,
+    val resourcesJson: String? = null
 )
 
 /**
@@ -97,7 +99,9 @@ data class TopicWithProgress(
                 parentId = domainTopic.parentId,
                 level = domainTopic.level,
                 subSubtopics = domainTopic.subSubtopics,
-                content = domainTopic.content
+                content = domainTopic.content,
+                contentJson = domainTopic.contentJson,
+                resourcesJson = domainTopic.resourcesJson
             )
             
             return TopicWithProgress(
@@ -105,7 +109,7 @@ data class TopicWithProgress(
                 prelimsProgress = domainTopic.prelimsProgress,
                 mainsProgress = domainTopic.mainsProgress,
                 lastStudiedFor = domainTopic.lastStudiedFor,
-                revisionsDue = false
+                revisionsDue = domainTopic.needsRevision
             )
         }
     }
@@ -224,7 +228,9 @@ class SyllabusTopicManager @Inject constructor( // Added @Inject
             parentId = uiTopic.parentId, // Assuming UiTopic has 'parentId'
             level = uiTopic.level, // Assuming UiTopic has 'level'
             subSubtopics = uiTopic.subSubtopics, // Assuming UiTopic has 'subSubtopics' of type List<SubSubTopic>?
-            content = uiTopic.content // Assuming UiTopic has 'content'
+            content = uiTopic.content, // Assuming UiTopic has 'content'
+            contentJson = uiTopic.contentJson,
+            resourcesJson = uiTopic.resourcesJson
         )
     }
 

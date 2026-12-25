@@ -27,6 +27,7 @@ class FlashcardMapper @Inject constructor() {
             reviewCount = entity.reviewCount,
             lastReviewed = entity.lastReviewed,
             confidenceLevel = entity.confidenceLevel,
+            hint = entity.hint,
             createdAt = entity.createdAt,
             updatedAt = entity.updatedAt
         )
@@ -42,6 +43,7 @@ class FlashcardMapper @Inject constructor() {
             reviewCount = domain.reviewCount,
             lastReviewed = domain.lastReviewed,
             confidenceLevel = domain.confidenceLevel,
+            hint = domain.hint,
             createdAt = domain.createdAt,
             updatedAt = domain.updatedAt
         )

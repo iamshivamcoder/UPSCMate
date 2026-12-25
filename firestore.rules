@@ -33,11 +33,23 @@ service cloud.firestore {
     match /study_sessions/{sessionId} {
       allow create: if request.auth != null && request.resource.data.user_id == request.auth.uid;
       allow read, update, delete: if request.auth != null && resource.data.user_id == request.auth.uid;
+
+      match /events/{eventId} {
+        allow read, write: if request.auth != null &&
+          get(/databases/$(database)/documents/study_sessions/$(sessionId)).data.user_id == request.auth.uid;
+      }
     }
 
     match /studySessions/{sessionId} {
       allow create: if request.auth != null && (request.resource.data.userId == request.auth.uid || request.resource.data.user_id == request.auth.uid);
       allow read, update, delete: if request.auth != null && (resource.data.userId == request.auth.uid || resource.data.user_id == request.auth.uid);
+
+      match /events/{eventId} {
+        allow read, write: if request.auth != null && (
+          get(/databases/$(database)/documents/studySessions/$(sessionId)).data.userId == request.auth.uid ||
+          get(/databases/$(database)/documents/studySessions/$(sessionId)).data.user_id == request.auth.uid
+        );
+      }
     }
 
     // Allow users to manage their own topic revisions

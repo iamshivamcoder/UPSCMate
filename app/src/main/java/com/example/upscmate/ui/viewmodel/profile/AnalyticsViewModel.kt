@@ -435,6 +435,21 @@ class AnalyticsViewModel @Inject constructor(
         }
     }
 
+    // Update an existing study goal description in place
+    fun updateGoalDescription(index: Int, newDescription: String) {
+        viewModelScope.launch {
+            try {
+                val currentGoals = _studyGoals.value.toMutableList()
+                if (index in currentGoals.indices) {
+                    currentGoals[index] = currentGoals[index].copy(description = newDescription)
+                    _studyGoals.value = currentGoals
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Error updating study goal description")
+            }
+        }
+    }
+
     // Load study method stats with database-first approach
     private suspend fun loadStudyMethodStatsFromRepository() {
         try {

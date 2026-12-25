@@ -3,6 +3,7 @@ package com.example.upscmate.ui.components.study
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -230,7 +231,9 @@ fun QuickActionCard(
 @Composable
 fun DueRevisionsCard(
     onViewAllClick: () -> Unit,
-    containerColor: Color
+    containerColor: Color,
+    revisions: List<com.example.upscmate.domain.model.study.RevisionSchedule> = emptyList(),
+    onRevisionClick: (Long) -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -249,7 +252,7 @@ fun DueRevisionsCard(
                 onViewAllClick = onViewAllClick
             )
 
-            RevisionsList()
+            RevisionsList(revisions = revisions, onRevisionClick = onRevisionClick)
         }
     }
 }
@@ -287,27 +290,37 @@ fun DueRevisionsHeader(
 }
 
 @Composable
-fun RevisionsList() {
-    val revisions = remember {
-        listOf(
-            RevisionItem.Data(
-                topic = "Indian Polity - Basic Structure",
-                lastRevised = "7 days ago",
-                progress = 0.3f
-            ),
-            RevisionItem.Data(
-                topic = "Indian Economy - Basics",
-                lastRevised = "5 days ago",
-                progress = 0.6f
-            )
+fun RevisionsList(
+    revisions: List<com.example.upscmate.domain.model.study.RevisionSchedule> = emptyList(),
+    onRevisionClick: (Long) -> Unit = {}
+) {
+    if (revisions.isEmpty()) {
+        Text(
+            text = "All caught up! No revisions due right now.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 8.dp)
         )
+        return
     }
 
+    val now = remember { System.currentTimeMillis() }
     Column {
         revisions.forEach { revision ->
+            val daysAgo = ((now - revision.lastRevisedDate.time) / (1000L * 60 * 60 * 24)).coerceAtLeast(0L)
+            val label = when (daysAgo) {
+                0L -> "Today"
+                1L -> "1 day ago"
+                else -> "$daysAgo days ago"
+            }
             RevisionItemRow(
-                data = revision,
-                color = ThemeConfig.AppColors.important
+                data = RevisionItem.Data(
+                    topic = revision.topicName,
+                    lastRevised = label,
+                    progress = revision.confidence.coerceIn(0f, 1f)
+                ),
+                color = ThemeConfig.AppColors.important,
+                onClick = { onRevisionClick(revision.topicId) }
             )
         }
     }
@@ -328,10 +341,14 @@ data class RevisionItem(
 @Composable
 fun RevisionItemRow(
     data: RevisionItem.Data,
-    color: Color
+    color: Color,
+    onClick: () -> Unit = {}
 ) {
     Column(
-        modifier = Modifier.padding(vertical = 8.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -342,8 +359,11 @@ fun RevisionItemRow(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium
                 ),
-                color = color
+                color = color,
+                modifier = Modifier.weight(1f),
+                maxLines = 1
             )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = data.lastRevised,
                 style = MaterialTheme.typography.bodySmall,
@@ -378,6 +398,9 @@ fun StudyGoalsCard(
         )
     ) {
         val stats = (studyStatsResult as? Result.Success)?.data
+        val todayHours = stats?.let {
+            com.example.upscmate.ui.viewmodel.profile.AnalyticsViewModel.durationToHours(it.totalFocusTime)
+        }
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
@@ -413,7 +436,7 @@ fun StudyGoalsCard(
                         color = ThemeConfig.AppColors.getTextColor(false)
                     )
                     Text(
-                        text = stats?.let { "${(it.totalFocusTime / 60f / 60f).format(1)}/3 hrs" } ?: "-/- hrs",
+                        text = todayHours?.let { "${it.format(1)}/3 hrs" } ?: "-/- hrs",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Medium
                         ),
@@ -422,7 +445,7 @@ fun StudyGoalsCard(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 LinearProgressIndicator(
-                    progress = { stats?.let { (it.totalFocusTime / 60f / 60f) / 3f }?.coerceIn(0f, 1f) ?: 0f },
+                    progress = { todayHours?.let { it / 3f }?.coerceIn(0f, 1f) ?: 0f },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)

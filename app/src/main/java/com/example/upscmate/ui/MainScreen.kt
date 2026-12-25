@@ -40,6 +40,8 @@ import com.example.upscmate.ui.viewmodel.auth.AuthViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
+    pendingDeepLinkRoute: String? = null,
+    onDeepLinkHandled: () -> Unit = {},
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
@@ -65,6 +67,17 @@ fun MainScreen(
                 popUpTo("auth_graph") { inclusive = true }
                 launchSingleTop = true
             }
+        }
+    }
+
+    LaunchedEffect(pendingDeepLinkRoute, isAuthenticated, isAuthRoute) {
+        if (!pendingDeepLinkRoute.isNullOrBlank() && isAuthenticated && !isAuthRoute) {
+            runCatching {
+                navController.navigate(pendingDeepLinkRoute) {
+                    launchSingleTop = true
+                }
+            }
+            onDeepLinkHandled()
         }
     }
 

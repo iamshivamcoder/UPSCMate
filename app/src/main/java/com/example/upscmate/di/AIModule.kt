@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.upscmate.data.repository.GeminiAIRepositoryImpl
 import com.example.upscmate.BuildConfig
 import com.example.upscmate.domain.repository.AIRepository
+import com.example.upscmate.util.AnalyticsManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,8 +26,9 @@ object AIModule {
     @Singleton
     fun provideAIRepository(
         @ApplicationContext context: Context,
-        apiKey: String
+        apiKey: String,
+        analyticsManager: AnalyticsManager
     ): AIRepository {
-        return GeminiAIRepositoryImpl(context, apiKey)
+        return GeminiAIRepositoryImpl(context, apiKey, analyticsManager)
     }
 }

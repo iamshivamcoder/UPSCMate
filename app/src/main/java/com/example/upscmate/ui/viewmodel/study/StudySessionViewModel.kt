@@ -312,7 +312,8 @@ class StudySessionViewModel @javax.inject.Inject constructor(
             state.copy(
                 isRunning = false,
                 isPaused = false,
-                elapsedTimeMs = 0L
+                elapsedTimeMs = 0L,
+                notes = ""
             )
         }
     }
@@ -395,7 +396,31 @@ class StudySessionViewModel @javax.inject.Inject constructor(
     }
 
     override fun onCleared() {
+        val currentState = _sessionState.value
+        val elapsedMs = if (currentState.isRunning && currentState.startTime > 0L) {
+            (System.currentTimeMillis() - currentState.startTime - currentState.totalPausedTimeMs).coerceAtLeast(0L)
+        } else {
+            currentState.elapsedTimeMs
+        }
+        timerJob?.cancel()
+        inactivityCheckJob?.cancel()
+        releaseWakeLock()
+
+        if (currentState.isRunning && elapsedMs >= 60_000L) {
+            val session = com.example.upscmate.data.database.entity.study.StudySessionEntity(
+                userId = userManager.userIdForDatabase ?: 1L,
+                startTime = currentState.startTime,
+                endTime = System.currentTimeMillis(),
+                duration = elapsedMs.toInt(),
+                sessionType = com.example.upscmate.data.database.entity.study.SessionType.FOCUS,
+                completed = false,
+                progressPercentage = 0f
+            )
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                runCatching { studyRepository.startSession(session, currentState.currentTopicIds) }
+                    .onFailure { Timber.e(it, "Failed to persist active session in onCleared") }
+            }
+        }
         super.onCleared()
-        endSession(saveSession = false)
     }
 }

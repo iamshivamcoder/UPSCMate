@@ -54,13 +54,8 @@ fun StudyScreen(
     studyViewModel: StudyViewModel = hiltViewModel()
 ) {
     val timerState by pomodoroViewModel.timerState.collectAsStateWithLifecycle()
+    val dueRevisions by studyViewModel.dueRevisions.collectAsStateWithLifecycle()
     var showTimerDialog by remember { mutableStateOf(false) }
-
-    LaunchedEffect(timerState.isRunning) {
-        if (timerState.isRunning) {
-            showTimerDialog = true
-        }
-    }
 
     val surfaceColor = ThemeConfig.AppColors.getSurfaceColor(0)
     val containerColor = ThemeConfig.AppColors.getSurfaceColor(1)
@@ -98,11 +93,7 @@ fun StudyScreen(
                     
                     // Enhanced Timer Button
                     IconButton(
-                        onClick = { 
-                            if (!timerState.isRunning) {
-                                showTimerDialog = true
-                            }
-                        },
+                        onClick = { showTimerDialog = true },
                         modifier = Modifier
                             .padding(end = 8.dp)
                             .clip(CircleShape)
@@ -154,7 +145,11 @@ fun StudyScreen(
                 item {
                     DueRevisionsCard(
                         onViewAllClick = { navController.navigate(Screen.RevisionTracker.route) },
-                        containerColor = containerColor
+                        containerColor = containerColor,
+                        revisions = dueRevisions,
+                        onRevisionClick = { topicId ->
+                            navController.navigate("topic_detail/$topicId")
+                        }
                     )
                 }
 

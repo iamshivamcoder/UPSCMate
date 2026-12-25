@@ -349,10 +349,12 @@ fun StudyGoalsCard(
     goals: List<StudyGoal>,
     onAddGoalClick: (String) -> Unit,
     onGoalProgressUpdate: (Int, Float) -> Unit,
+    onEditGoalClick: ((Int, String) -> Unit)? = null,
     color: Color = ThemeConfig.AppColors.analysis,
     modifier: Modifier = Modifier
 ) {
     var showDialog by remember { mutableStateOf(false) }
+    var editingGoalIndex by remember { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
     
     AnalyticsContainerCard(
@@ -376,6 +378,7 @@ fun StudyGoalsCard(
                 SubtleIconButton(
                     icon = Icons.Default.Add,
                     onClick = {
+                        editingGoalIndex = null
                         showDialog = true
                     },
                     contentDescription = "Add Goal",
@@ -421,6 +424,7 @@ fun StudyGoalsCard(
 
                     Button(
                         onClick = {
+                            editingGoalIndex = null
                             showDialog = true
                         },
                         colors = ButtonDefaults.buttonColors(
@@ -447,6 +451,7 @@ fun StudyGoalsCard(
                             onGoalProgressUpdate(index, progress)
                         },
                         onEditClick = {
+                            editingGoalIndex = index
                             showDialog = true
                         }
                     )
@@ -457,7 +462,10 @@ fun StudyGoalsCard(
 
     if (showDialog) {
         StudyGoalSettingDialog(
-            onDismiss = { showDialog = false },
+            onDismiss = {
+                showDialog = false
+                editingGoalIndex = null
+            },
             onSaveGoal = { dailyMinutes, weeklyMinutes ->
                 // Create a goal description based on the time settings
                 val dailyHours = dailyMinutes / 60
@@ -466,11 +474,17 @@ fun StudyGoalsCard(
                 val weeklyHours = weeklyMinutes / 60
                 
                 val goalDescription = "Study ${dailyText} daily (${weeklyHours}h weekly)"
-                onAddGoalClick(goalDescription)
+                val idx = editingGoalIndex
+                if (idx != null && onEditGoalClick != null) {
+                    onEditGoalClick(idx, goalDescription)
+                } else {
+                    onAddGoalClick(goalDescription)
+                }
+                editingGoalIndex = null
                 
                 Toast.makeText(
                     context,
-                    "Goal set: $goalDescription", 
+                    if (idx != null) "Goal updated: $goalDescription" else "Goal set: $goalDescription",
                     Toast.LENGTH_SHORT
                 ).show()
             }

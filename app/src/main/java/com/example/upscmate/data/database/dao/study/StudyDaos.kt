@@ -311,7 +311,7 @@ interface FlashcardDao {
 interface StudySessionDao {
     @Query("""
         SELECT * FROM study_sessions 
-        WHERE strftime('%Y-%m-%d', startTime/1000, 'unixepoch') = strftime('%Y-%m-%d', :date/1000, 'unixepoch')
+        WHERE strftime('%Y-%m-%d', startTime/1000, 'unixepoch', 'localtime') = strftime('%Y-%m-%d', :date/1000, 'unixepoch', 'localtime')
         AND userId = :userId
     """)
     fun getSessionsByDate(date: Long, userId: Long): Flow<List<StudySessionEntity>>
@@ -363,7 +363,7 @@ interface StudySessionDao {
         SELECT SUM(duration) 
         FROM study_sessions 
         WHERE sessionType = :focusSessionType 
-        AND strftime('%Y-%m-%d', startTime/1000, 'unixepoch') = strftime('%Y-%m-%d', :date/1000, 'unixepoch')
+        AND strftime('%Y-%m-%d', startTime/1000, 'unixepoch', 'localtime') = strftime('%Y-%m-%d', :date/1000, 'unixepoch', 'localtime')
         AND userId = :userId
     """)
     fun getTotalFocusTimeForDate(date: Long, focusSessionType: String = "FOCUS", userId: Long): Flow<Int?>

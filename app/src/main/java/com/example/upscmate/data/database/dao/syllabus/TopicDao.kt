@@ -105,6 +105,15 @@ interface TopicDao {
     @Query("UPDATE topics SET prelims_progress = :progress, mains_progress = :progress WHERE id = :topicId")
     suspend fun updateTopicBothProgress(topicId: Long, progress: Float): Int
 
+    @Query("UPDATE topics SET status = :status WHERE id = :topicId")
+    suspend fun updateTopicStatusOnly(topicId: Long, status: TopicStatus)
+
+    private fun computeCombinedStatus(prelims: Float, mains: Float): TopicStatus = when {
+        prelims >= 1.0f && mains >= 1.0f -> TopicStatus.COMPLETED
+        prelims > 0f || mains > 0f -> TopicStatus.IN_PROGRESS
+        else -> TopicStatus.NOT_STARTED
+    }
+
     @Transaction
     suspend fun updatePrelimsProgress(
         topicId: Long,
@@ -114,17 +123,17 @@ interface TopicDao {
         val clamped = progress.coerceIn(0f, 1f)
         val updateResult = updateTopicPrelimsProgress(topicId, clamped)
         if (updateResult > 0) {
-            updateLastStudied(topicId, timestamp)
+            val current = getTopicById(topicId) ?: return false
+            val newStatus = computeCombinedStatus(clamped, current.mainsProgress)
             updateLastStudiedFor(topicId, PreparationType.PRELIMS)
-            incrementPrelimsRevisionCount(topicId)
-            val newStatus = when {
-                clamped >= 1.0f -> TopicStatus.COMPLETED
-                clamped > 0f -> TopicStatus.IN_PROGRESS
-                else -> TopicStatus.NOT_STARTED
+            if (newStatus != TopicStatus.NOT_STARTED) {
+                updateTopicStatusAndTimestamp(topicId, newStatus, timestamp)
+            } else {
+                updateTopicStatusOnly(topicId, newStatus)
             }
-            updateTopicStatusAndTimestamp(topicId, newStatus, timestamp)
+            current.parentId?.let { recalculateParentProgress(it) }
+            updateCompletedTopicsCount(current.subjectId)
             val updatedTopic = getTopicById(topicId) ?: return false
-            updateCompletedTopicsCount(updatedTopic.subjectId)
             return kotlin.math.abs(updatedTopic.prelimsProgress - clamped) < 0.01f
         }
         return false
@@ -139,17 +148,17 @@ interface TopicDao {
         val clamped = progress.coerceIn(0f, 1f)
         val updateResult = updateTopicMainsProgressOnly(topicId, clamped)
         if (updateResult > 0) {
-            updateLastStudied(topicId, timestamp)
+            val current = getTopicById(topicId) ?: return false
+            val newStatus = computeCombinedStatus(current.prelimsProgress, clamped)
             updateLastStudiedFor(topicId, PreparationType.MAINS)
-            incrementMainsRevisionCount(topicId)
-            val newStatus = when {
-                clamped >= 1.0f -> TopicStatus.COMPLETED
-                clamped > 0f -> TopicStatus.IN_PROGRESS
-                else -> TopicStatus.NOT_STARTED
+            if (newStatus != TopicStatus.NOT_STARTED) {
+                updateTopicStatusAndTimestamp(topicId, newStatus, timestamp)
+            } else {
+                updateTopicStatusOnly(topicId, newStatus)
             }
-            updateTopicStatusAndTimestamp(topicId, newStatus, timestamp)
+            current.parentId?.let { recalculateParentProgress(it) }
+            updateCompletedTopicsCount(current.subjectId)
             val updatedTopic = getTopicById(topicId) ?: return false
-            updateCompletedTopicsCount(updatedTopic.subjectId)
             return kotlin.math.abs(updatedTopic.mainsProgress - clamped) < 0.01f
         }
         return false
@@ -164,17 +173,17 @@ interface TopicDao {
         val clamped = progress.coerceIn(0f, 1f)
         val updateResult = updateTopicBothProgress(topicId, clamped)
         if (updateResult > 0) {
-            updateLastStudied(topicId, timestamp)
+            val current = getTopicById(topicId) ?: return false
+            val newStatus = computeCombinedStatus(clamped, clamped)
             updateLastStudiedFor(topicId, PreparationType.BOTH)
-            incrementBothRevisionCounts(topicId)
-            val newStatus = when {
-                clamped >= 1.0f -> TopicStatus.COMPLETED
-                clamped > 0f -> TopicStatus.IN_PROGRESS
-                else -> TopicStatus.NOT_STARTED
+            if (newStatus != TopicStatus.NOT_STARTED) {
+                updateTopicStatusAndTimestamp(topicId, newStatus, timestamp)
+            } else {
+                updateTopicStatusOnly(topicId, newStatus)
             }
-            updateTopicStatusAndTimestamp(topicId, newStatus, timestamp)
+            current.parentId?.let { recalculateParentProgress(it) }
+            updateCompletedTopicsCount(current.subjectId)
             val updatedTopic = getTopicById(topicId) ?: return false
-            updateCompletedTopicsCount(updatedTopic.subjectId)
             return kotlin.math.abs(updatedTopic.prelimsProgress - clamped) < 0.01f &&
                 kotlin.math.abs(updatedTopic.mainsProgress - clamped) < 0.01f
         }
@@ -190,15 +199,16 @@ interface TopicDao {
         val clamped = progress.coerceIn(0f, 1f)
         val updateResult = updateTopicPrelimsProgress(topicId, clamped)
         if (updateResult > 0) {
-            val newStatus = when {
-                clamped >= 1.0f -> TopicStatus.COMPLETED
-                clamped > 0f -> TopicStatus.IN_PROGRESS
-                else -> TopicStatus.NOT_STARTED
+            val current = getTopicById(topicId) ?: return false
+            val newStatus = computeCombinedStatus(clamped, current.mainsProgress)
+            if (newStatus != TopicStatus.NOT_STARTED) {
+                updateTopicStatusAndTimestamp(topicId, newStatus, timestamp)
+            } else {
+                updateTopicStatusOnly(topicId, newStatus)
             }
-            updateTopicStatusAndTimestamp(topicId, newStatus, timestamp)
-            incrementRevisionCount(topicId)
+            current.parentId?.let { recalculateParentProgress(it) }
+            updateCompletedTopicsCount(current.subjectId)
             val updatedTopic = getTopicById(topicId) ?: return false
-            updateCompletedTopicsCount(updatedTopic.subjectId)
             val success = kotlin.math.abs(updatedTopic.prelimsProgress - clamped) < 0.01f
             if (!success) {
                 Timber.Forest.tag("TopicDao")
@@ -264,6 +274,8 @@ interface TopicDao {
         val newMains = maxOf(existing.mainsProgress, 0.5f)
         updateTopicPrelimsProgress(topicId, newPrelims)
         updateTopicMainsProgressOnly(topicId, newMains)
+        existing.parentId?.let { recalculateParentProgress(it) }
+        updateCompletedTopicsCount(existing.subjectId)
     }
 
     @Transaction
@@ -276,16 +288,44 @@ interface TopicDao {
         val existing = getTopicById(topicId) ?: return
         val newStatus = if (completed) TopicStatus.COMPLETED else TopicStatus.NOT_STARTED
         val newProgress = if (completed) 1.0f else 0.0f
-        updateTopicStatusAndTimestamp(topicId, newStatus)
+        if (completed) {
+            updateTopicStatusAndTimestamp(topicId, newStatus)
+        } else {
+            updateTopicStatusOnly(topicId, newStatus)
+        }
         updateTopicBothProgress(topicId, newProgress)
         if (completed && existing.status != TopicStatus.COMPLETED) {
             incrementRevisionCount(topicId)
+            incrementBothRevisionCounts(topicId)
         }
-        // Roll up parent topic status if all siblings share completion state
+        // Cascade completion state down to all descendants
+        cascadeCompletionToChildren(topicId, completed)
+        // Roll up parent topic status recursively
         existing.parentId?.let { parentId ->
             recalculateParentProgress(parentId)
         }
         updateCompletedTopicsCount(existing.subjectId)
+    }
+
+    @Transaction
+    suspend fun cascadeCompletionToChildren(parentId: Long, completed: Boolean) {
+        val children = getChildrenByParentSync(parentId)
+        val newStatus = if (completed) TopicStatus.COMPLETED else TopicStatus.NOT_STARTED
+        val newProgress = if (completed) 1.0f else 0.0f
+        val now = System.currentTimeMillis()
+        children.forEach { child ->
+            if (completed) {
+                updateTopicStatusAndTimestamp(child.id, newStatus, now)
+            } else {
+                updateTopicStatusOnly(child.id, newStatus)
+            }
+            updateTopicBothProgress(child.id, newProgress)
+            if (completed && child.status != TopicStatus.COMPLETED) {
+                incrementRevisionCount(child.id)
+                incrementBothRevisionCounts(child.id)
+            }
+            cascadeCompletionToChildren(child.id, completed)
+        }
     }
 
     @Transaction
@@ -304,7 +344,11 @@ interface TopicDao {
         }
         updateTopicPrelimsProgress(parentId, avgPrelims)
         updateTopicMainsProgressOnly(parentId, avgMains)
-        updateTopicStatusAndTimestamp(parentId, parentStatus)
+        if (parentStatus == TopicStatus.NOT_STARTED) {
+            updateTopicStatusOnly(parentId, parentStatus)
+        } else {
+            updateTopicStatusAndTimestamp(parentId, parentStatus)
+        }
         parent.parentId?.let { grandParentId ->
             recalculateParentProgress(grandParentId)
         }
@@ -322,7 +366,9 @@ interface TopicDao {
             description = :description,
             importance = :importance,
             parent_id = :parentId,
-            level = :level
+            level = :level,
+            content_json = :contentJson,
+            resources_json = :resourcesJson
         WHERE id = :id
     """)
     suspend fun updateTopicMetadata(
@@ -331,7 +377,9 @@ interface TopicDao {
         description: String?,
         importance: Int,
         parentId: Long?,
-        level: Int
+        level: Int,
+        contentJson: String? = null,
+        resourcesJson: String? = null
     )
 
     @Query("SELECT * FROM topics WHERE id = :topicId")
